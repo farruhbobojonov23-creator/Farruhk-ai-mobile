@@ -34,11 +34,19 @@ test('synthetic word geometry must produce three rows and same invoice total',()
  assert.equal(r.items.length,3);
 });
 
-test('Frontpad number and date are from visible document header only',()=>{
+test('Frontpad supplier number comes only from note',()=>{
  const raw=['Накладная','Номер 1377','От 26.11.2026 12:27:28','Филиал Полярные зори 43/1',
- 'Поставщик Восток-Запад'].join('\n');
+ 'Поставщик Восток-Запад','Примечание 1000772820/2'].join('\n');
  const p=globalThis.supplyFrontpadScan.parseHeader(raw);
- assert.deepEqual(p,{number:'1377',date:'2026-11-26',pointId:'polyar'});
+ assert.deepEqual(p,{number:'1000772820/2',frontpadNumber:'1377',date:'2026-11-26',pointId:'polyar'});
+});
+test('blank Frontpad note leaves supplier number empty',()=>{
+ const p=globalThis.supplyFrontpadScan.parseHeader('Накладная № 1377\nНомер 1377\nПримечание\nПоставщик Восток-Запад');
+ assert.equal(p.number,null);assert.equal(p.frontpadNumber,'1377');
+});
+test('note may be on the following line',()=>{
+ const p=globalThis.supplyFrontpadScan.parseHeader('Номер 1377\nПримечание:\n A123/4\nФилиал Плазма');
+ assert.equal(p.number,'A123/4');assert.equal(p.pointId,'plasma');
 });
 test('Frontpad unrelated orphan numbers cannot become document number',()=>{
  const raw='Накладная\nМайонез 20 кг 190.69 руб.\nВсего 61675.33';

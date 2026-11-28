@@ -2443,7 +2443,10 @@ function parseHeader(raw){
  // This helper is called ONLY after screenshot identity was established as
  // Frontpad. An unrelated number or date is never used as an invoice header.
  const ns=[...s.matchAll(/(?:^|\n)\s*(?:номер|№)\s*[:№]?\s*(\d{1,8})(?!\d)/giu)].map(x=>x[1]);
- const nums=[...new Set(ns)],number=nums.length===1?nums[0]:null;
+ // Frontpad's "Номер" is internal. Only "Примечание" names supplier invoice.
+ const nums=[...new Set(ns)],frontpadNumber=nums.length===1?nums[0]:null;
+ const noteValues=[...s.matchAll(/примечание[ \t]*(?::|№|N)?[ \t]*(?:\r?\n[ \t]*)?([а-яёa-z0-9][а-яёa-z0-9/_.-]{0,49})/giu)].map(m=>m[1]).filter(v=>/\d/u.test(v));
+ const notes=[...new Set(noteValues)],number=notes.length===1?notes[0]:null;
  const dates=[...s.matchAll(/\b([0-3]?\d)[.\/]([01]?\d)[.\/](20\d\d)\b/gu)].map(x=>{
   const d=[x[3],x[2].padStart(2,'0'),x[1].padStart(2,'0')].join('-');
   return /^\d{4}-\d\d-\d\d$/u.test(d) &&
@@ -2455,7 +2458,7 @@ function parseHeader(raw){
  else if(/\bбаумана(?:\s+18)?\b/iu.test(s))pointId='baumana';
  else if(/\bплазма\b/iu.test(s))pointId='plasma';
  else if(/героев\s+североморцев/iu.test(s))pointId='heroes';
- return {number,date,pointId};
+ return {number,frontpadNumber,date,pointId};
 }
 const api={parseWords,parseText,parseHeader};
 root.supplyFrontpadScan=api;
