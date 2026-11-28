@@ -832,7 +832,7 @@ test('V111: Frontpad supports 20 and 30 full-length positions without cutting of
   a.equal(parsed.balanced,true);
   a.equal(parsed.items.at(-1).name,'Продукт номер '+count);
   a.equal(parsed.documentVerified,false);
-  const missing=boxes.filter(b=>!(b.top===125+Math.floor(count/2)*21&&b.left===365));
+  const missing=boxes.filter(b=>!(b.top===125+Math.floor(count/2)*21&&b.left===363));
   a.equal(frontpad109.parseOCR(raw,missing).balanced,false);
  }
 });
