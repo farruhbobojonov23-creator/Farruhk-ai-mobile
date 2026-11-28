@@ -1,5 +1,5 @@
 'use strict';
-if(typeof window!=='undefined')window.SUPPLY_WEB_BUILD=109; // Browser only; parser VM tests have no window.
+if(typeof window!=='undefined')window.SUPPLY_WEB_BUILD=110; // Browser only; parser VM tests have no window.
 // v20: wait for Android gallery FileList before OCR; batch remains entirely on device.
 ;(function(){
 'use strict';
@@ -1233,7 +1233,7 @@ window.supplyOcrFinish=(id,text,error,spatialJson)=>{
   if(recoveredByColumns)$('ocrState').textContent+=' Колонки восстановлены по расположению на фото; сверьте итог.';
   if(r.ocrLayout==='upd-row-anchored'){
     $('ocrState').textContent+=' Метод: построчная сверка УПД по артикулу, количеству ОКЕИ и цене с НДС. Названия и фасовку проверьте по оригиналу.';
-  }else if(/шанхай\s*[-–—]?\s*торг/iu.test(r.supplier||'')){
+  }else if(r.source!=='frontpad-screenshot'&&/шанхай\s*[-–—]?\s*торг/iu.test(r.supplier||'')){
     $('ocrState').textContent+=' ⚠ Не удалось связать все названия и цены по оригинальным товарным строкам. Это черновик OCR, а не подтверждённая накладная.';
   }
   if(r.supplierPhotoGrid)$('ocrState').textContent+=' 7 шаблонов: строки распределены по колонкам фото. '+(r.documentVerified?'Сумма совпала.':'Требуется сверка количества и итога.') ;
