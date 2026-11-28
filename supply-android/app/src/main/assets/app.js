@@ -1082,6 +1082,10 @@ function scanNextPass(pass,current,complete,evidence){
  // If two OCR passes found no complete price/quantity/unit row, a third full-image
  // pass usually repeats the same failure. Keep manual re-scan available.
  if(pass===1&&!evidence.some(r=>r.items?.some(x=>x.name&&x.price>0)))return null;
+ // No third full-image pass when the first two passes found no trustworthy
+ // numeric rows. Preserve a manual retry for a different photo or crop.
+ if(pass===1&&!complete&&!verified.length&&
+    !evidence.some(r=>r.items?.filter(x=>x.name&&x.quantity>0&&x.price>0&&x.unit&&!x.nameNeedsReview).length>=2))return null;
  if(complete&&!footerMismatch&&!evidence.some(x=>scanConflicts(x,current)))return null;
  return 'rescan';
 }
@@ -1529,7 +1533,24 @@ async function scanPhoto(file,options={}){if(!file||!file.type?.startsWith('imag
  if(options.frontpadCrop&&im.height>im.width*1.55){
   // Mobile screenshots show a huge blank page below the tiny table.
   // Zoom ONLY the top invoice form to read numerals rather than pixels of whitespace.
-  const top=Math.round(im.height*.055),cropH=Math.min(Math.round(im.height*.365),im.height-top);
+  // The same Frontpad table can be 5 or 20+ rows long. The previous 36.5%
+  // screenshot crop cut off the second half and the printed footer on ALIDI.
+  // Keep at least 62% of the screen, then include the last text rows found
+  // before the browser toolbar. Never choose the crop by supplier name.
+  const probe=document.createElement('canvas');probe.width=Math.min(480,im.width);probe.height=Math.min(1000,im.height);
+  const pc=probe.getContext('2d',{willReadFrequently:true});pc.drawImage(im,0,0,probe.width,probe.height);
+  const pixels=pc.getImageData(0,0,probe.width,probe.height).data;
+  let lastContent=Math.floor(probe.height*.57);
+  for(let y=Math.floor(probe.height*.20);y<Math.floor(probe.height*.80);y+=3){
+   let ink=0;
+   for(let x=Math.floor(probe.width*.08);x<Math.floor(probe.width*.93);x+=3){
+    const i=(y*probe.width+x)*4;
+    if(pixels[i]<140&&pixels[i+1]<140&&pixels[i+2]<140)ink++;
+   }
+   if(ink>=3)lastContent=y;
+  }
+  const endRatio=Math.min(.84,Math.max(.62,lastContent/probe.height+.055));
+  const top=Math.round(im.height*.055),cropH=Math.min(Math.round(im.height*endRatio)-top,im.height-top);
   const zoom=Math.min(2.6,2200/im.width);
   c.width=Math.round(im.width*zoom);c.height=Math.round(cropH*zoom);
   const ctx=c.getContext('2d',{willReadFrequently:true});
@@ -1573,7 +1594,7 @@ window.supplySmartScan={scanPhoto,modelBytes:MODEL_PACK_BYTES};
   const original=file,started=performance.now(),requestId=ocrId,previousMessage=$('ocrState').textContent;let message='';
   try{
    const screenshotHeader=photoPassTexts.join('\n');
-   const isFrontpad=/frontpad|(?:справочники[\s\S]{0,200}склад)|(?:добавить\s+сырь[её])|(?:новый\s+заказ[\s\S]{0,200}справочники)/iu.test(screenshotHeader);
+   const isFrontpad=window.supplyFrontpadScan?.isFrontpad(screenshotHeader)||/frontpad|(?:справочники[\s\S]{0,200}склад)|(?:добавить\s+сырь[её])|(?:новый\s+заказ[\s\S]{0,200}справочники)/iu.test(screenshotHeader);
    const output=await window.supplySmartScan.scanPhoto(file,{frontpadCrop:isFrontpad,progress:v=>{if(ocrId===requestId&&!$('entry').classList.contains('hide'))$('ocrState').textContent='PaddleOCR · проверка таблицы: '+v;}});
    if(ocrId!==requestId||(pendingPhoto||pages.find(p=>p.key===activePage)?.file||$('file').files[0])!==original||$('entry').classList.contains('hide'))return;
    const r=output.result,raw=rawText(output.items);
