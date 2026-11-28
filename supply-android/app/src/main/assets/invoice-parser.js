@@ -2491,7 +2491,7 @@ if(typeof module==='object'&&module.exports)module.exports.frontpad=api;
 'use strict';
 const old=root.supplyFrontpadScan||{};
 const tidy=s=>String(s??'').normalize('NFKC').replace(/[\u00a0\u202f]/g,' ').replace(/[ \t]+/g,' ').trim();
-const cleaned=s=>tidy(s).replace(/[рp][уy][б6](?=\.?[\sXxх×]|$)/giu,'руб').replace(/[│|]/g,' ');
+const cleaned=s=>tidy(s).replace(/[рp][уy][б6](?=\.?[\sXxх×]|$)/giu,'руб').replace(/(\d)\s*[—–-]\s*(?=руб(?:\.|лей)?(?:\s|$))/giu,'$1 ').replace(/[│|]/g,' ');
 const dec=s=>{const v=cleaned(s).replace(/\s/g,'').replace(',','.').replace(/руб(?:\.|лей)?|₽/giu,'');return /^\d{1,10}(?:\.\d{1,3})?$/.test(v)?Number(v):null;};
 const money=s=>dec(cleaned(s).replace(/(?:руб(?:\.|лей)?|₽|[\sXxх×])+$/giu,''));
 const qrx=/^\s*(\d{1,9}(?:[,.]\d{1,3})?)\s*(кг|шт|упак|уп|кор|л|г|мл)\s*\.?\s*$/iu;
@@ -2504,6 +2504,37 @@ const makeRow=(name,q,u,p,t,i)=>{if(!name||!/\p{L}{2}/u.test(name)||!(q>0&&p>0&&
  const row={name:tidy(name),quantity:q,unit:unitName(u),price:p,invoiceTotal:t,sourceRow:String(i),uncertain:true};
  if(!sameMoney(q,p,t)){row.rowAmountMismatch=true;row.nameNeedsReview=true;}
  return row;};
+// A lost decimal separator is a hypothesis, not a new digit or a new price.
+function decimalVariants(raw){
+ const n=money(raw),s=cleaned(raw).replace(/\s/g,'');
+ if(n==null)return [];
+ const out=[n];
+ if(/^\d{3,10}$/u.test(s))for(const div of [10,100]){const x=n/div;if(x>0&&!out.includes(x))out.push(x);}
+ return out;
+}
+function reconcileDecimals(items,rawPairs,printedTotal){
+ if(printedTotal==null||!items.length||items.length!==rawPairs.length||
+    items.some((r,i)=>Number(r.sourceRow)!==i+1)||items.some(r=>r.amountInferred))return null;
+ const target=Math.round(printedTotal*100),sum=items.reduce((s,r)=>s+Math.round(r.invoiceTotal*100),0);
+ if(sum===target&&items.every(r=>!r.rowAmountMismatch))return null;
+ const choices=items.map((r,i)=>decimalVariants(rawPairs[i][0]).flatMap(p=>decimalVariants(rawPairs[i][1])
+  .filter(t=>sameMoney(r.quantity,p,t)).map(t=>({p,t,c:Math.round(t*100)}))));
+ if(choices.some(x=>!x.length)||choices.filter(x=>x.length>1).length>8)return null;
+ const min=Array(choices.length+1).fill(0),max=min.slice();
+ for(let i=choices.length-1;i>=0;i--){min[i]=min[i+1]+Math.min(...choices[i].map(x=>x.c));max[i]=max[i+1]+Math.max(...choices[i].map(x=>x.c));}
+ let found=null,count=0,steps=0;const chosen=[];
+ function visit(i,s){if(++steps>30000||count>1||s+min[i]>target||s+max[i]<target)return;
+  if(i===choices.length){if(s===target){count++;found=chosen.slice();}return;}
+  for(const x of choices[i]){chosen.push(x);visit(i+1,s+x.c);chosen.pop();}
+ }
+ visit(0,0);
+ if(count!==1||steps>30000)return null;
+ return items.map((r,i)=>{
+  const x=found[i];if(x.p===r.price&&x.t===r.invoiceTotal)return r;
+  const row={...r,price:x.p,invoiceTotal:x.t,decimalInferred:true,ocrOriginalPrice:r.price,ocrOriginalAmount:r.invoiceTotal};
+  delete row.rowAmountMismatch;delete row.nameNeedsReview;return row;
+ });
+}
 function parseHeader(raw){
  const prior=old.parseHeader?old.parseHeader(raw):{};
  const text=String(raw??'').replace(/\u00a0/g,' ');
@@ -2525,7 +2556,7 @@ function isFrontpad(raw){
 function fromText(raw){
  const lines=String(raw||'').split(/\r?\n/).map(cleaned).filter(Boolean);
  const h=lines.findIndex(s=>/наименован/iu.test(s)&&/(?:кол\s*[-–]?\s*во|количество)/iu.test(s)&&/цен/iu.test(s)&&/сумм/iu.test(s));
- const issues=[],items=[];let printedTotal=null,seenFooter=false,unparsed=0;const ids=[];
+ const issues=[],items=[];let printedTotal=null,seenFooter=false,unparsed=0;const ids=[],rawPairs=[];let highest=0;
  // Standalone OCR excerpts with numbered rows also parse, but have no verified table header.
  if(h<0)issues.push('Заголовок Frontpad не найден: проверьте источник');
  const tableLines=lines.slice(h+1);const clipped=[];
@@ -2556,15 +2587,20 @@ function fromText(raw){
     }
    }
   }
+  const observed=line.match(/^\s*(\d{1,3})\s*[.)—–-]?\s+\S/u);if(observed)highest=Math.max(highest,Number(observed[1]));
   const m=rowRe.exec(line);
   if(!m){if(/^\d{1,3}\s+\S/u.test(line)){unparsed++;issues.push('Неполная товарная строка: '+line.slice(0,60));}continue;}
   ids.push(Number(m[1]));const r=makeRow(m[2],dec(m[3]),m[4],money(m[5]),money(m[6]),m[1]);
-  if(r){if(repaired){r.amountInferred=true;clipped.push(r);}items.push(r);if(r.rowAmountMismatch)issues.push('Не сходится цена × количество: '+m[1]);}
+  if(r){if(repaired){r.amountInferred=true;clipped.push(r);}items.push(r);rawPairs.push([m[5],m[6]]);}
   else {unparsed++;issues.push('Неполные значения: '+m[1]);}
  }
  if(!seenFooter||printedTotal==null)issues.push('Нет читаемого итога');
  if(ids.some((id,i)=>id!==i+1))issues.push('Проверьте номера строк таблицы');
  if(!items.length)issues.push('Товары не определены');
+ if(!unparsed&&ids.every((id,i)=>id===i+1)){
+  const restored=reconcileDecimals(items,rawPairs,printedTotal);if(restored)items.splice(0,items.length,...restored);
+ }
+ for(const r of items)if(r.rowAmountMismatch)issues.push('Не сходится цена × количество: '+r.sourceRow);
  const actual=items.reduce((s,x)=>s+Math.round(x.invoiceTotal*100),0);
  if(printedTotal!=null&&Math.abs(actual-Math.round(printedTotal*100))>1)issues.push('Итог товаров отличается от Frontpad');
  if(clipped.length&&(clipped.length!==1||printedTotal==null||actual!==Math.round(printedTotal*100))){
@@ -2572,9 +2608,9 @@ function fromText(raw){
   issues.push('Не удалось подтвердить обрезанную сумму по итогу');
  }
  return {items,issues:[...new Set(issues)],printedTotal,headerVerified:h>=0,
-  balanced:items.length>0&&!unparsed&&printedTotal!=null&&!items.some(x=>x.rowAmountMismatch)&&
+  balanced:items.length>0&&!unparsed&&ids.every((id,i)=>id===i+1)&&printedTotal!=null&&!items.some(x=>x.rowAmountMismatch)&&
     Math.abs(actual-Math.round(printedTotal*100))<=1,
-  detectedRows:items.length+unparsed};
+  detectedRows:Math.max(highest,items.length+unparsed)};
 }
 function asBoxes(words){
  if(!Array.isArray(words)||words.length>12000)return [];
@@ -2634,12 +2670,14 @@ function parseOCR(raw,spatial,options={}){
  const geometry=fromWords(words);
  const passes=[...new Set([text,...(options.samePhotoTexts||[])].flatMap(t=>String(t||'').split(/\r?\n\s*---\s*\r?\n/gu)))].filter(Boolean);
  const candidates=[geometry,...passes.map(fromText)].filter(Boolean),textual=fromText(text);
- const rank=r=>(r.balanced?100000:0)+(r.items?.length||0)*100-(r.issues?.length||0)*2;
+ const rank=r=>(r.balanced?100000:0)+(r.items?.filter(x=>!x.rowAmountMismatch).length||0)*100+(r.items?.length||0)*5-(r.issues?.length||0)*2;
  const winner=candidates.sort((a,b)=>rank(b)-rank(a))[0]||textual;
- return {...winner,supplier:meta.supplier||options.supplier||null,frontpadMeta:meta,
+ const rows=winner.items.map(r=>r.rowAmountMismatch||(!winner.balanced&&winner.printedTotal>0&&r.invoiceTotal>winner.printedTotal)
+   ?{...r,ocrOriginalPrice:r.price,ocrOriginalAmount:r.invoiceTotal,price:null,invoiceTotal:null,priceNeedsReview:true,uncertain:true}:r);
+ return {...winner,items:rows,detectedRows:Math.max(winner.detectedRows||0,...candidates.map(x=>x.detectedRows||0)),supplier:meta.supplier||options.supplier||null,frontpadMeta:meta,
   source:'frontpad-screenshot',needsReview:true,pageVerified:false,documentVerified:false,
   balancedInvoice:!!winner.balanced,safeToAutoAccept:false,
-  reviewIssues:[...(winner.issues||[]),...(winner.items.some(x=>x.amountInferred)?['Одна обрезанная сумма восстановлена по цене, количеству и общему итогу. Сверьте оригинал.']:[])]};
+  reviewIssues:[...(winner.issues||[]),...(winner.items.some(x=>x.amountInferred)?['Одна обрезанная сумма восстановлена по цене, количеству и общему итогу. Сверьте оригинал.']:[]),...(winner.items.some(x=>x.decimalInferred)?['Десятичные разделители восстановлены по строкам и точному общему итогу. Сверьте оригинал.']:[])]};
 }
 const api={...old,parseHeader,isFrontpad,parseOCR,parseWords:(boxes,opts={})=>{
  const r=fromWords(boxes);return r?{...r,supplier:opts.supplier||null}:null;},parseText:fromText};

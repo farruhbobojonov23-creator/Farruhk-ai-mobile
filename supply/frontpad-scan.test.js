@@ -86,3 +86,9 @@ test('Frontpad cropped final row, mixed OCR currency and clipped digit verified 
  assert.equal(r.balanced,true);assert.equal(r.items.length,13);assert.equal(r.printedTotal,60380.98);assert.equal(r.items[1].invoiceTotal,15275.52);assert.equal(r.items[1].amountInferred,true);assert.equal(r.items[12].name,'Угорь');assert.equal(r.items[3].quantity,1344);
  const wrong=parseText(sample.replace('60380.98','60381.98'));assert.equal(wrong.balanced,false);assert.ok(!wrong.items.some(x=>x.amountInferred));
 });
+
+test('Frontpad: missing decimal separators require unique complete footer reconciliation',()=>{
+ const sample="Накладная\nНомер 1234\nФилиал Полярные зори 43/1\nПоставщик ООО Учебный\nПримечание X123\n№ Наименование Кол-во Цена Сумма\n1 Продукт А 12 кг. 118868 руб. 1426416 руб. X\n2 Продукт Б 20 кг. 1113.21 руб. 22264.2 руб. X\n3 Продукт В 18 шт. 89.62 руб. 1613.2 руб. X\n4 Продукт Г 2 кг. 712.26 руб. 1424.52 руб. X\n5 Продукт Д кубик 3,5*3,5, кг 2 кг. 440.57 руб. 88114 — руб. X\n6 Продукт Е 2 кг. 830.19 руб. 1660.38 руб. X\nИтого 42107.6 руб.";
+ const r=globalThis.supplyFrontpadScan.parseOCR(sample,[],{});assert.equal(r.balanced,true);assert.equal(r.items.length,6);assert.equal(r.items[0].price,1188.68);assert.equal(r.items[4].invoiceTotal,881.14);assert.equal(r.items[0].decimalInferred,true);
+ const partial=globalThis.supplyFrontpadScan.parseOCR(sample.replace("3 Продукт В 18 шт. 89.62 руб. 1613.2 руб. X\n",'').replace('1426416 руб.','14264.16 руб.'),[],{});assert.equal(partial.balanced,false);assert.equal(partial.items[0].price,null);assert.equal(partial.detectedRows,6);
+});

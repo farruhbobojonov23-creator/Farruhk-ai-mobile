@@ -1,5 +1,5 @@
 'use strict';
-if(typeof window!=='undefined')window.SUPPLY_WEB_BUILD=112; // Browser only; parser VM tests have no window.
+if(typeof window!=='undefined')window.SUPPLY_WEB_BUILD=113; // Browser only; parser VM tests have no window.
 // v20: wait for Android gallery FileList before OCR; batch remains entirely on device.
 ;(function(){
 'use strict';
@@ -530,6 +530,7 @@ function addLine(data={}){
  if(data.source)f.title=data.source;
   if(data.nameNeedsReview){const warning=node('small','⚠ Название повреждено распознаванием. Исправьте по оригиналу.','muted');warning.style.cssText='grid-column:1/-1;display:block;color:#f6c96b;margin:4px 0;font-size:11px';f.append(warning);a.i.addEventListener('input',()=>{delete f.dataset.nameNeedsReview;warning.remove();});}
  if(data.unitEvidence){const hint=node('small',data.unitEvidence==='ОКЕИ'?'⚠ Единица распознана по ОКЕИ. Сверьте с накладной.':'⚠ Единица взята из подтверждённой накладной этого поставщика. Проверьте.','muted');hint.style.cssText='display:block;color:#f6c96b;margin:4px 0';f.append(hint);u.addEventListener('change',()=>hint.remove());}
+ if(data.priceNeedsReview||data.decimalInferred){const hint=node('small',data.priceNeedsReview?'⚠ Цена не подтверждена — заполните по оригиналу.':'⚠ Восстановлена десятичная точка. Сверьте цену и сумму с оригиналом.','muted');hint.style.cssText='display:block;color:#f6c96b;margin:4px 0';f.append(hint);p.i.addEventListener('input',()=>hint.remove());}
  if(data.quantityCorrected){const warning=node('small','⚠ OCR неверно прочитал количество. Проверьте с оригиналом.','muted');warning.style.cssText='display:block;color:#f6c96b;margin:4px 0';f.append(warning);q.i.addEventListener('input',()=>warning.remove());}
  const badge=button('',()=>productLinkDialog(()=>lineData(f),()=>$('supplier').value,()=>catalogBadge(f)));badge.className='catalog-badge hide';
  const learned=f.dataset.ocrOriginalName&&norm(a.i.value)===norm(f.dataset.ocrOriginalName)?correctionFor(f.dataset.ocrOriginalName,$('supplier').value,f.dataset.ocrOriginalArticle):null;
@@ -702,7 +703,7 @@ function showInvoiceIntegrity(){
  const el=$('invoiceCheck');if(!el)return;
  const rows=[...$('lines').children].map(lineData);const result=invoiceIntegrity(rows,pages,pendingPhoto?photoPassTexts.join('\n---\n'):'',$('documentDate').value);
  const summary=$('simpleTotal');if(summary){const priced=rows.filter(l=>l.name&&l.quantity>0&&l.price>0);const total=priced.reduce((sum,l)=>sum+Math.round((grossMetrics(l).totalPrice||0)*100),0)/100;summary.textContent=priced.length?'Товаров: '+priced.length+' · Итого: '+rub(total):'Итого: —';}
- const direct=pages.filter(p=>(p.smartSimple||p.balancedInvoice)&&p.expectedTotal!=null);const mismatch=direct.some(p=>Math.abs(rows.filter(l=>l.pageKey===p.key).reduce((sum,l)=>sum+Math.round((grossMetrics(l).totalPrice||0)*100),0)/100-p.expectedTotal)>.01);
+ const direct=pages.filter(p=>(p.frontpad||p.smartSimple||p.balancedInvoice)&&p.expectedTotal!=null);const mismatch=direct.some(p=>Math.abs(rows.filter(l=>l.pageKey===p.key).reduce((sum,l)=>sum+Math.round((grossMetrics(l).totalPrice||0)*100),0)/100-p.expectedTotal)>.01);
  const corrected=pages.some(p=>p.quantityCorrections>0);
  const incomplete=rows.some(l=>!l.name||!(l.quantity>0)||!(l.price>0)||!l.unit);
  const alignment=[...$('lines').children].some(f=>f.dataset.nameNeedsReview);
@@ -758,7 +759,7 @@ function acceptPage(r,raw){
   if(meta.frontpadNumber&&$('frontpadNumber'))$('frontpadNumber').value=meta.frontpadNumber;
   if(meta.pointId&&!$('invoicePoint').value)$('invoicePoint').value=meta.pointId;
  for(const [i,l] of r.items.entries())addLine({...l,ocrOriginalName:l.name,ocrOriginalArticle:l.article||undefined,pageKey:key,sourceRow:r.smartSimple&&r.documentVerified?String(i+1):l.article?(l.sourceRow||(r.documentVerified?String(i+1):undefined)):undefined});
- const record={...meta,key,file,identity,fingerprint,balancedInvoice:!!r.balancedInvoice,quantityCorrections:r.quantityCorrections||0,smartSimple:!!r.smartSimple,expectedTotal:(r.documentVerified||r.balancedInvoice)&&r.items.every(l=>numeric(l.invoiceTotal))?r.items.reduce((s,l)=>s+Math.round(l.invoiceTotal*100),0)/100:null,reviewRequired:!r.documentVerified&&!r.pageVerified};
+ const record={...meta,key,file,identity,fingerprint,frontpad:r.source==='frontpad-screenshot',balancedInvoice:!!r.balancedInvoice,quantityCorrections:r.quantityCorrections||0,smartSimple:!!r.smartSimple,expectedTotal:r.source==='frontpad-screenshot'&&numeric(r.printedTotal)?r.printedTotal:(r.documentVerified||r.balancedInvoice)&&r.items.every(l=>numeric(l.invoiceTotal))?r.items.reduce((s,l)=>s+Math.round(l.invoiceTotal*100),0)/100:null,reviewRequired:!r.documentVerified&&!r.pageVerified};
  if(previous)pages=pages.map(p=>p.key===key?record:p);else pages.push(record);
  activePage=key;pendingPhoto=null;pageStatus();showInvoiceIntegrity();return true;
 }
@@ -1080,6 +1081,7 @@ function scanNextPass(pass,current,complete,evidence){
  // Respect normal bounded fallback for non-Frontpad documents; avoid a third
  // expensive pass only on recognized Frontpad screenshots with no usable rows.
  const frontpadPass=window.supplyFrontpadScan?.isFrontpad(photoPassTexts.join('\n'));
+ if(frontpadPass&&current.source==='frontpad-screenshot'&&!current.balancedInvoice)return pass===0?'paddle-scan':'rescan';
  const footer=updEvidence(photoPassTexts.join('\n---\n')).printedTotal;
  const gross=current.items.reduce((s,x)=>s+Math.round((Number(x.invoiceTotal)||0)*100),0)/100;
  const footerMismatch=footer!=null&&Math.abs(footer-gross)>.01;
@@ -1251,6 +1253,7 @@ window.supplyOcrFinish=(id,text,error,spatialJson)=>{
   if(r.supplierPhotoGrid)$('ocrState').textContent+=' 7 шаблонов: строки распределены по колонкам фото. '+(r.documentVerified?'Сумма совпала.':'Требуется сверка количества и итога.') ;
   if(r.quantityCorrections)$('ocrState').textContent+=' ⚠ В '+r.quantityCorrections+' строках количество восстановлено по сумме и цене. Проверьте с накладной.';
   if(r.ocrNameAlignmentSuspect)$('ocrState').textContent+=' ⚠ Похоже, текст соседних товарных строк смешался. Сумма по накладной не подтверждает правильность названий. Сверьте каждую позицию по оригиналу.';
+  if(r.source==='frontpad-screenshot'&&!r.balancedInvoice)$('ocrState').textContent='Frontpad: прочитано цен '+priced+'; строк обнаружено не менее '+Math.max(r.detectedRows||0,r.items.length)+'. Итог документа: '+(r.printedTotal!=null?rub(r.printedTotal):'не прочитан')+'. Не сохраняйте без сверки.';
   if(r.reviewIssues?.length)$('ocrState').textContent+=' ⚠ Контроль качества: '+r.reviewIssues.slice(0,3).join(' · ')+(r.reviewIssues.length>3?' · и ещё '+(r.reviewIssues.length-3):'')+'.';
   const missingPack=[...$('lines').children].map(lineData).some(needsPack);
   if(Number.isFinite(elapsed))$('ocrState').textContent+=' · '+fmt(Math.round(elapsed*10)/10)+' с';

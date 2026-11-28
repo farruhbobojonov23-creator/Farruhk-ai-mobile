@@ -42,7 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           git diff --name-only HEAD^ HEAD > "$RUNNER_TEMP/changed-files.txt"
-          if grep -Ev '^(supply-android/app/src/main/assets/(index.html|app.js|analytics.js|invoice-parser.js|frontpad-scan.js|web-version.txt)|supply/(invoice-parser.test.js|frontpad-scan.test.js)|.github/workflows/farukh-supply-web-ota-v21.yml)$' "$RUNNER_TEMP/changed-files.txt"; then
+          if grep -Ev '^(supply-android/app/src/main/assets/(index.html|app.js|analytics.js|invoice-parser.js|frontpad-scan.js|web-version.txt)|supply/(invoice-parser.test.js|frontpad-scan.test.js)|.github/workflows/farukh-supply-(web-ota-v21|white-qa).yml)$' "$RUNNER_TEMP/changed-files.txt"; then
             echo "Refusing native file changes in web-only update"
             exit 1
           fi
