@@ -811,6 +811,40 @@ test('V111: one Frontpad scanner for ALIDI 13 small rows and Shanghai 5 large ro
   }
  }
 });
+
+test('V111: Frontpad supports 20 and 30 full-length positions without cutting off rows or inventing prices',()=>{
+ for(const count of [20,30]){
+  const boxes=[],put=(text,x,y,width=35)=>boxes.push({text,left:x,right:x+width,top:y,bottom:y+12,confidence:.99});
+  put('№',22,85,12);put('Наименование',55,85,97);put('Кол-во',270,85,43);
+  put('Цена',365,85,38);put('Сумма',456,85,46);
+  let sum=0;
+  for(let i=0;i<count;i++){
+   const y=125+i*21,qty=i+1,price=100,amount=qty*price;sum+=amount;
+   put(String(i+1),22,y,12);put('Продукт номер '+(i+1),55,y,195);
+   put(String(qty),268,y,18);put(i%2?'кг.':'шт.',302,y,28);
+   put(String(price),363,y,45);put(String(amount),456,y,50);
+  }
+  const footerY=125+count*21+12;put('Итого',55,footerY,42);put(String(sum),456,footerY,60);
+  const raw='Поставщик ООО АЛИДИ ПРОФ\\nПримечание 123/30\\nДобавить сырье';
+  const parsed=frontpad109.parseOCR(raw,boxes);
+  a.equal(parsed.items.length,count);
+  a.equal(parsed.printedTotal,sum);
+  a.equal(parsed.balanced,true);
+  a.equal(parsed.items.at(-1).name,'Продукт номер '+count);
+  a.equal(parsed.documentVerified,false);
+  const missing=boxes.filter(b=>!(b.top===125+Math.floor(count/2)*21&&b.left===365));
+  a.equal(frontpad109.parseOCR(raw,missing).balanced,false);
+ }
+});
+test('V111: compact invoice editor keeps quantity, unit, price and payable total visible with packaging optional',()=>{
+ const fs=require('node:fs'), path=require('node:path'),root=path.join(__dirname,'../supply-android/app/src/main/assets');
+ const app=fs.readFileSync(path.join(root,'app.js'),'utf8');
+ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ a.ok(app.includes("advanced.append(node('summary','Дополнительно: фасовка и расчёт веса')"));
+ a.ok(app.includes('f.append(a.wrap,del,q.wrap,p.wrap,total.box,advanced,badge)'));
+ a.ok(html.includes('#lines .line.line-simple>.line-total'));
+ a.ok(html.includes('#lines .line.line-simple>.line-advanced'));
+});
 test('V111: variable-length Frontpad crop keeps footer; no supplier-specific fixed percent crop',()=>{
  const app=require('node:fs').readFileSync(require('node:path').join(__dirname,'../supply-android/app/src/main/assets/app.js'),'utf8');
  a.ok(app.includes('lastContent/probe.height+.055'));
