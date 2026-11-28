@@ -774,7 +774,8 @@ test('V109: new Frontpad parser is actually wired in web, native OCR and local r
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),app=fs.readFileSync(path.join(root,'app.js'),'utf8'),ver=fs.readFileSync(path.join(root,'web-version.txt'),'utf8').trim();
  a.ok(html.includes('<script src="invoice-parser.js"></script><script src="app.js"></script>'));
  a.ok(!html.includes('frontpad-parser.js'));
- a.equal(ver,'109');a.ok(app.includes('window.SUPPLY_WEB_BUILD='+ver));
+ a.equal(ver,'110');a.ok(app.includes('window.SUPPLY_WEB_BUILD='+ver));
+ a.ok(app.includes("r.source!=='frontpad-screenshot'&&/шанхай"));
  a.ok(app.includes("const fp=window.supplyFrontpadScan?.parseOCR(text||'',spatialJson"));
  a.ok(app.includes("const fp=window.supplyFrontpadScan.parseOCR(screenshotText,output.items"));
 });
