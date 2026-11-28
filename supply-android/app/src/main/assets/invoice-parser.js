@@ -2571,10 +2571,18 @@ function fromWords(words){
   else lines.push({y,words:[b]});
  }
  for(const l of lines){l.words.sort((a,b)=>a.left-b.left);l.text=l.words.map(x=>x.text).join(' ');}
- const header=lines.find(l=>/наименован/iu.test(l.text)&&/(?:кол\s*[-–]?\s*во|количество)/iu.test(l.text)&&/цен/iu.test(l.text)&&/сумм/iu.test(l.text));if(!header)return null;
- const head=re=>header.words.find(b=>re.test(b.text));
- const n=head(/наименован/iu),q=head(/^кол/iu),p=head(/^цен/iu),t=head(/^сумм/iu);
- if(!n||!q||!p||!t||!(n.left<q.left&&q.left<p.left&&p.left<t.left))return null;
+ // Mobile screenshots may split the same Frontpad header across two OCR
+ // baselines. Group headings by proximity instead of requiring one text row.
+ let header=null,n=null,q=null,p=null,t=null;
+ for(const seed of lines.filter(l=>/наименован/iu.test(l.text))){
+  const words=lines.filter(l=>Math.abs(l.y-seed.y)<=height*2.3).flatMap(l=>l.words);
+  const head=re=>words.find(b=>re.test(b.text));
+  const hn=head(/наименован/iu),hq=head(/^кол/iu),hp=head(/^цен/iu),ht=head(/^сумм/iu);
+  if(hn&&hq&&hp&&ht&&hn.left<hq.left&&hq.left<hp.left&&hp.left<ht.left){
+   header={...seed,words};n=hn;q=hq;p=hp;t=ht;break;
+  }
+ }
+ if(!header)return null;
  const cuts=[(n.right+q.left)/2,(q.right+p.left)/2,(p.right+t.left)/2];
  if(!(cuts[0]<cuts[1]&&cuts[1]<cuts[2]))return null;
  const footer=lines.find(l=>l.y>header.y&&/^\s*итого(?=\s|:|$)/iu.test(l.text));if(!footer)return null;
