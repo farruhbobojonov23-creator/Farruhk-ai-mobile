@@ -2610,3 +2610,135 @@ const api={...old,parseHeader,isFrontpad,parseOCR,parseWords:(boxes,opts={})=>{
 root.supplyFrontpadScan=api;
 if(typeof module==='object'&&module.exports)module.exports.frontpad=api;
 })(typeof window!=='undefined'?window:globalThis);
+
+
+/* Candidate V111: supplier-independent OCR column detection with strict
+ * arithmetic. Uses only this photograph; never fills prices from catalogues.
+ * Previous verified Frontpad/UPD readers remain the first choice. */
+;(function(root){
+'use strict';
+const api=typeof module==='object'&&module.exports?module.exports:root.supplyInvoiceParser;
+const previous=api.parsePhoto;
+const strip=s=>String(s??'').normalize('NFKC').replace(/[\u00a0\u202f]/gu,' ').replace(/\s+/gu,' ').trim();
+const key=s=>strip(s).toLowerCase().replace(/ё/gu,'е').replace(/[^а-яa-z0-9]+/gu,'');
+const amount=s=>{const v=strip(s).replace(/\s+/gu,'').replace(',','.');return /^\d+(?:\.\d{1,4})?$/u.test(v)&&Number(v)>0?Number(v):null;};
+function asBoxes(input){
+ let data=input;
+ if(typeof data==='string'){try{data=JSON.parse(data);}catch{return [];}}
+ if(!Array.isArray(data)||data.length>12000)return [];
+ return data.map(x=>{
+  if(x&&Array.isArray(x.poly)&&x.poly.length>=4){
+   const xs=x.poly.map(p=>Number(p?.[0])),ys=x.poly.map(p=>Number(p?.[1]));
+   return {text:strip(x.text),left:Math.min(...xs),right:Math.max(...xs),top:Math.min(...ys),bottom:Math.max(...ys),confidence:Number(x.score)};
+  }
+  return x&&{text:strip(x.text),left:Number(x.left),right:Number(x.right),top:Number(x.top),bottom:Number(x.bottom),confidence:Number(x.confidence)};
+ }).filter(x=>x&&x.text&&[x.left,x.right,x.top,x.bottom].every(Number.isFinite)&&x.right>x.left&&x.bottom>x.top&&(Number.isNaN(x.confidence)||x.confidence>=.40));
+}
+function role(raw){
+ const t=key(raw);
+ if(/naimenovanie/u.test(t)||/наименованиетовара|^наименование$|^номенклатура$|^название(?:товара)?$/u.test(t))return ['name','Наименование товара'];
+ if(/^(?:количество|колво|количествотовара|количествообъем)$/u.test(t))return ['quantity','Количество'];
+ if(/^(?:единицаизмерения|едизм|единица|наименованиеединицы)$/u.test(t))return ['unit','Единица измерения'];
+ if(/^(?:кодокеи|океи|кодпоокеи)$/u.test(t))return ['code','Код ОКЕИ'];
+ if(/^(?:артикул|кодтовара)$/u.test(t))return ['article','Артикул'];
+ if(/^(?:веснетто|вескг|массанетто)$/u.test(t))return ['weight','Вес кг'];
+ if(/(?:ценасндс|ценавключаяндс|ценасучетомндс)/u.test(t))return ['priceGross','Цена с НДС'];
+ if(/^(?:цена|ценатариф|ценатарифзаединицуизмерения|ценазаединицу|заеи|ценазаеи)$/u.test(t))return ['priceNet','Цена'];
+ if(/(?:стоимостьтоваровбезналога|стоимостьбезндс|суммабезндс|суммабезналога)/u.test(t))return ['sumNet','Стоимость товаров без налога'];
+ if(/^(?:сумманалога|суммандс|ндссумма)$/u.test(t))return ['tax','Сумма налога'];
+ if(/(?:стоимостьтоваровсналогом|стоимостьвключаяналог|стоимостьсндс|суммасндс|общаястоимость|^общая$|^сумма$|итогосндс)/u.test(t))return ['sumGross','Стоимость товаров с налогом'];
+ return null;
+}
+function groupRows(boxes,thresh){
+ const rows=[];
+ for(const b of [...boxes].sort((a,b)=>(a.top+a.bottom)-(b.top+b.bottom)||a.left-b.left)){
+  const y=(b.top+b.bottom)/2;
+  const row=rows.length&&Math.abs(rows[rows.length-1].y-y)<=thresh?rows[rows.length-1]:null;
+  if(row){row.words.push(b);row.y=row.words.reduce((s,x)=>s+(x.top+x.bottom)/2,0)/row.words.length;}
+  else rows.push({y,words:[b]});
+ }
+ return rows.map(x=>({...x,words:x.words.sort((a,b)=>a.left-b.left),
+   text:x.words.map(b=>b.text).join(' ')}));
+}
+function footerTotal(rows,headerY,grossX,headerHeight){
+ const footer=rows.find(r=>r.y>headerY+headerHeight*1.5&&/^\s*(?:итого|всего\s+к\s+оплате)(?:\s|:|$)/iu.test(r.text));
+ if(!footer)return {total:null,footerY:Infinity};
+ const candidates=footer.words.filter(b=>(b.left+b.right)/2>=grossX-headerHeight*2)
+    .flatMap(b=>[...b.text.matchAll(/(?:\d{1,3}(?:\s\d{3})+|\d+)(?:[.,]\d{1,2})?/gu)].map(m=>amount(m[0]))).filter(x=>x!=null);
+ return {total:candidates.length===1?candidates[0]:null,footerY:footer.y};
+}
+function parseUniversalPhotoTable(raw,spatial){
+ const text=String(raw??'');
+ if(root.supplyFrontpadScan?.isFrontpad?.(text))return null;
+ const p=api.detectSupplierTemplate?.(text);
+ const declared=[...text.matchAll(/(?:^|\n)\s*(?:поставщик|продавец)\s*[:|]\s*([^\n\r]{4,120})/giu)]
+    .map(m=>strip(m[1])).filter(s=>/[\p{L}]{3}/u.test(s));
+ const unique=[...new Set(declared)],profile=p||(unique.length===1?{id:'generic',name:unique[0]}:null);
+ if(!profile)return null;
+ const boxes=asBoxes(spatial);if(boxes.length<12)return null;
+ const heights=boxes.map(b=>b.bottom-b.top).sort((a,b)=>a-b),h=heights[Math.floor(heights.length/2)];
+ if(!Number.isFinite(h)||h<=0)return null;
+ const rows=groupRows(boxes,Math.max(3,h*.60)),tags=boxes.map(b=>({b,r:role(b.text)})).filter(x=>x.r);
+ const names=tags.filter(x=>x.r[0]==='name');
+ if(!names.length)return null;
+ // Each column is anchored to a printed header, never a fixed screen position.
+ let header=null;
+ for(const n of names){
+  const nearby=tags.filter(x=>Math.abs((x.b.top+x.b.bottom)/2-(n.b.top+n.b.bottom)/2)<=h*3.2);
+  const pick=new Map();
+  for(const x of nearby.sort((a,b)=>Math.abs(a.b.top-n.b.top)-Math.abs(b.b.top-n.b.top)))if(!pick.has(x.r[0]))pick.set(x.r[0],x);
+  if(!['name','quantity','sumGross'].every(k=>pick.has(k)))continue;
+  if(!pick.has('unit')&&!pick.has('code'))continue;
+  const anchors=[...pick.values()].map(x=>({x:(x.b.left+x.b.right)/2,role:x.r[0],label:x.r[1],bottom:x.b.bottom}));
+  if(new Set(anchors.map(x=>Math.round(x.x))).size!==anchors.length)continue;
+  anchors.sort((a,b)=>a.x-b.x);
+  if(anchors.findIndex(a=>a.role==='name')>=anchors.findIndex(a=>a.role==='quantity'))continue;
+  if(anchors.findIndex(a=>a.role==='quantity')>=anchors.findIndex(a=>a.role==='sumGross'))continue;
+  header={anchors,top:Math.max(...anchors.map(x=>x.bottom)),nameY:(n.b.top+n.b.bottom)/2};break;
+ }
+ if(!header)return null;
+ const as=header.anchors;
+ const edges=as.slice(1).map((a,i)=>(a.x+as[i].x)/2);
+ if(edges.some((x,i)=>i&&x<=edges[i-1]))return null;
+ const roleIndex=k=>as.findIndex(a=>a.role===k),namesOut=as.map(a=>a.label);
+ const grossX=as[roleIndex('sumGross')].x;
+ const f=footerTotal(rows,header.nameY,grossX,h);
+ const dataRows=rows.filter(r=>r.y>header.top+h*.45&&r.y<f.footerY-h*.45);
+ const mapped=[];let fragments=0;
+ for(const row of dataRows){
+  const cells=as.map(()=>[]);
+  for(const b of row.words){
+   const x=(b.left+b.right)/2,index=edges.findIndex(edge=>x<edge);
+   cells[index<0?as.length-1:index].push(b.text);
+  }
+  const values=cells.map(a=>strip(a.join(' ')));
+  const name=values[roleIndex('name')].replace(/^\d{1,3}[.)]?\s+(?=[\p{L}])/u,'');
+  if(!/[\p{L}]{2}/u.test(name)||/^(?:наименование|итого|всего|к\s+оплате)/iu.test(name))continue;
+  values[roleIndex('name')]=name;
+  const q=amount(values[roleIndex('quantity')]),sum=amount(values[roleIndex('sumGross')]);
+  if(q==null||sum==null){fragments++;continue;}
+  mapped.push(values);
+ }
+ if(!mapped.length)return null;
+ const result=api.parseSupplierTable(profile,namesOut,mapped,{printedTotal:f.total});
+ if(!result||!result.items?.length)return null;
+ const audited=api.auditCandidate?api.auditCandidate(result):result;
+ if(audited.items.some(x=>x.nameNeedsReview||x.rowAmountMismatch)||audited.items.length!==mapped.length)return null;
+ const warnings=[...(audited.warnings||[])];
+ if(fragments)warnings.push('На фото найдены неполные строки: '+fragments);
+ if(f.total==null)warnings.push('Итог документа не прочитан — обязательная сверка с оригиналом');
+ const checked=!!audited.documentVerified&&!fragments;
+ return {...audited,ocrLayout:'universal-upd-grid',supplier:profile.name,supplierPhotoGrid:true,
+  documentVerified:checked,pageVerified:false,balancedInvoice:checked,needsReview:true,safeToAutoAccept:false,
+  warnings,reviewIssues:[...(audited.reviewIssues||[]),'Колонки определены по фото, проверьте все строки с оригиналом.']};
+}
+api.parseUniversalPhotoTable=parseUniversalPhotoTable;
+api.parsePhoto=function(raw,spatial){
+ const primary=previous(raw,spatial);
+ if(primary?.documentVerified&&primary.items?.length&&!primary.ocrNameAlignmentSuspect)return primary;
+ const dynamic=parseUniversalPhotoTable(raw,spatial);
+ if(!dynamic)return primary;
+ const valid=r=>r?.items?.filter(x=>x.name&&x.quantity>0&&x.unit&&x.price>0&&x.invoiceTotal>0&&!x.nameNeedsReview).length||0;
+ return valid(dynamic)>valid(primary)?dynamic:primary;
+};
+})(typeof window!=='undefined'?window:globalThis);
