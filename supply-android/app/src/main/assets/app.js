@@ -1082,6 +1082,9 @@ function scanNextPass(pass,current,complete,evidence){
  // If two OCR passes found no complete price/quantity/unit row, a third full-image
  // pass usually repeats the same failure. Keep manual re-scan available.
  if(pass===1&&!evidence.some(r=>r.items?.some(x=>x.name&&x.price>0)))return null;
+ // Do not spend another full scan on isolated prices with no validated rows.
+ if(pass===1&&!complete&&!verified.length&&
+    !evidence.some(r=>r.items?.filter(x=>x.name&&x.quantity>0&&x.price>0&&x.unit&&!x.nameNeedsReview).length>=2))return null;
  if(complete&&!footerMismatch&&!evidence.some(x=>scanConflicts(x,current)))return null;
  return 'rescan';
 }
