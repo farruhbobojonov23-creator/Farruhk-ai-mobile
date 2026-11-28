@@ -1,5 +1,5 @@
 'use strict';
-if(typeof window!=='undefined')window.SUPPLY_WEB_BUILD=113; // Browser only; parser VM tests have no window.
+if(typeof window!=='undefined')window.SUPPLY_WEB_BUILD=114; // Browser only; parser VM tests have no window.
 // v20: wait for Android gallery FileList before OCR; batch remains entirely on device.
 ;(function(){
 'use strict';
@@ -592,7 +592,7 @@ $('file').addEventListener('change',()=>{
 });
 
 function pageStatus(){
- const label=$('fileLabel');if(label)label.textContent=pages.length?'＋ Добавить страницу':'▣ Выбрать фото накладной';
+ const label=$('fileLabel');if(label)label.textContent=pages.length?'＋ Из галереи':'▣ Из галереи';
  const numbers=[...new Set(pages.map(p=>p.number).filter(Boolean))],expected=Math.max(0,...pages.map(p=>p.expected||0));
  const complete=expected>0&&numbers.length===expected&&numbers.every(n=>n>=1&&n<=expected);
  partialPage=expected&&!complete?{pages:expected,page:numbers.length}:null;
