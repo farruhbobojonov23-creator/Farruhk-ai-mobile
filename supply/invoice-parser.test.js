@@ -779,3 +779,42 @@ test('V109: new Frontpad parser is actually wired in web, native OCR and local r
  a.ok(app.includes("const fp=window.supplyFrontpadScan?.parseOCR(text||'',spatialJson"));
  a.ok(app.includes("const fp=window.supplyFrontpadScan.parseOCR(screenshotText,output.items"));
 });
+
+
+test('V111: one Frontpad scanner for ALIDI 13 small rows and Shanghai 5 large rows',()=>{
+ const cases=[['ООО Шанхай торг',5,false],['ООО АЛИДИ ПРОФ',13,true]];
+ for(const [supplier,count,splitHeading] of cases){
+  const boxes=[],push=(text,x,y,width=35)=>boxes.push({text,left:x,right:x+width,top:y,bottom:y+12,confidence:.98});
+  push('№',22,90,12);push('Наименование',55,90,97);
+  push('Кол-во',270,splitHeading?106:90,43);push('Цена',365,90,38);push('Сумма',456,90,46);
+  let total=0;
+  for(let i=0;i<count;i++){
+   const y=135+i*23,qty=i+1,price=10+i*.5,amount=qty*price;
+   total+=amount;
+   const name=i===1?'Креветка без головы':i===2?'Картошка фри, кг':'Товар тестовый '+(i+1);
+   push(String(i+1),22,y,12);push(name,55,y,195);
+   push(String(qty),268,y,18);push(i===2?'кг.':'шт.',302,y,28);
+   push(String(price),363,y,45);push(String(amount),456,y,50);
+  }
+  const fy=135+count*23+15;push('Итого',55,fy,42);push(String(total),456,fy,60);
+  const text='Филиал Полярные зори 43/1\nПоставщик '+supplier+'\nПримечание 10026676926/851\nДобавить сырье\nДобавить товар';
+  const result=frontpad109.parseOCR(text,boxes);
+  a.equal(result.items.length,count);a.equal(result.balanced,true);
+  a.equal(result.printedTotal,total);
+  a.equal(result.frontpadMeta.number,'10026676926/851');
+  a.equal(result.documentVerified,false);
+  const corrupted=boxes.map(box=>box.text===String(total)&&box.top===fy?{...box,text:String(total+1)}:box);
+  a.equal(frontpad109.parseOCR(text,corrupted).balanced,false);
+  if(splitHeading){
+   const local=boxes.map(b=>({text:b.text,score:.98,poly:[[b.left,b.top],[b.right,b.top],[b.right,b.bottom],[b.left,b.bottom]]}));
+   a.equal(frontpad109.parseOCR(text,local).items.length,13);
+  }
+ }
+});
+test('V111: variable-length Frontpad crop keeps footer; no supplier-specific fixed percent crop',()=>{
+ const app=require('node:fs').readFileSync(require('node:path').join(__dirname,'../supply-android/app/src/main/assets/app.js'),'utf8');
+ a.ok(app.includes('lastContent/probe.height+.055'));
+ a.ok(app.includes('Math.max(.62,lastContent/probe.height+.055)'));
+ a.ok(app.includes('window.supplyFrontpadScan?.isFrontpad(screenshotHeader)'));
+ a.ok(!app.includes('Math.round(im.height*.365)'));
+});
