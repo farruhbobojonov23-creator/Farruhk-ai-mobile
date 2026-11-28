@@ -39,7 +39,7 @@ function fromText(raw){
  const issues=[],items=[];let printedTotal=null,seenFooter=false,unparsed=0;const ids=[];
  if(h<0)return {items,issues:['Заголовок таблицы Frontpad не прочитан'],printedTotal:null,headerVerified:false,balanced:false};
  for(const line of lines.slice(h+1)){
-  if(/^\s*итого\b/iu.test(line)){
+  if(/^\s*итого(?=\s|:|$)/iu.test(line)){
    const f=footerRe.exec(line);if(!f){issues.push('Не распознан итог Frontpad');continue;}
    const n=money(f[1]);if(n==null||(printedTotal!==null&&Math.abs(n-printedTotal)>.01))issues.push('Противоречивые итоги');else printedTotal=n;
    seenFooter=true;break;
@@ -87,7 +87,7 @@ function fromWords(words){
  if(!n||!q||!p||!t||!(n.left<q.left&&q.left<p.left&&p.left<t.left))return null;
  const cuts=[(n.right+q.left)/2,(q.right+p.left)/2,(p.right+t.left)/2];
  if(!(cuts[0]<cuts[1]&&cuts[1]<cuts[2]))return null;
- const footer=lines.find(l=>l.y>header.y&&/^\s*итого\b/iu.test(l.text));if(!footer)return null;
+ const footer=lines.find(l=>l.y>header.y&&/^\s*итого(?=\s|:|$)/iu.test(l.text));if(!footer)return null;
  const issues=[],items=[],ids=[];
  const filtered=lines.filter(l=>l.y>header.y+gap&&l.y<footer.y-gap);
  for(const l of filtered){
