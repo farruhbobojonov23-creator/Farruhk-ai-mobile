@@ -2401,17 +2401,37 @@ function parseWords(items,{width,supplier=''}={}){
   else lines.push({y:w.y,w:[w]});
  }
  for(const l of lines)l.w.sort((a,b)=>a.x-b.x);
- const header=lines.find(l=>{const s=l.w.map(w=>w.s.toLowerCase()).join(' ');
-  return /наименование/u.test(s)&&/кол(?:-|\s*)во/u.test(s)&&/цен/u.test(s)&&/сумм/u.test(s)});
+ // Find the printed four-column table, independently of supplier names and
+ // screen width. Header anchors are derived from OCR geometry, not fixed
+ // percentages of the image (which broke on differently scaled screenshots).
+ const header=lines.find(l=>{
+  const s=l.w.map(w=>w.s.toLowerCase()).join(' ').replace(/кол\s*[-–]?\s*во/gu,'колво');
+  return /наименован/u.test(s)&&/кол(?:во|ичеств)/u.test(s)&&/цен/u.test(s)&&/сумм/u.test(s);
+ });
  if(!header)return null;
- const foot=lines.find(l=>l.y>header.y&&/^итого(?:\s|:|$)/iu.test(l.w.map(w=>w.s).join(' ')));
- if(!foot)return null;
+ const heading=header.w;
+ const nameHead=heading.find(w=>/наименован/iu.test(w.s));
+ const qtyHead=heading.find(w=>/^кол/iu.test(w.s));
+ const priceHead=heading.find(w=>/^цен/iu.test(w.s));
+ const sumHead=heading.find(w=>/^сумм/iu.test(w.s));
+ if(!nameHead||!qtyHead||!priceHead||!sumHead||
+    !(nameHead.x<qtyHead.x&&qtyHead.x<priceHead.x&&priceHead.x<sumHead.x))return null;
+ const cutQty=qtyHead.x-Math.max(8,(qtyHead.x-nameHead.x)*.12);
+ const cutPrice=priceHead.x-Math.max(8,(priceHead.x-qtyHead.x)*.14);
+ const cutSum=sumHead.x-Math.max(8,(sumHead.x-priceHead.x)*.14);
+ if(!(cutQty>nameHead.x&&cutPrice>qtyHead.x&&cutSum>priceHead.x&&
+      cutQty<cutPrice&&cutPrice<cutSum))return null;
+ const footers=lines.filter(l=>l.y>header.y&&/^итого(?:\s|:|$)/iu.test(l.w.map(w=>w.s).join(' ')));
+ if(footers.length!==1)return null;
+ const foot=footers[0];
  const found=[],issues=[];
  for(const l of lines.filter(l=>l.y>header.y+gap&&l.y<foot.y-gap)){
-  const seg=(a,b)=>l.w.filter(w=>w.x/width>=a&&w.x/width<b).map(x=>x.s).join(' ');
-  const name=seg(.08,.385).replace(/^\d{1,2}\s+/u,'').trim();
+  // Accept text only inside observed column boundaries. Missing numbers
+  // stay missing; never borrow a value from the following product row.
+  const seg=(a,b)=>l.w.filter(w=>w.x>=a&&w.x<b).map(x=>x.s).join(' ');
+  const name=seg(0,cutQty).replace(/^\d{1,3}\s+/u,'').trim();
   if(name.length<3||!/\p{L}/u.test(name))continue;
-  const q=quantity(seg(.385,.518)),p=money(seg(.518,.656)),t=money(seg(.656,.82));
+  const q=quantity(seg(cutQty,cutPrice)),p=money(seg(cutPrice,cutSum)),t=money(seg(cutSum,width));
   if(!q||p==null||t==null){issues.push(name+': не все числа прочитаны');continue;}
   const check=match(q.value,p,t);
   if(!check){issues.push(name+': количество и цена не соответствуют сумме');continue;}
@@ -2419,10 +2439,10 @@ function parseWords(items,{width,supplier=''}={}){
    sourceRow:found.length+1,uncertain:true,nameNeedsReview:check.corrected,
    quantityCorrected:check.corrected,ocrOriginalQuantity:q.value});
  }
- const printed=money(foot.w.filter(w=>w.x/width>.6).map(x=>x.s).join(' '));
+ const printed=money(foot.w.filter(w=>w.x>=cutSum).map(x=>x.s).join(' '));
  const sum=found.reduce((s,x)=>s+cent(x.invoiceTotal),0)/100;
  const balanced=found.length>0&&issues.length===0&&printed!=null&&Math.abs(sum-printed)<=.02;
- return {items:found,printedTotal:printed,issues,balanced,supplier,source:'frontpad-screenshot',needsReview:true};
+ return {items:found,printedTotal:printed,issues,balanced,supplier,source:'frontpad-screenshot',headerVerified:true,needsReview:true};
 }
 function parseText(raw){
  const lines=String(raw||'').split(/\r?\n/u).map(clean).filter(Boolean);

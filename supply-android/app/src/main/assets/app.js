@@ -1,5 +1,5 @@
 'use strict';
-if(typeof window!=='undefined')window.SUPPLY_WEB_BUILD=107; // Browser only; parser VM tests have no window.
+if(typeof window!=='undefined')window.SUPPLY_WEB_BUILD=108; // Browser only; parser VM tests have no window.
 // v20: wait for Android gallery FileList before OCR; batch remains entirely on device.
 ;(function(){
 'use strict';
@@ -1571,10 +1571,14 @@ window.supplySmartScan={scanPhoto,modelBytes:MODEL_PACK_BYTES};
    const output=await window.supplySmartScan.scanPhoto(file,{frontpadCrop:isFrontpad,progress:v=>{if(ocrId===requestId&&!$('entry').classList.contains('hide'))$('ocrState').textContent='PaddleOCR · проверка таблицы: '+v;}});
    if(ocrId!==requestId||(pendingPhoto||pages.find(p=>p.key===activePage)?.file||$('file').files[0])!==original||$('entry').classList.contains('hide'))return;
    const r=output.result,raw=rawText(output.items);
-   if(isFrontpad&&window.supplyFrontpadScan){
-    const fp=window.supplyFrontpadScan.parseWords(output.items,{width:output.width,supplier:$('supplier').value.trim()});
-    if(fp?.balanced&&fp.items.length&&fp.supplier){
-     const hdr=window.supplyFrontpadScan.parseHeader([screenshotHeader,raw].join('\n'));
+   if(window.supplyFrontpadScan){
+    // A verified four-column table is stronger evidence than supplier text.
+    // The supplier still comes only from this OCR or the confirmed form field.
+    const screenshotText=[screenshotHeader,raw].join('\n');
+    const printedSupplier=screenshotText.match(/(?:^|\n)\s*Поставщик\s*[:–-]?\s*([^\n\r]{2,90})/iu)?.[1]?.replace(/[\s▼▾]+$/gu,'').trim()||'';
+    const fp=window.supplyFrontpadScan.parseWords(output.items,{width:output.width,supplier:$('supplier').value.trim()||printedSupplier});
+    if(fp?.headerVerified&&fp.balanced&&fp.items.length&&fp.supplier){
+     const hdr=window.supplyFrontpadScan.parseHeader(screenshotText);
 
      const draft={supplier:fp.supplier,printedTotal:fp.printedTotal,items:fp.items,source:'frontpad-screenshot',frontpadMeta:hdr,
       documentVerified:false,pageVerified:false,needsReview:true};
