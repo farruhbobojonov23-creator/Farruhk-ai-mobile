@@ -92,3 +92,9 @@ test('Frontpad: missing decimal separators require unique complete footer reconc
  const r=globalThis.supplyFrontpadScan.parseOCR(sample,[],{});assert.equal(r.balanced,true);assert.equal(r.items.length,6);assert.equal(r.items[0].price,1188.68);assert.equal(r.items[4].invoiceTotal,881.14);assert.equal(r.items[0].decimalInferred,true);
  const partial=globalThis.supplyFrontpadScan.parseOCR(sample.replace("3 Продукт В 18 шт. 89.62 руб. 1613.2 руб. X\n",'').replace('1426416 руб.','14264.16 руб.'),[],{});assert.equal(partial.balanced,false);assert.equal(partial.items[0].price,null);assert.equal(partial.detectedRows,6);
 });
+
+// A price with an appended zero is not proof of a lost decimal point.
+test('Frontpad: ambiguous integer price must not be repaired',()=>{
+ const sample="Копировать\n25.11.2026 22:42:45\nФилиал Полярные зори 43/1\nПоставщик ООО Шанхай торг У\nПримечание Штп0150677\n+Добавить сырье\n+Добавить товар\n№ Наименование Кол-во Цена Сумма\n1 Сыр Творожный (ВЕДРО) 105 кг. 423.81 руб. 44500 руб. X\n2 Кунжут, кг 2 кг. 355 руб. 710 руб. X\n3 Водоросли Нори 20 шт. 800 руб. 16000 руб. X\n4 Палочки для суши 1200 шт. 0.84 руб. 1008 руб. X\n5 Краб 18 кг. 490 руб. 8820 руб. X\nИтого 71038 руб.";
+ for(const value of ['3550','35500']){const r=globalThis.supplyFrontpadScan.parseOCR(sample.replace('355 руб.',value+' руб.'));assert.equal(r.balanced,false);assert.equal(r.items[1].price,null);}
+});

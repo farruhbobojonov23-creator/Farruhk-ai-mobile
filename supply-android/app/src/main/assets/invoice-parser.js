@@ -2509,7 +2509,8 @@ function decimalVariants(raw){
  const n=money(raw),s=cleaned(raw).replace(/\s/g,'');
  if(n==null)return [];
  const out=[n];
- if(/^\d{3,10}$/u.test(s))for(const div of [10,100]){const x=n/div;if(x>0&&!out.includes(x))out.push(x);}
+ // Only a missing two-digit currency separator is supported. A single appended zero is ambiguous.
+ if(/^\d{3,10}$/u.test(s)){const x=n/100;if(x>0&&!out.includes(x))out.push(x);}
  return out;
 }
 function reconcileDecimals(items,rawPairs,printedTotal){
@@ -2518,7 +2519,12 @@ function reconcileDecimals(items,rawPairs,printedTotal){
  const target=Math.round(printedTotal*100),sum=items.reduce((s,r)=>s+Math.round(r.invoiceTotal*100),0);
  if(sum===target&&items.every(r=>!r.rowAmountMismatch))return null;
  const choices=items.map((r,i)=>decimalVariants(rawPairs[i][0]).flatMap(p=>decimalVariants(rawPairs[i][1])
-  .filter(t=>sameMoney(r.quantity,p,t)).map(t=>({p,t,c:Math.round(t*100)}))));
+  .filter(t=>sameMoney(r.quantity,p,t)&&(
+   (p===r.price&&t===r.invoiceTotal)||
+   (p!==r.price&&t!==r.invoiceTotal)||
+   (p!==r.price&&/[,.]\d{1,2}$/u.test(cleaned(rawPairs[i][1])))||
+   (t!==r.invoiceTotal&&/[,.]\d{1,2}$/u.test(cleaned(rawPairs[i][0])))
+  )).map(t=>({p,t,c:Math.round(t*100)}))));
  if(choices.some(x=>!x.length)||choices.filter(x=>x.length>1).length>8)return null;
  const min=Array(choices.length+1).fill(0),max=min.slice();
  for(let i=choices.length-1;i>=0;i--){min[i]=min[i+1]+Math.min(...choices[i].map(x=>x.c));max[i]=max[i+1]+Math.max(...choices[i].map(x=>x.c));}
