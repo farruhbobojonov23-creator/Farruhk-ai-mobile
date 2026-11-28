@@ -296,10 +296,10 @@ jobs:
           assert.equal(await page.locator('[data-field=packKg]').inputValue(),'10');
           assert.equal(await page.locator('[data-field=quantity]').inputValue(),'3');
           assert.equal(await page.locator('[data-field=unit]').inputValue(),'шт');
-          assert.ok((await page.locator('.line-summary').innerText()).includes('30 кг'));
+          assert.ok((await page.locator('.line-summary').textContent()).includes('30 кг'));
           await page.locator('[data-field=quantity]').fill('4');
-          assert.ok((await page.locator('.line-summary').innerText()).includes('40 кг'));
-          assert.ok((await page.locator('.kg-price').innerText()).includes('450,00'));
+          assert.ok((await page.locator('.line-summary').textContent()).includes('40 кг'));
+          assert.ok((await page.locator('.kg-price').textContent()).includes('450,00'));
           assert.ok((await page.locator('.line-total').innerText()).replace(/\s/g,'').includes('18000,00'), 'Editing invoice quantity must recompute payable total');
           await page.evaluate(()=>{
             const history=[{simpleVersion:1,supplierId:'Поставщик тест',lines:[{name:'Майонез тест / шт (с НДС)',article:'123456789',unit:'шт',packKg:9.4}]}];
@@ -420,8 +420,8 @@ jobs:
           assert.ok((await page.locator('[data-field=name]').inputValue()).includes('EFKO FOOD special'));
           assert.equal(await page.locator('[data-field=quantity]').inputValue(),'4');
           assert.equal(await page.locator('[data-field=price]').inputValue(),'1906.86');
-          assert.ok((await page.locator('.line-summary').innerText()).includes('37,6 кг'));
-          assert.ok((await page.locator('.kg-price').innerText()).includes('202,86'));
+          assert.ok((await page.locator('.line-summary').textContent()).includes('37,6 кг'));
+          assert.ok((await page.locator('.kg-price').textContent()).includes('202,86'));
           assert.equal(await page.evaluate(()=>pages.length),1);
           await page.locator('nav button[data-go=home]').click();
           await page.locator('button[data-go=entry]:visible').first().click();
@@ -440,8 +440,8 @@ jobs:
           assert.equal(marrRows.reduce((s,x)=>s+Math.round(x.invoiceWeightKg*1000),0),43430);
           assert.equal(marrRows.reduce((s,x)=>s+Math.round(x.packKg*x.quantity*1000),0),43360);
           const fries=marrRows.find(x=>x.article==='2520140121');assert.equal(fries.packKg,2.5);assert.equal(fries.invoiceWeightKg,2.57);
-          assert.ok((await page.locator('#lines .line').nth(2).locator('.kg-price').innerText()).includes('264,15'));
-          assert.ok((await page.locator('#lines .line').nth(2).locator('.line-summary').innerText()).includes('2,57 кг (отдельно)'));
+          assert.ok((await page.locator('#lines .line').nth(2).locator('.kg-price').textContent()).includes('264,15'));
+          assert.ok((await page.locator('#lines .line').nth(2).locator('.line-summary').textContent()).includes('2,57 кг (отдельно)'));
           assert.equal(marrRows.filter(x=>x.article==='0903309716').length,2);
           await page.locator('#save').click();
           await page.waitForFunction(()=>docs.length===1);
