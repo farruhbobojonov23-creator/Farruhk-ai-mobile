@@ -680,3 +680,100 @@ test('v104: split A / 1 header and new product names preserve true OCR row value
  a.equal(got.printedTotal,470);
  a.equal(got.documentVerified,true);
 });
+
+
+// V109: Frontpad is one supplier-independent screenshot layout.
+const frontpad109=require('../supply-android/app/src/main/assets/invoice-parser.js').frontpad;
+const shanghaiFrontpad109=[
+ 'Копировать','25.11.2026 22:42:45','Филиал Полярные зори 43/1',
+ 'Поставщик ООО Шанхай торг У','Примечание Штп0150677',
+ '+Добавить сырье','+Добавить товар','№ Наименование Кол-во Цена Сумма',
+ '1 Сыр Творожный (ВЕДРО) 105 кг. 423.81 руб. 44500 руб. X',
+ '2 Кунжут, кг 2 кг. 355 руб. 710 руб. X',
+ '3 Водоросли Нори 20 шт. 800 руб. 16000 руб. X',
+ '4 Палочки для суши 1200 шт. 0.84 руб. 1008 руб. X',
+ '5 Краб 18 кг. 490 руб. 8820 руб. X','Итого 71038 руб.'
+].join('\n');
+const eastWestFrontpad109=[
+ 'Накладная','Номер 1377','От 26.11.2026 12:27:28','Филиал Полярные зори 43/1',
+ 'Поставщик Восток-Запад','Примечание 1000772820/2',
+ '+Добавить сырье','+Добавить товар','№ Наименование Кол-во Цена Сумма',
+ '1 Майонез 20 кг. 190.69 руб. 3813.72 руб. X',
+ '2 Лосось (стейк, филе) 30.044 кг. 1911.47 руб. 57428.2 руб. X',
+ '3 Тортилья 2 шт. 216.7 руб. 433.4 руб. X','Итого 61675.32 руб.'
+].join('\n');
+test('V109: Shanghai Frontpad five goods, 71038 rubles, supplier invoice is note',()=>{
+ const r=frontpad109.parseOCR(shanghaiFrontpad109);
+ a.equal(r.items.length,5);a.equal(r.balanced,true);a.equal(r.balancedInvoice,true);
+ a.equal(r.printedTotal,71038);
+ a.deepEqual(r.items.map(x=>[x.name,x.quantity,x.unit,x.price,x.invoiceTotal]),[
+  ['Сыр Творожный (ВЕДРО)',105,'кг',423.81,44500],
+  ['Кунжут, кг',2,'кг',355,710],
+  ['Водоросли Нори',20,'шт',800,16000],
+  ['Палочки для суши',1200,'шт',.84,1008],
+  ['Краб',18,'кг',490,8820]
+ ]);
+ a.equal(r.frontpadMeta.number,'Штп0150677');a.equal(r.frontpadMeta.date,'2026-11-25');
+ a.equal(r.frontpadMeta.pointId,'polyar');a.equal(r.frontpadMeta.supplier,'ООО Шанхай торг');
+ a.equal(r.documentVerified,false);a.equal(r.needsReview,true);
+});
+test('V109: another supplier, same Frontpad format; internal number never replaces note',()=>{
+ const r=frontpad109.parseOCR(eastWestFrontpad109);
+ a.equal(r.balanced,true);a.equal(r.items.length,3);
+ a.equal(r.frontpadMeta.number,'1000772820/2');
+ a.equal(r.frontpadMeta.frontpadNumber,'1377');
+ a.equal(r.frontpadMeta.date,'2026-11-26');
+ a.deepEqual(r.items.map(x=>x.quantity),[20,30.044,2]);
+ a.deepEqual(r.items.map(x=>x.unit),['кг','кг','шт']);
+ a.deepEqual(r.items.map(x=>x.price),[190.69,1911.47,216.7]);
+});
+test('V109: no note is not supplier invoice 1377, and no guessing outside Frontpad',()=>{
+ a.equal(frontpad109.parseOCR(eastWestFrontpad109.replace('Примечание 1000772820/2','Примечание ')).frontpadMeta.number,null);
+ a.equal(frontpad109.parseOCR('ООО ДРУГОЙ ПОСТАВЩИК\nНакладная № 1377\n1 Майонез 20 кг 190.69 3813.72'),null);
+});
+test('V109: correct column OCR, 5 positions, native boxes and local Paddle quadrilaterals',()=>{
+ const boxes=[],push=(text,x,y,width=40)=>boxes.push({text,left:x,right:x+width,top:y,bottom:y+15,confidence:.98});
+ for(const x of [['№',30,100,15],['Наименование',80,100,110],['Кол-во',300,100,55],['Цена',405,100,40],['Сумма',530,100,48]])push(...x);
+ const rows=[
+  ['Сыр Творожный (ВЕДРО)','105','кг.','423.81','44500'],
+  ['Кунжут, кг','2','кг.','355','710'],
+  ['Водоросли Нори','20','шт.','800','16000'],
+  ['Палочки для суши','1200','шт.','0.84','1008'],
+  ['Краб','18','кг.','490','8820']
+ ];
+ rows.forEach(([name,qty,unit,price,total],i)=>{
+  const y=130+i*30;push(String(i+1),30,y,18);push(name,80,y,170);
+  push(qty,290,y,38);push(unit,333,y,26);
+  push(price,400,y,47);push('руб.',450,y,30);
+  push(total,525,y,60);push('руб.',593,y,30);
+ });
+ push('Итого',80,300,60);push('71038',525,300,55);push('руб.',593,300,30);
+ const raw='Филиал Полярные зори 43/1\nПоставщик ООО Шанхай торг\nПримечание Штп0150677\n+Добавить сырье\n+Добавить товар';
+ const got=frontpad109.parseOCR(raw,JSON.stringify(boxes));
+ a.equal(got.balanced,true);a.equal(got.items.length,5);
+ a.deepEqual(got.items.map(x=>[x.quantity,x.unit,x.price,x.invoiceTotal]),rows.map((x,i)=>[Number(x[1]),x[2].slice(0,-1),Number(x[3]),Number(x[4])]));
+ const poly=boxes.map(x=>({text:x.text,score:x.confidence,poly:[[x.left,x.top],[x.right,x.top],[x.right,x.bottom],[x.left,x.bottom]]}));
+ a.equal(frontpad109.parseOCR(raw,poly).balanced,true);
+ const corrupt=boxes.map(x=>({...x,text:x.text==='71038'?'71039':x.text}));
+ a.equal(frontpad109.parseOCR(raw,corrupt).balanced,false);
+ const lost=boxes.filter(x=>!(x.text==='0.84'&&x.top===220));
+ a.equal(frontpad109.parseOCR(raw,lost).balanced,false);
+});
+test('V109: prices are not silently repaired when numbers or footer conflict',()=>{
+ for(const bad of [shanghaiFrontpad109.replace('71038 руб.','71039 руб.'),
+  shanghaiFrontpad109.replace('355 руб.','3550 руб.'),
+  shanghaiFrontpad109.replace('20 шт. 800 руб.','20 шт. Цена не видна')]){
+  const r=frontpad109.parseOCR(bad);
+  a.equal(r.balanced,false);
+  a.equal(r.balancedInvoice,false);
+ }
+});
+test('V109: new Frontpad parser is actually wired in web, native OCR and local retry',()=>{
+ const fs=require('node:fs'),path=require('node:path'),root=path.join(__dirname,'../supply-android/app/src/main/assets');
+ const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),app=fs.readFileSync(path.join(root,'app.js'),'utf8'),ver=fs.readFileSync(path.join(root,'web-version.txt'),'utf8').trim();
+ a.ok(html.includes('<script src="invoice-parser.js"></script><script src="app.js"></script>'));
+ a.ok(!html.includes('frontpad-parser.js'));
+ a.equal(ver,'109');a.ok(app.includes('window.SUPPLY_WEB_BUILD='+ver));
+ a.ok(app.includes("const fp=window.supplyFrontpadScan?.parseOCR(text||'',spatialJson"));
+ a.ok(app.includes("const fp=window.supplyFrontpadScan.parseOCR(screenshotText,output.items"));
+});
