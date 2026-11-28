@@ -683,7 +683,7 @@ test('v104: split A / 1 header and new product names preserve true OCR row value
 
 
 // V109: Frontpad is one supplier-independent screenshot layout.
-const frontpad109=require('../supply-android/app/src/main/assets/frontpad-parser.js');
+const frontpad109=require('../supply-android/app/src/main/assets/invoice-parser.js').frontpad;
 const shanghaiFrontpad109=[
  'Копировать','25.11.2026 22:42:45','Филиал Полярные зори 43/1',
  'Поставщик ООО Шанхай торг У','Примечание Штп0150677',
@@ -771,7 +771,8 @@ test('V109: prices are not silently repaired when numbers or footer conflict',()
 test('V109: new Frontpad parser is actually wired in web, native OCR and local retry',()=>{
  const fs=require('node:fs'),path=require('node:path'),root=path.join(__dirname,'../supply-android/app/src/main/assets');
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),app=fs.readFileSync(path.join(root,'app.js'),'utf8'),ver=fs.readFileSync(path.join(root,'web-version.txt'),'utf8').trim();
- a.ok(html.includes('<script src="frontpad-parser.js"></script><script src="app.js"></script>'));
+ a.ok(html.includes('<script src="invoice-parser.js"></script><script src="app.js"></script>'));
+ a.ok(!html.includes('frontpad-parser.js'));
  a.equal(ver,'109');a.ok(app.includes('window.SUPPLY_WEB_BUILD='+ver));
  a.ok(app.includes("const fp=window.supplyFrontpadScan?.parseOCR(text||'',spatialJson"));
  a.ok(app.includes("const fp=window.supplyFrontpadScan.parseOCR(screenshotText,output.items"));
