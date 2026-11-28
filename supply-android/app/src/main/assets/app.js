@@ -519,7 +519,7 @@ function addLine(data={}){
  const del=button('×',()=>{f.remove();dirty=true});del.setAttribute('aria-label','Удалить товар');del.classList.add('line-delete');
  function computed(title,cls){const box=node('div',null,'computed-cell '+cls),out=node('output','—');box.append(node('span',title,'cell-caption'),out);return {box,out}}
  const weight=computed('Общий вес','line-summary'),kgPrice=computed('Цена за кг','kg-price'),total=computed('Сумма строки','line-total');const weightNote=node('small','','muted');weight.box.append(weightNote);
- function recalc(){const l=lineData(f),m=grossMetrics(l);f.classList.toggle('line-invalid',!!l.name&&l.price===null);const pack=packUnits.includes(l.unit),piece=m.basis==='шт',volume=m.basis==='л';w.i.disabled=measure.disabled=!pack;w.wrap.classList.toggle('pack-required',needsPack(l));const basis=' с НДС';p.wrap.firstChild.nodeValue=(piece&&l.unit==='шт'?'Цена за шт.':pack?'Цена за уп.':l.unit==='кг'?'Цена за кг':l.unit==='л'?'Цена за л':'Цена за ед.')+basis+', ₽';p.i.setAttribute('aria-label',p.wrap.firstChild.nodeValue);const per=m.piecesPerPack;q.wrap.firstChild.nodeValue=piece&&per&&l.unit==='шт'&&m.totalPieces!=null?'Количество ('+fmt(per)+' шт./кор.)':'Количество';weight.box.firstChild.textContent=piece?'Общее количество':volume?'Общий объём':'Общий вес';kgPrice.box.firstChild.textContent=(piece?'Цена за шт.':volume?'Цена за л':'Цена за кг')+basis;const qty=piece?m.totalPieces:volume?m.totalL:m.totalKg,price=piece?m.pricePerPiece:volume?m.pricePerL:m.pricePerKg;weight.out.textContent=qty==null?'—':fmt(qty)+' '+(piece?'шт.':volume?'л':'кг');const printed=l.invoiceWeightKg,nominal=pack?window.supplyInvoiceParser.packWeight(l.name):null;weightNote.textContent=printed&&(!m.totalKg||Math.abs(printed-m.totalKg)>.000001)?'Вес по накладной: '+fmt(printed)+' кг (отдельно)':nominal&&l.packKg&&Math.abs(nominal-l.packKg)>.000001?'В названии указано '+fmt(nominal)+' кг — проверьте фасовку':'';weightNote.style.display=weightNote.textContent?'block':'none';if(piece&&per&&qty!=null&&l.unit==='шт'&&qty%per===0)weight.out.textContent+=' · '+fmt(qty/per)+' кор.';kgPrice.out.textContent=price==null?'—':rub(price);total.out.textContent=m.totalPrice==null?'—':rub(m.totalPrice);total.out.title=l.invoiceTotal?'Сумма к оплате из накладной':'Расчёт по количеству и цене с НДС';}
+ function recalc(){const l=lineData(f),m=grossMetrics(l);f.classList.toggle('line-invalid',!!l.name&&l.price===null);const pack=packUnits.includes(l.unit),piece=m.basis==='шт',volume=m.basis==='л';w.i.disabled=measure.disabled=!pack;w.wrap.classList.toggle('pack-required',needsPack(l));const basis=' с НДС';p.wrap.firstChild.nodeValue=(piece&&l.unit==='шт'?'Цена/шт':pack?'Цена/уп':l.unit==='кг'?'Цена/кг':l.unit==='л'?'Цена/л':'Цена/ед')+', ₽';p.i.setAttribute('aria-label',p.wrap.firstChild.nodeValue);const per=m.piecesPerPack;q.wrap.firstChild.nodeValue=piece&&per&&l.unit==='шт'&&m.totalPieces!=null?'Количество ('+fmt(per)+' шт./кор.)':'Количество';weight.box.firstChild.textContent=piece?'Общее количество':volume?'Общий объём':'Общий вес';kgPrice.box.firstChild.textContent=(piece?'Цена за шт.':volume?'Цена за л':'Цена за кг')+basis;const qty=piece?m.totalPieces:volume?m.totalL:m.totalKg,price=piece?m.pricePerPiece:volume?m.pricePerL:m.pricePerKg;weight.out.textContent=qty==null?'—':fmt(qty)+' '+(piece?'шт.':volume?'л':'кг');const printed=l.invoiceWeightKg,nominal=pack?window.supplyInvoiceParser.packWeight(l.name):null;weightNote.textContent=printed&&(!m.totalKg||Math.abs(printed-m.totalKg)>.000001)?'Вес по накладной: '+fmt(printed)+' кг (отдельно)':nominal&&l.packKg&&Math.abs(nominal-l.packKg)>.000001?'В названии указано '+fmt(nominal)+' кг — проверьте фасовку':'';weightNote.style.display=weightNote.textContent?'block':'none';if(piece&&per&&qty!=null&&l.unit==='шт'&&qty%per===0)weight.out.textContent+=' · '+fmt(qty/per)+' кор.';kgPrice.out.textContent=price==null?'—':rub(price);total.out.textContent=m.totalPrice==null?'—':rub(m.totalPrice);total.out.title=l.invoiceTotal?'Сумма к оплате из накладной':'Расчёт по количеству и цене с НДС';}
  function fillMissingPack(){if(!packUnits.includes(u.value)||numeric(w.i.value))return;const parser=window.supplyInvoiceParser,mass=parser.packWeight(a.i.value),volume=parser.packVolume(a.i.value),savedMass=knownPack(lineData(f),$('supplier').value),savedVolume=knownPack(lineData(f),$('supplier').value,docs,'packL');if(mass||volume||savedMass&&!savedVolume||savedVolume&&!savedMass){measure.value=mass||!volume&&savedMass?'кг':'л';w.i.value=mass||volume||savedMass||savedVolume;w.i.title=mass||volume?'Из названия товара':'Из ранее подтверждённой накладной';}}
  measure.addEventListener('change',()=>{w.i.value='';w.i.title='';recalc()});
  a.i.addEventListener('change',()=>{delete f.dataset.article;fillMissingPack();recalc()});
@@ -538,7 +538,8 @@ function addLine(data={}){
  // Compact Frontpad-style line: four visible fields, package math only in optional details.
  const advanced=node('details',null,'line-advanced');advanced.append(node('summary','Дополнительно: фасовка и расчёт веса'),w.wrap,weight.box,kgPrice.box);
  a.wrap.classList.add('line-name');f.classList.add('line-simple');
- f.append(a.wrap,del,q.wrap,p.wrap,total.box,advanced,badge);if(suggestion)f.append(suggestion);$('lines').append(f);fillMissingPack();recalc();catalogBadge(f);f.addEventListener('change',()=>catalogBadge(f));
+ advanced.append(badge);if(suggestion)advanced.append(suggestion);
+ f.append(a.wrap,del,q.wrap,p.wrap,total.box,advanced);$('lines').append(f);fillMissingPack();recalc();catalogBadge(f);f.addEventListener('change',()=>catalogBadge(f));
 }
 function showPreview(file){
  if(previewUrl)URL.revokeObjectURL(previewUrl);
@@ -1076,7 +1077,9 @@ function scanNextPass(pass,current,complete,evidence){
  // financial rows and the document total are already verified.
  if(current.documentVerified&&current.supplier&&current.items.length&&current.items.every(x=>x.name&&x.price>0&&x.quantity>0&&!x.nameNeedsReview)&&!evidence.some(x=>x!==current&&x.documentVerified&&scanConflicts(current,x)))return null;
  // A bounded focused fallback is still necessary when incomplete Frontpad OCR has no usable table.
- if(pass===1&&window.supplyFrontpadScan?.isFrontpad(photoPassTexts.join('\n'))&&!scanFieldsComplete(current))return 'rescan';
+ // Respect normal bounded fallback for non-Frontpad documents; avoid a third
+ // expensive pass only on recognized Frontpad screenshots with no usable rows.
+ const frontpadPass=window.supplyFrontpadScan?.isFrontpad(photoPassTexts.join('\n'));
  const footer=updEvidence(photoPassTexts.join('\n---\n')).printedTotal;
  const gross=current.items.reduce((s,x)=>s+Math.round((Number(x.invoiceTotal)||0)*100),0)/100;
  const footerMismatch=footer!=null&&Math.abs(footer-gross)>.01;
@@ -1085,10 +1088,10 @@ function scanNextPass(pass,current,complete,evidence){
  if(pass===0)return complete&&!footerMismatch&&!evidence.some(x=>scanConflicts(x,current))?null:'paddle-scan';
  // If two OCR passes found no complete price/quantity/unit row, a third full-image
  // pass usually repeats the same failure. Keep manual re-scan available.
- if(pass===1&&!evidence.some(r=>r.items?.some(x=>x.name&&x.price>0)))return null;
+ if(pass===1&&frontpadPass&&!evidence.some(r=>r.items?.some(x=>x.name&&x.price>0)))return null;
  // No third full-image pass when the first two passes found no trustworthy
  // numeric rows. Preserve a manual retry for a different photo or crop.
- if(pass===1&&!complete&&!verified.length&&
+ if(pass===1&&frontpadPass&&!complete&&!verified.length&&
     !evidence.some(r=>r.items?.filter(x=>x.name&&x.quantity>0&&x.price>0&&x.unit&&!x.nameNeedsReview).length>=2))return null;
  if(complete&&!footerMismatch&&!evidence.some(x=>scanConflicts(x,current)))return null;
  return 'rescan';
