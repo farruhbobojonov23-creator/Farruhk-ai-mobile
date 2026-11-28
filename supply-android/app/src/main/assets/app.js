@@ -1,5 +1,5 @@
 'use strict';
-if(typeof window!=='undefined')window.SUPPLY_WEB_BUILD=108; // Browser only; parser VM tests have no window.
+if(typeof window!=='undefined')window.SUPPLY_WEB_BUILD=109; // Browser only; parser VM tests have no window.
 // v20: wait for Android gallery FileList before OCR; batch remains entirely on device.
 ;(function(){
 'use strict';
@@ -1072,6 +1072,7 @@ function scanNextPass(pass,current,complete,evidence){
  // A missing unit should not trigger another expensive OCR pass when all
  // financial rows and the document total are already verified.
  if(current.documentVerified&&current.supplier&&current.items.length&&current.items.every(x=>x.name&&x.price>0&&x.quantity>0&&!x.nameNeedsReview)&&!evidence.some(x=>x!==current&&x.documentVerified&&scanConflicts(current,x)))return null;
+ if(pass===1&&window.supplyFrontpadScan?.isFrontpad(photoPassTexts.join('\n'))&&!scanFieldsComplete(current))return 'rescan';
  const footer=updEvidence(photoPassTexts.join('\n---\n')).printedTotal;
  const gross=current.items.reduce((s,x)=>s+Math.round((Number(x.invoiceTotal)||0)*100),0)/100;
  const footerMismatch=footer!=null&&Math.abs(footer-gross)>.01;
@@ -1153,6 +1154,11 @@ window.supplyOcrFinish=(id,text,error,spatialJson)=>{
   }
   if(current.supplier&&!photoSupplier)photoSupplier=current.supplier;
   if(text&&String(text).trim()&&!photoPassTexts.includes(text))photoPassTexts.push(text);
+  // Frontpad is a separate, supplier-independent screenshot layout.
+  // Feed the normal Android OCR text AND native word coordinates through it.
+  const fp=window.supplyFrontpadScan?.parseOCR(text||'',spatialJson,{
+   samePhotoTexts:photoPassTexts,supplier:current.supplier||photoSupplier||''});
+  if(fp?.balanced&&fp.items.length&&fp.supplier){current=fp;if(!photoSupplier)photoSupplier=fp.supplier;}
   // Recover complete table rows from native OCR word coordinates. The text
   // fallback remains untouched for invoices whose layout is not verified.
   // Never guess missing quantities, prices or packing from similar products.
@@ -1202,7 +1208,7 @@ window.supplyOcrFinish=(id,text,error,spatialJson)=>{
   const complete=scanFieldsComplete(current);
   const shanghaiFromCurrentPhoto=[current.supplier,photoSupplier,...scanCandidates.map(c=>c.r.supplier)]
    .some(x=>/шанхай\s*[-–—]?\s*торг/iu.test(String(x||'')));
-  const evaluateStructured=shanghaiFromCurrentPhoto||scanPass>0||!complete;
+  const evaluateStructured=current.source==='frontpad-screenshot'?false:(shanghaiFromCurrentPhoto||scanPass>0||!complete);
   const rescored=evaluateStructured?window.supplyInvoiceParser.parseSamePhotoPasses(photoPassTexts):[];
   const strictRows=rescored.filter(x=>x.ocrLayout==='upd-row-anchored'&&x.documentVerified&&
     x.balancedInvoice&&!x.ocrNameAlignmentSuspect&&scanFieldsComplete(x));
@@ -1221,7 +1227,7 @@ window.supplyOcrFinish=(id,text,error,spatialJson)=>{
   const ambiguous=new Set(comparable.map(x=>x.r.supplier).filter(Boolean)).size>1||comparable.some(other=>other!==best&&scanConflicts(r,other.r));
   const diagnostic=photoPassTexts.join('\n---\n');const scanCandidatesError=ranked.map(x=>x.error).filter(Boolean).join(' · ');scanTrace.push({label:'Распределение товаров и сверка',seconds:Math.round((performance.now()-parseStarted)/100)/10,failed:!r.items.some(x=>x.price!=null)});const elapsed=(performance.now()-scanStartedAt)/1000;scanStartedAt=0;showScanProgress();scanCandidates=[];scanPass=0;
   if(r.items.length&&r.items.some(x=>x.price!=null)){try{if(!acceptPage(r,diagnostic))return;}catch(err){$('ocrState').textContent=err.message;scanDiagnostic(diagnostic);return;}}
-  else if(!pages.length){if(r.supplier)$('supplier').value=r.supplier;const header=invoiceHeader(diagnostic);if(header.documentNumber&&!$('documentNumber').value)$('documentNumber').value=header.documentNumber.toUpperCase();if(header.documentDate&&!$('documentDate').value)$('documentDate').value=header.documentDate;if(r.items.length){$('lines').replaceChildren();for(const l of r.items)addLine(l)}}
+  else if(!pages.length){if(r.supplier)$('supplier').value=r.supplier;const isFp=window.supplyFrontpadScan?.isFrontpad(diagnostic);const header=isFp?window.supplyFrontpadScan.parseHeader(diagnostic):invoiceHeader(diagnostic);const docNum=isFp?header.number:header.documentNumber;if(docNum&&!$('documentNumber').value)$('documentNumber').value=docNum;if((header.date||header.documentDate)&&!$('documentDate').value)$('documentDate').value=header.date||header.documentDate;if(isFp&&header.frontpadNumber&&$('frontpadNumber'))$('frontpadNumber').value=header.frontpadNumber;if(isFp&&header.pointId&&!$('invoicePoint').value)$('invoicePoint').value=header.pointId;if(r.items.length){$('lines').replaceChildren();for(const l of r.items)addLine(l)}}
   dirty=true;showInvoiceIntegrity();const priced=r.items.filter(x=>x.price!=null).length;
   $('ocrState').textContent=ambiguous?'Разные результаты OCR. Сверьте цены и количество с фото.':r.balancedInvoice&&priced===r.items.length?'Арифметика строк совпадает: '+priced+' из '+r.items.length+' · '+rub(r.items.reduce((s,l)=>s+(grossMetrics(l).totalPrice||0),0))+'. Проверьте количество с фото.':r.documentVerified&&priced===r.items.length?'Сверено строк: '+priced+' из '+r.items.length+'. Итог: '+rub(r.items.reduce((s,l)=>s+(grossMetrics(l).totalPrice||0),0))+'. Сверьте с фото.':priced?'Найдено цен: '+priced+' из '+r.items.length+'. Сверьте строки с фото.':(diagnostic.trim()?'Текст прочитан, но товары и цены не извлечены. «Распознанный текст» — только просмотр диагностики.':(scanCandidatesError||'Текст не найден ни на одном этапе. Выберите более чёткое фото.'));
   if(recoveredByColumns)$('ocrState').textContent+=' Колонки восстановлены по расположению на фото; сверьте итог.';
@@ -1576,9 +1582,9 @@ window.supplySmartScan={scanPhoto,modelBytes:MODEL_PACK_BYTES};
     // The supplier still comes only from this OCR or the confirmed form field.
     const screenshotText=[screenshotHeader,raw].join('\n');
     const printedSupplier=screenshotText.match(/(?:^|\n)\s*Поставщик\s*[:–-]?\s*([^\n\r]{2,90})/iu)?.[1]?.replace(/[\s▼▾]+$/gu,'').trim()||'';
-    const fp=window.supplyFrontpadScan.parseWords(output.items,{width:output.width,supplier:$('supplier').value.trim()||printedSupplier});
+    const fp=window.supplyFrontpadScan.parseOCR(screenshotText,output.items,{supplier:$('supplier').value.trim()||printedSupplier,samePhotoTexts:photoPassTexts});
     if(fp?.headerVerified&&fp.balanced&&fp.items.length&&fp.supplier){
-     const hdr=window.supplyFrontpadScan.parseHeader(screenshotText);
+     const hdr=fp.frontpadMeta||window.supplyFrontpadScan.parseHeader(screenshotText);
 
      const draft={supplier:fp.supplier,printedTotal:fp.printedTotal,items:fp.items,source:'frontpad-screenshot',frontpadMeta:hdr,
       documentVerified:false,pageVerified:false,needsReview:true};
