@@ -53,3 +53,28 @@ test('Frontpad unrelated orphan numbers cannot become document number',()=>{
  const p=globalThis.supplyFrontpadScan.parseHeader(raw);
  assert.equal(p.number,null);assert.equal(p.date,null);
 });
+
+test('Frontpad columns follow OCR header geometry on a shifted mobile screenshot',()=>{
+ const w=(t,x,y)=>({text:t,score:.99,poly:[[x-14,y-7],[x+14,y-7],[x+14,y+7],[x-14,y+7]]});
+ const words=[w('Наименование',30,200),w('Кол-во',420,200),w('Цена',665,200),w('Сумма',825,200)];
+ [
+  [['Сыр творожный',30],['5 кг.',420],['100.00',665],['500.00',825]],
+  [['Кунжут белый',30],['2 кг.',420],['80.00',665],['160.00',825]],
+  [['Нори 50 листов',30],['1 шт.',420],['50.00',665],['50.00',825]]
+ ].forEach((row,i)=>row.forEach(([t,x])=>words.push(w(t,x,228+i*34))));
+ words.push(w('Итого',30,339),w('710.00',825,339));
+ const r=parseWords(words,{width:1000,supplier:'Шанхай-Торг'});
+ assert.equal(r.headerVerified,true);assert.equal(r.balanced,true);assert.equal(r.items.length,3);
+ assert.deepEqual(r.items.map(x=>x.quantity),[5,2,1]);
+ assert.deepEqual(r.items.map(x=>x.price),[100,80,50]);
+});
+test('Frontpad rejects an incomplete row instead of shifting next product prices',()=>{
+ const w=(t,x,y)=>({text:t,poly:[[x-12,y-6],[x+12,y-6],[x+12,y+6],[x-12,y+6]]});
+ const words=[w('Наименование',50,100),w('Кол-во',330,100),w('Цена',520,100),w('Сумма',700,100)];
+ [['Сыр', '2 кг.','120.00','240.00'],['Кунжут','1 кг.','50.00','50.00']].forEach((row,i)=>
+  row.forEach((t,j)=>{if(!(i===0&&j===2))words.push(w(t,[50,330,520,700][j],125+i*30));}));
+ words.push(w('Итого',50,200),w('290.00',700,200));
+ const r=parseWords(words,{width:850,supplier:'Шанхай-Торг'});
+ assert.equal(r.balanced,false);assert.equal(r.items.length,1);
+ assert.ok(r.issues.some(s=>s.includes('Сыр')));
+});
