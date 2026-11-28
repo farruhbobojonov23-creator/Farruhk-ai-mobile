@@ -2455,8 +2455,8 @@ function parseHeader(raw){
  const uniqueDates=[...new Set(dates)],date=uniqueDates.length===1?uniqueDates[0]:null;
  let pointId=null;
  if(/полярн(?:ые|ых)\s+зори/iu.test(s))pointId='polyar';
- else if(/\bбаумана(?:\s+18)?\b/iu.test(s))pointId='baumana';
- else if(/\bплазма\b/iu.test(s))pointId='plasma';
+ else if(/(?:^|[^\p{L}])баумана(?:\s+18)?(?=$|[^\p{L}])/iu.test(s))pointId='baumana';
+ else if(/(?:^|[^\p{L}])плазма(?=$|[^\p{L}])/iu.test(s))pointId='plasma';
  else if(/героев\s+североморцев/iu.test(s))pointId='heroes';
  return {number,frontpadNumber,date,pointId};
 }
