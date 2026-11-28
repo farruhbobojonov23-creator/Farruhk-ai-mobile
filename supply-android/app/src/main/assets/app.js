@@ -1,5 +1,5 @@
 'use strict';
-if(typeof window!=='undefined')window.SUPPLY_WEB_BUILD=110; // Browser only; parser VM tests have no window.
+if(typeof window!=='undefined')window.SUPPLY_WEB_BUILD=111; // Browser only; parser VM tests have no window.
 // v20: wait for Android gallery FileList before OCR; batch remains entirely on device.
 ;(function(){
 'use strict';
@@ -518,8 +518,8 @@ function addLine(data={}){
  q.wrap.classList.add('quantity-cell');const qtyControls=node('div',null,'qty-controls');qtyControls.append(q.i,u);q.wrap.append(qtyControls);
  const del=button('×',()=>{f.remove();dirty=true});del.setAttribute('aria-label','Удалить товар');del.classList.add('line-delete');
  function computed(title,cls){const box=node('div',null,'computed-cell '+cls),out=node('output','—');box.append(node('span',title,'cell-caption'),out);return {box,out}}
- const weight=computed('Общий вес','line-summary'),kgPrice=computed('Цена за кг','kg-price'),total=computed('Общая стоимость','line-total');const weightNote=node('small','','muted');weight.box.append(weightNote);
- function recalc(){const l=lineData(f),m=grossMetrics(l);f.classList.toggle('line-invalid',!!l.name&&l.price===null);const pack=packUnits.includes(l.unit),piece=m.basis==='шт',volume=m.basis==='л';w.i.disabled=measure.disabled=!pack;w.wrap.classList.toggle('pack-required',needsPack(l));const basis=' с НДС';p.wrap.firstChild.nodeValue=(piece&&l.unit==='шт'?'Цена за шт.':pack?'Цена за уп.':l.unit==='кг'?'Цена за кг':l.unit==='л'?'Цена за л':'Цена за ед.')+basis+', ₽';p.i.setAttribute('aria-label',p.wrap.firstChild.nodeValue);const per=m.piecesPerPack;q.wrap.firstChild.nodeValue=piece&&per&&l.unit==='шт'&&m.totalPieces!=null?'Количество ('+fmt(per)+' шт./кор.)':'Количество';weight.box.firstChild.textContent=piece?'Общее количество':volume?'Общий объём':'Общий вес';kgPrice.box.firstChild.textContent=(piece?'Цена за шт.':volume?'Цена за л':'Цена за кг')+basis;const qty=piece?m.totalPieces:volume?m.totalL:m.totalKg,price=piece?m.pricePerPiece:volume?m.pricePerL:m.pricePerKg;weight.out.textContent=qty==null?'—':fmt(qty)+' '+(piece?'шт.':volume?'л':'кг');const printed=l.invoiceWeightKg,nominal=pack?window.supplyInvoiceParser.packWeight(l.name):null;weightNote.textContent=printed&&(!m.totalKg||Math.abs(printed-m.totalKg)>.000001)?'Вес по накладной: '+fmt(printed)+' кг (отдельно)':nominal&&l.packKg&&Math.abs(nominal-l.packKg)>.000001?'В названии указано '+fmt(nominal)+' кг — проверьте фасовку':'';weightNote.style.display=weightNote.textContent?'block':'none';if(piece&&per&&qty!=null&&l.unit==='шт'&&qty%per===0)weight.out.textContent+=' · '+fmt(qty/per)+' кор.';kgPrice.out.textContent=price==null?'—':rub(price);total.out.textContent=m.totalPrice==null?'—':rub(m.totalPrice);total.out.title=l.invoiceTotal?'Сумма к оплате из накладной':'Расчёт по количеству и цене с НДС';}
+ const weight=computed('Общий вес','line-summary'),kgPrice=computed('Цена за кг','kg-price'),total=computed('Сумма строки','line-total');const weightNote=node('small','','muted');weight.box.append(weightNote);
+ function recalc(){const l=lineData(f),m=grossMetrics(l);f.classList.toggle('line-invalid',!!l.name&&l.price===null);const pack=packUnits.includes(l.unit),piece=m.basis==='шт',volume=m.basis==='л';w.i.disabled=measure.disabled=!pack;w.wrap.classList.toggle('pack-required',needsPack(l));const basis=' с НДС';p.wrap.firstChild.nodeValue=(piece&&l.unit==='шт'?'Цена/шт':pack?'Цена/уп':l.unit==='кг'?'Цена/кг':l.unit==='л'?'Цена/л':'Цена/ед')+', ₽';p.i.setAttribute('aria-label',p.wrap.firstChild.nodeValue+' с НДС');const per=m.piecesPerPack;q.wrap.firstChild.nodeValue=piece&&per&&l.unit==='шт'&&m.totalPieces!=null?'Количество ('+fmt(per)+' шт./кор.)':'Количество';weight.box.firstChild.textContent=piece?'Общее количество':volume?'Общий объём':'Общий вес';kgPrice.box.firstChild.textContent=(piece?'Цена за шт.':volume?'Цена за л':'Цена за кг')+basis;const qty=piece?m.totalPieces:volume?m.totalL:m.totalKg,price=piece?m.pricePerPiece:volume?m.pricePerL:m.pricePerKg;weight.out.textContent=qty==null?'—':fmt(qty)+' '+(piece?'шт.':volume?'л':'кг');const printed=l.invoiceWeightKg,nominal=pack?window.supplyInvoiceParser.packWeight(l.name):null;weightNote.textContent=printed&&(!m.totalKg||Math.abs(printed-m.totalKg)>.000001)?'Вес по накладной: '+fmt(printed)+' кг (отдельно)':nominal&&l.packKg&&Math.abs(nominal-l.packKg)>.000001?'В названии указано '+fmt(nominal)+' кг — проверьте фасовку':'';weightNote.style.display=weightNote.textContent?'block':'none';if(piece&&per&&qty!=null&&l.unit==='шт'&&qty%per===0)weight.out.textContent+=' · '+fmt(qty/per)+' кор.';kgPrice.out.textContent=price==null?'—':rub(price);total.out.textContent=m.totalPrice==null?'—':rub(m.totalPrice);total.out.title=l.invoiceTotal?'Сумма к оплате из накладной':'Расчёт по количеству и цене с НДС';}
  function fillMissingPack(){if(!packUnits.includes(u.value)||numeric(w.i.value))return;const parser=window.supplyInvoiceParser,mass=parser.packWeight(a.i.value),volume=parser.packVolume(a.i.value),savedMass=knownPack(lineData(f),$('supplier').value),savedVolume=knownPack(lineData(f),$('supplier').value,docs,'packL');if(mass||volume||savedMass&&!savedVolume||savedVolume&&!savedMass){measure.value=mass||!volume&&savedMass?'кг':'л';w.i.value=mass||volume||savedMass||savedVolume;w.i.title=mass||volume?'Из названия товара':'Из ранее подтверждённой накладной';}}
  measure.addEventListener('change',()=>{w.i.value='';w.i.title='';recalc()});
  a.i.addEventListener('change',()=>{delete f.dataset.article;fillMissingPack();recalc()});
@@ -535,7 +535,11 @@ function addLine(data={}){
  const learned=f.dataset.ocrOriginalName&&norm(a.i.value)===norm(f.dataset.ocrOriginalName)?correctionFor(f.dataset.ocrOriginalName,$('supplier').value,f.dataset.ocrOriginalArticle):null;
  const suggestion=learned?button('Подсказка: '+learned,()=>{a.i.value=learned;delete f.dataset.article;suggestion.remove();recalc();catalogBadge(f);dirty=true;}):null;
  if(suggestion){suggestion.className='catalog-badge review';suggestion.setAttribute('aria-label','Применить сохранённое исправление: '+learned);}
- f.append(a.wrap,del,w.wrap,q.wrap,weight.box,p.wrap,kgPrice.box,total.box,badge);if(suggestion)f.append(suggestion);$('lines').append(f);fillMissingPack();recalc();catalogBadge(f);f.addEventListener('change',()=>catalogBadge(f));
+ // Compact Frontpad-style line: four visible fields, package math only in optional details.
+ const advanced=node('details',null,'line-advanced');advanced.append(node('summary','Дополнительно: фасовка и расчёт веса'),w.wrap,weight.box,kgPrice.box);
+ a.wrap.classList.add('line-name');f.classList.add('line-simple');
+ advanced.append(badge);if(suggestion)advanced.append(suggestion);
+ f.append(a.wrap,del,q.wrap,p.wrap,total.box,advanced);$('lines').append(f);fillMissingPack();recalc();catalogBadge(f);f.addEventListener('change',()=>catalogBadge(f));
 }
 function showPreview(file){
  if(previewUrl)URL.revokeObjectURL(previewUrl);
@@ -1072,7 +1076,10 @@ function scanNextPass(pass,current,complete,evidence){
  // A missing unit should not trigger another expensive OCR pass when all
  // financial rows and the document total are already verified.
  if(current.documentVerified&&current.supplier&&current.items.length&&current.items.every(x=>x.name&&x.price>0&&x.quantity>0&&!x.nameNeedsReview)&&!evidence.some(x=>x!==current&&x.documentVerified&&scanConflicts(current,x)))return null;
- if(pass===1&&window.supplyFrontpadScan?.isFrontpad(photoPassTexts.join('\n'))&&!scanFieldsComplete(current))return 'rescan';
+ // A bounded focused fallback is still necessary when incomplete Frontpad OCR has no usable table.
+ // Respect normal bounded fallback for non-Frontpad documents; avoid a third
+ // expensive pass only on recognized Frontpad screenshots with no usable rows.
+ const frontpadPass=window.supplyFrontpadScan?.isFrontpad(photoPassTexts.join('\n'));
  const footer=updEvidence(photoPassTexts.join('\n---\n')).printedTotal;
  const gross=current.items.reduce((s,x)=>s+Math.round((Number(x.invoiceTotal)||0)*100),0)/100;
  const footerMismatch=footer!=null&&Math.abs(footer-gross)>.01;
@@ -1081,7 +1088,11 @@ function scanNextPass(pass,current,complete,evidence){
  if(pass===0)return complete&&!footerMismatch&&!evidence.some(x=>scanConflicts(x,current))?null:'paddle-scan';
  // If two OCR passes found no complete price/quantity/unit row, a third full-image
  // pass usually repeats the same failure. Keep manual re-scan available.
- if(pass===1&&!evidence.some(r=>r.items?.some(x=>x.name&&x.price>0)))return null;
+ if(pass===1&&frontpadPass&&!evidence.some(r=>r.items?.some(x=>x.name&&x.price>0)))return null;
+ // No third full-image pass when the first two passes found no trustworthy
+ // numeric rows. Preserve a manual retry for a different photo or crop.
+ if(pass===1&&frontpadPass&&!complete&&!verified.length&&
+    !evidence.some(r=>r.items?.filter(x=>x.name&&x.quantity>0&&x.price>0&&x.unit&&!x.nameNeedsReview).length>=2))return null;
  if(complete&&!footerMismatch&&!evidence.some(x=>scanConflicts(x,current)))return null;
  return 'rescan';
 }
@@ -1529,7 +1540,24 @@ async function scanPhoto(file,options={}){if(!file||!file.type?.startsWith('imag
  if(options.frontpadCrop&&im.height>im.width*1.55){
   // Mobile screenshots show a huge blank page below the tiny table.
   // Zoom ONLY the top invoice form to read numerals rather than pixels of whitespace.
-  const top=Math.round(im.height*.055),cropH=Math.min(Math.round(im.height*.365),im.height-top);
+  // The same Frontpad table can be 5 or 20+ rows long. The previous 36.5%
+  // screenshot crop cut off the second half and the printed footer on ALIDI.
+  // Keep at least 62% of the screen, then include the last text rows found
+  // before the browser toolbar. Never choose the crop by supplier name.
+  const probe=document.createElement('canvas');probe.width=Math.min(480,im.width);probe.height=Math.min(1000,im.height);
+  const pc=probe.getContext('2d',{willReadFrequently:true});pc.drawImage(im,0,0,probe.width,probe.height);
+  const pixels=pc.getImageData(0,0,probe.width,probe.height).data;
+  let lastContent=Math.floor(probe.height*.57);
+  for(let y=Math.floor(probe.height*.20);y<Math.floor(probe.height*.94);y+=3){
+   let ink=0;
+   for(let x=Math.floor(probe.width*.08);x<Math.floor(probe.width*.93);x+=3){
+    const i=(y*probe.width+x)*4;
+    if(pixels[i]<140&&pixels[i+1]<140&&pixels[i+2]<140)ink++;
+   }
+   if(ink>=3)lastContent=y;
+  }
+  const endRatio=Math.min(.98,Math.max(.62,lastContent/probe.height+.055));
+  const top=Math.round(im.height*.055),cropH=Math.min(Math.round(im.height*endRatio)-top,im.height-top);
   const zoom=Math.min(2.6,2200/im.width);
   c.width=Math.round(im.width*zoom);c.height=Math.round(cropH*zoom);
   const ctx=c.getContext('2d',{willReadFrequently:true});
@@ -1573,7 +1601,7 @@ window.supplySmartScan={scanPhoto,modelBytes:MODEL_PACK_BYTES};
   const original=file,started=performance.now(),requestId=ocrId,previousMessage=$('ocrState').textContent;let message='';
   try{
    const screenshotHeader=photoPassTexts.join('\n');
-   const isFrontpad=/frontpad|(?:справочники[\s\S]{0,200}склад)|(?:добавить\s+сырь[её])|(?:новый\s+заказ[\s\S]{0,200}справочники)/iu.test(screenshotHeader);
+   const isFrontpad=window.supplyFrontpadScan?.isFrontpad(screenshotHeader)||/frontpad|(?:справочники[\s\S]{0,200}склад)|(?:добавить\s+сырь[её])|(?:новый\s+заказ[\s\S]{0,200}справочники)/iu.test(screenshotHeader);
    const output=await window.supplySmartScan.scanPhoto(file,{frontpadCrop:isFrontpad,progress:v=>{if(ocrId===requestId&&!$('entry').classList.contains('hide'))$('ocrState').textContent='PaddleOCR · проверка таблицы: '+v;}});
    if(ocrId!==requestId||(pendingPhoto||pages.find(p=>p.key===activePage)?.file||$('file').files[0])!==original||$('entry').classList.contains('hide'))return;
    const r=output.result,raw=rawText(output.items);

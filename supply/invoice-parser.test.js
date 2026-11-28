@@ -774,8 +774,82 @@ test('V109: new Frontpad parser is actually wired in web, native OCR and local r
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),app=fs.readFileSync(path.join(root,'app.js'),'utf8'),ver=fs.readFileSync(path.join(root,'web-version.txt'),'utf8').trim();
  a.ok(html.includes('<script src="invoice-parser.js"></script><script src="app.js"></script>'));
  a.ok(!html.includes('frontpad-parser.js'));
- a.equal(ver,'110');a.ok(app.includes('window.SUPPLY_WEB_BUILD='+ver));
+ a.ok(Number(ver)>=110);a.ok(app.includes('window.SUPPLY_WEB_BUILD='+ver));
  a.ok(app.includes("r.source!=='frontpad-screenshot'&&/шанхай"));
  a.ok(app.includes("const fp=window.supplyFrontpadScan?.parseOCR(text||'',spatialJson"));
  a.ok(app.includes("const fp=window.supplyFrontpadScan.parseOCR(screenshotText,output.items"));
+});
+
+
+test('V111: one Frontpad scanner for ALIDI 13 small rows and Shanghai 5 large rows',()=>{
+ const cases=[['ООО Шанхай торг',5,false],['ООО АЛИДИ ПРОФ',13,true]];
+ for(const [supplier,count,splitHeading] of cases){
+  const boxes=[],push=(text,x,y,width=35)=>boxes.push({text,left:x,right:x+width,top:y,bottom:y+12,confidence:.98});
+  push('№',22,90,12);push('Наименование',55,90,97);
+  push('Кол-во',270,splitHeading?106:90,43);push('Цена',365,90,38);push('Сумма',456,90,46);
+  let total=0;
+  for(let i=0;i<count;i++){
+   const y=135+i*23,qty=i+1,price=10+i*.5,amount=qty*price;
+   total+=amount;
+   const name=i===1?'Креветка без головы':i===2?'Картошка фри, кг':'Товар тестовый '+(i+1);
+   push(String(i+1),22,y,12);push(name,55,y,195);
+   push(String(qty),268,y,18);push(i===2?'кг.':'шт.',302,y,28);
+   push(String(price),363,y,45);push(String(amount),456,y,50);
+  }
+  const fy=135+count*23+15;push('Итого',55,fy,42);push(String(total),456,fy,60);
+  const text='Филиал Полярные зори 43/1\nПоставщик '+supplier+'\nПримечание 10026676926/851\nДобавить сырье\nДобавить товар';
+  const result=frontpad109.parseOCR(text,boxes);
+  a.equal(result.items.length,count);a.equal(result.balanced,true);
+  a.equal(result.printedTotal,total);
+  a.equal(result.frontpadMeta.number,'10026676926/851');
+  a.equal(result.documentVerified,false);
+  const corrupted=boxes.map(box=>box.text===String(total)&&box.top===fy?{...box,text:String(total+1)}:box);
+  a.equal(frontpad109.parseOCR(text,corrupted).balanced,false);
+  if(splitHeading){
+   const local=boxes.map(b=>({text:b.text,score:.98,poly:[[b.left,b.top],[b.right,b.top],[b.right,b.bottom],[b.left,b.bottom]]}));
+   a.equal(frontpad109.parseOCR(text,local).items.length,13);
+  }
+ }
+});
+
+test('V111: Frontpad supports 20 and 30 full-length positions without cutting off rows or inventing prices',()=>{
+ for(const count of [20,30]){
+  const boxes=[],put=(text,x,y,width=35)=>boxes.push({text,left:x,right:x+width,top:y,bottom:y+12,confidence:.99});
+  put('№',22,85,12);put('Наименование',55,85,97);put('Кол-во',270,85,43);
+  put('Цена',365,85,38);put('Сумма',456,85,46);
+  let sum=0;
+  for(let i=0;i<count;i++){
+   const y=125+i*21,qty=i+1,price=100,amount=qty*price;sum+=amount;
+   put(String(i+1),22,y,12);put('Продукт номер '+(i+1),55,y,195);
+   put(String(qty),268,y,18);put(i%2?'кг.':'шт.',302,y,28);
+   put(String(price),363,y,45);put(String(amount),456,y,50);
+  }
+  const footerY=125+count*21+12;put('Итого',55,footerY,42);put(String(sum),456,footerY,60);
+  const raw='Поставщик ООО АЛИДИ ПРОФ\nПримечание 123/30\nДобавить сырье';
+  const parsed=frontpad109.parseOCR(raw,boxes);
+  a.equal(parsed.items.length,count);
+  a.equal(parsed.printedTotal,sum);
+  a.equal(parsed.balanced,true);
+  a.equal(parsed.items.at(-1).name,'Продукт номер '+count);
+  a.equal(parsed.documentVerified,false);
+  const missing=boxes.filter(b=>!(b.top===125+Math.floor(count/2)*21&&b.left===363));
+  a.equal(frontpad109.parseOCR(raw,missing).balanced,false);
+ }
+});
+test('V111: compact invoice editor keeps quantity, unit, price and payable total visible with packaging optional',()=>{
+ const fs=require('node:fs'), path=require('node:path'),root=path.join(__dirname,'../supply-android/app/src/main/assets');
+ const app=fs.readFileSync(path.join(root,'app.js'),'utf8');
+ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ a.ok(app.includes("advanced.append(node('summary','Дополнительно: фасовка и расчёт веса')"));
+ a.ok(app.includes('f.append(a.wrap,del,q.wrap,p.wrap,total.box,advanced)'));
+ a.ok(html.includes('grid-template-columns:repeat(3,minmax(0,1fr))'));
+ a.ok(html.includes('#lines .line.line-simple>.line-total'));
+ a.ok(html.includes('#lines .line.line-simple>.line-advanced'));
+});
+test('V111: variable-length Frontpad crop keeps footer; no supplier-specific fixed percent crop',()=>{
+ const app=require('node:fs').readFileSync(require('node:path').join(__dirname,'../supply-android/app/src/main/assets/app.js'),'utf8');
+ a.ok(app.includes('lastContent/probe.height+.055'));
+ a.ok(app.includes('Math.max(.62,lastContent/probe.height+.055)'));
+ a.ok(app.includes('window.supplyFrontpadScan?.isFrontpad(screenshotHeader)'));
+ a.ok(!app.includes('Math.round(im.height*.365)'));
 });
