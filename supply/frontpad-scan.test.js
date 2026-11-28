@@ -11,10 +11,10 @@ test('three Frontpad rows including per-line rounding and total',()=>{
  const r=parseText(sample);assert.equal(r.balanced,true);assert.equal(r.items.length,3);
  assert.deepEqual(r.items.map(x=>x.quantity),[20,30.044,2]);
 });
-test('misread digit corrected only as review suggestion backed by price and total',()=>{
+test('misread digit is not silently changed and needs manual review',()=>{
  const r=parseText(sample.replace('30.044 кг','50.044 кг'));
- assert.equal(r.balanced,true);assert.equal(r.items[1].quantity,30.044);
- assert.equal(r.items[1].quantityCorrected,true);
+ assert.equal(r.balanced,false);assert.equal(r.items[1].quantity,50.044);
+ assert.equal(r.items[1].rowAmountMismatch,true);
 });
 test('one tampered sum refuses acceptance',()=>{
  const r=parseText(sample.replace('57428.2 руб.','51428.2 руб.'));
