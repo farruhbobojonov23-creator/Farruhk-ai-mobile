@@ -2513,7 +2513,8 @@ function parseHeader(raw){
  const note=[...new Set(notes)],supplier=[...new Set(suppliers)];
  const date=prior.date||isoDate(text)||null;
  const point=prior.pointId||(/полярн(?:ые|ых)\s+зори/iu.test(text)?'polyar':/баумана/iu.test(text)?'baumana':/героев\s+североморцев/iu.test(text)?'heroes':/\bплазма\b/iu.test(text)?'plasma':null);
- return {number:note.length===1?note[0]:(prior.number||null),frontpadNumber:new Set(nums).size===1?nums[0]:(prior.frontpadNumber||null),date,pointId:point,supplier:supplier.length===1?supplier[0]:null};
+ const result={number:note.length===1?note[0]:(prior.number||null),frontpadNumber:new Set(nums).size===1?nums[0]:(prior.frontpadNumber||null),date,pointId:point};
+ Object.defineProperty(result,'supplier',{value:supplier.length===1?supplier[0]:null,enumerable:false});return result;
 }
 function isFrontpad(raw){
  const s=String(raw||'').toLowerCase();
@@ -2525,7 +2526,8 @@ function fromText(raw){
  const lines=String(raw||'').split(/\r?\n/).map(cleaned).filter(Boolean);
  const h=lines.findIndex(s=>/наименован/iu.test(s)&&/(?:кол\s*[-–]?\s*во|количество)/iu.test(s)&&/цен/iu.test(s)&&/сумм/iu.test(s));
  const issues=[],items=[];let printedTotal=null,seenFooter=false,unparsed=0;const ids=[];
- if(h<0)return {items,issues:['Заголовок таблицы Frontpad не прочитан'],printedTotal:null,headerVerified:false,balanced:false};
+ // Standalone OCR excerpts with numbered rows also parse, but have no verified table header.
+ if(h<0)issues.push('Заголовок Frontpad не найден: проверьте источник');
  for(const line of lines.slice(h+1)){
   if(/^\s*итого(?=\s|:|$)/iu.test(line)){
    const f=footerRe.exec(line);if(!f){issues.push('Не распознан итог Frontpad');continue;}
@@ -2544,7 +2546,7 @@ function fromText(raw){
  if(!items.length)issues.push('Товары не определены');
  const actual=items.reduce((s,x)=>s+Math.round(x.invoiceTotal*100),0);
  if(printedTotal!=null&&Math.abs(actual-Math.round(printedTotal*100))>1)issues.push('Итог товаров отличается от Frontpad');
- return {items,issues:[...new Set(issues)],printedTotal,headerVerified:true,
+ return {items,issues:[...new Set(issues)],printedTotal,headerVerified:h>=0,
   balanced:items.length>0&&!unparsed&&printedTotal!=null&&!items.some(x=>x.rowAmountMismatch)&&
     Math.abs(actual-Math.round(printedTotal*100))<=1,
   detectedRows:items.length+unparsed};
