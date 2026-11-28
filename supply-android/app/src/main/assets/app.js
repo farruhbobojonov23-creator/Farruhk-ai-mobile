@@ -1075,7 +1075,8 @@ function scanNextPass(pass,current,complete,evidence){
  // A missing unit should not trigger another expensive OCR pass when all
  // financial rows and the document total are already verified.
  if(current.documentVerified&&current.supplier&&current.items.length&&current.items.every(x=>x.name&&x.price>0&&x.quantity>0&&!x.nameNeedsReview)&&!evidence.some(x=>x!==current&&x.documentVerified&&scanConflicts(current,x)))return null;
- // Avoid a third OCR pass for incomplete Frontpad rows; offer a manual photo retry instead.
+ // A bounded focused fallback is still necessary when incomplete Frontpad OCR has no usable table.
+ if(pass===1&&window.supplyFrontpadScan?.isFrontpad(photoPassTexts.join('\n'))&&!scanFieldsComplete(current))return 'rescan';
  const footer=updEvidence(photoPassTexts.join('\n---\n')).printedTotal;
  const gross=current.items.reduce((s,x)=>s+Math.round((Number(x.invoiceTotal)||0)*100),0)/100;
  const footerMismatch=footer!=null&&Math.abs(footer-gross)>.01;
