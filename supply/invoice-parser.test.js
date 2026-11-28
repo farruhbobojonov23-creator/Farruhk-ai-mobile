@@ -841,7 +841,8 @@ test('V111: compact invoice editor keeps quantity, unit, price and payable total
  const app=fs.readFileSync(path.join(root,'app.js'),'utf8');
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
  a.ok(app.includes("advanced.append(node('summary','Дополнительно: фасовка и расчёт веса')"));
- a.ok(app.includes('f.append(a.wrap,del,q.wrap,p.wrap,total.box,advanced,badge)'));
+ a.ok(app.includes('f.append(a.wrap,del,q.wrap,p.wrap,total.box,advanced)'));
+ a.ok(html.includes('grid-template-columns:repeat(3,minmax(0,1fr))'));
  a.ok(html.includes('#lines .line.line-simple>.line-total'));
  a.ok(html.includes('#lines .line.line-simple>.line-advanced'));
 });
