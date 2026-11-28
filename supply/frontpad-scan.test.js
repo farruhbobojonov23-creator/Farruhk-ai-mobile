@@ -78,3 +78,11 @@ test('Frontpad rejects an incomplete row instead of shifting next product prices
  assert.equal(r.balanced,false);assert.equal(r.items.length,1);
  assert.ok(r.issues.some(s=>s.includes('Сыр')));
 });
+
+test('Frontpad cropped final row, mixed OCR currency and clipped digit verified against footer',()=>{
+ const sample="23.11.2026 22:12:10 Копировать\nФилиал Полярные зори 43/1\nПоставщик ООО Учебный\nПримечание 100/2\n+Добавить сырье\n+ Добавить товар\n№ Наименование Кол-во Цена Сумма\n1 Ананас консерв. 2.55 кг. 305.34 pу6. 778.62 руб. X\n2 Креветка без головы 14.4 Кг. 1060.8 ру6. 15275.5: ру6. X\n3 Картошка фри, кг 5 кг. 239.12 ру6. 1195.6 руб. X\n4 Васаби порционный 1344 шт. 5.95 ру6. 7996.8 рyб. X\n5 Имбирь порционный 1008 шт. 10.43 руб. 10513.44 руб. x\n6 Нори для Онигири 100 шт. 8.18 руб. 818.38 руб. X\n7 Лапша Удон 3 кг. 217.3 руб. 651.9 pу6. X\n8 Соус Унаги, л 7.2 л. 329.74 руб. 2374.16 ру6. X\n9 Соевый соус (порционный) 1344 шт. 8.45 py6. 11356.8 руб. X\n10 Соус Терияки, л 1.8 л. 314.01 ру6. 565.22 py6. X\n11 Шрирача 1.63 кг. 386.01 ру6. 629.2 py6. X\n12 Шарики рисовые том ям. 1 Кг. 1002.84 руб. 1002.84 руб. X\nУгорь 5 кг. 1444.5 py6. 7222.5 руб. X\nИтого 60380.98 руб.";
+ const bad=sample.replace('1344 шт. 5.95','1544 шт. 595');
+ const r=globalThis.supplyFrontpadScan.parseOCR(bad,[],{samePhotoTexts:[bad+'\n---\n'+sample]});
+ assert.equal(r.balanced,true);assert.equal(r.items.length,13);assert.equal(r.printedTotal,60380.98);assert.equal(r.items[1].invoiceTotal,15275.52);assert.equal(r.items[1].amountInferred,true);assert.equal(r.items[12].name,'Угорь');assert.equal(r.items[3].quantity,1344);
+ const wrong=parseText(sample.replace('60380.98','60381.98'));assert.equal(wrong.balanced,false);assert.ok(!wrong.items.some(x=>x.amountInferred));
+});

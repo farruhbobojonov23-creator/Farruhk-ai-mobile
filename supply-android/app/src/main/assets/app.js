@@ -1169,12 +1169,12 @@ window.supplyOcrFinish=(id,text,error,spatialJson)=>{
   // Feed the normal Android OCR text AND native word coordinates through it.
   const fp=window.supplyFrontpadScan?.parseOCR(text||'',spatialJson,{
    samePhotoTexts:photoPassTexts,supplier:current.supplier||photoSupplier||''});
-  if(fp?.balanced&&fp.items.length&&fp.supplier){current=fp;if(!photoSupplier)photoSupplier=fp.supplier;}
+  if(fp){current=fp;if(!photoSupplier&&fp.supplier)photoSupplier=fp.supplier;}
   // Recover complete table rows from native OCR word coordinates. The text
   // fallback remains untouched for invoices whose layout is not verified.
   // Never guess missing quantities, prices or packing from similar products.
   let recoveredByColumns=false;
-  if(spatialJson&&spatialJson!=='[]'&&String(text||'').trim()){
+  if(!fp&&spatialJson&&spatialJson!=='[]'&&String(text||'').trim()){
    try{
     const boxes=JSON.parse(spatialJson);
     if(Array.isArray(boxes)&&boxes.length>=8&&boxes.length<=12000){
@@ -1231,7 +1231,8 @@ window.supplyOcrFinish=(id,text,error,spatialJson)=>{
    nextScan(action,scanPass===1?'Быстрая проверка Paddle OCR…':'Углублённая проверка таблицы…');return;
   }
   for(const parsed of rescored)if(parsed.items.some(x=>x.price!=null))scanCandidates.push({r:parsed,text:'',error:''});
-  const ranked=scanCandidates.slice().sort((a,b)=>scanScore(b.r)-scanScore(a.r)),best=ranked[0];
+  const frontpadCandidates=scanCandidates.filter(x=>x.r.source==='frontpad-screenshot');
+  const ranked=(frontpadCandidates.length?frontpadCandidates:scanCandidates).slice().sort((a,b)=>scanScore(b.r)-scanScore(a.r)),best=ranked[0];
   let r=best.r;const suppliers=[...new Set(ranked.map(x=>x.r.supplier).filter(Boolean))];
   if(!r.supplier&&suppliers.length===1)r={...r,supplier:suppliers[0]};
   const comparable=r.documentVerified?ranked.filter(x=>x.r.documentVerified):ranked;

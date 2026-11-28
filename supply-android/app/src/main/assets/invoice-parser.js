@@ -2491,11 +2491,11 @@ if(typeof module==='object'&&module.exports)module.exports.frontpad=api;
 'use strict';
 const old=root.supplyFrontpadScan||{};
 const tidy=s=>String(s??'').normalize('NFKC').replace(/[\u00a0\u202f]/g,' ').replace(/[ \t]+/g,' ').trim();
-const cleaned=s=>tidy(s).replace(/(?:p[yу]6|ру6|рyб|pyб)(?=\.?[\sXxх×]|$)/giu,'руб').replace(/[│|]/g,' ');
+const cleaned=s=>tidy(s).replace(/[рp][уy][б6](?=\.?[\sXxх×]|$)/giu,'руб').replace(/[│|]/g,' ');
 const dec=s=>{const v=cleaned(s).replace(/\s/g,'').replace(',','.').replace(/руб(?:\.|лей)?|₽/giu,'');return /^\d{1,10}(?:\.\d{1,3})?$/.test(v)?Number(v):null;};
 const money=s=>dec(cleaned(s).replace(/(?:руб(?:\.|лей)?|₽|[\sXxх×])+$/giu,''));
 const qrx=/^\s*(\d{1,9}(?:[,.]\d{1,3})?)\s*(кг|шт|упак|уп|кор|л|г|мл)\s*\.?\s*$/iu;
-const rowRe=/^\s*(\d{1,3})\s*[.)]?\s+(.+?)\s+(\d{1,9}(?:[,.]\d{1,3})?)\s*(кг|шт|упак|уп|кор|л|г|мл)\.?\s+(\d+(?: \d{3})*(?:[,.]\d{1,2})?)\s*(?:руб(?:\.|лей)?|₽)?\s+(\d+(?: \d{3})*(?:[,.]\d{1,2})?)\s*(?:руб(?:\.|лей)?|₽)?\s*(?:[хx×])?\s*$/iu;
+const rowRe=/^\s*(\d{1,3})\s*[.)—–-]?\s+(.+?)\s+(\d{1,9}(?:[,.]\d{1,3})?)\s*(кг|шт|упак|уп|кор|л|г|мл)\.?\s+(\d+(?: \d{3})*(?:[,.]\d{1,2})?)\s*(?:руб(?:\.|лей)?|₽)?\s+(\d+(?: \d{3})*(?:[,.]\d{1,2})?)\s*(?:руб(?:\.|лей)?|₽)?\s*(?:[хx×])?\s*$/iu;
 const footerRe=/^\s*итого\s*[:.]?\s*(\d+(?: \d{3})*(?:[,.]\d{1,2})?)\s*(?:руб(?:\.|лей)?|₽)?\s*(?:[хx×])?\s*$/iu;
 const isoDate=s=>{const m=String(s).match(/\b([0-3]?\d)[.\/]([01]?\d)[.\/](20\d\d)\b/);if(!m)return null;const d=[m[3],m[2].padStart(2,'0'),m[1].padStart(2,'0')].join('-');return !Number.isNaN(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d?d:null;};
 const unitName=s=>({'упак':'уп'}[String(s).toLowerCase()]||String(s).toLowerCase());
@@ -2528,17 +2528,38 @@ function fromText(raw){
  const issues=[],items=[];let printedTotal=null,seenFooter=false,unparsed=0;const ids=[];
  // Standalone OCR excerpts with numbered rows also parse, but have no verified table header.
  if(h<0)issues.push('Заголовок Frontpad не найден: проверьте источник');
- for(const line of lines.slice(h+1)){
+ const tableLines=lines.slice(h+1);const clipped=[];
+ for(let i=0;i<tableLines.length;i++){
+  let line=tableLines[i];
   if(/^\s*итого(?=\s|:|$)/iu.test(line)){
    const f=footerRe.exec(line);if(!f){issues.push('Не распознан итог Frontpad');continue;}
    const n=money(f[1]);if(n==null||(printedTotal!==null&&Math.abs(n-printedTotal)>.01))issues.push('Противоречивые итоги');else printedTotal=n;
    seenFooter=true;break;
   }
   if(/^(?:добавить\s+товар|добавить\s+сырь[её]|выйти|копировать|сохранить)$/iu.test(line))continue;
+  // A last row number may be clipped, but only directly before the footer.
+  if(!/^\d{1,3}\s/u.test(line)&&ids.length&&ids.every((id,j)=>id===j+1)&&
+     /^\s*итого(?=\s|:|$)/iu.test(tableLines[i+1]||'')&&rowRe.test((ids.length+1)+' '+line))
+   line=(ids.length+1)+' '+line;
+  // One explicitly unreadable final decimal digit may be checked against
+  // quantity × price and the independent printed footer. Never infer a whole number.
+  let repaired=false;
+  const damaged=line.match(/(\d+[,.]\d)[:;?]\s*(?:руб\.?|₽)\s*(?:[xх×])?\s*$/iu);
+  if(damaged){
+   const probe=line.slice(0,damaged.index)+damaged[0].replace(/[:;?]/u,'0');
+   const cells=rowRe.exec(probe);
+   if(cells){
+    const expected=(Math.round(dec(cells[3])*money(cells[5])*100)/100).toFixed(2);
+    if(expected.startsWith(damaged[1].replace(',','.'))){
+     line=line.slice(0,damaged.index)+damaged[0].replace(damaged[1]+damaged[0][damaged[1].length],expected);
+     repaired=true;
+    }
+   }
+  }
   const m=rowRe.exec(line);
   if(!m){if(/^\d{1,3}\s+\S/u.test(line)){unparsed++;issues.push('Неполная товарная строка: '+line.slice(0,60));}continue;}
   ids.push(Number(m[1]));const r=makeRow(m[2],dec(m[3]),m[4],money(m[5]),money(m[6]),m[1]);
-  if(r){items.push(r);if(r.rowAmountMismatch)issues.push('Не сходится цена × количество: '+m[1]);}
+  if(r){if(repaired){r.amountInferred=true;clipped.push(r);}items.push(r);if(r.rowAmountMismatch)issues.push('Не сходится цена × количество: '+m[1]);}
   else {unparsed++;issues.push('Неполные значения: '+m[1]);}
  }
  if(!seenFooter||printedTotal==null)issues.push('Нет читаемого итога');
@@ -2546,6 +2567,10 @@ function fromText(raw){
  if(!items.length)issues.push('Товары не определены');
  const actual=items.reduce((s,x)=>s+Math.round(x.invoiceTotal*100),0);
  if(printedTotal!=null&&Math.abs(actual-Math.round(printedTotal*100))>1)issues.push('Итог товаров отличается от Frontpad');
+ if(clipped.length&&(clipped.length!==1||printedTotal==null||actual!==Math.round(printedTotal*100))){
+  for(const r of clipped){items.splice(items.indexOf(r),1);unparsed++;}
+  issues.push('Не удалось подтвердить обрезанную сумму по итогу');
+ }
  return {items,issues:[...new Set(issues)],printedTotal,headerVerified:h>=0,
   balanced:items.length>0&&!unparsed&&printedTotal!=null&&!items.some(x=>x.rowAmountMismatch)&&
     Math.abs(actual-Math.round(printedTotal*100))<=1,
@@ -2606,12 +2631,15 @@ function fromWords(words){
 function parseOCR(raw,spatial,options={}){
  const text=String(raw??''),known=[text,...(options.samePhotoTexts||[])].join('\n');if(!isFrontpad(known))return null;
  const meta=parseHeader(known);let words=spatial;if(typeof words==='string'){try{words=JSON.parse(words);}catch{words=[];}}
- const geometry=fromWords(words),textual=fromText(text),candidates=[geometry,textual].filter(Boolean);
+ const geometry=fromWords(words);
+ const passes=[...new Set([text,...(options.samePhotoTexts||[])].flatMap(t=>String(t||'').split(/\r?\n\s*---\s*\r?\n/gu)))].filter(Boolean);
+ const candidates=[geometry,...passes.map(fromText)].filter(Boolean),textual=fromText(text);
  const rank=r=>(r.balanced?100000:0)+(r.items?.length||0)*100-(r.issues?.length||0)*2;
  const winner=candidates.sort((a,b)=>rank(b)-rank(a))[0]||textual;
  return {...winner,supplier:meta.supplier||options.supplier||null,frontpadMeta:meta,
   source:'frontpad-screenshot',needsReview:true,pageVerified:false,documentVerified:false,
-  balancedInvoice:!!winner.balanced,safeToAutoAccept:false};
+  balancedInvoice:!!winner.balanced,safeToAutoAccept:false,
+  reviewIssues:[...(winner.issues||[]),...(winner.items.some(x=>x.amountInferred)?['Одна обрезанная сумма восстановлена по цене, количеству и общему итогу. Сверьте оригинал.']:[])]};
 }
 const api={...old,parseHeader,isFrontpad,parseOCR,parseWords:(boxes,opts={})=>{
  const r=fromWords(boxes);return r?{...r,supplier:opts.supplier||null}:null;},parseText:fromText};
