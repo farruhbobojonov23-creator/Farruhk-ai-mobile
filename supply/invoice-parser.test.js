@@ -653,7 +653,7 @@ test('v103: corrupted fragments do not get a synthetic supplier total or auto ap
 test('v104: original OCR structural analysis is selected even when old parser has six priced rows',()=>{
  const fs=require('node:fs'),path=require('node:path');
  const app=fs.readFileSync(path.join(__dirname,'../supply-android/app/src/main/assets/app.js'),'utf8');
- a.ok(app.includes('const evaluateStructured=shanghaiFromCurrentPhoto||scanPass>0||!complete;'));
+ a.ok(app.includes("const evaluateStructured=current.source==='frontpad-screenshot'?false:(shanghaiFromCurrentPhoto||scanPass>0||!complete);"));
  a.ok(app.includes('const strongest=strictRows.sort((x,y)=>scanScore(y)-scanScore(x))[0]||current;'));
  a.ok(app.includes('scanNextPass(scanPass,strongest,scanFieldsComplete(strongest),evidence)'));
  a.ok(app.includes('Не удалось связать все названия и цены по оригинальным товарным строкам.'));
@@ -683,7 +683,8 @@ test('v104: split A / 1 header and new product names preserve true OCR row value
 
 
 // V109: Frontpad is one supplier-independent screenshot layout.
-const frontpad109=require('../supply-android/app/src/main/assets/invoice-parser.js').frontpad;
+require('../supply-android/app/src/main/assets/invoice-parser.js');
+const frontpad109=globalThis.supplyFrontpadScan;
 const shanghaiFrontpad109=[
  'Копировать','25.11.2026 22:42:45','Филиал Полярные зори 43/1',
  'Поставщик ООО Шанхай торг У','Примечание Штп0150677',
