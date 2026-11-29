@@ -37,7 +37,7 @@ function onNativeResult(answer){
   var message=String(answer?.message||'').trim();
   // Old native APKs may reject 30 mm TSPL before any bytes are sent; the
   // existing transport automatically retries using its legacy 31 mm header.
-  if(answer?.ok===false&&expectedReply==='print'&&/размер должен быть\\s*58\\s*[×x]\\s*40\\s*или\\s*31\\s*[×x]\\s*20/i.test(message)){
+  if(answer?.ok===false&&expectedReply==='print'&&/размер должен быть\s*58\s*[×x]\s*40\s*или\s*31\s*[×x]\s*20/i.test(message)){
     setHealth('checking','Совместимость 30 × 20','Android переключает транспортный заголовок. Ожидаю итоговый ответ.');
     return;
   }
