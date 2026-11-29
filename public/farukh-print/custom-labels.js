@@ -74,7 +74,18 @@ function loadPdf(){
  if(!pdfLoading)pdfLoading=(async()=>{
   var options=['/farukh-print/vendor/pdfjs.js','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'];
   for(var src of options){
-   try{await loadScript(src);if((window.pdfjsLib||window.PDFJS)?.getDocument)return window.pdfjsLib||window.PDFJS;}catch(_){}
+   try{
+    await loadScript(src);
+    var pdf=window.pdfjsLib||window.PDFJS;
+    if(pdf?.getDocument){
+     var worker=src.startsWith('https://')?
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js':
+      '/farukh-print/vendor/pdfjs.worker.js';
+     if(pdf.GlobalWorkerOptions)pdf.GlobalWorkerOptions.workerSrc=worker;
+     else pdf.workerSrc=worker;
+     return pdf;
+    }
+   }catch(_){}
   }
   throw new Error('PDF-движок недоступен. Проверь интернет и повтори.');
  })().catch(err=>{pdfLoading=null;throw err});
@@ -82,7 +93,7 @@ function loadPdf(){
 }
 async function pdfImage(item){
  var lib=await loadPdf(),array=new Uint8Array(item.bytes.slice(0));
- var task=lib.getDocument({data:array,disableWorker:true});
+ var task=lib.getDocument({data:array});
  var documentPdf=await (task.promise||task),page;
  try{
   page=await documentPdf.getPage(1);
