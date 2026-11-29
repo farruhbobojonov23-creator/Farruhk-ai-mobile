@@ -483,7 +483,7 @@ function ensureOwnerCustomPanel(){
  if(ownerCustomLoading)return ownerCustomLoading;
  const root=$('manage-custom-panel');
  root.textContent='Загружаю облачную библиотеку…';
- ownerCustomLoading=import('/print-control-custom.js?v=2')
+ ownerCustomLoading=import('/print-control-custom.js?v=3')
   .then(module=>{
    if(!canManage())throw Error('Управлять общими макетами может только владелец.');
    root.replaceChildren();

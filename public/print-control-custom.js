@@ -1,4 +1,14 @@
 // FARUKH AI owner-only "Мои этикетки", matched to existing Print Control workspace.
+// Older bundled PDF.js versions expect getViewport(scale), not getViewport({scale}).
+// In the legacy API passing an object produces NaN dimensions (canvas 0 × 0).
+export function labelPdfViewport(page, scale) {
+ const valid=v=>Number.isFinite(v?.width)&&Number.isFinite(v?.height)&&v.width>0&&v.height>0;
+ let viewport=null;
+ try{viewport=page.getViewport({scale})}catch(_){}
+ if(!valid(viewport))try{viewport=page.getViewport(scale)}catch(_){}
+ if(!valid(viewport))throw Error('PDF не удалось открыть: размер страницы не определён.');
+ return viewport;
+}
 export function mountPrintCustomControl({root}){
  const apiRoot='/api/farukh-print/admin/custom-labels';
  const node=(tag,cls,caption)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(caption!==undefined)x.textContent=caption;return x};
@@ -72,36 +82,61 @@ export function mountPrintCustomControl({root}){
   return btoa(out);
  }
  async function pdfJs(){
-  if(window.pdfjsLib?.getDocument)return window.pdfjsLib;
+  if((window.pdfjsLib||window.PDFJS)?.getDocument)return window.pdfjsLib||window.PDFJS;
   if(!pdfPromise)pdfPromise=new Promise((resolve,reject)=>{
    const script=node('script');script.src='/farukh-print/vendor/pdfjs.js';script.onload=()=>resolve(window.pdfjsLib||window.PDFJS);
    script.onerror=()=>reject(Error('PDF-движок недоступен.'));document.head.append(script);
-  }).then(lib=>{if(!lib?.getDocument)throw Error('PDF не поддерживается на этом устройстве.');lib.GlobalWorkerOptions.workerSrc='/farukh-print/vendor/pdfjs.worker.js';return lib}).catch(e=>{pdfPromise=null;throw e});
+  }).then(lib=>{if(!lib?.getDocument)throw Error('PDF не поддерживается на этом устройстве.');if(lib.GlobalWorkerOptions)lib.GlobalWorkerOptions.workerSrc='/farukh-print/vendor/pdfjs.worker.js';else lib.workerSrc='/farukh-print/vendor/pdfjs.worker.js';return lib}).catch(e=>{pdfPromise=null;throw e});
   return pdfPromise;
  }
  async function drawPreview(item,data){
   const epoch=++renderEpoch;
   const bytes=base64ToBytes(data.base64),mime=item.mime;
-  let source,documentPdf=null;
-  if(mime==='application/pdf'){
-   const lib=await pdfJs();documentPdf=await lib.getDocument({data:bytes}).promise;
-   const page=await documentPdf.getPage(1),view=page.getViewport({scale:2.25});
-   const tmp=node('canvas');tmp.width=Math.ceil(view.width);tmp.height=Math.ceil(view.height);
-   const ctx=tmp.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,tmp.width,tmp.height);
-   await page.render({canvasContext:ctx,viewport:view}).promise;source=tmp;
-  }else{
-   const blob=new Blob([bytes],{type:mime}),url=URL.createObjectURL(blob),img=new Image();
-   try{img.src=url;await img.decode();source=img}finally{URL.revokeObjectURL(url)}
-  }
+  let source,documentPdf=null,blobURL=null;
   try{
-   if(epoch!==renderEpoch)return;
-   const [w,h]=item.format==='30x20'?[240,160]:[464,320];canvas.width=w;canvas.height=h;
-   const ctx=canvas.getContext('2d'),sw=source.naturalWidth||source.width,sh=source.naturalHeight||source.height;
-   ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
+   if(mime==='application/pdf'){
+    const lib=await pdfJs(),loading=lib.getDocument({data:bytes});
+    documentPdf=await (loading.promise||loading);
+    const page=await documentPdf.getPage(1),original=labelPdfViewport(page,1);
+    const scale=Math.min(2.25,4096/Math.max(original.width,original.height));
+    const view=labelPdfViewport(page,scale),tmp=node('canvas');
+    tmp.width=Math.ceil(view.width);tmp.height=Math.ceil(view.height);
+    if(!tmp.width||!tmp.height)throw Error('PDF не удалось открыть: размер страницы равен нулю.');
+    const ctx=tmp.getContext('2d');
+    if(!ctx)throw Error('Предпросмотр PDF недоступен на этом устройстве.');
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,tmp.width,tmp.height);
+    const rendering=page.render({canvasContext:ctx,viewport:view});
+    await (rendering.promise||rendering);
+    source=tmp;
+   }else{
+    const blob=new Blob([bytes],{type:mime});
+    blobURL=URL.createObjectURL(blob);
+    const img=new Image();img.src=blobURL;
+    if(typeof img.decode==='function')await img.decode();
+    else await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('Изображение не открывается.'))});
+    source=img;
+   }
+   if(epoch!==renderEpoch)return false;
+   const [w,h]=item.format==='30x20'?[240,160]:[464,320];
+   const sw=source.naturalWidth||source.width,sh=source.naturalHeight||source.height;
+   if(!Number.isFinite(sw)||!Number.isFinite(sh)||sw<=0||sh<=0)
+    throw Error('В файле нет изображения для предпросмотра. Проверь первую страницу PDF.');
    const rotated=!!item.rotate,scale=Math.min(w/(rotated?sh:sw),h/(rotated?sw:sh));
-   ctx.save();ctx.translate(w/2,h/2);if(rotated)ctx.rotate(-Math.PI/2);
-   ctx.drawImage(source,-sw*scale/2,-sh*scale/2,sw*scale,sh*scale);ctx.restore();
-  }finally{await documentPdf?.destroy?.()}
+   if(!Number.isFinite(scale)||scale<=0)throw Error('Некорректные пропорции макета.');
+   canvas.width=w;canvas.height=h;
+   const ctx=canvas.getContext('2d');
+   if(!ctx)throw Error('Предпросмотр не поддерживается на этом устройстве.');
+   ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
+   ctx.save();
+   try{
+    ctx.translate(w/2,h/2);if(rotated)ctx.rotate(-Math.PI/2);
+    ctx.drawImage(source,-sw*scale/2,-sh*scale/2,sw*scale,sh*scale);
+   }finally{ctx.restore()}
+   return true;
+  }finally{
+   if(blobURL)URL.revokeObjectURL(blobURL);
+   try{await documentPdf?.destroy?.()}catch(_){}
+  }
  }
  async function choose(id){
   const item=items.find(x=>x.id===id);if(!item)return;
@@ -111,8 +146,10 @@ export function mountPrintCustomControl({root}){
    let data=files.get(id);
    if(!data){const response=await request('/'+encodeURIComponent(id));data=response.item;files.set(id,data)}
    if(selected!==id)return;
-   await drawPreview(item,data);say('✓ Макет открыт. Изменения доступны только владельцу.');
-  }catch(e){say('Не удалось показать макет: '+e.message,true)}
+   const ok=await drawPreview(item,data);
+   if(ok){say('✓ Макет открыт. Изменения доступны только владельцу.');return true}
+   return false;
+  }catch(e){say('Не удалось показать макет: '+e.message+' Файл в облаке не удалён.',true);return false}
  }
  async function uploadFile(event){
   const chosen=event.target.files?.[0];file.value='';if(!chosen)return;
@@ -128,8 +165,10 @@ export function mountPrintCustomControl({root}){
     revision,name:chosen.name.replace(/\.[^.]+$/,'').slice(0,100)||'Моя этикетка',
     format:size.value,rotate:rotate.checked,mime,base64});
    revision=result.revision;files.set(result.item.id,{...result.item,base64});
-   items.unshift(result.item);busy=false;drawList();await choose(result.item.id);
-   say('✓ «'+result.item.name+'» опубликована для сотрудников всех подключённых точек.');
+   items.unshift(result.item);busy=false;drawList();
+   const previewOk=await choose(result.item.id);
+   say(previewOk?'✓ «'+result.item.name+'» опубликована для сотрудников всех подключённых точек.':
+    '✓ «'+result.item.name+'» опубликована в облаке, но предпросмотр не открылся. Файл сохранён.',!previewOk);
   }catch(e){say('Не опубликовано: '+e.message,true)}
   finally{busy=false;controls()}
  }
@@ -198,9 +237,16 @@ export function mountPrintCustomControl({root}){
    const result=await request('/'+encodeURIComponent(selected),'PATCH',{
     revision,name:name.value.trim(),format:size.value,rotate:rotate.checked});
    revision=result.revision;items=items.map(x=>x.id===selected?result.item:x);drawList();
-   const data=files.get(selected);if(data)await drawPreview(result.item,data);
+   const data=files.get(selected);
+   if(data){
+    try{await drawPreview(result.item,data)}
+    catch(previewError){
+     say('✓ Изменения сохранены в облаке, но предпросмотр не построен: '+previewError.message,true);
+     return;
+    }
+   }
    say('✓ Изменения опубликованы. Сотрудники получат новый вариант.');
-  }catch(e){say('Изменения не сохранены: '+e.message,true)}
+  }catch(e){say('Изменения не сохранены в облаке: '+e.message,true)}
   finally{busy=false;controls()}
  }
  async function removeSelected(){
@@ -215,8 +261,8 @@ export function mountPrintCustomControl({root}){
   }catch(e){say('Не удалено: '+e.message,true)}
   finally{busy=false;controls()}
  }
- size.onchange=()=>{if(selected){const item=items.find(x=>x.id===selected);const data=files.get(selected);if(item&&data)void drawPreview({...item,format:size.value,rotate:rotate.checked},data)}};
- rotate.onchange=()=>{if(selected){const item=items.find(x=>x.id===selected);const data=files.get(selected);if(item&&data)void drawPreview({...item,format:size.value,rotate:rotate.checked},data)}};
+ size.onchange=()=>{if(selected){const item=items.find(x=>x.id===selected);const data=files.get(selected);if(item&&data)void drawPreview({...item,format:size.value,rotate:rotate.checked},data).catch(e=>say('Предпросмотр: '+e.message,true))}};
+ rotate.onchange=()=>{if(selected){const item=items.find(x=>x.id===selected);const data=files.get(selected);if(item&&data)void drawPreview({...item,format:size.value,rotate:rotate.checked},data).catch(e=>say('Предпросмотр: '+e.message,true))}};
  file.addEventListener('change',event=>void uploadFile(event));
  window.addEventListener('farukh-print-owner-authenticated',()=>void refresh());
  root.addEventListener('farukh-print-custom-open',()=>void refresh());
