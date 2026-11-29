@@ -6,6 +6,37 @@
 var $=id=>document.getElementById(id);
 var DB='farukh-print-custom-labels-v1',STORE='labels',MAX_BYTES=8*1024*1024;
 var selected=null,record=null,canvas=null,renderToken=0,printing=false,dbPromise=null;
+var remoteRevision=-1,remoteItems=[],remoteFiles=new Map();
+var managed=()=>window.FARUKH_PRINT_EMPLOYEE_ENTRY===true||localStorage.getItem('farukh-print:staff-managed:v1')==='1';
+function remoteCredentials(){
+ var saved=JSON.parse(localStorage.getItem('farukh-print:device:v1')||'null');
+ var session=localStorage.getItem('farukh-print:staff-session:v1')||sessionStorage.getItem('farukh-print:staff-session:v1');
+ if(!saved?.token||!session)throw new Error('Подключи устройство и войди под логином сотрудника.');
+ return {'X-Farukh-Print-Device':saved.token,'X-Farukh-Print-Staff':session};
+}
+async function remoteRequest(path=''){
+ var res=await fetch('/api/farukh-print/device/staff/custom-labels'+path,{
+  credentials:'same-origin',cache:'no-store',headers:remoteCredentials()});
+ var data=await res.json().catch(()=>({}));
+ if(!res.ok)throw new Error(data.error||'Библиотека недоступна. Проверь интернет.');
+ return data;
+}
+async function remoteList(){
+ var result=await remoteRequest();
+ if(remoteRevision!==result.revision){remoteFiles.clear();remoteRevision=result.revision;}
+ remoteItems=result.items||[];
+ if(selected&&!remoteItems.some(x=>x.id===selected)){applyRecord(null);canvas=null;}
+ return remoteItems;
+}
+async function remoteLabel(id){
+ if(!remoteItems.some(x=>x.id===id))throw Error('Этот макет удалён владельцем. Обнови список.');
+ if(remoteFiles.has(id))return remoteFiles.get(id);
+ var result=await remoteRequest('/'+encodeURIComponent(id)),item=result.item;
+ var binary=atob(item.base64),bytes=new Uint8Array(binary.length);
+ for(var i=0;i<bytes.length;i++)bytes[i]=binary.charCodeAt(i);
+ var saved={...item,bytes:bytes.buffer};
+ remoteFiles.set(id,saved);return saved;
+}
 var sizes={'58x40':[464,320],'30x20':[240,160]};
 var el=(tag,cls,text)=>{var x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
 var bridge=()=>window.FARUKH_PRINT_CUSTOM_BRIDGE;
@@ -42,6 +73,7 @@ async function allLabels(){
  return (req.result||[]).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
 }
 async function getLabel(id){
+ if(managed())return remoteLabel(id);
  var req;await requestStore('readonly',s=>{req=s.get(id);});return req.result||null;
 }
 async function saveLabel(item){await requestStore('readwrite',s=>s.put(item));}
@@ -143,6 +175,7 @@ async function renderLabel(item){
 }
 function formItem(){
  if(!record)throw new Error('Сначала загрузи файл или выбери сохранённый макет.');
+ if(managed())return {...record};
  var title=$('custom-name').value.trim();
  if(!title||title.length>100)throw new Error('Название должно содержать от 1 до 100 символов.');
  var format=$('custom-size').value;if(!sizes[format])throw new Error('Неизвестный размер.');
@@ -164,9 +197,9 @@ async function refreshPreview(){
  }catch(e){if(ticket!==renderToken)return;canvas=null;$('custom-preview').hidden=true;$('custom-preview-empty').hidden=false;status(e.message,true);}
 }
 async function showList(){
- var labels=await allLabels(),list=$('custom-list');list.replaceChildren();
+ var labels=managed()?await remoteList():await allLabels(),list=$('custom-list');list.replaceChildren();
  $('custom-count').textContent=labels.length+' сохранено';
- if(!labels.length){list.append(el('div','custom-empty','Пока нет макетов. Загрузи PDF, PNG или JPG — он сохранится на этом устройстве.'));return;}
+ if(!labels.length){list.append(el('div','custom-empty',managed()?'Владелец пока не опубликовал этикетки.':'Пока нет макетов. Загрузи PDF, PNG или JPG — он сохранится на этом устройстве.'));return;}
  for(var item of labels){
   var b=el('button','custom-item'+(selected===item.id?' active':''));b.type='button';
   b.append(el('strong','',item.name),el('small','',formatName(item.format)+' мм · '+item.mime.replace('application/','').replace('image/','').toUpperCase()));
@@ -183,6 +216,9 @@ function applyRecord(item){
  $('custom-preview-empty-only').hidden=!!item;
  $('custom-save').disabled=!canEdit();$('custom-delete').disabled=!canEdit();
  $('custom-upload').disabled=!canEdit();
+ $('custom-upload').hidden=managed();
+ $('custom-save').hidden=managed();$('custom-delete').hidden=managed();
+ for(var id of ['custom-name','custom-size','custom-rotate'])$(id).disabled=managed();
  $('custom-print').disabled=!item;
  $('custom-print').textContent=window.FarukhPrinter?.postMessage?'▣ Печатать по Bluetooth':'▣ Системная печать';
 }
@@ -253,9 +289,10 @@ async function open(){
   if(!bridge())throw new Error('Модуль FARUKH PRINT ещё загружается.');
   bridge().open();
   $('custom-upload').disabled=!canEdit();
-  $('custom-note').textContent=canEdit()
-   ?'Файлы хранятся в памяти этого устройства. Не очищай данные приложения без резервной копии.'
-   :'Режим просмотра. Для добавления и изменения шаблонов нужен доступ владельца.';
+  $('custom-note').textContent=managed()
+   ?'Макеты опубликованы владельцем в FARRUH AI и одинаковы на всех подключённых точках. Выбери шаблон и нажми «Печать».'
+   :canEdit()?'Личные файлы хранятся только на этом устройстве. Общие макеты загружаются владельцем через FARRUH AI.'
+   :'Режим просмотра. Для изменения нужен доступ владельца.';
   await showList();
   if(selected)await choose(selected);
   else{applyRecord(null);await refreshPreview();}
@@ -266,6 +303,11 @@ function init(){
  btn.onclick=()=>void open();
  $('custom-back').onclick=()=>bridge()?.close();
  $('custom-upload').onclick=()=>$('custom-file').click();
+ var refresh=el('button','button button-ghost','↻ Обновить этикетки');
+ refresh.type='button';refresh.hidden=!managed();
+ $('custom-list').before(refresh);
+ refresh.onclick=()=>void showList().then(()=>status('✓ Список обновлён из Управляющего центра.'))
+  .catch(e=>status(e.message,true));
  $('custom-file').onchange=e=>void importFile(e.target.files?.[0]);
  $('custom-save').onclick=()=>void saveAction();
  $('custom-delete').onclick=()=>void removeAction();
@@ -274,5 +316,13 @@ function init(){
  $('custom-rotate').onchange=()=>void refreshPreview();
  $('custom-name').oninput=()=>{if(record)status('Название изменено. Нажми «Сохранить» или «Печатать».');};
 }
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='visible'&&managed()&&!$('custom-labels')?.hidden)
+  void showList().catch(e=>status(e.message,true));
+});
+setInterval(()=>{
+ if(managed()&&document.visibilityState==='visible'&&!$('custom-labels')?.hidden&&window.FARUKH_PRINT_STAFF_API?.loggedIn?.())
+  void showList().catch(e=>status(e.message,true));
+},60000);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
