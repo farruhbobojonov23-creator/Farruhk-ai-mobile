@@ -96,7 +96,8 @@ function connectActions(){
     if(check&&!check.disabled)check.click();else setHealth('offline','Проверка недоступна','Подключи устройство и войди под учётной записью сотрудника.');
     return;
   }
-  if(button.disabled)return;
+  // Existing async print handlers may disable their button before this delegated listener runs.
+  if(button.disabled&&button.id!=='print-now'&&button.id!=='custom-print')return;
   if(button.id==='check-printer')requestBluetooth('status');
   if(button.id==='select-printer')requestBluetooth('select');
   if(button.id==='print-now'||button.id==='custom-print')requestBluetooth('print');
