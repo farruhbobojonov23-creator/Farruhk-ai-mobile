@@ -35,7 +35,7 @@ test('FARUKH PRINT mobile rows have readable actions without altering storage/pr
  const css=await read('public/premium-mobile-unified.css');
  const print=await read('public/print-control.js');
  const html=await read('public/index.html');
- assert.ok(html.includes("import('/print-control.js?v=27')"));
+ assert.ok(html.includes("import('/print-control.js?v=29')"));
  assert.ok(css.includes('#print-control-root .pc-row-controls button'));
  assert.ok(css.includes('min-height:44px!important'));
  assert.ok(css.includes('#print-control-root .pc-filters'));

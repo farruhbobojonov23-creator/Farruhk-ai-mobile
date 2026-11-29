@@ -6,6 +6,7 @@
 import crypto from 'node:crypto';
 import {getTemplate} from './public/farukh-print/haccp-catalog.js';
 import {installPrintStaffApi} from './print-staff-api.js';
+import {createPrintCustomLibrary} from './print-custom-library.js';
 import {configuredPrintStore} from './print-recovery-store.js';
 import {acceleratePrintStore} from './print-fast-store.js';
 import * as japanesePrepCatalog from './public/farukh-print/japanese-prep-catalog.js';
@@ -101,6 +102,7 @@ const safeDevice=d=>({id:d.id,name:d.name,createdAt:d.createdAt,lastSeenAt:d.las
 const digits=(len)=>Array.from(crypto.randomBytes(len),b=>printableChars[b%printableChars.length]).join('');
 export function installPrintSyncApi(app,{store,auth,readyCatalogImport,catalogPhotoImport,haccpCatalogImport,prepCatalogImport=japanesePrepCatalog}){
   store=acceleratePrintStore(configuredPrintStore(store));
+  const customLibrary=createPrintCustomLibrary(store);
   const persistent=store?.storage==='yandex'||process.env.FARUKH_PRINT_PERSISTENT_STORAGE==='true';
   const enabled=!!persistent&&!!auth?.enabled; // do not bypass owner password in passwordless mode
   const pending=new Map(),attempts=new Map();
@@ -190,6 +192,28 @@ export function installPrintSyncApi(app,{store,auth,readyCatalogImport,catalogPh
     invalidateFastTickets(); // reject stale preview approvals after a catalog change
     res.json({ok:true,...next});
   }));
+  // Owner-only shared artwork management. Separate from food product metadata.
+  app.get('/api/farukh-print/admin/custom-labels',protectOwner,wrap(async(req,res)=>{
+    const library=await customLibrary.list();
+    res.set('Cache-Control','no-store').json({ok:true,...library});
+  }));
+  app.post('/api/farukh-print/admin/custom-labels',protectOwner,wrap(async(req,res)=>{
+    const created=await customLibrary.create(req.body);
+    res.set('Cache-Control','no-store').status(201).json({ok:true,...created});
+  }));
+  app.patch('/api/farukh-print/admin/custom-labels/:id',protectOwner,wrap(async(req,res)=>{
+    const result=await customLibrary.update(req.params.id,req.body);
+    res.set('Cache-Control','no-store').json({ok:true,...result});
+  }));
+  app.delete('/api/farukh-print/admin/custom-labels/:id',protectOwner,wrap(async(req,res)=>{
+    const result=await customLibrary.remove(req.params.id,req.body?.revision);
+    res.set('Cache-Control','no-store').json({ok:true,...result});
+  }));
+  app.get('/api/farukh-print/admin/custom-labels/:id',protectOwner,wrap(async(req,res)=>{
+    const item=await customLibrary.get(req.params.id);
+    if(!item)throw error(404,'Макет не найден.');
+    res.set('Cache-Control','no-store').json({ok:true,item});
+  }));
   app.get('/api/farukh-print/admin/devices',protectOwner,wrap(async(req,res)=>{
     res.set('Cache-Control','no-store');res.json({ok:true,devices:(await readDevices()).map(safeDevice)});
   }));
@@ -251,6 +275,6 @@ export function installPrintSyncApi(app,{store,auth,readyCatalogImport,catalogPh
       }).catch(e=>console.warn('[farukh-print-last-seen]',e.status||'unavailable'));
     }
   }));
-  const staffApi=installPrintStaffApi(app,{store,auth,enabled,protectDevice,readCatalog});
+  const staffApi=installPrintStaffApi(app,{store,auth,enabled,protectDevice,readCatalog,customLibrary});
   invalidateFastTickets=staffApi.invalidateFastTickets;
 }

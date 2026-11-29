@@ -36,7 +36,7 @@ const sameOrigin=req=>{
 };
 const ownerCookie=req=>String(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('fai_owner='))?.slice(10)||'';
 const trim=(v,n)=>String(v||'').trim().slice(0,n);
-export function installPrintStaffApi(app,{store,auth,enabled,protectDevice,readCatalog}){
+export function installPrintStaffApi(app,{store,auth,enabled,protectDevice,readCatalog,customLibrary}){
  const limits=new Map();
  // A fast print ticket is an APPROVAL issued by the server on preview,
  // valid once and for at most 12 seconds. No permanent offline grants.
@@ -498,11 +498,25 @@ export function installPrintStaffApi(app,{store,auth,enabled,protectDevice,readC
   writeAuditInBackground(item);
   res.set('Cache-Control','no-store');res.json({ok:true,eventId:item.id,staff:userSafe(req.farukhStaff)});
  }));
+ // Shared artwork is visible to authenticated employees, but never editable.
+ app.get('/api/farukh-print/device/staff/custom-labels',protectDevice,requireStaff,safe(async(req,res)=>{
+  const state=await customLibrary.list();
+  res.set('Cache-Control','no-store').json({ok:true,...state});
+ }));
+ app.get('/api/farukh-print/device/staff/custom-labels/:id',protectDevice,requireStaff,safe(async(req,res)=>{
+  const item=await customLibrary.get(req.params.id);
+  if(!item)throw bad(404,'Макет удалён владельцем. Обнови список.');
+  res.set('Cache-Control','no-store').json({ok:true,item});
+ }));
  // Custom PDF/PNG/JPG artwork is not a food-catalog entry.
  app.post('/api/farukh-print/device/staff/authorize-custom-print',protectDevice,requireStaff,safe(async(req,res)=>{
   if(!sameOrigin(req))throw bad(403,'Неверный источник запроса.');
-  const name=trim(req.body?.name,100),format=String(req.body?.format||'');
+  const id=String(req.body?.id||''),name=trim(req.body?.name,100),format=String(req.body?.format||'');
   const copies=Number(req.body?.copies),point=trim(req.body?.point,60);
+  if(!/^[0-9a-f-]{36}$/.test(id))throw bad(403,'Выбери опубликованный владельцем макет.');
+  const approved=await customLibrary.get(id);
+  if(!approved||approved.name!==name||approved.format!==format)
+   throw bad(403,'Макет изменён или удалён владельцем. Обнови список.');
   if(!name||!['58x40','30x20'].includes(format))
    throw bad(400,'Укажи название и размер пользовательской этикетки.');
   if(!Number.isSafeInteger(copies)||copies<1||copies>20
@@ -512,7 +526,7 @@ export function installPrintStaffApi(app,{store,auth,enabled,protectDevice,readC
    status:'Запрос печати пользовательской этикетки (не подтверждение физической печати)',
    result:'pending',staff:req.farukhStaff.name,userId:req.farukhStaff.id,
    sessionAt:req.farukhSessionData.loginAt,deviceId:req.farukhPrintDevice.id,
-   login:req.farukhStaff.login,point,productId:'custom-label',product:name,
+   login:req.farukhStaff.login,point,productId:id,product:name,
    format,copies,device:req.farukhPrintDevice.name};
   if(pendingAudit.size>=500)throw bad(503,'Журнал печати перегружен.');
   writeAuditInBackground(item);

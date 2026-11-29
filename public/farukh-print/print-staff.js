@@ -202,7 +202,7 @@ const API={
   if(!point)throw Error('Точка сотрудника не выбрана.');
   var result=await call('/authorize-custom-print',{
     method:'POST',body:JSON.stringify({
-      name:String(job.name||'').trim(),format:job.format,copies:job.copies,point
+      id:job.id,name:String(job.name||'').trim(),format:job.format,copies:job.copies,point
     })
   });
   return result;

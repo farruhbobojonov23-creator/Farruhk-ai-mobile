@@ -9,7 +9,7 @@ test('custom label category is separate from approved food catalog',()=>{
  assert.match(html,/value="58x40"/);
  assert.match(html,/value="30x20"/);
  assert.match(html,/accept="[^"]*\.pdf/);
- assert.match(html,/src="\.\/custom-labels\.js\?v=1"/);
+ assert.match(html,/src="\.\/custom-labels\.js\?v=2"/);
  assert.match(html,/id="choose-prep"/);
  assert.match(html,/id="choose-ready"/);
 });
@@ -40,7 +40,7 @@ test('Bluetooth transport uses the existing secured TSPL bridge and audit',()=>{
  assert.match(engine,/for\(const id of \['home','catalog','manage','custom-labels'\]\)/);
  assert.match(staff,/async authorizeCustom\(job\)/);
  assert.match(api,/authorize-custom-print',protectDevice,requireStaff,safe/);
- assert.match(api,/productId:'custom-label'/);
+ assert.match(api,/productId:id/);
 });
 test('PDF rasterization uses locally bundled pdfjs before network fallback',()=>{
  const js=source('public/farukh-print/custom-labels.js');
