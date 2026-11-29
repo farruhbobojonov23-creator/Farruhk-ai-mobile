@@ -3,6 +3,13 @@ on:
   pull_request:
     paths:
       - 'print-staff-api.js'
+      - 'print-custom-library.js'
+      - 'print-sync-api.js'
+      - 'public/farukh-print/custom-labels.js'
+      - 'public/print-control-custom.js'
+      - 'tests/print-shared-custom-labels.test.js'
+      - 'tests/print-custom-recovery.test.js'
+      - 'tests/custom-labels.test.js'
       - 'print-recovery-store.js'
       - 'public/farukh-print/print-staff.js'
       - 'public/print-control-staff.js'
@@ -29,7 +36,12 @@ jobs:
       - name: Validate JavaScript syntax
         run: |
           node --check print-staff-api.js
+          node --check print-sync-api.js
+          node --check print-custom-library.js
+          node --check print-recovery-store.js
+          node --check public/farukh-print/custom-labels.js
+          node --check public/print-control-custom.js
           node --check public/farukh-print/print-staff.js
           node --check public/print-control-staff.js
       - name: Test employee permissions for kitchen points
-        run: node --test tests/print-staff-multipoint.test.js tests/print-staff-mobile-layout.test.js
+        run: node --test tests/print-staff-multipoint.test.js tests/print-staff-mobile-layout.test.js tests/print-shared-custom-labels.test.js tests/print-custom-recovery.test.js tests/custom-labels.test.js
