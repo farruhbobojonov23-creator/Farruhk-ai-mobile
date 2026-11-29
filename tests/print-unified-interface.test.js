@@ -29,7 +29,7 @@ test('Both label sources use the same quantity control without changing 1–20 p
  }
  assert.match(logic,/clampCounter\(\$\(button\.dataset\.counter\)/);
  assert.match(logic,/Math\.min\(upper,Math\.max\(lower/);
- assert.match(oldPrinter,/const expected=\{ready:\[464,320\],prep:\[240,160\]\}/);
+ assert.match(oldPrinter,/expected=\{ready:\[464,320\],prep:\[240,160\]\}/);
  assert.match(custom,/var sizes=\{'58x40':\[464,320\],'30x20':\[240,160\]\}/);
 });
 
