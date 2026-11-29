@@ -10,7 +10,7 @@ const oldPrinter=load('public/farukh-print/print.js');
 const custom=load('public/farukh-print/custom-labels.js');
 
 test('Unified premium print view applies to both product sizes and two owner templates',()=>{
- for(const id of ['worker-prep-tab','worker-ready-tab','custom-category-30','custom-category-58','fp-health-product','fp-health-custom','copies','custom-copies']){
+ for(const id of ['worker-prep-tab','worker-ready-tab','custom-category-30','custom-category-58','fp-health-product','fp-health-custom','copies','custom-copies','custom-close-preview','fp-custom-backdrop']){
   assert.match(html,new RegExp('id="'+id+'"'));
  }
  assert.match(html,/print-unified\.css\?v=1/);
@@ -18,6 +18,9 @@ test('Unified premium print view applies to both product sizes and two owner tem
  assert.match(style,/#catalog \.printing-panel,#custom-labels \.custom-print-panel/);
  assert.match(style,/#custom-labels \.custom-template-card/);
  assert.match(style,/body\.worker-preview-open #catalog #print-now\{position:sticky/);
+ assert.match(style,/body\.fp-custom-preview-open #custom-labels \.custom-print-panel/);
+ assert.match(logic,/function openCustomSheet\(\)/);
+ assert.match(logic,/function closeCustomSheet\(\)/);
  assert.match(style,/#custom-labels \.custom-print-panel #custom-print\{position:fixed/);
 });
 
