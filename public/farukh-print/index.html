@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="./print-premium.css?v=9">
 <link rel="stylesheet" href="./custom-labels.css?v=2">
 <link rel="stylesheet" href="./manage-custom-cloud.css?v=1">
-<link rel="stylesheet" href="./print-unified.css?v=1">
+<link rel="stylesheet" href="./print-unified.css?v=2">
 <title>FARUKH PRINT — Этикетки</title>
 <style id="ipad-safari-dialog-compat">
 /* Older iPad Safari may render closed <dialog> elements inline. */
@@ -192,8 +192,8 @@ if (typeof window.structuredClone !== 'function') {
     <button id="printed-at-now" class="button button-ghost" type="button" title="Поставить текущее время, продолжить автоматическое обновление">↻ Сейчас</button></div>
     <label class="field" id="point-field" hidden>Название точки<input id="point-name" type="text" maxlength="40" placeholder="Например, Плазма"></label>
     <div class="print-row"><div class="fp-count-field"><label for="copies">Количество этикеток</label><div class="fp-counter"><button type="button" data-counter="copies" data-step="-1" aria-label="Уменьшить количество">−</button><input id="copies" type="number" min="1" max="20" value="1" inputmode="numeric" aria-label="Количество этикеток"><button type="button" data-counter="copies" data-step="1" aria-label="Увеличить количество">+</button></div></div><button class="button button-ghost" id="select-printer" type="button">⌁ Принтер V3 BT</button></div>
-    <button class="button button-ghost check-printer" id="check-printer" type="button">◎ Проверить Bluetooth · V3 BT</button>
-    <button class="button button-ghost check-printer" id="print-geometry-check" type="button">▤ Проверить размер и SVG без печати</button>
+    <div class="fp-check-row" aria-label="Проверки перед печатью"><button class="button button-ghost check-printer" id="check-printer" type="button">◎ Проверить Bluetooth · V3 BT</button>
+    <button class="button button-ghost check-printer" id="print-geometry-check" type="button">▤ Проверить размер и SVG без печати</button></div>
     <button class="button button-main" id="print-now" type="button">▣ Печатать этикетку <span>→</span></button>
     <button class="system-print" id="print-system" type="button">Системная печать / PDF</button>
     <p id="print-message" role="status" aria-live="polite" class="print-message">Ожидаю выбора товара.</p>
