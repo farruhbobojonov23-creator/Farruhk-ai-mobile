@@ -22,7 +22,9 @@ export function createPrintRecoveryStore(source,initialProducts){
     if(!value||value.format!=='farukh-print-cloud-envelope-v1'||!Object.hasOwn(value,'payload'))throw httpError(503,'Новая база не подтверждена.');
     return value.payload;
   };
-  const checkName=name=>{if(!Object.hasOwn(initial,name))throw httpError(400,'Неизвестный файл базы печати.');return prefix+name};
+  // New libraries are optional: previous recovery generations must remain intact.
+  const optional=name=>name==='farukh-print-custom-index.json'||/^farukh-print-custom-[0-9a-f-]{36}\\.json$/.test(name);
+  const checkName=name=>{if(!Object.hasOwn(initial,name)&&!optional(name))throw httpError(400,'Неизвестный файл базы печати.');return prefix+name};
   async function checkedWrite(name,payload){
     const wrapped=envelope(payload);
     await source.write(name,wrapped);
@@ -45,7 +47,9 @@ export function createPrintRecoveryStore(source,initialProducts){
   return {
     storage:source.storage,
     ready:ensure,
-    async read(name){await ensure();return unpack(await source.read(checkName(name),null))},
+    async read(name,fallback){await ensure();const value=await source.read(checkName(name),null);
+      if(value===null&&optional(name))return structuredClone(fallback);
+      return unpack(value);},
     async write(name,value){await ensure();await checkedWrite(checkName(name),value)},
     async transaction(fn){await ensure();return source.transaction(fn)}
   };
