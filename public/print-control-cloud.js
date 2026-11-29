@@ -101,11 +101,12 @@ export function mountPrintCloudControl({root,renderLocal}){
    const info=await api('/sync/status');
    enabled=!!info.enabled;
    if(!enabled){
-    tell(info.permanent?'Нужно настроить защищённый вход владельца FARUKH AI.':'Облачная синхронизация пока недоступна: требуется постоянное хранилище Яндекс Диска.',true);
+     mark('Облако: недоступно',true);
+     tell(info.permanent?'Нужно настроить защищённый вход владельца FARUKH AI.':'Облачная синхронизация пока недоступна: требуется постоянное хранилище Яндекс Диска.',true);
     updateState();return;
    }
    await refreshRemote();
-  }catch(e){tell('Не удалось проверить облако: '+e.message,true)}
+  }catch(e){mark('Облако: недоступно',true);tell('Не удалось проверить облако: '+e.message,true)}
  }
  async function refreshRemote(){
   if(!enabled||busy)return;
@@ -148,6 +149,7 @@ export function mountPrintCloudControl({root,renderLocal}){
   lock(true);mark('Публикую изменения…',true);
   try{
     const local=read(),submitted=carryOwnerPhotos(local,remoteProducts),originalRev=rev;
+    if(autoMode===true&&agreed()?.local===digest(local)){mark('Каталог синхронизирован · версия '+rev);return;}
     const out=await api('/admin/catalog',{method:'PUT',body:JSON.stringify({revision:originalRev,products:submitted})});
     rev=out.revision;remoteProducts=out.products;auto=true;
     if(JSON.stringify(local)===JSON.stringify(read())&&JSON.stringify(local)!==JSON.stringify(submitted)){
@@ -159,6 +161,7 @@ export function mountPrintCloudControl({root,renderLocal}){
     const pending=digest(read())!==digest(submitted);
     mark(pending?'Есть новые локальные изменения · версия '+rev:'Опубликовано · версия '+rev,pending);
     tell(pending?'Предыдущие изменения опубликованы, новые ожидают синхронизации.':'Опубликована версия '+rev+' · '+out.products.length+' этикеток. Телефоны и планшеты получат обновление.');
+    if(pending)queue=queue.then(()=>publish(true)).catch(e=>tell(e.message,true));
   }catch(e){
     auto=false;mark('Изменения не опубликованы',true);if(e.status===401)askForLogin();else tell('База не опубликована: '+e.message+(e.status===409?' Нельзя перезаписывать изменения с другого устройства.':'') ,true);
   }finally{lock(false);updateState()}
