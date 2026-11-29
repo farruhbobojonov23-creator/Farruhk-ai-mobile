@@ -173,6 +173,19 @@ app.get('/farukh-print/vendor/pdfjs.js',async(req,res,next)=>{
  }catch(e){next(e)}
 });
 
+app.get('/farukh-print/vendor/pdfjs.worker.js',async(req,res,next)=>{
+ try{
+  for(const version of ['v2.0.550','v1.10.100','v1.10.88','v1.9.426']){
+   try{
+    const source=await fs.readFile(new URL('./node_modules/pdf-parse/lib/pdf.js/'+version+'/build/pdf.worker.js',import.meta.url),'utf8');
+    res.set('Cache-Control','public, max-age=86400').type('application/javascript').send(source);
+    return;
+   }catch(e){if(e.code!=='ENOENT')throw e}
+  }
+  res.status(503).type('text/plain').send('PDF worker unavailable');
+ }catch(e){next(e)}
+});
+
 // Cache only immutable visual resources for repeat visits. Versioned JS/CSS
 // remain revalidated frequently so the owner receives the newest designs.
 app.use(express.static('public',{
