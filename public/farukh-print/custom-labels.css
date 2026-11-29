@@ -28,3 +28,40 @@
 #choose-custom{border-color:rgba(230,182,99,.55)}
 #choose-custom .type-icon{color:#e9b95f}
 @media(max-width:760px){#custom-labels .custom-layout{grid-template-columns:1fr}#custom-labels .custom-list{max-height:240px}#custom-labels .custom-card{padding:13px}}
+
+/* Owner-published templates: choose size first; browse cards like the product catalog. */
+#custom-labels{padding-bottom:calc(125px + env(safe-area-inset-bottom))}
+#custom-labels .custom-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+#custom-labels .custom-category{display:grid;grid-template-columns:auto 1fr;column-gap:12px;row-gap:4px;align-items:center;text-align:left;min-height:108px;padding:15px;border-radius:16px;border:1px solid #695338;background:linear-gradient(145deg,#242124,#121619);color:#f9e9cc;cursor:pointer;box-shadow:0 10px 26px #0003}
+#custom-labels .custom-category-icon{grid-row:span 2;font-size:32px;color:#e2b66b;text-align:center;min-width:36px}
+#custom-labels .custom-category strong{font-size:16px;line-height:1.2}
+#custom-labels .custom-category small{font-size:11px;color:#c4b69e}
+#custom-labels .custom-category.active{border-color:#f0c477;background:linear-gradient(145deg,#40321f,#1c1e21);box-shadow:inset 0 0 0 1px #d6a65e,0 6px 24px #0005}
+#custom-labels .custom-category:focus-visible,#custom-labels .custom-template-card button:focus-visible{outline:2px solid #f4c981;outline-offset:2px}
+#custom-labels .custom-layout{grid-template-columns:minmax(0,1fr)}
+#custom-labels .custom-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-height:none;overflow:visible;align-items:stretch}
+#custom-labels .custom-template-card{display:flex;flex-direction:column;gap:6px;min-width:0;padding:8px;border-radius:14px;border:1px solid rgba(222,182,113,.34);background:linear-gradient(155deg,#2b282a,#171a1d);box-shadow:0 8px 19px #0004}
+#custom-labels .custom-template-card.active{border-color:#eac077;box-shadow:inset 0 0 0 1px #eac077,0 8px 19px #0006}
+#custom-labels .custom-template-open{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0;width:100%;padding:0;background:transparent;border:0;color:#f2e6d1;text-align:left;cursor:pointer}
+#custom-labels .custom-template-cover{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;aspect-ratio:1.44;width:100%;border-radius:9px;background:#f7f5ef;border:1px solid #77706a}
+#custom-labels .custom-template-thumbnail{display:block;max-width:100%;width:100%;height:100%;object-fit:contain}
+#custom-labels .custom-template-thumbnail[hidden]{display:none}
+#custom-labels .custom-thumb-placeholder{display:flex;align-items:center;justify-content:center;font-size:11px;color:#5c5957;text-align:center;padding:6px}
+#custom-labels .custom-template-name{display:block;width:100%;font-size:13px;line-height:1.25;overflow-wrap:anywhere}
+#custom-labels .custom-template-format{color:#c7b395;font-size:11px}
+#custom-labels .custom-template-print{width:100%;min-height:35px;border:1px solid #dfbb7d;border-radius:9px;background:linear-gradient(140deg,#e3bb78,#b88c4b);color:#17140f;font-size:12px;font-weight:800;cursor:pointer}
+#custom-labels .custom-print-panel{scroll-margin-top:75px}
+#custom-labels #custom-editor{scroll-margin-top:90px}
+#custom-labels .custom-library-panel>.custom-list>.custom-empty{grid-column:1/-1}
+@media(max-width:760px){
+ #custom-labels .custom-list{max-height:none}
+ #custom-labels .custom-categories{gap:8px}
+ #custom-labels .custom-category{min-height:91px;padding:10px;column-gap:6px}
+ #custom-labels .custom-category-icon{font-size:23px;min-width:25px}
+ #custom-labels .custom-category strong{font-size:13px}
+ #custom-labels .custom-list{gap:7px}
+ #custom-labels .custom-template-card{padding:5px;gap:5px;border-radius:11px}
+ #custom-labels .custom-template-name{font-size:11px}
+ #custom-labels .custom-template-format{font-size:10px}
+ #custom-labels .custom-template-print{font-size:11px;min-height:32px}
+}
