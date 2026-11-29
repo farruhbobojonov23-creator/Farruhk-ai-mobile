@@ -1,0 +1,30 @@
+/* Separate saved-label workspace; approved food label styles untouched. */
+#custom-labels{padding-bottom:80px}
+#custom-labels .custom-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 15px}
+#custom-labels .custom-heading small{color:#b9a98a;font-size:12px}
+#custom-labels .custom-layout{display:grid;grid-template-columns:minmax(230px,0.87fr) minmax(270px,1.13fr);gap:14px;align-items:start}
+#custom-labels .custom-card{border:1px solid rgba(223,177,99,.33);border-radius:18px;background:linear-gradient(155deg,#1a1a1c,#111316);box-shadow:0 8px 25px #0003;padding:16px;min-width:0}
+#custom-labels h3{font-size:17px;color:#f0e0bd;margin:0 0 10px}
+#custom-labels .custom-list{display:grid;gap:8px;max-height:420px;overflow:auto}
+#custom-labels .custom-item{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:#191b1e;border:1px solid #615138;color:#f7e9cc;border-radius:12px;padding:13px;cursor:pointer;width:100%;overflow-wrap:anywhere}
+#custom-labels .custom-item.active{background:#393022;border-color:#e9ba69;box-shadow:inset 0 0 0 1px #e9ba69}
+#custom-labels .custom-item strong{font-size:14px}
+#custom-labels .custom-item small{color:#bcb2a0;font-size:11px}
+#custom-labels .custom-empty{font-size:13px;color:#c7bca9;line-height:1.55;padding:16px;border:1px dashed #65563e;border-radius:12px}
+#custom-labels .custom-fields{display:grid;gap:12px}
+#custom-labels .custom-fields label{display:grid;gap:6px;font-size:13px;font-weight:700;color:#e8d6b2}
+#custom-labels input:not([type=checkbox]),#custom-labels select{width:100%;min-height:44px;background:#0b0e12;color:#f6e8ce;border:1px solid #786140;border-radius:10px;padding:10px;font:inherit}
+#custom-labels .custom-line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#custom-labels .custom-line label{display:flex;align-items:center;gap:7px}
+#custom-labels .custom-line input[type=checkbox]{width:18px;height:18px;accent-color:#eac078}
+#custom-labels .custom-preview-box{display:flex;align-items:center;justify-content:center;min-height:200px;border:1px dashed #896f46;border-radius:14px;background:#252528;padding:14px;margin:12px 0}
+#custom-labels .custom-preview-box canvas{display:block;max-width:100%;width:min(100%,420px);height:auto;background:white;box-shadow:0 4px 14px #0007}
+#custom-labels .custom-preview-box .custom-empty{max-width:300px}
+#custom-labels .custom-actions{display:flex;gap:8px;flex-wrap:wrap}
+#custom-labels .custom-actions button{flex:1;min-width:135px}
+#custom-labels .custom-note,#custom-labels .custom-status{font-size:12px;color:#d2c5ac;line-height:1.5;margin:12px 0 0}
+#custom-labels .custom-status[data-error=yes]{color:#ff9f94}
+#custom-labels button:disabled{opacity:.5;cursor:not-allowed}
+#choose-custom{border-color:rgba(230,182,99,.55)}
+#choose-custom .type-icon{color:#e9b95f}
+@media(max-width:760px){#custom-labels .custom-layout{grid-template-columns:1fr}#custom-labels .custom-list{max-height:240px}#custom-labels .custom-card{padding:13px}}
