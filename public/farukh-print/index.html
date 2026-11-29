@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="./print-premium.css?v=9">
 <link rel="stylesheet" href="./custom-labels.css?v=2">
 <link rel="stylesheet" href="./manage-custom-cloud.css?v=1">
-<link rel="stylesheet" href="./print-unified.css?v=2">
+<link rel="stylesheet" href="./print-unified.css?v=3">
 <title>FARUKH PRINT — Этикетки</title>
 <style id="ipad-safari-dialog-compat">
 /* Older iPad Safari may render closed <dialog> elements inline. */
@@ -132,7 +132,7 @@ if (typeof window.structuredClone !== 'function') {
         <div class="custom-preview-box"><canvas id="custom-preview" hidden role="img" aria-label="Предпросмотр моей этикетки"></canvas><p class="custom-empty" id="custom-preview-empty">Подготавливаю макет…</p></div>
         <div class="custom-fields">
           <div class="fp-count-field"><label for="custom-copies">Количество этикеток</label><div class="fp-counter"><button type="button" data-counter="custom-copies" data-step="-1" aria-label="Уменьшить количество">−</button><input id="custom-copies" type="number" value="1" min="1" max="20" inputmode="numeric" aria-label="Количество этикеток"><button type="button" data-counter="custom-copies" data-step="1" aria-label="Увеличить количество">+</button></div></div>
-          <div class="fp-custom-tools"><button class="button button-ghost fp-custom-check" id="custom-select-printer" type="button">⌁ Выбрать V3 BT</button><button class="button button-ghost fp-custom-check" id="custom-check-printer" type="button">◎ Проверить Bluetooth</button></div>
+          <details class="fp-diagnostics"><summary>Принтер и диагностика</summary><div class="fp-custom-tools"><button class="button button-ghost fp-custom-check" id="custom-select-printer" type="button">⌁ Выбрать V3 BT</button><button class="button button-ghost fp-custom-check" id="custom-check-printer" type="button">◎ Проверить Bluetooth</button></div></details>
           <div class="custom-actions"><button id="custom-save" class="button button-ghost" type="button">✓ Сохранить</button><button id="custom-delete" class="button button-ghost" type="button">Удалить</button></div>
           <button id="custom-print" class="button button-main" type="button">▣ Печатать этикетку</button>
         </div>
@@ -192,10 +192,10 @@ if (typeof window.structuredClone !== 'function') {
     <button id="printed-at-now" class="button button-ghost" type="button" title="Поставить текущее время, продолжить автоматическое обновление">↻ Сейчас</button></div>
     <label class="field" id="point-field" hidden>Название точки<input id="point-name" type="text" maxlength="40" placeholder="Например, Плазма"></label>
     <div class="print-row"><div class="fp-count-field"><label for="copies">Количество этикеток</label><div class="fp-counter"><button type="button" data-counter="copies" data-step="-1" aria-label="Уменьшить количество">−</button><input id="copies" type="number" min="1" max="20" value="1" inputmode="numeric" aria-label="Количество этикеток"><button type="button" data-counter="copies" data-step="1" aria-label="Увеличить количество">+</button></div></div><button class="button button-ghost" id="select-printer" type="button">⌁ Принтер V3 BT</button></div>
-    <div class="fp-check-row" aria-label="Проверки перед печатью"><button class="button button-ghost check-printer" id="check-printer" type="button">◎ Проверить Bluetooth · V3 BT</button>
+    <details class="fp-diagnostics"><summary>Принтер и диагностика</summary><div class="fp-check-row" aria-label="Проверки перед печатью"><button class="button button-ghost check-printer" id="check-printer" type="button">◎ Проверить Bluetooth · V3 BT</button>
     <button class="button button-ghost check-printer" id="print-geometry-check" type="button">▤ Проверить размер и SVG без печати</button></div>
+    <button class="system-print" id="print-system" type="button">Системная печать / PDF</button></details>
     <button class="button button-main" id="print-now" type="button">▣ Печатать этикетку <span>→</span></button>
-    <button class="system-print" id="print-system" type="button">Системная печать / PDF</button>
     <p id="print-message" role="status" aria-live="polite" class="print-message">Ожидаю выбора товара.</p>
     <p class="print-note">Android: печать напрямую через Bluetooth. В браузере — системная печать. Проверь первую наклейку на принтере V3 BT.</p>
   </div></div>
@@ -275,6 +275,6 @@ if (typeof window.structuredClone !== 'function') {
 </form>
 </dialog>
 <div id="print-paper" class="paper-only" aria-hidden="true"></div>
-<script src="./legacy/vendor/qrcode.js?v=2" defer></script><script src="./legacy/vendor/jsqr.js?v=1" defer></script><script src="./legacy/print-pro-scanner.js?v=3" defer></script><script src="./legacy/print-updates.js?v=2" defer></script><script src="./legacy/prep-studio-images.js?v=1" defer></script><script src="./legacy/prep-studio-atlas.js?v=2" defer></script><script src="./legacy/prep-photo-library.js?v=2" defer></script><script src="./legacy/prep-sanpin-sources.js?v=1" defer></script><script src="./legacy/categories.js?v=2" defer></script><script src="./legacy/photo-utils.js?v=2" defer></script><script src="./legacy/label-svg.js?v=3" defer></script><script src="./legacy/premium-ready-label.js?v=4" defer></script><script src="./legacy/premium-prep-label.js?v=1" defer></script><script src="./legacy/prep-3d-elements.js?v=2" defer></script><script src="./legacy/prep-approved-3d-atlas.js?v=2" defer></script><script src="./legacy/print.js?v=66" defer></script><script src="./legacy/print-sync.js?v=8" defer></script><script src="./legacy/print-staff.js?v=11" defer></script><script src="./custom-labels.js?v=4" defer></script><script src="./print-unified.js?v=1" defer></script>
+<script src="./legacy/vendor/qrcode.js?v=2" defer></script><script src="./legacy/vendor/jsqr.js?v=1" defer></script><script src="./legacy/print-pro-scanner.js?v=3" defer></script><script src="./legacy/print-updates.js?v=2" defer></script><script src="./legacy/prep-studio-images.js?v=1" defer></script><script src="./legacy/prep-studio-atlas.js?v=2" defer></script><script src="./legacy/prep-photo-library.js?v=2" defer></script><script src="./legacy/prep-sanpin-sources.js?v=1" defer></script><script src="./legacy/categories.js?v=2" defer></script><script src="./legacy/photo-utils.js?v=2" defer></script><script src="./legacy/label-svg.js?v=3" defer></script><script src="./legacy/premium-ready-label.js?v=4" defer></script><script src="./legacy/premium-prep-label.js?v=1" defer></script><script src="./legacy/prep-3d-elements.js?v=2" defer></script><script src="./legacy/prep-approved-3d-atlas.js?v=2" defer></script><script src="./legacy/print.js?v=66" defer></script><script src="./legacy/print-sync.js?v=8" defer></script><script src="./legacy/print-staff.js?v=11" defer></script><script src="./custom-labels.js?v=5" defer></script><script src="./print-unified.js?v=2" defer></script>
 </body>
 </html>
