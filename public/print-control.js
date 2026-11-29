@@ -113,9 +113,10 @@ export function mountPrintControl({root}){
  const notice=el('p','pc-alert');notice.hidden=true;
  const workspaceNav=el('nav','pc-workspace-tabs');workspaceNav.setAttribute('aria-label','Разделы управления печатью');
  root.dataset.pcWorkspace='catalog';
- for(const [view,label] of [['catalog','Товары'],['staff','Сотрудники'],['cloud','Облако'],['backup','Копии и настройки']]){
+ for(const [view,label] of [['catalog','Товары'],['custom','Мои этикетки'],['staff','Сотрудники'],['cloud','Облако'],['backup','Копии и настройки']]){
   const item=btn(label,'pc-workspace-tab'+(view==='catalog'?' active':''),()=>{
    root.dataset.pcWorkspace=view;
+   if(view==='custom')root.dispatchEvent(new Event('farukh-print-custom-open'));
    for(const b of workspaceNav.children){const active=b.dataset.workspace===view;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false')}
   });item.dataset.workspace=view;item.setAttribute('aria-current',view==='catalog'?'page':'false');workspaceNav.append(item);
  }
