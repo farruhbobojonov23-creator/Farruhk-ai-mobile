@@ -59,9 +59,28 @@ function clampCounter(input,step){
   input.dispatchEvent(new Event('input',{bubbles:true}));
   input.dispatchEvent(new Event('change',{bubbles:true}));
 }
+function closeCustomSheet(){
+  document.body.classList.remove('fp-custom-preview-open');
+  var backdrop=$('fp-custom-backdrop'),close=$('custom-close-preview');
+  if(backdrop)backdrop.hidden=true;
+  if(close)close.hidden=true;
+}
+function openCustomSheet(){
+  var screen=$('custom-labels'),editor=$('custom-editor');
+  if(!screen||screen.hidden||!editor||editor.hidden)return;
+  document.body.classList.add('fp-custom-preview-open');
+  var backdrop=$('fp-custom-backdrop'),close=$('custom-close-preview');
+  if(backdrop)backdrop.hidden=false;
+  if(close)close.hidden=false;
+}
 function connectActions(){
  document.addEventListener('click',function(e){
   var button=e.target.closest('button');if(!button)return;
+  if(button.id==='custom-close-preview'){e.preventDefault();closeCustomSheet();return;}
+  if(button.id==='custom-back'){closeCustomSheet();return;}
+  if(button.classList.contains('custom-template-open')||button.classList.contains('custom-template-print')){
+    window.setTimeout(openCustomSheet,250);
+  }
   if(button.dataset.counter){
     e.preventDefault();
     clampCounter($(button.dataset.counter),Number(button.dataset.step)||0);
@@ -109,6 +128,11 @@ function connectErrorMessages(){
 function init(){
   if(!$('fp-health-product')||!$('fp-health-custom'))return;
   connectActions();connectNativeResponses();connectErrorMessages();
+  var editor=$('custom-editor'),backdrop=$('fp-custom-backdrop');
+  if(editor)new MutationObserver(function(){if(editor.hidden)closeCustomSheet();else openCustomSheet();})
+    .observe(editor,{attributes:true,attributeFilter:['hidden']});
+  if(backdrop)backdrop.addEventListener('click',closeCustomSheet);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeCustomSheet();});
   accountHealth();
   window.setInterval(accountHealth,3000);
 }
