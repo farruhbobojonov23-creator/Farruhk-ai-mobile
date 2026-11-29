@@ -477,14 +477,50 @@ function renderCatalog(){
  list.append(cards);
  renderShortcuts();updatePreview();
 }
+let ownerCustomPanel=null,ownerCustomLoading=null;
+function ensureOwnerCustomPanel(){
+ if(ownerCustomPanel)return Promise.resolve(ownerCustomPanel);
+ if(ownerCustomLoading)return ownerCustomLoading;
+ const root=$('manage-custom-panel');
+ root.textContent='Загружаю облачную библиотеку…';
+ ownerCustomLoading=import('/print-control-custom.js?v=2')
+  .then(module=>{
+   if(!canManage())throw Error('Управлять общими макетами может только владелец.');
+   root.replaceChildren();
+   ownerCustomPanel=module.mountPrintCustomControl({root});
+   return ownerCustomPanel;
+  }).catch(error=>{
+   ownerCustomLoading=null;
+   root.textContent='Не удалось открыть общую библиотеку: '+error.message;
+   throw error;
+  });
+ return ownerCustomLoading;
+}
 function openManage(type=manageKind){
  if(isManaged())return;
  if(!canManage())return;
  manageKind=type;show('manage');renderManage();
 }
 function renderManage(){
- renderHome();$('manage-ready').classList.toggle('selected',manageKind==='ready');$('manage-prep').classList.toggle('selected',manageKind==='prep');
- $('premium-template-card').hidden=manageKind!=='ready';$('premium-prep-card').hidden=manageKind!=='prep';
+ renderHome();
+ const shared=manageKind==='custom';
+ $('manage').dataset.manageKind=manageKind;
+ $('manage-ready').classList.toggle('selected',manageKind==='ready');
+ $('manage-prep').classList.toggle('selected',manageKind==='prep');
+ $('manage-custom').classList.toggle('selected',shared);
+ $('manage-context').textContent=shared?'ОБЩАЯ ОБЛАЧНАЯ БИБЛИОТЕКА':'ЛОКАЛЬНАЯ БАЗА';
+ $('manage-intro').textContent=shared
+  ?'Макеты PDF / PNG / JPG публикуются владельцем в облаке и становятся доступны сотрудникам всех подключённых точек. Здесь можно загрузить новые и перенести уже сохранённые на этом устройстве.'
+  :'Создай свою базу один раз. Она хранится на этом устройстве, отдельно от FARUKH AI. Для переноса на телефон или планшет используй резервную копию.';
+ $('manage-custom-panel').hidden=!shared;
+ $('add-item').hidden=shared;
+ $('premium-template-card').hidden=manageKind!=='ready';
+ $('premium-prep-card').hidden=manageKind!=='prep';
+ if(shared){
+  if(ownerCustomPanel)void ownerCustomPanel.refresh();
+  else void ensureOwnerCustomPanel().catch(error=>status(error.message,true));
+  return;
+ }
  const list=$('manage-list');list.replaceChildren();
  const items=products.filter(p=>p.kind===manageKind).sort((a,b)=>a.name.localeCompare(b.name,'ru'));
  $('manage-empty').hidden=items.length>0;
@@ -1290,7 +1326,7 @@ function boot(){
  $('haccp-new').onclick=()=>{const p=current();if(!isHaccp(p))return;if(!confirm('Начать новую порцию для этой ёмкости? Нажимай только после приготовления или заполнения.'))return;haccpDraft={id:p.id,batch:null};$('haccp-limit').value='';updatePreview();};
  $('haccp-limit').addEventListener('input',updatePreview);
  $('point-name').addEventListener('input',updatePreview);
- $('manage-ready').onclick=()=>openManage('ready');$('manage-prep').onclick=()=>openManage('prep');
+ $('manage-ready').onclick=()=>openManage('ready');$('manage-prep').onclick=()=>openManage('prep');$('manage-custom').onclick=()=>openManage('custom');
  $('load-starter-prep').onclick=async()=>{
   if(!canManage()){alert('Каталогом управляет владелец FARUKH AI.');return}
   try{
@@ -1358,7 +1394,7 @@ function boot(){
  $('preview-canvas').hidden=true;$('no-preview').hidden=false;$('print-now').disabled=true;
  if(!native){$('select-printer').textContent='Android Bluetooth';}
  const requested=new URLSearchParams(location.search).get('manage');
- if(['ready','prep'].includes(requested))openManage(requested);
+ if(['ready','prep','custom'].includes(requested))openManage(requested);
  void checkOwnerAccess();
  window.addEventListener('storage',ev=>{
   if(ev.key!==KEY)return;
