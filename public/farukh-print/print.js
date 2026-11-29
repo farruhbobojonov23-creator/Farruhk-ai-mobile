@@ -1042,7 +1042,7 @@ window.FARUKH_PRINT_CUSTOM_BRIDGE={
   let eventId=null;
   try{
    const auth=await window.FARUKH_PRINT_STAFF_API?.authorizeCustom({
-    name:meta.name,format:meta.format,copies:customCopies,point:window.FARUKH_PRINT_STAFF_API?.point()
+    id:meta.id,name:meta.name,format:meta.format,copies:customCopies,point:window.FARUKH_PRINT_STAFF_API?.point()
    });
    if(!auth?.ok)throw Error('Проверка прав печати не завершена.');
    eventId=auth.eventId||null;
