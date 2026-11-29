@@ -110,3 +110,28 @@
   #catalog .fp-date-row #printed-at-now{margin-top:-6px}
 }
 @media(prefers-reduced-motion:reduce){.fp-health,.fp-counter button{transition:none!important}}
+
+/* Saved templates open the same bottom sheet as product labels on phones. */
+#fp-custom-backdrop[hidden]{display:none!important}
+#custom-close-preview{display:none}
+@media(max-width:770px){
+  #custom-labels .custom-print-panel{display:none}
+  body.fp-custom-preview-open{overflow:hidden}
+  body.fp-custom-preview-open #fp-custom-backdrop{
+    display:block!important;position:fixed;inset:0;z-index:298;
+    background:#080f1ac4;backdrop-filter:blur(3px)
+  }
+  body.fp-custom-preview-open #custom-labels .custom-print-panel{
+    display:block!important;position:fixed;z-index:299;left:0;right:0;bottom:0;
+    max-height:min(90dvh,850px);overflow-y:auto;overscroll-behavior:contain;
+    border-radius:23px 23px 0 0;padding:15px 16px calc(26px + env(safe-area-inset-bottom,0px));
+    box-shadow:0 -14px 45px #050a1280
+  }
+  body.fp-custom-preview-open #custom-close-preview{display:block;width:100%;min-height:43px;margin:0 0 10px}
+  body.fp-custom-preview-open #custom-labels .custom-print-panel #custom-print{
+    position:sticky;bottom:0;left:auto;right:auto;width:100%;
+    z-index:3;box-shadow:0 0 0 8px #1b2530,0 5px 24px #d42d5e77
+  }
+  body.fp-custom-preview-open #custom-labels #custom-editor{padding-bottom:0}
+  body.worker-managed #custom-labels #custom-editor>.custom-fields:first-child{display:none}
+}
