@@ -7,6 +7,10 @@ on:
       - 'print-sync-api.js'
       - 'public/farukh-print/custom-labels.js'
       - 'public/print-control-custom.js'
+      - 'public/farukh-print/print.js'
+      - 'public/farukh-print/index.html'
+      - 'public/farukh-print/manage-custom-cloud.css'
+      - 'tests/print-owner-custom-manage.test.js'
       - 'tests/print-shared-custom-labels.test.js'
       - 'tests/print-custom-recovery.test.js'
       - 'tests/custom-labels.test.js'
@@ -41,7 +45,8 @@ jobs:
           node --check print-recovery-store.js
           node --check public/farukh-print/custom-labels.js
           node --check public/print-control-custom.js
+          node --check public/farukh-print/print.js
           node --check public/farukh-print/print-staff.js
           node --check public/print-control-staff.js
       - name: Test employee permissions for kitchen points
-        run: node --test tests/print-staff-multipoint.test.js tests/print-staff-mobile-layout.test.js tests/print-shared-custom-labels.test.js tests/print-custom-recovery.test.js tests/custom-labels.test.js
+        run: node --test tests/print-staff-multipoint.test.js tests/print-staff-mobile-layout.test.js tests/print-shared-custom-labels.test.js tests/print-custom-recovery.test.js tests/custom-labels.test.js tests/print-owner-custom-manage.test.js
