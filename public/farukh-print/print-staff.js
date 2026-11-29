@@ -195,6 +195,18 @@ const API={
    }
   }
  },
+ async authorizeCustom(job){
+  if(localStorage.getItem(MANAGED)!=='1')throw Error('Для печати подключи устройство к FARUKH AI.');
+  if(!staff||!session||!paired)throw Error('Войди под логином сотрудника и подключи устройство.');
+  var point=selectedPoint();
+  if(!point)throw Error('Точка сотрудника не выбрана.');
+  var result=await call('/authorize-custom-print',{
+    method:'POST',body:JSON.stringify({
+      name:String(job.name||'').trim(),format:job.format,copies:job.copies,point
+    })
+  });
+  return result;
+ },
  async authorize(job){
   if(localStorage.getItem(MANAGED)!=='1')return {ok:true,unmanaged:true};
   if(!staff||!session)throw Error('Сначала войди как сотрудник на панели «Доступ сотрудников» вверху страницы.');

@@ -258,7 +258,7 @@ function updatePremiumNav(section){
  }
 }
 function show(section){
- for(const id of ['home','catalog','manage'])$(id).hidden=id!==section;
+ for(const id of ['home','catalog','manage','custom-labels'])$(id).hidden=id!==section;
  updatePremiumNav(section);
  window.scrollTo?.({top:0,behavior:'instant'});
 }
@@ -1024,6 +1024,74 @@ if(native){
   if(nativePrintResolver){const resolve=nativePrintResolver;nativePrintResolver=null;resolve(answer.ok===true)}
  };
 }
+// Saved owner artwork is deliberately separate from food-product templates.
+// Keep the existing TSPL transport, staff authentication and native callback.
+window.FARUKH_PRINT_CUSTOM_BRIDGE={
+ canManage,canPrint,
+ open:()=>{closeWorkerPreview();show('custom-labels')},
+ close:()=>{show('home');renderHome()},
+ async print(customCanvas,customCopies,meta){
+  if(busy)throw Error('Принтер занят другим заданием.');
+  requirePrintAccess();
+  if(!customCanvas||!((customCanvas.width===464&&customCanvas.height===320)
+    ||(customCanvas.width===240&&customCanvas.height===160)))throw Error('Размеры макета не совпадают с форматом принтера.');
+  if(!Number.isInteger(customCopies)||customCopies<1||customCopies>20)throw Error('Количество копий: 1–20.');
+  if((meta?.format==='58x40')!==(customCanvas.width===464))throw Error('Размер макета изменился. Обнови предпросмотр.');
+  if(!meta?.name||!meta?.id)throw Error('Сначала сохрани макет.');
+  busy=true;updatePrintAccessUI();
+  let eventId=null;
+  try{
+   const auth=await window.FARUKH_PRINT_STAFF_API?.authorizeCustom({
+    name:meta.name,format:meta.format,copies:customCopies,point:window.FARUKH_PRINT_STAFF_API?.point()
+   });
+   if(!auth?.ok)throw Error('Проверка прав печати не завершена.');
+   eventId=auth.eventId||null;
+   requirePrintAccess();
+   if(!native){
+    const paper=$('print-paper');paper.replaceChildren();
+    const width=customCanvas.width===464?58:30,height=customCanvas.height===320?40:20;
+    const printStyle=$('print-size-style')||node('style');
+    printStyle.id='print-size-style';
+    printStyle.textContent='@media print{@page{size:'+width+'mm '+height+'mm;margin:0}.paper-only{width:'+width+'mm!important}.paper-only img{width:'+width+'mm!important;height:'+height+'mm!important}}';
+    if(!printStyle.parentElement)document.head.append(printStyle);
+    const url=customCanvas.toDataURL('image/png');
+    for(let i=0;i<customCopies;i++){const img=node('img');img.src=url;img.alt='Моя этикетка';paper.append(img);}
+    window.print();
+    if(eventId)void window.FARUKH_PRINT_STAFF_API?.reportPrint(eventId,'system','Открыт системный диалог для пользовательского макета.');
+    eventId=null;
+    return true;
+   }
+   const bytes=tspl(customCanvas,customCopies,{legacy30:legacyNative30Transport&&customCanvas.width===240});
+   pendingNativePrint={
+    canvas:customCanvas,copies:customCopies,legacy:legacyNative30Transport&&customCanvas.width===240,
+    custom:true,eventId,startedAt:Date.now(),authorizationMs:0,rasterMs:0
+   };
+   eventId=null; // Native callback owns the audit until the transport responds.
+   status('Передаю сохранённый макет по Bluetooth…');
+   const confirmed=await new Promise((resolve,reject)=>{
+    const cb=answer=>{clearTimeout(timer);resolve(answer);};
+    const timer=setTimeout(()=>{
+     if(nativePrintResolver===cb)nativePrintResolver=null;
+     const pending=pendingNativePrint;
+     if(pending?.custom){
+      if(pending.eventId)void window.FARUKH_PRINT_STAFF_API?.reportPrint(pending.eventId,'failed','Нет ответа от Bluetooth. Печать может быть выполнена.');
+      pendingNativePrint=null;busy=false;updatePrintAccessUI();
+     }
+     resolve(false);
+    },30000);
+    nativePrintResolver=cb;
+    try{sendNative({type:'print',tspl:toBase64(bytes)});}
+    catch(e){clearTimeout(timer);nativePrintResolver=null;reject(e);}
+   });
+   return confirmed===true;
+  }catch(e){
+   if(eventId)void window.FARUKH_PRINT_STAFF_API?.reportPrint(eventId,'failed',e.message);
+   if(pendingNativePrint?.custom){if(pendingNativePrint.eventId)void window.FARUKH_PRINT_STAFF_API?.reportPrint(pendingNativePrint.eventId,'failed',e.message);pendingNativePrint=null;}
+   throw e;
+  }finally{if(!pendingNativePrint){busy=false;updatePrintAccessUI();}}
+ }
+};
+
 function renderBatchToolbar(){
  const toggle=$('pro-batch-toggle'),bar=$('pro-batch-actions');
  if(!toggle||!bar)return;

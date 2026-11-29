@@ -1,0 +1,278 @@
+/* FARUKH PRINT — independent library of user-supplied labels.
+   Original PDF/JPG/PNG bytes are stored in IndexedDB, not in the food catalog.
+   Printing is delegated to the existing authenticated V3 BT print bridge. */
+(function(){
+'use strict';
+var $=id=>document.getElementById(id);
+var DB='farukh-print-custom-labels-v1',STORE='labels',MAX_BYTES=8*1024*1024;
+var selected=null,record=null,canvas=null,renderToken=0,printing=false,dbPromise=null;
+var sizes={'58x40':[464,320],'30x20':[240,160]};
+var el=(tag,cls,text)=>{var x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
+var bridge=()=>window.FARUKH_PRINT_CUSTOM_BRIDGE;
+var canEdit=()=>bridge()?.canManage()===true;
+function status(msg,error){
+ var node=$('custom-status');if(!node)return;
+ node.textContent=msg;node.dataset.error=error?'yes':'no';
+}
+function openDB(){
+ if(dbPromise)return dbPromise;
+ dbPromise=new Promise((resolve,reject)=>{
+  if(!window.indexedDB)return reject(new Error('На этом устройстве недоступно постоянное хранилище.'));
+  var req=indexedDB.open(DB,1);
+  req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE,{keyPath:'id'});};
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error||new Error('Не удалось открыть базу.'));
+  req.onblocked=()=>reject(new Error('Закрой другие вкладки FARUKH PRINT и повтори.'));
+ }).catch(e=>{dbPromise=null;throw e});
+ return dbPromise;
+}
+async function requestStore(mode,operation){
+ var db=await openDB();
+ return new Promise((resolve,reject)=>{
+  var tx=db.transaction(STORE,mode),result,failed=false;
+  tx.oncomplete=()=>resolve(result);
+  tx.onerror=()=>{failed=true;reject(tx.error||new Error('Ошибка сохранения.'));};
+  tx.onabort=()=>{if(!failed)reject(tx.error||new Error('Запись отменена.'));};
+  try{result=operation(tx.objectStore(STORE));}catch(e){tx.abort();reject(e);}
+ });
+}
+async function allLabels(){
+ var req;
+ await requestStore('readonly',store=>{req=store.getAll();});
+ return (req.result||[]).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+}
+async function getLabel(id){
+ var req;await requestStore('readonly',s=>{req=s.get(id);});return req.result||null;
+}
+async function saveLabel(item){await requestStore('readwrite',s=>s.put(item));}
+async function deleteLabel(id){await requestStore('readwrite',s=>s.delete(id));}
+function uid(){return window.crypto?.randomUUID?.()||'custom-'+Date.now()+'-'+Math.random().toString(36).slice(2);}
+function formatName(v){return sizes[v]?(v==='58x40'?'58 × 40':'30 × 20'):'неизвестный';}
+function fileType(file){
+ var ext=(file.name.split('.').pop()||'').toLowerCase();
+ if(ext==='pdf'||file.type==='application/pdf')return 'application/pdf';
+ if(ext==='png'||file.type==='image/png')return 'image/png';
+ if(['jpg','jpeg'].includes(ext)||file.type==='image/jpeg')return 'image/jpeg';
+ throw new Error('Поддерживаются только PDF, PNG и JPG.');
+}
+function signatureOk(bytes,type){
+ var p=new Uint8Array(bytes.slice(0,8));
+ if(type==='application/pdf')return String.fromCharCode(...p.slice(0,5))==='%PDF-';
+ if(type==='image/png')return p.length===8&&p.every((v,i)=>v===[137,80,78,71,13,10,26,10][i]);
+ return p[0]===255&&p[1]===216&&p[2]===255;
+}
+function loadScript(src){
+ return new Promise((resolve,reject)=>{
+  var script=document.createElement('script');script.src=src;script.async=true;
+  script.onload=()=>resolve();script.onerror=()=>{script.remove();reject(new Error('Не удалось загрузить PDF-движок.'));};
+  document.head.append(script);
+ });
+}
+var pdfLoading=null;
+function loadPdf(){
+ if((window.pdfjsLib||window.PDFJS)?.getDocument)return Promise.resolve(window.pdfjsLib||window.PDFJS);
+ if(!pdfLoading)pdfLoading=(async()=>{
+  var options=['/farukh-print/vendor/pdfjs.js','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'];
+  for(var src of options){
+   try{
+    await loadScript(src);
+    var pdf=window.pdfjsLib||window.PDFJS;
+    if(pdf?.getDocument){
+     var worker=src.startsWith('https://')?
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js':
+      '/farukh-print/vendor/pdfjs.worker.js';
+     if(pdf.GlobalWorkerOptions)pdf.GlobalWorkerOptions.workerSrc=worker;
+     else pdf.workerSrc=worker;
+     return pdf;
+    }
+   }catch(_){}
+  }
+  throw new Error('PDF-движок недоступен. Проверь интернет и повтори.');
+ })().catch(err=>{pdfLoading=null;throw err});
+ return pdfLoading;
+}
+async function pdfImage(item){
+ var lib=await loadPdf(),array=new Uint8Array(item.bytes.slice(0));
+ var task=lib.getDocument({data:array});
+ var documentPdf=await (task.promise||task),page;
+ try{
+  page=await documentPdf.getPage(1);
+  var viewportFor=scale=>{var v=page.getViewport({scale:scale});return v?.width?v:page.getViewport(scale);};
+  var v=viewportFor(1),ratio=Math.min(3.5,Math.max(1,1200/Math.max(v.width,v.height)));
+  var viewport=viewportFor(ratio);
+  var c=document.createElement('canvas');c.width=Math.ceil(viewport.width);c.height=Math.ceil(viewport.height);
+  var ctx=c.getContext('2d');if(!ctx)throw new Error('Не удалось создать PDF-предпросмотр.');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+  var work=page.render({canvasContext:ctx,viewport:viewport,background:'rgb(255,255,255)'});
+  await (work.promise||work);
+  if(documentPdf.numPages>1)status('У PDF несколько страниц. Печатается только первая страница.',false);
+  return c;
+ }finally{try{await documentPdf.destroy?.();}catch(_){}}
+}
+async function rasterImage(item){
+ var blob=new Blob([item.bytes],{type:item.mime}),url=URL.createObjectURL(blob);
+ try{
+  var picture=new Image();
+  picture.src=url;
+  await new Promise((resolve,reject)=>{
+   if(picture.complete&&picture.naturalWidth)return resolve();
+   picture.onload=resolve;picture.onerror=()=>reject(new Error('Изображение не открывается.'));
+  });
+  if(!picture.naturalWidth||!picture.naturalHeight)throw new Error('У изображения нет размеров.');
+  return picture;
+ }finally{ /* Called after drawImage; the URL is also stored on the image. */
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+ }
+}
+async function renderLabel(item){
+ var dims=sizes[item.format];
+ if(!dims)throw new Error('Выбери размер этикетки.');
+ var source=item.mime==='application/pdf'?await pdfImage(item):await rasterImage(item);
+ var out=document.createElement('canvas');out.width=dims[0];out.height=dims[1];
+ var g=out.getContext('2d',{willReadFrequently:true});
+ if(!g)throw new Error('Canvas недоступен для печати.');
+ g.fillStyle='#fff';g.fillRect(0,0,out.width,out.height);
+ var sw=source.width||source.naturalWidth,sh=source.height||source.naturalHeight;
+ var rotate=!!item.rotate,footprintW=rotate?sh:sw,footprintH=rotate?sw:sh;
+ var scale=Math.min(out.width/footprintW,out.height/footprintH);
+ // Contain only: never crop letters or distort printed proportions.
+ g.save();g.translate(out.width/2,out.height/2);
+ if(rotate)g.rotate(-Math.PI/2);
+ g.drawImage(source,-sw*scale/2,-sh*scale/2,sw*scale,sh*scale);g.restore();
+ return out;
+}
+function formItem(){
+ if(!record)throw new Error('Сначала загрузи файл или выбери сохранённый макет.');
+ var title=$('custom-name').value.trim();
+ if(!title||title.length>100)throw new Error('Название должно содержать от 1 до 100 символов.');
+ var format=$('custom-size').value;if(!sizes[format])throw new Error('Неизвестный размер.');
+ return {...record,name:title,format:format,rotate:$('custom-rotate').checked,updatedAt:Date.now()};
+}
+async function refreshPreview(){
+ var ticket=++renderToken;
+ if(!record){$('custom-preview').hidden=true;$('custom-preview-empty').hidden=false;canvas=null;return;}
+ try{
+  var updated=formItem();
+  status('Готовлю предпросмотр…');
+  var next=await renderLabel(updated);
+  if(ticket!==renderToken)return;
+  canvas=next;
+  var prev=$('custom-preview');prev.width=canvas.width;prev.height=canvas.height;
+  prev.getContext('2d').drawImage(canvas,0,0);
+  prev.hidden=false;$('custom-preview-empty').hidden=true;
+  status('Макет '+formatName(updated.format)+' мм · чёрно-белая термопечать. Проверь первую наклейку.');
+ }catch(e){if(ticket!==renderToken)return;canvas=null;$('custom-preview').hidden=true;$('custom-preview-empty').hidden=false;status(e.message,true);}
+}
+async function showList(){
+ var labels=await allLabels(),list=$('custom-list');list.replaceChildren();
+ $('custom-count').textContent=labels.length+' сохранено';
+ if(!labels.length){list.append(el('div','custom-empty','Пока нет макетов. Загрузи PDF, PNG или JPG — он сохранится на этом устройстве.'));return;}
+ for(var item of labels){
+  var b=el('button','custom-item'+(selected===item.id?' active':''));b.type='button';
+  b.append(el('strong','',item.name),el('small','',formatName(item.format)+' мм · '+item.mime.replace('application/','').replace('image/','').toUpperCase()));
+  b.onclick=()=>void choose(item.id);
+  list.append(b);
+ }
+}
+function applyRecord(item){
+ record=item;selected=item?.id||null;
+ $('custom-name').value=item?.name||'';
+ $('custom-size').value=item?.format||'58x40';
+ $('custom-rotate').checked=!!item?.rotate;
+ $('custom-editor').hidden=!item;
+ $('custom-preview-empty-only').hidden=!!item;
+ $('custom-save').disabled=!canEdit();$('custom-delete').disabled=!canEdit();
+ $('custom-upload').disabled=!canEdit();
+ $('custom-print').disabled=!item;
+ $('custom-print').textContent=window.FarukhPrinter?.postMessage?'▣ Печатать по Bluetooth':'▣ Системная печать';
+}
+async function choose(id){
+ try{
+  var item=await getLabel(id);
+  if(!item)throw new Error('Этикетка не найдена.');
+  applyRecord(item);await showList();await refreshPreview();
+ }catch(e){status(e.message,true);}
+}
+async function importFile(file){
+ if(!file)return;
+ if(!canEdit()){status('Загружать и менять шаблоны может только владелец.',true);return;}
+ try{
+  if(file.size<10||file.size>MAX_BYTES)throw new Error('Размер файла: от 10 байт до 8 МБ.');
+  var mime=fileType(file),bytes=await file.arrayBuffer();
+  if(!signatureOk(bytes,mime))throw new Error('Содержимое файла не соответствует формату.');
+  var name=file.name.replace(/\.[^.]+$/,'').trim().slice(0,100)||'Моя этикетка';
+  var item={id:uid(),name,mime,bytes,format:'58x40',rotate:false,updatedAt:Date.now()};
+  // Verify that the file can actually be rendered before storing it.
+  var preview=await renderLabel(item);
+  await saveLabel(item);
+  applyRecord(item);canvas=preview;
+  await showList();await refreshPreview();
+  status('✓ «'+name+'» сохранена на этом устройстве. Можно печатать без повторной загрузки.');
+ }catch(e){status('Загрузка не выполнена: '+e.message,true);}
+ finally{$('custom-file').value='';}
+}
+async function saveCurrent(){
+ var next=formItem();
+ if(!canEdit()){
+  // Staff may choose size/rotation for a single print without editing the library.
+  return next;
+ }
+ await saveLabel(next);record=next;await showList();return next;
+}
+async function saveAction(){
+ try{if(!canEdit())throw new Error('Изменение шаблонов доступно владельцу.');
+  await saveCurrent();await refreshPreview();status('✓ Шаблон сохранён. При следующем открытии файл останется в «Моих этикетках».');
+ }catch(e){status(e.message,true);}
+}
+async function removeAction(){
+ if(!record||!canEdit())return;
+ if(!confirm('Удалить «'+record.name+'» только из «Моих этикеток»? Каталог товаров не изменится.'))return;
+ try{
+  await deleteLabel(record.id);applyRecord(null);canvas=null;await showList();await refreshPreview();status('Этикетка удалена.');
+ }catch(e){status(e.message,true);}
+}
+async function printAction(){
+ if(printing)return;
+ printing=true;$('custom-print').disabled=true;
+ try{
+  var item=await saveCurrent(),copies=Number($('custom-copies').value);
+  if(!Number.isInteger(copies)||copies<1||copies>20)throw new Error('Количество копий: от 1 до 20.');
+  // Render again with the settings actually selected by the user.
+  var output=await renderLabel(item);
+  status('Проверяю доступ и подготавливаю печать…');
+  var result=await bridge()?.print(output,copies,{name:item.name,format:item.format,id:item.id,mime:item.mime});
+  if(result!==true)throw new Error('Передача задания не подтверждена принтером.');
+  status(window.FarukhPrinter?.postMessage
+   ?'✓ Приложение подтвердило передачу задания. Проверь напечатанную наклейку.'
+   :'Открыт системный диалог. Физическая печать не подтверждена.');
+ }catch(e){status('Печать не выполнена: '+e.message,true);}
+ finally{printing=false;$('custom-print').disabled=!record;}
+}
+async function open(){
+ try{
+  if(!bridge())throw new Error('Модуль FARUKH PRINT ещё загружается.');
+  bridge().open();
+  $('custom-upload').disabled=!canEdit();
+  $('custom-note').textContent=canEdit()
+   ?'Файлы хранятся в памяти этого устройства. Не очищай данные приложения без резервной копии.'
+   :'Режим просмотра. Для добавления и изменения шаблонов нужен доступ владельца.';
+  await showList();
+  if(selected)await choose(selected);
+  else{applyRecord(null);await refreshPreview();}
+ }catch(e){status(e.message,true);}
+}
+function init(){
+ var btn=$('choose-custom');if(!btn)return;
+ btn.onclick=()=>void open();
+ $('custom-back').onclick=()=>bridge()?.close();
+ $('custom-upload').onclick=()=>$('custom-file').click();
+ $('custom-file').onchange=e=>void importFile(e.target.files?.[0]);
+ $('custom-save').onclick=()=>void saveAction();
+ $('custom-delete').onclick=()=>void removeAction();
+ $('custom-print').onclick=()=>void printAction();
+ $('custom-size').onchange=()=>void refreshPreview();
+ $('custom-rotate').onchange=()=>void refreshPreview();
+ $('custom-name').oninput=()=>{if(record)status('Название изменено. Нажми «Сохранить» или «Печатать».');};
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
