@@ -165,6 +165,25 @@ export function mountPrintCustomControl({root}){
    return false;
   }catch(e){say('Не удалось показать макет: '+e.message+' Файл в облаке не удалён.',true);return false}
  }
+ async function confirmPdfCategory(buffer,format){
+  let doc=null;
+  try{
+   const lib=await pdfJs(),loading=lib.getDocument({data:new Uint8Array(buffer.slice(0))});
+   doc=await (loading.promise||loading);
+   const page=await doc.getPage(1),view=labelPdfViewport(page,1);
+   const actual=[view.width*25.4/72,view.height*25.4/72];
+   const expected=format==='30x20'?[30,20]:[58,40];
+   const matches=(a,b)=>Math.abs(actual[0]-a)<2&&Math.abs(actual[1]-b)<2;
+   if(matches(...expected)||matches(expected[1],expected[0]))return true;
+   const real=actual.map(value=>Math.round(value)).join(' × ');
+   const target=expected.join(' × ');
+   return confirm('Размер страницы PDF: '+real+' мм, а выбрана категория '+target+
+    ' мм. Приложение подгонит страницу под этикетку. Продолжить публикацию?');
+  }catch(_){
+   // Upload remains possible when an older device cannot inspect PDF metadata.
+   return true;
+  }finally{try{await doc?.destroy?.()}catch(_){}}
+ }
  async function uploadFile(event){
   const chosen=event.target.files?.[0];file.value='';if(!chosen)return;
   if(!['58x40','30x20'].includes(uploadCategory.value)){say('Укажи категорию перед загрузкой файла.',true);return}
@@ -175,7 +194,9 @@ export function mountPrintCustomControl({root}){
   if(revision===null){say('Сначала войди как владелец и обнови библиотеку.',true);return}
   busy=true;controls();say('Сохраняю макет в общую библиотеку…');
   try{
-   const buffer=await chosen.arrayBuffer(),base64=arrayToBase64(buffer);
+   const buffer=await chosen.arrayBuffer();
+   if(mime==='application/pdf'&&!(await confirmPdfCategory(buffer,uploadCategory.value))){say('Публикация отменена: выбери правильную категорию PDF.');return;}
+   const base64=arrayToBase64(buffer);
    const result=await request('','POST',{
     revision,name:chosen.name.replace(/\.[^.]+$/,'').slice(0,100)||'Моя этикетка',
     format:uploadCategory.value,rotate:false,mime,base64});
