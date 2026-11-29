@@ -26,7 +26,8 @@ function decodeUpload(input){
  if(value.length<12||value.length>Math.ceil(MAX_BYTES/3)*4+4||!/^[A-Za-z0-9+/]+={0,2}$/.test(value))
   throw fail(413,'Файл должен быть не больше 8 МБ.');
  const bytes=Buffer.from(value,'base64');
- if(bytes.length<10||bytes.length>MAX_BYTES||bytes.toString('base64')!==value)
+ if(bytes.length>MAX_BYTES)throw fail(413,'Файл должен быть не больше 8 МБ.');
+ if(bytes.length<10||bytes.toString('base64')!==value)
   throw fail(400,'Повреждённый файл или неверный размер.');
  const type=input.mime;
  const valid=type==='application/pdf'?bytes.subarray(0,5).toString('ascii')==='%PDF-':
