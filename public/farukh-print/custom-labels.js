@@ -8,6 +8,7 @@ var DB='farukh-print-custom-labels-v1',STORE='labels',MAX_BYTES=8*1024*1024;
 var selected=null,record=null,canvas=null,renderToken=0,printing=false,dbPromise=null;
 var remoteRevision=-1,remoteItems=[],remoteFiles=new Map();
 var currentCategory='58x40',thumbnailEpoch=0,thumbObserver=null,previewCache=new Map();
+var renderedRemoteKey=null,remoteListPending=null,selectionTicket=0;
 // An authenticated employee must use the shared library, even on an older device.
 var managed=()=>window.FARUKH_PRINT_EMPLOYEE_ENTRY===true||localStorage.getItem('farukh-print:staff-managed:v1')==='1'||window.FARUKH_PRINT_STAFF_API?.loggedIn?.()===true;
 function remoteCredentials(){
@@ -24,7 +25,8 @@ async function remoteRequest(path=''){
  return data;
 }
 async function remoteList(){
- var result=await remoteRequest();
+ if(!remoteListPending)remoteListPending=remoteRequest().finally(()=>{remoteListPending=null;});
+ var result=await remoteListPending;
  if(remoteRevision!==result.revision){remoteFiles.clear();previewCache.clear();remoteRevision=result.revision;}
  remoteItems=result.items||[];
  if(selected&&!remoteItems.some(x=>x.id===selected)){applyRecord(null);canvas=null;}
@@ -225,8 +227,15 @@ function updateCategoryButtons(labels){
  }
  $('custom-category-title').textContent='Мои шаблоны '+formatName(currentCategory);
 }
-async function showList(){
- var labels=managed()?await remoteList():await allLabels(),list=$('custom-list'),epoch=++thumbnailEpoch;
+async function showList(force=false){
+ var shared=managed(),labels=shared?await remoteList():await allLabels(),list=$('custom-list');
+ var key=shared?JSON.stringify([currentCategory,remoteRevision,labels.map(item=>[item.id,item.name,item.format])]):null;
+ if(shared&&!force&&key===renderedRemoteKey){
+  for(var card of list.querySelectorAll('.custom-template-card'))card.classList.toggle('active',card.dataset.labelId===selected);
+  return;
+ }
+ renderedRemoteKey=key;
+ var epoch=++thumbnailEpoch;
  if(thumbObserver){thumbObserver.disconnect();thumbObserver=null;}
  list.replaceChildren();updateCategoryButtons(labels);
  var visible=labels.filter(x=>x.format===currentCategory);
@@ -239,7 +248,7 @@ async function showList(){
  }
  var elements=[];
  for(const item of visible){
-  var card=el('article','custom-template-card'+(selected===item.id?' active':''));
+  var card=el('article','custom-template-card'+(selected===item.id?' active':''));card.dataset.labelId=item.id;
   var openButton=el('button','custom-template-open');openButton.type='button';
   openButton.setAttribute('aria-label','Открыть этикетку '+item.name);
   var cover=el('span','custom-template-cover');
@@ -274,7 +283,7 @@ async function showList(){
 }
 async function switchCategory(format){
  if(!sizes[format]||currentCategory===format)return;
- currentCategory=format;renderToken++;applyRecord(null);canvas=null;
+ currentCategory=format;selectionTicket++;renderToken++;applyRecord(null);canvas=null;
  await showList();
  await refreshPreview();
 }
@@ -290,16 +299,22 @@ function applyRecord(item){
  $('custom-upload').hidden=managed();
  $('custom-save').hidden=managed();$('custom-delete').hidden=managed();
  for(var id of ['custom-name','custom-size','custom-rotate'])$(id).disabled=managed();
- $('custom-print').disabled=!item;
+ $('custom-print').disabled=!item||bridge()?.canPrint()!==true;
  $('custom-print').textContent=window.FarukhPrinter?.postMessage?'▣ Печатать по Bluetooth':'▣ Системная печать';
 }
 async function choose(id,openPrint=false){
+ var ticket=++selectionTicket,format=currentCategory;
  try{
   var item=await getLabel(id);
+  if(ticket!==selectionTicket||format!==currentCategory||$('custom-labels').hidden)return;
   if(!item)throw new Error('Этикетка не найдена.');
-  applyRecord(item);await showList();await refreshPreview();
+  applyRecord(item);await showList();
+  if(ticket!==selectionTicket||format!==currentCategory||$('custom-labels').hidden)return;
+  await refreshPreview();
+  if(ticket!==selectionTicket||format!==currentCategory||$('custom-labels').hidden||selected!==id)return;
+  document.dispatchEvent(new Event('farukh-print-custom-selected'));
   if(openPrint){$('custom-editor').scrollIntoView({behavior:'smooth',block:'start'});$('custom-copies').focus({preventScroll:true});}
- }catch(e){status(e.message,true);}
+ }catch(e){if(ticket===selectionTicket)status(e.message,true);}
 }
 async function importFile(file){
  if(!file)return;
@@ -354,7 +369,7 @@ async function printAction(){
    ?'✓ Приложение подтвердило передачу задания. Проверь напечатанную наклейку.'
    :'Открыт системный диалог. Физическая печать не подтверждена.');
  }catch(e){status('Печать не выполнена: '+e.message,true);}
- finally{printing=false;$('custom-print').disabled=!record;}
+ finally{printing=false;$('custom-print').disabled=!record||bridge()?.canPrint()!==true;}
 }
 async function open(){
  try{
@@ -367,21 +382,21 @@ async function open(){
    :'Режим просмотра. Для изменения нужен доступ владельца.';
   $('custom-refresh').hidden=!managed();
   await showList();
-  if(selected)await choose(selected);
+  if(selected&&!managed())await choose(selected);
   else{applyRecord(null);await refreshPreview();}
  }catch(e){status(e.message,true);}
 }
 function init(){
  var btn=$('choose-custom');if(!btn)return;
  btn.onclick=()=>void open();
- $('custom-back').onclick=()=>bridge()?.close();
+ $('custom-back').onclick=()=>{selectionTicket++;bridge()?.close();};
  $('custom-category-58').onclick=()=>void switchCategory('58x40').catch(e=>status(e.message,true));
  $('custom-category-30').onclick=()=>void switchCategory('30x20').catch(e=>status(e.message,true));
  $('custom-upload').onclick=()=>$('custom-file').click();
  var refresh=el('button','button button-ghost','↻ Обновить этикетки');
  refresh.type='button';refresh.id='custom-refresh';refresh.hidden=!managed();
  $('custom-list').before(refresh);
- refresh.onclick=()=>void showList().then(()=>status('✓ Список обновлён из Управляющего центра.'))
+ refresh.onclick=()=>void showList(true).then(()=>status('✓ Список обновлён из Управляющего центра.'))
   .catch(e=>status(e.message,true));
  $('custom-file').onchange=e=>void importFile(e.target.files?.[0]);
  $('custom-save').onclick=()=>void saveAction();

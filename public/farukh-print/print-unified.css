@@ -304,3 +304,13 @@
   #catalog .print-row{grid-template-columns:1fr}
   #catalog .fp-health-icon,#custom-labels .fp-health-icon{flex-basis:45px;width:45px;height:45px}
 }
+
+/* Staff-only cleanup: preserve the underlying controls and approved visual theme. */
+body.worker-managed #custom-labels #custom-editor>.custom-fields:first-child{display:none!important}
+body.worker-managed #custom-labels .custom-template-print{display:none!important}
+body.worker-managed #custom-labels .custom-template-open{width:100%;flex:1}
+body.print-owner #home #manage-from-home{display:none!important}
+.fp-diagnostics{margin:0 0 9px;border:1px solid #426984;border-radius:11px;background:#152b40;padding:0 10px}
+.fp-diagnostics summary{cursor:pointer;min-height:44px;padding:12px 0;color:#cfeefd;font-size:13px;font-weight:800;touch-action:manipulation}
+.fp-diagnostics[open] summary{margin-bottom:5px}
+.fp-diagnostics summary:focus-visible{outline:2px solid #67dcff;outline-offset:2px}

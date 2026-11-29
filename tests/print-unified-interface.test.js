@@ -13,8 +13,8 @@ test('Unified premium print view applies to both product sizes and two owner tem
  for(const id of ['worker-prep-tab','worker-ready-tab','custom-category-30','custom-category-58','fp-health-product','fp-health-custom','copies','custom-copies','custom-close-preview','fp-custom-backdrop']){
   assert.match(html,new RegExp('id="'+id+'"'));
  }
- assert.match(html,/print-unified\.css\?v=2/);
- assert.match(html,/print-unified\.js\?v=1/);
+ assert.match(html,/print-unified\.css\?v=3/);
+ assert.match(html,/print-unified\.js\?v=2/);
  assert.match(style,/#catalog \.printing-panel,#custom-labels \.custom-print-panel/);
  assert.match(style,/#custom-labels \.custom-template-card/);
  assert.match(style,/body\.worker-preview-open #catalog #print-now\{position:sticky/);
@@ -55,4 +55,17 @@ test('Bright compact print surfaces retain the same controls in both catalog and
  assert.match(style,/#catalog \.fp-counter button,#custom-labels \.fp-counter button/);
  assert.match(style,/#catalog #print-now,#custom-labels #custom-print/);
  assert.match(style,/max-height:min\(87dvh,770px\)/);
+});
+
+
+test('Staff cleanup preserves diagnostics and removes duplicate visual controls',()=>{
+ assert.match(html, /<details class="fp-diagnostics"><summary>Принтер и диагностика/);
+ for(const id of ['check-printer','print-geometry-check','print-system','custom-select-printer','custom-check-printer'])assert.match(html,new RegExp('id="'+id+'"'));
+ assert.match(style,/body\.worker-managed #custom-labels \.custom-template-print\{display:none!important\}/);
+ assert.match(style,/body\.worker-managed #custom-labels #custom-editor>\.custom-fields:first-child\{display:none!important\}/);
+ assert.match(logic,/Нет ответа от Android/);
+ assert.match(logic,/не отправляй повторно вслепую/);
+ assert.match(custom,/key===renderedRemoteKey/);
+ assert.match(custom,/selectionTicket/);
+ assert.match(custom,/farukh-print-custom-selected/);
 });
