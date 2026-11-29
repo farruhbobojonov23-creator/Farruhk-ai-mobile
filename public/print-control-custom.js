@@ -1,0 +1,164 @@
+// FARUKH AI owner-only "Мои этикетки", matched to existing Print Control workspace.
+export function mountPrintCustomControl({root}){
+ const apiRoot='/api/farukh-print/admin/custom-labels';
+ const node=(tag,cls,caption)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(caption!==undefined)x.textContent=caption;return x};
+ const button=(caption,fn,cls='pc-secondary')=>{const b=node('button',cls,caption);b.type='button';b.onclick=fn;return b};
+ const panel=node('section','pcustom');
+ const head=node('div','pcustom-header');
+ head.append(node('h2','','Мои этикетки'),node('p','','Общая библиотека для четырёх точек: загрузи макет один раз. Сотрудники смогут выбрать его и печатать, но не менять.'));
+ const info=node('div','pcustom-status','Проверяю опубликованные шаблоны…');info.setAttribute('role','status');
+ const layout=node('div','pcustom-grid'),left=node('div','pcustom-card'),right=node('div','pcustom-card');
+ const title=node('h3','','Опубликованные макеты'),count=node('small','','0 шаблонов');
+ const heading=node('div','pcustom-row');heading.append(title,count);
+ const refreshButton=button('↻ Обновить список',()=>void refresh());
+ const list=node('div','pcustom-list');
+ const upload=button('＋ Загрузить PDF / PNG / JPG',()=>file.click(),'pc-primary');
+ const file=node('input');file.type='file';file.accept='.pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg';file.hidden=true;
+ const remark=node('p','pcustom-hint','До 8 МБ на файл. Размеры: 58 × 40 и 30 × 20 мм, горизонтальные. Вся библиотека сохраняется в защищённом облаке.');
+ left.append(heading,refreshButton,upload,file,remark,list);
+ const editorTitle=node('h3','','Просмотр и настройки');
+ const form=node('div','pcustom-fields');
+ function field(label,control){const holder=node('label','');holder.append(node('span','',label),control);form.append(holder);return control}
+ const name=field('Название макета',node('input'));name.maxLength=100;name.placeholder='Например: С Днём матери!';
+ const size=node('select');for(const [value,label] of [['58x40','58 × 40 мм'],['30x20','30 × 20 мм']]){const option=node('option','',label);option.value=value;size.append(option)}field('Размер этикетки',size);
+ const rotate=node('input');rotate.type='checkbox';const rotateField=node('label','pcustom-check');rotateField.append(rotate,node('span','','Повернуть на 90°'));form.append(rotateField);
+ const previewBox=node('div','pcustom-preview');const canvas=node('canvas');canvas.width=464;canvas.height=320;previewBox.append(canvas);
+ const help=node('p','pcustom-hint','Сначала выбери опубликованный шаблон или загрузи файл. Предпросмотр сохраняет пропорции, ничего не обрезает.');
+ const save=button('✓ Сохранить изменения',()=>void saveChanges(),'pc-primary');
+ const remove=button('Удалить макет',()=>void removeSelected());
+ const footer=node('div','pcustom-actions');footer.append(save,remove);
+ right.append(editorTitle,form,previewBox,help,footer);
+ layout.append(left,right);panel.append(head,info,layout);root.append(panel);
+ let revision=null,items=[],selected=null,busy=false;const files=new Map();let pdfPromise=null,renderEpoch=0;
+ function say(value,error=false){info.textContent=value;info.dataset.error=error?'yes':'no'}
+ function controls(){
+  const chosen=!!selected;name.disabled=!chosen;size.disabled=!chosen;rotate.disabled=!chosen;
+  save.disabled=!chosen||busy;remove.disabled=!chosen||busy;upload.disabled=busy;refreshButton.disabled=busy;
+ }
+ async function request(path='',method='GET',body){
+  const r=await fetch(apiRoot+path,{method,credentials:'same-origin',cache:'no-store',
+   headers:{'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok)throw Object.assign(new Error(data.error||'Не удалось связаться с Управляющим центром.'),{status:r.status});
+  return data;
+ }
+ function resetPreview(){const context=canvas.getContext('2d');context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);}
+ function drawList(){
+  list.replaceChildren();count.textContent=items.length+' шаблонов';
+  if(!items.length){list.append(node('p','pcustom-hint','Пока нет общих макетов. Загрузи PDF, PNG или JPG — шаблон появится у подключённых сотрудников.'));return}
+  for(const item of items){
+   const b=button(item.name+' · '+(item.format==='58x40'?'58 × 40':'30 × 20')+' мм',()=>void choose(item.id),'pcustom-item'+(selected===item.id?' active':''));
+   list.append(b);
+  }
+ }
+ async function refresh(){
+  if(busy)return;
+  try{
+   const data=await request();revision=data.revision;items=data.items;
+   if(!items.some(x=>x.id===selected)){selected=null;resetPreview()}
+   drawList();controls();
+   say('✓ В облаке '+items.length+' макетов. Подключённые сотрудники видят их после обновления списка.');
+  }catch(e){say(e.status===401?'Войди как владелец во вкладке «Облако», затем обнови список.':e.message,true)}
+ }
+ const base64ToBytes=base64=>{
+  const raw=atob(base64),bytes=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return bytes;
+ };
+ function arrayToBase64(buffer){
+  const bytes=new Uint8Array(buffer),chunk=32768;let out='';
+  for(let i=0;i<bytes.length;i+=chunk)out+=String.fromCharCode(...bytes.subarray(i,i+chunk));
+  return btoa(out);
+ }
+ async function pdfJs(){
+  if(window.pdfjsLib?.getDocument)return window.pdfjsLib;
+  if(!pdfPromise)pdfPromise=new Promise((resolve,reject)=>{
+   const script=node('script');script.src='/farukh-print/vendor/pdfjs.js';script.onload=()=>resolve(window.pdfjsLib||window.PDFJS);
+   script.onerror=()=>reject(Error('PDF-движок недоступен.'));document.head.append(script);
+  }).then(lib=>{if(!lib?.getDocument)throw Error('PDF не поддерживается на этом устройстве.');lib.GlobalWorkerOptions.workerSrc='/farukh-print/vendor/pdfjs.worker.js';return lib}).catch(e=>{pdfPromise=null;throw e});
+  return pdfPromise;
+ }
+ async function drawPreview(item,data){
+  const epoch=++renderEpoch;
+  const bytes=base64ToBytes(data.base64),mime=item.mime;
+  let source,documentPdf=null;
+  if(mime==='application/pdf'){
+   const lib=await pdfJs();documentPdf=await lib.getDocument({data:bytes}).promise;
+   const page=await documentPdf.getPage(1),view=page.getViewport({scale:2.25});
+   const tmp=node('canvas');tmp.width=Math.ceil(view.width);tmp.height=Math.ceil(view.height);
+   const ctx=tmp.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,tmp.width,tmp.height);
+   await page.render({canvasContext:ctx,viewport:view}).promise;source=tmp;
+  }else{
+   const blob=new Blob([bytes],{type:mime}),url=URL.createObjectURL(blob),img=new Image();
+   try{img.src=url;await img.decode();source=img}finally{URL.revokeObjectURL(url)}
+  }
+  try{
+   if(epoch!==renderEpoch)return;
+   const [w,h]=item.format==='30x20'?[240,160]:[464,320];canvas.width=w;canvas.height=h;
+   const ctx=canvas.getContext('2d'),sw=source.naturalWidth||source.width,sh=source.naturalHeight||source.height;
+   ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
+   const rotated=!!item.rotate,scale=Math.min(w/(rotated?sh:sw),h/(rotated?sw:sh));
+   ctx.save();ctx.translate(w/2,h/2);if(rotated)ctx.rotate(-Math.PI/2);
+   ctx.drawImage(source,-sw*scale/2,-sh*scale/2,sw*scale,sh*scale);ctx.restore();
+  }finally{await documentPdf?.destroy?.()}
+ }
+ async function choose(id){
+  const item=items.find(x=>x.id===id);if(!item)return;
+  selected=id;name.value=item.name;size.value=item.format;rotate.checked=!!item.rotate;drawList();controls();
+  say('Загружаю предпросмотр…');
+  try{
+   let data=files.get(id);
+   if(!data){const response=await request('/'+encodeURIComponent(id));data=response.item;files.set(id,data)}
+   if(selected!==id)return;
+   await drawPreview(item,data);say('✓ Макет открыт. Изменения доступны только владельцу.');
+  }catch(e){say('Не удалось показать макет: '+e.message,true)}
+ }
+ async function uploadFile(event){
+  const chosen=event.target.files?.[0];file.value='';if(!chosen)return;
+  if(chosen.size>8*1024*1024||chosen.size<10){say('Файл должен быть не больше 8 МБ.',true);return}
+  const ext=(chosen.name.split('.').pop()||'').toLowerCase();
+  const mime=ext==='pdf'?'application/pdf':ext==='png'?'image/png':['jpg','jpeg'].includes(ext)?'image/jpeg':'';
+  if(!mime){say('Поддерживаются только PDF, PNG, JPG.',true);return}
+  if(revision===null){say('Сначала войди как владелец и обнови библиотеку.',true);return}
+  busy=true;controls();say('Сохраняю макет в общую библиотеку…');
+  try{
+   const buffer=await chosen.arrayBuffer(),base64=arrayToBase64(buffer);
+   const result=await request('','POST',{
+    revision,name:chosen.name.replace(/\.[^.]+$/,'').slice(0,100)||'Моя этикетка',
+    format:size.value,rotate:rotate.checked,mime,base64});
+   revision=result.revision;files.set(result.item.id,{...result.item,base64});
+   items.unshift(result.item);busy=false;drawList();await choose(result.item.id);
+   say('✓ «'+result.item.name+'» опубликована для сотрудников всех подключённых точек.');
+  }catch(e){say('Не опубликовано: '+e.message,true)}
+  finally{busy=false;controls()}
+ }
+ async function saveChanges(){
+  if(!selected||busy||revision===null)return;busy=true;controls();
+  try{
+   const result=await request('/'+encodeURIComponent(selected),'PATCH',{
+    revision,name:name.value.trim(),format:size.value,rotate:rotate.checked});
+   revision=result.revision;items=items.map(x=>x.id===selected?result.item:x);drawList();
+   const data=files.get(selected);if(data)await drawPreview(result.item,data);
+   say('✓ Изменения опубликованы. Сотрудники получат новый вариант.');
+  }catch(e){say('Изменения не сохранены: '+e.message,true)}
+  finally{busy=false;controls()}
+ }
+ async function removeSelected(){
+  if(!selected||busy||revision===null)return;
+  const id=selected,item=items.find(x=>x.id===id);
+  if(!confirm('Удалить макет «'+item.name+'» у всех сотрудников?'))return;
+  busy=true;controls();
+  try{
+   const result=await request('/'+encodeURIComponent(id),'DELETE',{revision});
+   revision=result.revision;items=items.filter(x=>x.id!==id);files.delete(id);selected=null;
+   name.value='';drawList();resetPreview();say('✓ Макет удалён из общей библиотеки.');
+  }catch(e){say('Не удалено: '+e.message,true)}
+  finally{busy=false;controls()}
+ }
+ size.onchange=()=>{if(selected){const item=items.find(x=>x.id===selected);const data=files.get(selected);if(item&&data)void drawPreview({...item,format:size.value,rotate:rotate.checked},data)}};
+ rotate.onchange=()=>{if(selected){const item=items.find(x=>x.id===selected);const data=files.get(selected);if(item&&data)void drawPreview({...item,format:size.value,rotate:rotate.checked},data)}};
+ file.addEventListener('change',event=>void uploadFile(event));
+ window.addEventListener('farukh-print-owner-authenticated',()=>void refresh());
+ root.addEventListener('farukh-print-custom-open',()=>void refresh());
+ resetPreview();controls();void refresh();
+ return {refresh};
+}
