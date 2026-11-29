@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+
+const load=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
+const html=load('public/farukh-print/index.html');
+const style=load('public/farukh-print/print-unified.css');
+const logic=load('public/farukh-print/print-unified.js');
+const oldPrinter=load('public/farukh-print/print.js');
+const custom=load('public/farukh-print/custom-labels.js');
+
+test('Unified premium print view applies to both product sizes and two owner templates',()=>{
+ for(const id of ['worker-prep-tab','worker-ready-tab','custom-category-30','custom-category-58','fp-health-product','fp-health-custom','copies','custom-copies']){
+  assert.match(html,new RegExp('id="'+id+'"'));
+ }
+ assert.match(html,/print-unified\.css\?v=1/);
+ assert.match(html,/print-unified\.js\?v=1/);
+ assert.match(style,/#catalog \.printing-panel,#custom-labels \.custom-print-panel/);
+ assert.match(style,/#custom-labels \.custom-template-card/);
+ assert.match(style,/body\.worker-preview-open #catalog #print-now\{position:sticky/);
+ assert.match(style,/#custom-labels \.custom-print-panel #custom-print\{position:fixed/);
+});
+
+test('Both label sources use the same quantity control without changing 1–20 print contract',()=>{
+ for(const id of ['copies','custom-copies']){
+   assert.match(html,new RegExp('data-counter="'+id+'" data-step="-1"'));
+   assert.match(html,new RegExp('data-counter="'+id+'" data-step="1"'));
+   assert.match(html,new RegExp('id="'+id+'" type="number"[^>]*min="1" max="20"'));
+ }
+ assert.match(logic,/clampCounter\(\$\(button\.dataset\.counter\)/);
+ assert.match(logic,/Math\.min\(upper,Math\.max\(lower/);
+ assert.match(oldPrinter,/const expected=\{ready:\[464,320\],prep:\[240,160\]\}/);
+ assert.match(custom,/var sizes=\{'58x40':\[464,320\],'30x20':\[240,160\]\}/);
+});
+
+test('Printer indicator does not pretend that pairing means a successful print',()=>{
+ assert.match(logic,/Задание передано/);
+ assert.match(logic,/Проверь физический выход этикетки/);
+ assert.match(logic,/Принтер найден среди сопряжённых/);
+ assert.match(logic,/Соединение при печати ещё не проверено/);
+ assert.match(logic,/requestBluetooth\('status'\)/);
+ assert.match(html,/id="custom-check-printer"/);
+ assert.match(logic,/if\(check&&!check\.disabled\)check\.click\(\)/);
+ assert.doesNotMatch(logic,/sendNative\(/);
+ assert.match(oldPrinter,/sendNative\(\{type:'status'\}\)/);
+});
