@@ -55,13 +55,13 @@ export function mountPrintCustomControl({root}){
  const footer=node('div','pcustom-actions');footer.append(save,remove);
  right.append(editorTitle,form,previewBox,help,footer);
  layout.append(left,right);panel.append(head,info,layout);root.append(panel);
- let revision=null,items=[],selected=null,busy=false;const files=new Map();let pdfPromise=null,renderEpoch=0,selectionEpoch=0,refreshEpoch=0,refreshing=false;
+ let revision=null,items=[],selected=null,busy=false;const files=new Map();let pdfPromise=null,renderEpoch=0,selectionEpoch=0,refreshEpoch=0,refreshing=false,loadingSelection=false;
  function say(value,error=false){info.textContent=value;info.dataset.error=error?'yes':'no'}
  function controls(){
   const chosen=!!selected;form.hidden=!chosen;footer.hidden=!chosen;previewBox.hidden=!chosen;
-   name.disabled=!chosen||busy;size.disabled=!chosen||busy;rotate.disabled=!chosen||busy;
+   name.disabled=!chosen||busy||loadingSelection;size.disabled=!chosen||busy||loadingSelection;rotate.disabled=!chosen||busy||loadingSelection;
    for(const b of list.querySelectorAll('button'))b.disabled=busy;
-  save.disabled=!chosen||busy;remove.disabled=!chosen||busy;upload.disabled=busy;migrate.disabled=busy;refreshButton.disabled=busy||refreshing;uploadCategory.disabled=busy;
+  save.disabled=!chosen||busy||loadingSelection;remove.disabled=!chosen||busy||loadingSelection;upload.disabled=busy;migrate.disabled=busy;refreshButton.disabled=busy||refreshing;uploadCategory.disabled=busy;
  }
  async function request(path='',method='GET',body){
   const r=await fetch(apiRoot+path,{method,credentials:'same-origin',cache:'no-store',
@@ -86,7 +86,7 @@ export function mountPrintCustomControl({root}){
    const data=await request();if(ticket!==refreshEpoch||busy)return;
    if(revision!==data.revision){files.clear();++renderEpoch;++selectionEpoch;}
    revision=data.revision;items=data.items;
-   if(!items.some(x=>x.id===selected)){selected=null;resetPreview()}
+   if(!items.some(x=>x.id===selected)){selected=null;loadingSelection=false;resetPreview()}
    drawList();controls();
    if(selected&&!files.has(selected)){await choose(selected);return;}
    say('✓ В облаке '+items.length+' макетов. Подключённые сотрудники видят их после обновления списка.');
@@ -161,17 +161,18 @@ export function mountPrintCustomControl({root}){
  }
  async function choose(id){
   const item=items.find(x=>x.id===id);if(!item)return;
-  const ticket=++selectionEpoch;++renderEpoch;resetPreview();
+  const ticket=++selectionEpoch;++renderEpoch;loadingSelection=true;resetPreview();
   selected=id;name.value=item.name;size.value=item.format;rotate.checked=!!item.rotate;drawList();controls();
   say('Загружаю предпросмотр…');
   try{
    let data=files.get(id);
-   if(!data){const response=await request('/'+encodeURIComponent(id));data=response.item;files.set(id,data)}
+   if(!data){const response=await request('/'+encodeURIComponent(id));data=response.item;if(ticket!==selectionEpoch)return false;files.set(id,data)}
    if(selected!==id||ticket!==selectionEpoch)return false;
    const ok=await drawPreview(item,data);
    if(ok&&ticket===selectionEpoch){say('✓ Макет открыт. Изменения доступны только владельцу.');return true}
    return false;
   }catch(e){if(ticket===selectionEpoch)say('Не удалось показать макет: '+e.message+' Файл в облаке не удалён.',true);return false}
+  finally{if(ticket===selectionEpoch){loadingSelection=false;controls()}}
  }
  async function confirmPdfCategory(buffer,format){
   let doc=null;
@@ -277,7 +278,7 @@ export function mountPrintCustomControl({root}){
   finally{busy=false;controls()}
  }
  async function saveChanges(){
-  if(!selected||busy||revision===null)return;const id=selected;busy=true;++refreshEpoch;controls();
+  if(!selected||busy||loadingSelection||revision===null)return;const id=selected;busy=true;++refreshEpoch;controls();
   try{
    const result=await request('/'+encodeURIComponent(id),'PATCH',{
     revision,name:name.value.trim(),format:size.value,rotate:rotate.checked});
@@ -295,7 +296,7 @@ export function mountPrintCustomControl({root}){
   finally{busy=false;controls()}
  }
  async function removeSelected(){
-  if(!selected||busy||revision===null)return;
+  if(!selected||busy||loadingSelection||revision===null)return;
   const id=selected,item=items.find(x=>x.id===id);
   if(!confirm('Удалить макет «'+item.name+'» у всех сотрудников?'))return;
   busy=true;++refreshEpoch;controls();
