@@ -7,6 +7,7 @@ var $=id=>document.getElementById(id);
 var DB='farukh-print-custom-labels-v1',STORE='labels',MAX_BYTES=8*1024*1024;
 var selected=null,record=null,canvas=null,renderToken=0,printing=false,dbPromise=null;
 var remoteRevision=-1,remoteItems=[],remoteFiles=new Map();
+var currentCategory='58x40',thumbnailEpoch=0,thumbObserver=null,previewCache=new Map();
 // An authenticated employee must use the shared library, even on an older device.
 var managed=()=>window.FARUKH_PRINT_EMPLOYEE_ENTRY===true||localStorage.getItem('farukh-print:staff-managed:v1')==='1'||window.FARUKH_PRINT_STAFF_API?.loggedIn?.()===true;
 function remoteCredentials(){
@@ -24,7 +25,7 @@ async function remoteRequest(path=''){
 }
 async function remoteList(){
  var result=await remoteRequest();
- if(remoteRevision!==result.revision){remoteFiles.clear();remoteRevision=result.revision;}
+ if(remoteRevision!==result.revision){remoteFiles.clear();previewCache.clear();remoteRevision=result.revision;}
  remoteItems=result.items||[];
  if(selected&&!remoteItems.some(x=>x.id===selected)){applyRecord(null);canvas=null;}
  return remoteItems;
@@ -197,16 +198,85 @@ async function refreshPreview(){
   status('Макет '+formatName(updated.format)+' мм · чёрно-белая термопечать. Проверь первую наклейку.');
  }catch(e){if(ticket!==renderToken)return;canvas=null;$('custom-preview').hidden=true;$('custom-preview-empty').hidden=false;status(e.message,true);}
 }
-async function showList(){
- var labels=managed()?await remoteList():await allLabels(),list=$('custom-list');list.replaceChildren();
- $('custom-count').textContent=labels.length+' сохранено';
- if(!labels.length){list.append(el('div','custom-empty',managed()?'Общая библиотека пуста. Владелец добавляет макеты в FARRUH AI → Управляющий центр → Мои этикетки.':'Пока нет личных макетов. Для общих этикеток используй FARRUH AI → Управляющий центр.'));return;}
- for(var item of labels){
-  var b=el('button','custom-item'+(selected===item.id?' active':''));b.type='button';
-  b.append(el('strong','',item.name),el('small','',formatName(item.format)+' мм · '+item.mime.replace('application/','').replace('image/','').toUpperCase()));
-  b.onclick=()=>void choose(item.id);
-  list.append(b);
+async function drawThumbnail(item,target,placeholder,epoch){
+ try{
+  var artwork=previewCache.get(item.id);
+  if(!artwork){
+   var full=await getLabel(item.id);
+   artwork=await renderLabel(full);
+   previewCache.set(item.id,artwork);
+  }
+  if(epoch!==thumbnailEpoch||!target.isConnected)return;
+  target.width=artwork.width;target.height=artwork.height;
+  var ctx=target.getContext('2d');
+  if(!ctx)throw new Error('Предпросмотр недоступен');
+  ctx.drawImage(artwork,0,0);
+  target.hidden=false;placeholder.hidden=true;
+ }catch(_){
+  if(epoch===thumbnailEpoch&&target.isConnected)placeholder.textContent='Предпросмотр недоступен';
  }
+}
+function updateCategoryButtons(labels){
+ for(const [format,suffix] of [['58x40','58'],['30x20','30']]){
+  var active=currentCategory===format,button=$('custom-category-'+suffix);
+  button.classList.toggle('active',active);
+  button.setAttribute('aria-pressed',String(active));
+  $('custom-category-count-'+suffix).textContent=labels.filter(x=>x.format===format).length;
+ }
+ $('custom-category-title').textContent='Мои шаблоны '+formatName(currentCategory);
+}
+async function showList(){
+ var labels=managed()?await remoteList():await allLabels(),list=$('custom-list'),epoch=++thumbnailEpoch;
+ if(thumbObserver){thumbObserver.disconnect();thumbObserver=null;}
+ list.replaceChildren();updateCategoryButtons(labels);
+ var visible=labels.filter(x=>x.format===currentCategory);
+ $('custom-count').textContent=visible.length+' сохранено';
+ if(!visible.length){
+  list.append(el('div','custom-empty',managed()
+   ?'В категории '+formatName(currentCategory)+' мм пока нет этикеток. Владелец добавляет их через Управляющий центр.'
+   :'В этой категории пока нет этикеток. Добавь PDF, PNG или JPG.'));
+  return;
+ }
+ var elements=[];
+ for(const item of visible){
+  var card=el('article','custom-template-card'+(selected===item.id?' active':''));
+  var openButton=el('button','custom-template-open');openButton.type='button';
+  openButton.setAttribute('aria-label','Открыть этикетку '+item.name);
+  var cover=el('span','custom-template-cover');
+  var thumbnail=el('canvas','custom-template-thumbnail');thumbnail.hidden=true;
+  var placeholder=el('span','custom-thumb-placeholder','Предпросмотр…');
+  cover.append(thumbnail,placeholder);
+  var name=el('strong','custom-template-name',item.name);
+  var format=el('small','custom-template-format',formatName(item.format)+' мм');
+  openButton.append(cover,name,format);
+  openButton.onclick=()=>void choose(item.id);
+  var print=el('button','custom-template-print','▣ Печать');print.type='button';
+  print.setAttribute('aria-label','Настроить печать '+item.name);
+  print.onclick=()=>void choose(item.id,true);
+  card.append(openButton,print);list.append(card);
+  elements.push({item,thumbnail,placeholder});
+ }
+ if('IntersectionObserver' in window){
+  var pending=new WeakMap();
+  const observer=new IntersectionObserver(entries=>{
+   for(const entry of entries){
+    if(!entry.isIntersecting)continue;
+    observer.unobserve(entry.target);
+    var data=pending.get(entry.target);
+    if(data)void drawThumbnail(data.item,data.thumbnail,data.placeholder,epoch);
+   }
+  },{rootMargin:'240px'});
+  thumbObserver=observer;
+  for(const data of elements){pending.set(data.thumbnail,data);observer.observe(data.thumbnail);}
+ }else{
+  for(const data of elements)void drawThumbnail(data.item,data.thumbnail,data.placeholder,epoch);
+ }
+}
+async function switchCategory(format){
+ if(!sizes[format]||currentCategory===format)return;
+ currentCategory=format;renderToken++;applyRecord(null);canvas=null;
+ await showList();
+ await refreshPreview();
 }
 function applyRecord(item){
  record=item;selected=item?.id||null;
@@ -223,11 +293,12 @@ function applyRecord(item){
  $('custom-print').disabled=!item;
  $('custom-print').textContent=window.FarukhPrinter?.postMessage?'▣ Печатать по Bluetooth':'▣ Системная печать';
 }
-async function choose(id){
+async function choose(id,openPrint=false){
  try{
   var item=await getLabel(id);
   if(!item)throw new Error('Этикетка не найдена.');
   applyRecord(item);await showList();await refreshPreview();
+  if(openPrint){$('custom-editor').scrollIntoView({behavior:'smooth',block:'start'});$('custom-copies').focus({preventScroll:true});}
  }catch(e){status(e.message,true);}
 }
 async function importFile(file){
@@ -238,7 +309,7 @@ async function importFile(file){
   var mime=fileType(file),bytes=await file.arrayBuffer();
   if(!signatureOk(bytes,mime))throw new Error('Содержимое файла не соответствует формату.');
   var name=file.name.replace(/\.[^.]+$/,'').trim().slice(0,100)||'Моя этикетка';
-  var item={id:uid(),name,mime,bytes,format:'58x40',rotate:false,updatedAt:Date.now()};
+  var item={id:uid(),name,mime,bytes,format:currentCategory,rotate:false,updatedAt:Date.now()};
   // Verify that the file can actually be rendered before storing it.
   var preview=await renderLabel(item);
   await saveLabel(item);
@@ -304,6 +375,8 @@ function init(){
  var btn=$('choose-custom');if(!btn)return;
  btn.onclick=()=>void open();
  $('custom-back').onclick=()=>bridge()?.close();
+ $('custom-category-58').onclick=()=>void switchCategory('58x40').catch(e=>status(e.message,true));
+ $('custom-category-30').onclick=()=>void switchCategory('30x20').catch(e=>status(e.message,true));
  $('custom-upload').onclick=()=>$('custom-file').click();
  var refresh=el('button','button button-ghost','↻ Обновить этикетки');
  refresh.type='button';refresh.id='custom-refresh';refresh.hidden=!managed();
