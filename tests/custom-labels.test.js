@@ -9,7 +9,7 @@ test('custom label category is separate from approved food catalog',()=>{
  assert.match(html,/value="58x40"/);
  assert.match(html,/value="30x20"/);
  assert.match(html,/accept="[^"]*\.pdf/);
- assert.match(html,/src="\.\/custom-labels\.js\?v=3"/);
+ assert.match(html,/src="\.\/custom-labels\.js\?v=4"/);
  assert.match(html,/id="choose-prep"/);
  assert.match(html,/id="choose-ready"/);
 });

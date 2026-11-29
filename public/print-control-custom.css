@@ -34,3 +34,8 @@
  #print-control-root .pc-workspace-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
  #print-control-root .pc-workspace-tab{font-size:9px;overflow-wrap:anywhere;padding:7px 2px}
 }
+
+/* Explicit destination category for every new shared template. */
+#print-control-root .pcustom-upload-category{display:grid;gap:7px;font-size:12px;font-weight:750;color:#526878}
+#print-control-root .pcustom-upload-category select{width:100%;min-height:45px;padding:10px 12px;border:1px solid #a9bfcd;background:#fff;color:#263e4c;border-radius:11px;font:inherit;font-size:13px}
+#print-control-root .pcustom-upload-category select:focus-visible{outline:2px solid #bb3858;outline-offset:2px}
