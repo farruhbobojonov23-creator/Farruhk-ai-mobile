@@ -115,7 +115,7 @@
 #fp-custom-backdrop[hidden]{display:none!important}
 #custom-close-preview{display:none}
 @media(max-width:770px){
-  #custom-labels .custom-print-panel{display:none}
+  body.fp-unified-ready #custom-labels .custom-print-panel{display:none}
   body.fp-custom-preview-open{overflow:hidden}
   body.fp-custom-preview-open #fp-custom-backdrop{
     display:block!important;position:fixed;inset:0;z-index:298;
