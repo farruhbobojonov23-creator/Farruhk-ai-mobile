@@ -157,6 +157,22 @@ app.get(['/farukh-print/staff','/farukh-print/staff/'],async(req,res,next)=>{
     res.type('html').send(employee);
   }catch(error){next(error)}
 });
+// Use the PDF.js build already bundled with pdf-parse; no extra npm dependency.
+// Only the first page is rasterized on the owner's device (PDF stays local).
+app.get('/farukh-print/vendor/pdfjs.js',async(req,res,next)=>{
+ try{
+  const versions=['v2.0.550','v1.10.100','v1.10.88','v1.9.426'];
+  for(const version of versions){
+   try{
+    const source=await fs.readFile(new URL('./node_modules/pdf-parse/lib/pdf.js/'+version+'/build/pdf.js',import.meta.url),'utf8');
+    res.set('Cache-Control','public, max-age=86400').type('application/javascript').send(source);
+    return;
+   }catch(e){if(e.code!=='ENOENT')throw e}
+  }
+  res.status(503).type('text/plain').send('PDF render library unavailable');
+ }catch(e){next(e)}
+});
+
 // Cache only immutable visual resources for repeat visits. Versioned JS/CSS
 // remain revalidated frequently so the owner receives the newest designs.
 app.use(express.static('public',{
