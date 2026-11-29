@@ -9,6 +9,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="stylesheet" href="./print.css?v=30">
 <link rel="stylesheet" href="./print-premium.css?v=9">
+<link rel="stylesheet" href="./custom-labels.css?v=1">
 <title>FARUKH PRINT — Этикетки</title>
 <style id="ipad-safari-dialog-compat">
 /* Older iPad Safari may render closed <dialog> elements inline. */
@@ -81,6 +82,7 @@ if (typeof window.structuredClone !== 'function') {
   <div class="choice-grid" aria-label="Форматы этикеток">
     <button class="type-card prep" id="choose-prep" type="button"><span class="type-image"><img id="home-prep-art" alt="" decoding="async" hidden></span><span class="type-icon" aria-hidden="true">▤</span><span class="type-content"><small>01 · ПОЛУФАБРИКАТЫ</small><strong>Полуфабрикаты</strong><span>Этикетка 30 × 20 мм</span></span><span class="type-bottom"><b><span id="count-prep">0</span> позиций</b><span class="arrow">↗</span></span></button>
     <button class="type-card ready" id="choose-ready" type="button"><span class="type-image"><img id="home-ready-art" alt="" decoding="async" hidden></span><span class="type-icon" aria-hidden="true">▣</span><span class="type-content"><small>02 · ГОТОВАЯ ПРОДУКЦИЯ</small><strong>Готовая продукция</strong><span>Этикетка 58 × 40 мм</span></span><span class="type-bottom"><b><span id="count-ready">0</span> позиций</b><span class="arrow">↗</span></span></button>
+    <button class="type-card" id="choose-custom" type="button"><span class="type-icon" aria-hidden="true">▧</span><span class="type-content"><small>03 · СВОИ МАКЕТЫ</small><strong>Мои этикетки</strong><span>PDF, PNG, JPG · 58 × 40 / 30 × 20 мм</span></span><span class="type-bottom"><b>Загрузить и печатать</b><span class="arrow">↗</span></span></button>
   </div>
   <section id="home-quick" class="home-quick" aria-label="Быстрый доступ" hidden>
     <div class="home-quick-heading"><strong>Быстрый доступ</strong><span>Избранное и последняя позиция</span></div>
@@ -90,6 +92,38 @@ if (typeof window.structuredClone !== 'function') {
   <button id="home-premium-template" class="premium-template-home" type="button"><span class="template-glyph">▤</span><span><strong>Премиум-шаблон · 58 × 40 мм</strong><small>＋ Вручную заполнить новую позицию по утверждённому эталону</small></span><span class="arrow">→</span></button>
   <button id="home-premium-prep" class="premium-template-home" type="button"><span class="template-glyph">▤</span><span><strong>Премиум-шаблон · 30 × 20 мм</strong><small>＋ Вручную добавить полуфабрикат — без состава</small></span><span class="arrow">→</span></button>
   <div class="app-foot">FARUKH PRINT <b>·</b> Bluetooth-печать <b>·</b> Управление каталогом через FARUKH AI</div>
+</section>
+<section id="custom-labels" class="screen" hidden aria-labelledby="custom-title">
+  <div class="sub-head"><button class="back" id="custom-back" type="button">← Назад</button><div><div class="eyebrow">FARUKH PRINT · СОХРАНЁННЫЕ МАКЕТЫ</div><h2 id="custom-title">Мои этикетки</h2></div></div>
+  <div class="custom-layout">
+    <div class="custom-card">
+      <div class="custom-heading"><h3>Мои шаблоны</h3><small id="custom-count">0 сохранено</small></div>
+      <button id="custom-upload" class="button button-main" type="button">＋ Загрузить PDF / PNG / JPG</button>
+      <input type="file" id="custom-file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" hidden>
+      <p class="custom-note" id="custom-note">Файлы сохраняются на этом устройстве, отдельно от каталога товаров.</p>
+      <div id="custom-list" class="custom-list" aria-label="Сохранённые макеты"></div>
+    </div>
+    <div class="custom-card">
+      <h3>Предпросмотр и печать</h3>
+      <div id="custom-editor" hidden>
+        <div class="custom-fields">
+          <label>Название шаблона<input id="custom-name" type="text" maxlength="100" placeholder="Например: С Днём матери!"></label>
+          <label>Размер этикетки
+            <select id="custom-size"><option value="58x40">58 × 40 мм · горизонтально</option><option value="30x20">30 × 20 мм · горизонтально</option></select>
+          </label>
+          <div class="custom-line"><label><input type="checkbox" id="custom-rotate"> Повернуть макет на 90°</label></div>
+        </div>
+        <div class="custom-preview-box"><canvas id="custom-preview" hidden role="img" aria-label="Предпросмотр моей этикетки"></canvas><p class="custom-empty" id="custom-preview-empty">Подготавливаю макет…</p></div>
+        <div class="custom-fields">
+          <label>Количество копий<input id="custom-copies" type="number" value="1" min="1" max="20" inputmode="numeric"></label>
+          <div class="custom-actions"><button id="custom-save" class="button button-ghost" type="button">✓ Сохранить</button><button id="custom-delete" class="button button-ghost" type="button">Удалить</button></div>
+          <button id="custom-print" class="button button-main" type="button">▣ Печатать этикетку</button>
+        </div>
+      </div>
+      <p id="custom-preview-empty-only" class="custom-empty">Выбери сохранённый шаблон или загрузи новый PDF, PNG, JPG.</p>
+      <p id="custom-status" class="custom-status" role="status" aria-live="polite">Загрузить шаблон можно один раз; он сохранится на этом устройстве.</p>
+    </div>
+  </div>
 </section>
 <section id="catalog" class="screen" hidden>
   <section id="worker-dashboard" class="worker-dashboard" hidden aria-label="Рабочий экран повара">
@@ -221,6 +255,6 @@ if (typeof window.structuredClone !== 'function') {
 </form>
 </dialog>
 <div id="print-paper" class="paper-only" aria-hidden="true"></div>
-<script src="./legacy/vendor/qrcode.js?v=2" defer></script><script src="./legacy/vendor/jsqr.js?v=1" defer></script><script src="./legacy/print-pro-scanner.js?v=3" defer></script><script src="./legacy/print-updates.js?v=2" defer></script><script src="./legacy/prep-studio-images.js?v=1" defer></script><script src="./legacy/prep-studio-atlas.js?v=2" defer></script><script src="./legacy/prep-photo-library.js?v=2" defer></script><script src="./legacy/prep-sanpin-sources.js?v=1" defer></script><script src="./legacy/categories.js?v=2" defer></script><script src="./legacy/photo-utils.js?v=2" defer></script><script src="./legacy/label-svg.js?v=3" defer></script><script src="./legacy/premium-ready-label.js?v=4" defer></script><script src="./legacy/premium-prep-label.js?v=1" defer></script><script src="./legacy/prep-3d-elements.js?v=2" defer></script><script src="./legacy/prep-approved-3d-atlas.js?v=2" defer></script><script src="./legacy/print.js?v=63" defer></script><script src="./legacy/print-sync.js?v=8" defer></script><script src="./legacy/print-staff.js?v=10" defer></script>
+<script src="./legacy/vendor/qrcode.js?v=2" defer></script><script src="./legacy/vendor/jsqr.js?v=1" defer></script><script src="./legacy/print-pro-scanner.js?v=3" defer></script><script src="./legacy/print-updates.js?v=2" defer></script><script src="./legacy/prep-studio-images.js?v=1" defer></script><script src="./legacy/prep-studio-atlas.js?v=2" defer></script><script src="./legacy/prep-photo-library.js?v=2" defer></script><script src="./legacy/prep-sanpin-sources.js?v=1" defer></script><script src="./legacy/categories.js?v=2" defer></script><script src="./legacy/photo-utils.js?v=2" defer></script><script src="./legacy/label-svg.js?v=3" defer></script><script src="./legacy/premium-ready-label.js?v=4" defer></script><script src="./legacy/premium-prep-label.js?v=1" defer></script><script src="./legacy/prep-3d-elements.js?v=2" defer></script><script src="./legacy/prep-approved-3d-atlas.js?v=2" defer></script><script src="./legacy/print.js?v=63" defer></script><script src="./legacy/print-sync.js?v=8" defer></script><script src="./legacy/print-staff.js?v=10" defer></script><script src="./custom-labels.js?v=1" defer></script>
 </body>
 </html>
