@@ -254,7 +254,7 @@ async function showList(){
   print.setAttribute('aria-label','Настроить печать '+item.name);
   print.onclick=()=>void choose(item.id,true);
   card.append(openButton,print);list.append(card);
-  elements.push({item,thumbnail,placeholder});
+  elements.push({item,thumbnail,placeholder,cover});
  }
  if('IntersectionObserver' in window){
   var pending=new WeakMap();
@@ -267,7 +267,7 @@ async function showList(){
    }
   },{rootMargin:'240px'});
   thumbObserver=observer;
-  for(const data of elements){pending.set(data.thumbnail,data);observer.observe(data.thumbnail);}
+  for(const data of elements){pending.set(data.cover,data);observer.observe(data.cover);}
  }else{
   for(const data of elements)void drawThumbnail(data.item,data.thumbnail,data.placeholder,epoch);
  }
