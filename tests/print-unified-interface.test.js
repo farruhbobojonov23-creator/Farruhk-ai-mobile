@@ -13,7 +13,7 @@ test('Unified premium print view applies to both product sizes and two owner tem
  for(const id of ['worker-prep-tab','worker-ready-tab','custom-category-30','custom-category-58','fp-health-product','fp-health-custom','copies','custom-copies','custom-close-preview','fp-custom-backdrop']){
   assert.match(html,new RegExp('id="'+id+'"'));
  }
- assert.match(html,/print-unified\.css\?v=1/);
+ assert.match(html,/print-unified\.css\?v=2/);
  assert.match(html,/print-unified\.js\?v=1/);
  assert.match(style,/#catalog \.printing-panel,#custom-labels \.custom-print-panel/);
  assert.match(style,/#custom-labels \.custom-template-card/);
@@ -46,4 +46,13 @@ test('Printer indicator does not pretend that pairing means a successful print',
  assert.match(logic,/if\(check&&!check\.disabled\)check\.click\(\)/);
  assert.doesNotMatch(logic,/sendNative\(/);
  assert.match(oldPrinter,/sendNative\(\{type:'status'\}\)/);
+});
+
+test('Bright compact print surfaces retain the same controls in both catalog and saved templates',()=>{
+ assert.match(html,/class="fp-check-row" aria-label="Проверки перед печатью"/);
+ assert.match(style,/#catalog \.fp-check-row,#custom-labels \.fp-custom-tools/);
+ assert.match(style,/#catalog \.fp-health-icon,#custom-labels \.fp-health-icon/);
+ assert.match(style,/#catalog \.fp-counter button,#custom-labels \.fp-counter button/);
+ assert.match(style,/#catalog #print-now,#custom-labels #custom-print/);
+ assert.match(style,/max-height:min\(87dvh,770px\)/);
 });
