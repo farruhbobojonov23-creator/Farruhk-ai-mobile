@@ -108,7 +108,9 @@ export function mountPrintControl({root}){
  const head=el('div','pc-hero');
  const headInfo=el('div');
  headInfo.append(el('span','pc-kicker','ПОДКЛЮЧЕННЫЙ ИНСТРУМЕНТ · FARUKH PRINT'),el('h1','','Управляющий центр'),el('p','','Этикетки 58 × 40 и 30 × 20 мм.'));
- const pill=el('span','pc-badge','База этого устройства');
+ const pill=el('span','pc-badge','Локальная база · облако не проверено');
+ pill.dataset.syncState='pending';pill.setAttribute('role','status');
+ window.addEventListener('farukh-print-owner-sync-status',event=>{pill.textContent=event.detail.label;pill.dataset.syncState=event.detail.state});
  head.append(headInfo,pill);
  const notice=el('p','pc-alert');notice.hidden=true;
  const workspaceNav=el('nav','pc-workspace-tabs');workspaceNav.setAttribute('aria-label','Разделы управления печатью');
@@ -169,9 +171,10 @@ export function mountPrintControl({root}){
  const legacyFileInput=el('input');legacyFileInput.type='file';legacyFileInput.accept='.json,application/json';legacyFileInput.hidden=true;legacyFileInput.addEventListener('change',importLegacyFromDevice);
  const fileInput=el('input');fileInput.type='file';fileInput.accept='.json,application/json';fileInput.hidden=true;fileInput.addEventListener('change',importBackup);
  const openManager=el('a','pc-secondary','Управление в FARUKH PRINT ↗');openManager.href='/farukh-print/?manage=prep';openManager.target='_blank';openManager.rel='noopener noreferrer';
- transferActions.append(download,importButton,legacyButton,openManager,fileInput,legacyFileInput);sub.append(transferHead,transferActions);
+ const advancedTransfer=el('details','pc-advanced-transfer');advancedTransfer.append(el('summary','','Перенос со старого устройства'),legacyButton,openManager);
+ transferActions.append(download,importButton,advancedTransfer,fileInput,legacyFileInput);sub.append(transferHead,transferActions);
  const integration=el('div','pc-integration');
- integration.append(el('h2','','Что уже подключено'),el('p','','Состав и сроки этикеток, быстрый поиск, просмотр готовности, выгрузка и загрузка одной базы для FARUKH PRINT. ТТК из основного FARUKH AI автоматически не подмешиваются.'));
+ integration.append(el('h2','','Что уже подключено'),el('p','','ТТК из FARUKH AI не подмешиваются автоматически.'));
  const roadmap=el('p','pc-roadmap','Общая база, привязка устройств, логины сотрудников и журнал доступа работают через защищённое облако. Перед печатью на новом устройстве подключи его по коду владельца и войди в аккаунт сотрудника.');
  integration.append(roadmap);
  const logSection=el('details','pc-log');const summary=el('summary','','История изменений на этом устройстве');logSection.append(summary);const logBox=el('div','pc-log-body');logSection.append(logBox);
@@ -424,10 +427,10 @@ export function mountPrintControl({root}){
    const controls=el('div','pc-row-controls');
    controls.append(el('span','pc-tag '+(p.needsReview===true?'pc-wait':'pc-ok'),p.needsReview===true?'На проверке':'Подтверждено'));
    controls.append(btn('Нормы','pc-edit pc-norms-btn',()=>showGuidance(p)));
-   if(p.kind==='prep'&&p.needsReview)controls.append(btn('✓ Подтвердить по ТТК','pc-edit pc-verify-btn',()=>{edit(p);verify.focus()}));
+   // The single editor includes photo, fields and explicit TTK approval.
    if(!p.template)controls.append(btn(p.homeCover===true?'★ Обложка':'☆ На главную','pc-edit pc-cover-btn'+(p.homeCover===true?' active':''),()=>setHomeCover(p)));
-   if(!p.template)controls.append(btn('Фото','pc-edit pc-photo-btn',()=>{edit(p);photoPick.focus()}));
-   if(!p.template)controls.append(btn('Изменить','pc-edit',()=>edit(p)));
+   
+   if(!p.template)controls.append(btn(p.needsReview?'Проверить / изменить':'Изменить','pc-edit',()=>edit(p)));
    const deleteButton=btn('Удалить','pc-remove',()=>remove(p));
    deleteButton.setAttribute('aria-label','Удалить этикетку «'+p.name+'»');
    controls.append(deleteButton);
@@ -461,7 +464,7 @@ export function mountPrintControl({root}){
   localStorage.setItem(DB_KEY,JSON.stringify(next));
   pushLog(action,name);lastAction=action+' · '+name;render();
   window.dispatchEvent(new CustomEvent('farukh-print-catalog-local-updated',{detail:{action,name}}));
-  message('Сохранено на устройстве. Если облако подключено и каталоги согласованы, изменения отправляются автоматически.');
+  message('✓ Сохранено на устройстве. Статус публикации указан вверху.');
  }
  async function importStarter(){
   try{
