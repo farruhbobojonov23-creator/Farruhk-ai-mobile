@@ -9,7 +9,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="stylesheet" href="./print.css?v=30">
 <link rel="stylesheet" href="./print-premium.css?v=9">
-<link rel="stylesheet" href="./custom-labels.css?v=1">
+<link rel="stylesheet" href="./custom-labels.css?v=2">
 <link rel="stylesheet" href="./manage-custom-cloud.css?v=1">
 <title>FARUKH PRINT — Этикетки</title>
 <style id="ipad-safari-dialog-compat">
@@ -96,15 +96,27 @@ if (typeof window.structuredClone !== 'function') {
 </section>
 <section id="custom-labels" class="screen" hidden aria-labelledby="custom-title">
   <div class="sub-head"><button class="back" id="custom-back" type="button">← Назад</button><div><div class="eyebrow">FARUKH PRINT · СОХРАНЁННЫЕ МАКЕТЫ</div><h2 id="custom-title">Мои этикетки</h2></div></div>
+  <div id="custom-categories" class="custom-categories" role="group" aria-label="Категории моих шаблонов">
+    <button id="custom-category-58" class="custom-category active" type="button" aria-pressed="true">
+      <span class="custom-category-icon" aria-hidden="true">▣</span>
+      <strong>Мои шаблоны<br>58 × 40</strong>
+      <small><span id="custom-category-count-58">0</span> этикеток</small>
+    </button>
+    <button id="custom-category-30" class="custom-category" type="button" aria-pressed="false">
+      <span class="custom-category-icon" aria-hidden="true">▤</span>
+      <strong>Мои шаблоны<br>30 × 20</strong>
+      <small><span id="custom-category-count-30">0</span> этикеток</small>
+    </button>
+  </div>
   <div class="custom-layout">
-    <div class="custom-card">
-      <div class="custom-heading"><h3>Мои шаблоны</h3><small id="custom-count">0 сохранено</small></div>
+    <div class="custom-card custom-library-panel">
+      <div class="custom-heading"><h3 id="custom-category-title">Мои шаблоны 58 × 40</h3><small id="custom-count">0 сохранено</small></div>
       <button id="custom-upload" class="button button-main" type="button">＋ Загрузить PDF / PNG / JPG</button>
       <input type="file" id="custom-file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" hidden>
       <p class="custom-note" id="custom-note">Файлы сохраняются на этом устройстве, отдельно от каталога товаров.</p>
       <div id="custom-list" class="custom-list" aria-label="Сохранённые макеты"></div>
     </div>
-    <div class="custom-card">
+    <div class="custom-card custom-print-panel">
       <h3>Предпросмотр и печать</h3>
       <div id="custom-editor" hidden>
         <div class="custom-fields">
@@ -121,7 +133,7 @@ if (typeof window.structuredClone !== 'function') {
           <button id="custom-print" class="button button-main" type="button">▣ Печатать этикетку</button>
         </div>
       </div>
-      <p id="custom-preview-empty-only" class="custom-empty">Выбери сохранённый шаблон или загрузи новый PDF, PNG, JPG.</p>
+      <p id="custom-preview-empty-only" class="custom-empty">Выбери карточку шаблона для просмотра и печати.</p>
       <p id="custom-status" class="custom-status" role="status" aria-live="polite">Загрузить шаблон можно один раз; он сохранится на этом устройстве.</p>
     </div>
   </div>
@@ -257,6 +269,6 @@ if (typeof window.structuredClone !== 'function') {
 </form>
 </dialog>
 <div id="print-paper" class="paper-only" aria-hidden="true"></div>
-<script src="./legacy/vendor/qrcode.js?v=2" defer></script><script src="./legacy/vendor/jsqr.js?v=1" defer></script><script src="./legacy/print-pro-scanner.js?v=3" defer></script><script src="./legacy/print-updates.js?v=2" defer></script><script src="./legacy/prep-studio-images.js?v=1" defer></script><script src="./legacy/prep-studio-atlas.js?v=2" defer></script><script src="./legacy/prep-photo-library.js?v=2" defer></script><script src="./legacy/prep-sanpin-sources.js?v=1" defer></script><script src="./legacy/categories.js?v=2" defer></script><script src="./legacy/photo-utils.js?v=2" defer></script><script src="./legacy/label-svg.js?v=3" defer></script><script src="./legacy/premium-ready-label.js?v=4" defer></script><script src="./legacy/premium-prep-label.js?v=1" defer></script><script src="./legacy/prep-3d-elements.js?v=2" defer></script><script src="./legacy/prep-approved-3d-atlas.js?v=2" defer></script><script src="./legacy/print.js?v=65" defer></script><script src="./legacy/print-sync.js?v=8" defer></script><script src="./legacy/print-staff.js?v=11" defer></script><script src="./custom-labels.js?v=3" defer></script>
+<script src="./legacy/vendor/qrcode.js?v=2" defer></script><script src="./legacy/vendor/jsqr.js?v=1" defer></script><script src="./legacy/print-pro-scanner.js?v=3" defer></script><script src="./legacy/print-updates.js?v=2" defer></script><script src="./legacy/prep-studio-images.js?v=1" defer></script><script src="./legacy/prep-studio-atlas.js?v=2" defer></script><script src="./legacy/prep-photo-library.js?v=2" defer></script><script src="./legacy/prep-sanpin-sources.js?v=1" defer></script><script src="./legacy/categories.js?v=2" defer></script><script src="./legacy/photo-utils.js?v=2" defer></script><script src="./legacy/label-svg.js?v=3" defer></script><script src="./legacy/premium-ready-label.js?v=4" defer></script><script src="./legacy/premium-prep-label.js?v=1" defer></script><script src="./legacy/prep-3d-elements.js?v=2" defer></script><script src="./legacy/prep-approved-3d-atlas.js?v=2" defer></script><script src="./legacy/print.js?v=65" defer></script><script src="./legacy/print-sync.js?v=8" defer></script><script src="./legacy/print-staff.js?v=11" defer></script><script src="./custom-labels.js?v=4" defer></script>
 </body>
 </html>
