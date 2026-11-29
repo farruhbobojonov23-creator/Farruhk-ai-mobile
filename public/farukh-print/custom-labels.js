@@ -241,7 +241,7 @@ async function printAction(){
   var output=await renderLabel(item);
   status('Проверяю доступ и подготавливаю печать…');
   var result=await bridge()?.print(output,copies,{name:item.name,format:item.format,id:item.id,mime:item.mime});
-  if(result===false)throw new Error('Передача задания не подтверждена принтером.');
+  if(result!==true)throw new Error('Передача задания не подтверждена принтером.');
   status(window.FarukhPrinter?.postMessage
    ?'✓ Приложение подтвердило передачу задания. Проверь напечатанную наклейку.'
    :'Открыт системный диалог. Физическая печать не подтверждена.');
