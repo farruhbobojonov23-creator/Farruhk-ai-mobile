@@ -13,9 +13,11 @@ export function mountPrintCustomControl({root}){
  const refreshButton=button('↻ Обновить список',()=>void refresh());
  const list=node('div','pcustom-list');
  const upload=button('＋ Загрузить PDF / PNG / JPG',()=>file.click(),'pc-primary');
+ const migrate=button('☁ Перенести локальные этикетки в облако',()=>void importLocal(),'pc-secondary');
  const file=node('input');file.type='file';file.accept='.pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg';file.hidden=true;
  const remark=node('p','pcustom-hint','До 8 МБ на файл. Размеры: 58 × 40 и 30 × 20 мм, горизонтальные. Вся библиотека сохраняется в защищённом облаке.');
- left.append(heading,refreshButton,upload,file,remark,list);
+ const migrateHint=node('p','pcustom-hint','Если PDF уже сохранён в FARUKH PRINT на этом телефоне, перенеси его в общую библиотеку один раз. Исходные файлы не удалятся.');
+ left.append(heading,refreshButton,upload,migrate,migrateHint,file,remark,list);
  const editorTitle=node('h3','','Просмотр и настройки');
  const form=node('div','pcustom-fields');
  function field(label,control){const holder=node('label','');holder.append(node('span','',label),control);form.append(holder);return control}
@@ -33,7 +35,7 @@ export function mountPrintCustomControl({root}){
  function say(value,error=false){info.textContent=value;info.dataset.error=error?'yes':'no'}
  function controls(){
   const chosen=!!selected;name.disabled=!chosen;size.disabled=!chosen;rotate.disabled=!chosen;
-  save.disabled=!chosen||busy;remove.disabled=!chosen||busy;upload.disabled=busy;refreshButton.disabled=busy;
+  save.disabled=!chosen||busy;remove.disabled=!chosen||busy;upload.disabled=busy;migrate.disabled=busy;refreshButton.disabled=busy;
  }
  async function request(path='',method='GET',body){
   const r=await fetch(apiRoot+path,{method,credentials:'same-origin',cache:'no-store',
@@ -129,6 +131,65 @@ export function mountPrintCustomControl({root}){
    items.unshift(result.item);busy=false;drawList();await choose(result.item.id);
    say('✓ «'+result.item.name+'» опубликована для сотрудников всех подключённых точек.');
   }catch(e){say('Не опубликовано: '+e.message,true)}
+  finally{busy=false;controls()}
+ }
+ // Existing local templates were stored only on the owner device.
+ // Importing is deliberate and additive: the originals remain untouched.
+ async function localTemplates(){
+  if(!globalThis.indexedDB)throw Error('Локальное хранилище недоступно.');
+  return new Promise((resolve,reject)=>{
+   const request=indexedDB.open('farukh-print-custom-labels-v1',1);
+   request.onerror=()=>reject(request.error||Error('Не удалось открыть локальные этикетки.'));
+   request.onblocked=()=>reject(Error('Закрой другие вкладки FARUKH PRINT и повтори.'));
+   request.onupgradeneeded=()=>{}; // A fresh database has no saved labels.
+   request.onsuccess=()=>{
+    const db=request.result;
+    if(!db.objectStoreNames.contains('labels')){db.close();resolve([]);return}
+    const tx=db.transaction('labels','readonly'),get=tx.objectStore('labels').getAll();
+    get.onsuccess=()=>{const records=get.result||[];db.close();resolve(records)};
+    get.onerror=()=>{db.close();reject(get.error||Error('Не удалось прочитать локальные PDF.'))};
+   };
+  });
+ }
+ function normalizeLocal(local){
+  const bytes=local.bytes instanceof ArrayBuffer?local.bytes:
+   ArrayBuffer.isView(local.bytes)?local.bytes.buffer.slice(local.bytes.byteOffset,local.bytes.byteOffset+local.bytes.byteLength):null;
+  if(!bytes||bytes.byteLength<10||bytes.byteLength>8*1024*1024)throw Error('Файл отсутствует или больше 8 МБ.');
+  if(!['application/pdf','image/png','image/jpeg'].includes(local.mime))throw Error('Формат файла не поддерживается.');
+  return {bytes,mime:local.mime,name:String(local.name||'Моя этикетка').trim().slice(0,100)||'Моя этикетка',
+   format:['58x40','30x20'].includes(local.format)?local.format:'58x40',rotate:!!local.rotate};
+ }
+ async function sha256(buffer){
+  if(!globalThis.crypto?.subtle)return null;
+  const hash=await crypto.subtle.digest('SHA-256',buffer);
+  return [...new Uint8Array(hash)].map(v=>v.toString(16).padStart(2,'0')).join('');
+ }
+ async function importLocal(){
+  if(busy)return;
+  if(revision===null){say('Войди как владелец и обнови облачную библиотеку перед переносом.',true);return}
+  let records;
+  try{records=await localTemplates()}catch(error){say('Локальные этикетки: '+error.message,true);return}
+  if(!records.length){say('На этом устройстве нет локально сохранённых PDF/PNG/JPG. Облако не изменено.');return}
+  if(!confirm('Опубликовать '+records.length+' локальных макетов для сотрудников всех подключённых точек? Оригиналы останутся на устройстве.'))return;
+  busy=true;controls();let added=0,skipped=0,failures=[];
+  try{
+   for(const record of records){
+    try{
+     const item=normalizeLocal(record);
+     const digest=await sha256(item.bytes);
+     if(digest&&items.some(existing=>existing.checksum===digest)){skipped++;continue}
+     const result=await request('','POST',{revision,name:item.name,format:item.format,
+      rotate:item.rotate,mime:item.mime,base64:arrayToBase64(item.bytes)});
+     revision=result.revision;items.unshift(result.item);added++;
+    }catch(error){
+     if(error.status===409){const latest=await request();revision=latest.revision;items=latest.items}
+     failures.push((record.name||'Макет')+': '+error.message);
+    }
+   }
+   drawList();
+   say('Перенос завершён: опубликовано '+added+', уже в облаке '+skipped+', ошибок '+failures.length+
+     (failures.length?' — '+failures.slice(0,2).join('; '):'.'),failures.length>0);
+  }catch(error){say('Перенос остановлен: '+error.message,true)}
   finally{busy=false;controls()}
  }
  async function saveChanges(){
