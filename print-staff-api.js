@@ -498,6 +498,26 @@ export function installPrintStaffApi(app,{store,auth,enabled,protectDevice,readC
   writeAuditInBackground(item);
   res.set('Cache-Control','no-store');res.json({ok:true,eventId:item.id,staff:userSafe(req.farukhStaff)});
  }));
+ // Custom PDF/PNG/JPG artwork is not a food-catalog entry.
+ app.post('/api/farukh-print/device/staff/authorize-custom-print',protectDevice,requireStaff,safe(async(req,res)=>{
+  if(!sameOrigin(req))throw bad(403,'Неверный источник запроса.');
+  const name=trim(req.body?.name,100),format=String(req.body?.format||'');
+  const copies=Number(req.body?.copies),point=trim(req.body?.point,60);
+  if(!name||!['58x40','30x20'].includes(format))
+   throw bad(400,'Укажи название и размер пользовательской этикетки.');
+  if(!Number.isSafeInteger(copies)||copies<1||copies>20
+     ||!assignedPoints(req.farukhStaff).includes(point))
+   throw bad(403,'Нельзя печатать на другой точке или с неверным числом копий.');
+  const item={id:crypto.randomUUID(),at:new Date().toISOString(),
+   status:'Запрос печати пользовательской этикетки (не подтверждение физической печати)',
+   result:'pending',staff:req.farukhStaff.name,userId:req.farukhStaff.id,
+   sessionAt:req.farukhSessionData.loginAt,deviceId:req.farukhPrintDevice.id,
+   login:req.farukhStaff.login,point,productId:'custom-label',product:name,
+   format,copies,device:req.farukhPrintDevice.name};
+  if(pendingAudit.size>=500)throw bad(503,'Журнал печати перегружен.');
+  writeAuditInBackground(item);
+  res.set('Cache-Control','no-store').json({ok:true,eventId:item.id,staff:userSafe(req.farukhStaff)});
+ }));
  app.post('/api/farukh-print/device/staff/print-result',protectDevice,requireStaff,safe(async(req,res)=>{
   if(!sameOrigin(req))throw bad(403,'Неверный источник запроса.');
   const id=String(req.body?.eventId||''),result=String(req.body?.result||'');
