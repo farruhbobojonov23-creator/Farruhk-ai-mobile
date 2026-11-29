@@ -7,7 +7,8 @@ var $=id=>document.getElementById(id);
 var DB='farukh-print-custom-labels-v1',STORE='labels',MAX_BYTES=8*1024*1024;
 var selected=null,record=null,canvas=null,renderToken=0,printing=false,dbPromise=null;
 var remoteRevision=-1,remoteItems=[],remoteFiles=new Map();
-var managed=()=>window.FARUKH_PRINT_EMPLOYEE_ENTRY===true||localStorage.getItem('farukh-print:staff-managed:v1')==='1';
+// An authenticated employee must use the shared library, even on an older device.
+var managed=()=>window.FARUKH_PRINT_EMPLOYEE_ENTRY===true||localStorage.getItem('farukh-print:staff-managed:v1')==='1'||window.FARUKH_PRINT_STAFF_API?.loggedIn?.()===true;
 function remoteCredentials(){
  var saved=JSON.parse(localStorage.getItem('farukh-print:device:v1')||'null');
  var session=localStorage.getItem('farukh-print:staff-session:v1')||sessionStorage.getItem('farukh-print:staff-session:v1');
@@ -199,7 +200,7 @@ async function refreshPreview(){
 async function showList(){
  var labels=managed()?await remoteList():await allLabels(),list=$('custom-list');list.replaceChildren();
  $('custom-count').textContent=labels.length+' сохранено';
- if(!labels.length){list.append(el('div','custom-empty',managed()?'Владелец пока не опубликовал этикетки.':'Пока нет макетов. Загрузи PDF, PNG или JPG — он сохранится на этом устройстве.'));return;}
+ if(!labels.length){list.append(el('div','custom-empty',managed()?'Общая библиотека пуста. Владелец добавляет макеты в FARRUH AI → Управляющий центр → Мои этикетки.':'Пока нет личных макетов. Для общих этикеток используй FARRUH AI → Управляющий центр.'));return;}
  for(var item of labels){
   var b=el('button','custom-item'+(selected===item.id?' active':''));b.type='button';
   b.append(el('strong','',item.name),el('small','',formatName(item.format)+' мм · '+item.mime.replace('application/','').replace('image/','').toUpperCase()));
@@ -215,7 +216,7 @@ function applyRecord(item){
  $('custom-editor').hidden=!item;
  $('custom-preview-empty-only').hidden=!!item;
  $('custom-save').disabled=!canEdit();$('custom-delete').disabled=!canEdit();
- $('custom-upload').disabled=!canEdit();
+ $('custom-upload').disabled=managed()||!canEdit();
  $('custom-upload').hidden=managed();
  $('custom-save').hidden=managed();$('custom-delete').hidden=managed();
  for(var id of ['custom-name','custom-size','custom-rotate'])$(id).disabled=managed();
@@ -288,11 +289,12 @@ async function open(){
  try{
   if(!bridge())throw new Error('Модуль FARUKH PRINT ещё загружается.');
   bridge().open();
-  $('custom-upload').disabled=!canEdit();
+  $('custom-upload').disabled=managed()||!canEdit();
   $('custom-note').textContent=managed()
    ?'Макеты опубликованы владельцем в FARRUH AI и одинаковы на всех подключённых точках. Выбери шаблон и нажми «Печать».'
    :canEdit()?'Личные файлы хранятся только на этом устройстве. Общие макеты загружаются владельцем через FARRUH AI.'
    :'Режим просмотра. Для изменения нужен доступ владельца.';
+  $('custom-refresh').hidden=!managed();
   await showList();
   if(selected)await choose(selected);
   else{applyRecord(null);await refreshPreview();}
@@ -304,7 +306,7 @@ function init(){
  $('custom-back').onclick=()=>bridge()?.close();
  $('custom-upload').onclick=()=>$('custom-file').click();
  var refresh=el('button','button button-ghost','↻ Обновить этикетки');
- refresh.type='button';refresh.hidden=!managed();
+ refresh.type='button';refresh.id='custom-refresh';refresh.hidden=!managed();
  $('custom-list').before(refresh);
  refresh.onclick=()=>void showList().then(()=>status('✓ Список обновлён из Управляющего центра.'))
   .catch(e=>status(e.message,true));
