@@ -22,12 +22,26 @@ export function mountPrintCustomControl({root}){
  const heading=node('div','pcustom-row');heading.append(title,count);
  const refreshButton=button('↻ Обновить список',()=>void refresh());
  const list=node('div','pcustom-list');
- const upload=button('＋ Загрузить PDF / PNG / JPG',()=>file.click(),'pc-primary');
+ const destination=node('label','pcustom-upload-category');
+ destination.append(node('span','','Куда сохранить новый шаблон?'));
+ const uploadCategory=node('select');
+ const placeholder=node('option','','Выбери категорию');placeholder.value='';uploadCategory.append(placeholder);
+ for(const [value,label] of [['58x40','Мои шаблоны 58 × 40'],['30x20','Мои шаблоны 30 × 20']]){
+  const option=node('option','',label);option.value=value;uploadCategory.append(option);
+ }
+ destination.append(uploadCategory);
+ const upload=button('＋ Загрузить PDF / PNG / JPG',()=>{
+  if(!['58x40','30x20'].includes(uploadCategory.value)){
+   say('Сначала выбери, в какую категорию сохранить новый шаблон.',true);
+   uploadCategory.focus();return;
+  }
+  file.click();
+ },'pc-primary');
  const migrate=button('☁ Перенести локальные этикетки в облако',()=>void importLocal(),'pc-secondary');
  const file=node('input');file.type='file';file.accept='.pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg';file.hidden=true;
  const remark=node('p','pcustom-hint','До 8 МБ на файл. Размеры: 58 × 40 и 30 × 20 мм, горизонтальные. Вся библиотека сохраняется в защищённом облаке.');
  const migrateHint=node('p','pcustom-hint','Если PDF уже сохранён в FARUKH PRINT на этом телефоне, перенеси его в общую библиотеку один раз. Исходные файлы не удалятся.');
- left.append(heading,refreshButton,upload,migrate,migrateHint,file,remark,list);
+ left.append(heading,refreshButton,destination,upload,migrate,migrateHint,file,remark,list);
  const editorTitle=node('h3','','Просмотр и настройки');
  const form=node('div','pcustom-fields');
  function field(label,control){const holder=node('label','');holder.append(node('span','',label),control);form.append(holder);return control}
@@ -153,6 +167,7 @@ export function mountPrintCustomControl({root}){
  }
  async function uploadFile(event){
   const chosen=event.target.files?.[0];file.value='';if(!chosen)return;
+  if(!['58x40','30x20'].includes(uploadCategory.value)){say('Укажи категорию перед загрузкой файла.',true);return}
   if(chosen.size>8*1024*1024||chosen.size<10){say('Файл должен быть не больше 8 МБ.',true);return}
   const ext=(chosen.name.split('.').pop()||'').toLowerCase();
   const mime=ext==='pdf'?'application/pdf':ext==='png'?'image/png':['jpg','jpeg'].includes(ext)?'image/jpeg':'';
@@ -163,9 +178,10 @@ export function mountPrintCustomControl({root}){
    const buffer=await chosen.arrayBuffer(),base64=arrayToBase64(buffer);
    const result=await request('','POST',{
     revision,name:chosen.name.replace(/\.[^.]+$/,'').slice(0,100)||'Моя этикетка',
-    format:size.value,rotate:rotate.checked,mime,base64});
+    format:uploadCategory.value,rotate:false,mime,base64});
    revision=result.revision;files.set(result.item.id,{...result.item,base64});
    items.unshift(result.item);busy=false;drawList();
+   uploadCategory.value='';
    const previewOk=await choose(result.item.id);
    say(previewOk?'✓ «'+result.item.name+'» опубликована для сотрудников всех подключённых точек.':
     '✓ «'+result.item.name+'» опубликована в облаке, но предпросмотр не открылся. Файл сохранён.',!previewOk);
