@@ -9,7 +9,7 @@ test('custom label category is separate from approved food catalog',()=>{
  assert.match(html,/value="58x40"/);
  assert.match(html,/value="30x20"/);
  assert.match(html,/accept="[^"]*\.pdf/);
- assert.match(html,/src="\.\/custom-labels\.js\?v=2"/);
+ assert.match(html,/src="\.\/custom-labels\.js\?v=3"/);
  assert.match(html,/id="choose-prep"/);
  assert.match(html,/id="choose-ready"/);
 });
@@ -47,4 +47,13 @@ test('PDF rasterization uses locally bundled pdfjs before network fallback',()=>
  const server=source('server.js');
  assert.match(js,/\/farukh-print\/vendor\/pdfjs\.js/);
  assert.match(server,/app\.get\('\/farukh-print\/vendor\/pdfjs\.js'/);
+});
+
+test('A signed-in employee uses the shared owner library even if older device flags are absent',()=>{
+ const js=source('public/farukh-print/custom-labels.js');
+ assert.match(js,/window\.FARUKH_PRINT_STAFF_API\?\.loggedIn\?\.\(\)===true/);
+ assert.match(js,/var labels=managed\(\)\?await remoteList\(\):await allLabels\(\)/);
+ assert.match(js,/\$\('custom-refresh'\)\.hidden=!managed\(\)/);
+ assert.match(js,/Общая библиотека пуста/);
+ assert.doesNotMatch(js,/Пока нет макетов\. Загрузи PDF/);
 });
