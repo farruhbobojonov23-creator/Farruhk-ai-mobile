@@ -118,6 +118,7 @@ if (typeof window.structuredClone !== 'function') {
       <div id="custom-list" class="custom-list" aria-label="Сохранённые макеты"></div>
     </div>
     <div class="custom-card custom-print-panel">
+      <button id="custom-close-preview" class="worker-close-preview" type="button" hidden>← К моим шаблонам</button>
       <h3>Предпросмотр и печать</h3>
       <div id="fp-health-custom" class="fp-health" data-state="unknown" role="status" aria-live="polite"><span class="fp-health-icon" aria-hidden="true">?</span><span class="fp-health-content"><strong class="fp-health-title">Bluetooth не проверен</strong><span class="fp-health-detail">Нажми «Проверить Bluetooth».</span></span></div>
       <div id="custom-editor" hidden>
@@ -140,6 +141,7 @@ if (typeof window.structuredClone !== 'function') {
       <p id="custom-status" class="custom-status" role="status" aria-live="polite">Загрузить шаблон можно один раз; он сохранится на этом устройстве.</p>
     </div>
   </div>
+  <div id="fp-custom-backdrop" hidden aria-hidden="true"></div>
 </section>
 <section id="catalog" class="screen" hidden>
   <section id="worker-dashboard" class="worker-dashboard" hidden aria-label="Рабочий экран повара">
