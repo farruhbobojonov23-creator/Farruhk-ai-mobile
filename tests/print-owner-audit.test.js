@@ -19,7 +19,7 @@ test('manual publish cancellation cannot send a PUT',async()=>{
   return {ok:true,json:async()=>body};
  };
  const src=load('print-control-cloud.js').replace('export function mountPrintCloudControl','function mountPrintCloudControl');
- const mount=runInNewContext(src+'\nmountPrintCloudControl',{document,window,localStorage:storage,fetch,confirm:()=>{confirmations++;return accept},CustomEvent:class{},setTimeout,JSON,Date,Intl,Math,Error});
+ const mount=runInNewContext(src+'\nmountPrintCloudControl',{document,window,localStorage:storage,fetch,confirm:()=>{confirmations++;return accept},CustomEvent:class{},Event:class{},setTimeout,JSON,Date,Intl,Math,Error});
  mount({root:element('root')});
  await new Promise(resolve=>setTimeout(resolve,10));
  const publish=nodes.find(n=>n.textContent==='↑ Опубликовать локальную базу');
