@@ -1,0 +1,36 @@
+/* FARUKH AI / Print Control: the same premium workspace, additional owner's tab. */
+#print-control-root .pc-workspace-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+#print-control-root:not([data-pc-workspace="custom"]) .pcustom{display:none!important}
+#print-control-root[data-pc-workspace="custom"] :is(.pc-stats,.pc-readiness,.pc-toolbar,.pc-premium-template,.pc-filters,.pc-normative-notice,.pc-list,.pc-pagination,.pc-transfer,.pc-integration,.pc-log,.pcloud,.pstaff){display:none!important}
+#print-control-root .pcustom{margin:15px 0 24px}
+#print-control-root .pcustom-header{display:flex;flex-direction:column;gap:7px;margin:0 0 14px}
+#print-control-root .pcustom-header h2{margin:0;color:#2a3945;font-size:23px;letter-spacing:-.4px}
+#print-control-root .pcustom-header p{margin:0;color:#75818c;font-size:13px;line-height:1.6}
+#print-control-root .pcustom-status{padding:12px 14px;border-radius:11px;background:#e9f9f1;color:#24634c;font-size:12px;line-height:1.6;margin-bottom:14px}
+#print-control-root .pcustom-status[data-error=yes]{background:#fff0f2;color:#9e3546}
+#print-control-root .pcustom-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:13px}
+#print-control-root .pcustom-card{min-width:0;border:1px solid #dce4eb;background:linear-gradient(140deg,#fff,#f8fbfd);border-radius:17px;padding:18px;box-shadow:0 4px 18px #17394b0a;display:flex;flex-direction:column;gap:12px}
+#print-control-root .pcustom-card h3{font-size:16px;color:#344653;margin:0}
+#print-control-root .pcustom-card .pcustom-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#print-control-root .pcustom-row small{font-size:11px;color:#8897a3}
+#print-control-root .pcustom-list{display:grid;gap:8px;max-height:440px;overflow:auto}
+#print-control-root .pcustom-item{border:1px solid #dce4e9;border-radius:11px;background:#fff;color:#344b59;min-height:47px;padding:12px;text-align:left;font-size:13px;font-weight:700;cursor:pointer;overflow-wrap:anywhere}
+#print-control-root .pcustom-item.active{background:#fff2f4;border-color:#c94d65;color:#9d3049;box-shadow:inset 0 0 0 1px #d78aa0}
+#print-control-root .pcustom-hint{margin:0;color:#8a929e;font-size:12px;line-height:1.55}
+#print-control-root .pcustom-card button{min-height:43px;border-radius:11px;font-weight:750}
+#print-control-root .pcustom-fields{display:grid;gap:12px}
+#print-control-root .pcustom-fields label:not(.pcustom-check){display:grid;gap:6px;font-size:12px;font-weight:750;color:#586a77}
+#print-control-root .pcustom-fields input:not([type=checkbox]),#print-control-root .pcustom-fields select{width:100%;min-width:0;height:43px;border-radius:10px;border:1px solid #d3dee5;padding:10px 12px;background:white;color:#31404d;font:inherit}
+#print-control-root .pcustom-check{display:flex;align-items:center;gap:8px;font-size:12px;color:#526878;font-weight:750}
+#print-control-root .pcustom-check input{width:18px;height:18px;accent-color:#b62e4b}
+#print-control-root .pcustom-preview{display:flex;align-items:center;justify-content:center;min-height:210px;background:#eff4f6;border:1px dashed #c3d0d7;border-radius:12px;padding:15px}
+#print-control-root .pcustom-preview canvas{background:white;max-width:100%;height:auto;border:1px solid #dde4e9;box-shadow:0 6px 14px #1a30401a}
+#print-control-root .pcustom-actions{display:flex;gap:9px;flex-wrap:wrap}
+#print-control-root .pcustom-actions button{flex:1 1 160px}
+#print-control-root .pcustom button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:700px){
+ #print-control-root .pcustom-grid{grid-template-columns:1fr}
+ #print-control-root .pcustom-card{padding:14px}
+ #print-control-root .pc-workspace-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #print-control-root .pc-workspace-tab{font-size:9px;overflow-wrap:anywhere;padding:7px 2px}
+}
