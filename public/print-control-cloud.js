@@ -53,7 +53,7 @@ export function mountPrintCloudControl({root,renderLocal}){
  const loginButton=el('button','pcloud-btn pcloud-login-button','Войти как владелец');
  loginButton.type='submit';loginLabel.append(password);loginForm.append(loginText,loginLabel,loginButton);
  const actions=el('div','pcloud-actions');
- const syncUp=btn('↑ Опубликовать локальную базу',publish);
+ const syncUp=btn('↑ Опубликовать локальную базу',()=>void publish(false));
  const syncDown=btn('↓ Загрузить базу из облака',download);
  const refresh=btn('↻ Проверить облако',refreshRemote);
  const pairing=btn('＋ Подключить телефон / планшет',pair);
@@ -81,6 +81,8 @@ export function mountPrintCloudControl({root,renderLocal}){
  const mark=(label,pending=false)=>{
   publishState.textContent=label;
   publishState.dataset.pending=pending?'yes':'no';
+   publishState.dataset.syncState=/недоступно|^Изменения не опубликованы/i.test(label)?'error':pending?'pending':'ok';
+   window.dispatchEvent(new CustomEvent('farukh-print-owner-sync-status',{detail:{label,state:publishState.dataset.syncState}}));
  };
  const lock=on=>{busy=on;for(const item of actions.querySelectorAll('button'))item.disabled=on};
  const askForLogin=()=>{
@@ -91,7 +93,7 @@ export function mountPrintCloudControl({root,renderLocal}){
  const time=s=>{const d=new Date(s);return Number.isFinite(d.valueOf())?new Intl.DateTimeFormat('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'}).format(d):'—'};
  function updateState(){
    const can=enabled&&fetched&&!busy&&!loginRequired;
-   syncUp.disabled=!can;syncDown.disabled=!can||!rev;
+   syncUp.disabled=!can;syncDown.disabled=!can||rev===null;
    pairing.disabled=!can;refresh.disabled=!enabled||busy||loginRequired;
  }
  async function start(){
@@ -99,14 +101,15 @@ export function mountPrintCloudControl({root,renderLocal}){
    const info=await api('/sync/status');
    enabled=!!info.enabled;
    if(!enabled){
-    tell(info.permanent?'Нужно настроить защищённый вход владельца FARUKH AI.':'Облачная синхронизация пока недоступна: требуется постоянное хранилище Яндекс Диска.',true);
+     mark('Облако: недоступно',true);
+     tell(info.permanent?'Нужно настроить защищённый вход владельца FARUKH AI.':'Облачная синхронизация пока недоступна: требуется постоянное хранилище Яндекс Диска.',true);
     updateState();return;
    }
    await refreshRemote();
-  }catch(e){tell('Не удалось проверить облако: '+e.message,true)}
+  }catch(e){mark('Облако: недоступно',true);tell('Не удалось проверить облако: '+e.message,true)}
  }
  async function refreshRemote(){
-  if(!enabled)return;
+  if(!enabled||busy)return;
   lock(true);mark('Облако: проверяю…');
   try{
     const data=await api('/admin/catalog');
@@ -137,29 +140,34 @@ export function mountPrintCloudControl({root,renderLocal}){
   finally{lock(false);updateState()}
  }
  async function publish(autoMode=false){
-  if(!enabled||rev===null)return;
+  if(!enabled||rev===null||busy||!fetched||loginRequired)return;
+  // A queued automatic publication must stop after a conflict or lost authorization.
+  if(autoMode===true&&!auto)return;
   // Interactive manual publication is confirmed. Automatic publication only
   // happens after the owner has linked identical or explicitly chosen data.
-  if(!autoMode&&!confirm('Опубликовать текущую локальную базу на все подключённые устройства? Перед публикацией проверь сроки хранения.'))return;
-  const local=read(),submitted=carryOwnerPhotos(local,remoteProducts),originalRev=rev;
+  if(autoMode!==true&&!confirm('Опубликовать текущую локальную базу на все подключённые устройства? Перед публикацией проверь сроки хранения.'))return;
   lock(true);mark('Публикую изменения…',true);
   try{
+    const local=read(),submitted=carryOwnerPhotos(local,remoteProducts),originalRev=rev;
+    if(autoMode===true&&agreed()?.local===digest(local)){mark('Каталог синхронизирован · версия '+rev);return;}
     const out=await api('/admin/catalog',{method:'PUT',body:JSON.stringify({revision:originalRev,products:submitted})});
     rev=out.revision;remoteProducts=out.products;auto=true;
-    if(JSON.stringify(local)!==JSON.stringify(submitted)){
+    if(JSON.stringify(local)===JSON.stringify(read())&&JSON.stringify(local)!==JSON.stringify(submitted)){
       localStorage.setItem(KEY,JSON.stringify(submitted));
       renderLocal?.();
     }
     remember(rev,submitted,remoteProducts);
     if(typeof window.dispatchEvent==='function')window.dispatchEvent(new CustomEvent('farukh-print-cloud-catalog',{detail:{products:remoteProducts}}));
-    mark('Опубликовано · версия '+rev);
-    tell('Опубликована версия '+rev+' · '+out.products.length+' этикеток. Телефоны и планшеты получат обновление.');
+    const pending=digest(read())!==digest(submitted);
+    mark(pending?'Есть новые локальные изменения · версия '+rev:'Опубликовано · версия '+rev,pending);
+    tell(pending?'Предыдущие изменения опубликованы, новые ожидают синхронизации.':'Опубликована версия '+rev+' · '+out.products.length+' этикеток. Телефоны и планшеты получат обновление.');
+    if(pending)queue=queue.then(()=>publish(true)).catch(e=>tell(e.message,true));
   }catch(e){
     auto=false;mark('Изменения не опубликованы',true);if(e.status===401)askForLogin();else tell('База не опубликована: '+e.message+(e.status===409?' Нельзя перезаписывать изменения с другого устройства.':'') ,true);
   }finally{lock(false);updateState()}
  }
  async function download(){
-  if(!enabled||!fetched)return;
+  if(!enabled||!fetched||busy||loginRequired)return;
   if(!confirm('Заменить локальные этикетки ('+read().length+' шт.) облачной базой ('+remoteProducts.length+' шт.)? Сначала скачай резервную копию, если есть свои изменения.'))return;
   try{
     localStorage.setItem(KEY,JSON.stringify(remoteProducts));

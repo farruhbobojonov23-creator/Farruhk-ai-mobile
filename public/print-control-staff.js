@@ -173,7 +173,7 @@ export function mountPrintStaffControl({root}){
  selectTab('overview');
  root.insertBefore(panel,root.querySelector('.pc-toolbar')||null);
 
- let points=[],users=[],report=null,events=[],alertRows=[],historyTotal=0,authorized=false,busy=false,historyTimer=null;
+ let points=[],users=[],report=null,events=[],alertRows=[],historyTotal=0,authorized=false,busy=false,historyTimer=null,reportEpoch=0,historyEpoch=0,metricsTimer=null;
  const notify=(message,error=false)=>{notification.textContent=message;notification.dataset.error=error?'yes':'no'};
  const disabled=on=>{busy=on;addPoint.disabled=on;addStaff.disabled=on;reload.disabled=on};
  const selection=()=>pointFilter.value;
@@ -249,7 +249,7 @@ export function mountPrintStaffControl({root}){
      if(!selected.length)return notify('Выбери хотя бы одну точку.',true);
      await mutate('/'+encodeURIComponent(user.id),'PATCH',{name:editName.value.trim(),login:editLogin.value.trim().toLowerCase(),points:selected});
    });
-   const editBtn=button('Изменить',()=>{editBox.hidden=!editBox.hidden;});
+   const editBtn=button('Изменить',()=>{editBox.hidden=!editBox.hidden;accessBox.hidden=true;resetBox.hidden=true;});
    const resetBox=el('form','pstaff-reset-box');resetBox.hidden=true;
    const resetLabel=el('strong','','Установить пароль для «'+user.name+'»');
    const resetPw=el('input','pstaff-password-input');resetPw.type='password';resetPw.autocomplete='new-password';
@@ -283,7 +283,7 @@ export function mountPrintStaffControl({root}){
      await reloadAll();notify('Твой новый пароль установлен для «'+user.name+'».');
     }catch(e){notify(e.message,true)}finally{disabled(false)}
    });
-   const reset=button('Пароль',()=>{resetBox.hidden=!resetBox.hidden});
+   const reset=button('Пароль',()=>{resetBox.hidden=!resetBox.hidden;editBox.hidden=true;accessBox.hidden=true});
    const accessBox=el('form','pstaff-access-box');accessBox.hidden=true;
    const accessTitle=el('strong','','Установить новый срок для «'+user.name+'»');
    const periodPicker=accessPicker('Новый срок доступа',user.expiresAt?'30':'unlimited');
@@ -297,12 +297,14 @@ export function mountPrintStaffControl({root}){
     if(!confirm((days===null?'Убрать ограничение срока доступа':'Выдать новый доступ на '+days+' дн.')+' для «'+user.name+'»? Активный сеанс будет завершён.'))return;
     await mutate('/'+encodeURIComponent(user.id)+'/access','POST',{accessDays:days});
    });
-   const setAccess=button(expired?'Продлить':'Срок',()=>{accessBox.hidden=!accessBox.hidden;});
+   const setAccess=button(expired?'Продлить':'Срок',()=>{accessBox.hidden=!accessBox.hidden;editBox.hidden=true;resetBox.hidden=true;});
    const toggle=button(user.active?'Отключить':'Включить',async()=>{
     if(!confirm((user.active?'Отключить':'Включить')+' доступ «'+user.name+'»?'))return;
     await mutate('/'+encodeURIComponent(user.id)+'/status','POST',{active:!user.active});
    });
-   controls.append(editBtn,setAccess,reset,toggle);
+   const more=el('details','pstaff-account-actions');
+    more.append(el('summary','','Доступ и пароль'),setAccess,reset,toggle);
+    controls.append(editBtn,more);
    card.append(identity,controls,editBox,accessBox,resetBox);staffList.append(card);
   }
  }
@@ -374,8 +376,9 @@ export function mountPrintStaffControl({root}){
  async function reportLoad(){
   const params=new URLSearchParams({days:period.value});
   if(selection())params.set('point',selection());
-  report=await fetchStaff('/report?'+params.toString());
-  renderReport();
+  const ticket=++reportEpoch;
+  const result=await fetchStaff('/report?'+params.toString());
+  if(ticket!==reportEpoch)return;report=result;renderReport();
  }
  function historyParams(){
   const params=new URLSearchParams();
@@ -389,7 +392,9 @@ export function mountPrintStaffControl({root}){
  }
  async function historyLoad(){
   const params=historyParams();params.set('limit','300');
+  const ticket=++historyEpoch;
   const r=await fetchStaff('/activity?'+params);
+  if(ticket!==historyEpoch)return;
   events=r.events||[];historyTotal=r.total??events.length;renderActivity();
  }
  async function downloadHistory(){
@@ -471,11 +476,12 @@ export function mountPrintStaffControl({root}){
   }catch(e){notify(e.message,true)}finally{disabled(false)}
  });
  pointFilter.addEventListener('change',()=>{
-  renderStaff();void reloadMetrics().catch(e=>notify(e.message,true))
+  renderStaff();renderAlerts();++reportEpoch;++historyEpoch;clearTimeout(metricsTimer);clearTimeout(historyTimer);
+   metricsTimer=setTimeout(()=>void Promise.all([reportLoad(),historyLoad()]).catch(e=>notify(e.message,true)),250)
  });
  search.addEventListener('input',renderStaff);
- period.addEventListener('change',()=>{void reportLoad().catch(e=>notify(e.message,true))});
- const debounceHistory=()=>{clearTimeout(historyTimer);historyTimer=setTimeout(()=>void historyLoad().catch(e=>notify(e.message,true)),350)};
+ period.addEventListener('change',()=>{++reportEpoch;void reportLoad().catch(e=>notify(e.message,true))});
+ const debounceHistory=()=>{++historyEpoch;clearTimeout(historyTimer);historyTimer=setTimeout(()=>void historyLoad().catch(e=>notify(e.message,true)),350)};
  staffFilter.addEventListener('input',debounceHistory);
  productFilter.addEventListener('input',debounceHistory);
  for(const field of [startDate,endDate,statusFilter])field.addEventListener('change',debounceHistory);

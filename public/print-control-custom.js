@@ -55,11 +55,13 @@ export function mountPrintCustomControl({root}){
  const footer=node('div','pcustom-actions');footer.append(save,remove);
  right.append(editorTitle,form,previewBox,help,footer);
  layout.append(left,right);panel.append(head,info,layout);root.append(panel);
- let revision=null,items=[],selected=null,busy=false;const files=new Map();let pdfPromise=null,renderEpoch=0;
+ let revision=null,items=[],selected=null,busy=false;const files=new Map();let pdfPromise=null,renderEpoch=0,selectionEpoch=0,refreshEpoch=0,refreshing=false,loadingSelection=false;
  function say(value,error=false){info.textContent=value;info.dataset.error=error?'yes':'no'}
  function controls(){
-  const chosen=!!selected;name.disabled=!chosen;size.disabled=!chosen;rotate.disabled=!chosen;
-  save.disabled=!chosen||busy;remove.disabled=!chosen||busy;upload.disabled=busy;migrate.disabled=busy;refreshButton.disabled=busy;
+  const chosen=!!selected;form.hidden=!chosen;footer.hidden=!chosen;previewBox.hidden=!chosen;
+   name.disabled=!chosen||busy||loadingSelection;size.disabled=!chosen||busy||loadingSelection;rotate.disabled=!chosen||busy||loadingSelection;
+   for(const b of list.querySelectorAll('button'))b.disabled=busy;
+  save.disabled=!chosen||busy||loadingSelection;remove.disabled=!chosen||busy||loadingSelection;upload.disabled=busy;migrate.disabled=busy;refreshButton.disabled=busy||refreshing;uploadCategory.disabled=busy;
  }
  async function request(path='',method='GET',body){
   const r=await fetch(apiRoot+path,{method,credentials:'same-origin',cache:'no-store',
@@ -78,13 +80,18 @@ export function mountPrintCustomControl({root}){
   }
  }
  async function refresh(){
-  if(busy)return;
+  if(busy||refreshing)return;
+  const ticket=++refreshEpoch;refreshing=true;controls();
   try{
-   const data=await request();revision=data.revision;items=data.items;
-   if(!items.some(x=>x.id===selected)){selected=null;resetPreview()}
+   const data=await request();if(ticket!==refreshEpoch||busy)return;
+   if(revision!==data.revision){files.clear();++renderEpoch;++selectionEpoch;}
+   revision=data.revision;items=data.items;
+   if(!items.some(x=>x.id===selected)){selected=null;loadingSelection=false;resetPreview()}
    drawList();controls();
+   if(selected&&!files.has(selected)){await choose(selected);return;}
    say('✓ В облаке '+items.length+' макетов. Подключённые сотрудники видят их после обновления списка.');
   }catch(e){say(e.status===401?'Войди как владелец во вкладке «Облако», затем обнови список.':e.message,true)}
+  finally{refreshing=false;controls()}
  }
  const base64ToBytes=base64=>{
   const raw=atob(base64),bytes=new Uint8Array(raw.length);
@@ -154,16 +161,18 @@ export function mountPrintCustomControl({root}){
  }
  async function choose(id){
   const item=items.find(x=>x.id===id);if(!item)return;
+  const ticket=++selectionEpoch;++renderEpoch;loadingSelection=true;resetPreview();
   selected=id;name.value=item.name;size.value=item.format;rotate.checked=!!item.rotate;drawList();controls();
   say('Загружаю предпросмотр…');
   try{
    let data=files.get(id);
-   if(!data){const response=await request('/'+encodeURIComponent(id));data=response.item;files.set(id,data)}
-   if(selected!==id)return;
+   if(!data){const response=await request('/'+encodeURIComponent(id));data=response.item;if(ticket!==selectionEpoch)return false;files.set(id,data)}
+   if(selected!==id||ticket!==selectionEpoch)return false;
    const ok=await drawPreview(item,data);
-   if(ok){say('✓ Макет открыт. Изменения доступны только владельцу.');return true}
+   if(ok&&ticket===selectionEpoch){say('✓ Макет открыт. Изменения доступны только владельцу.');return true}
    return false;
-  }catch(e){say('Не удалось показать макет: '+e.message+' Файл в облаке не удалён.',true);return false}
+  }catch(e){if(ticket===selectionEpoch)say('Не удалось показать макет: '+e.message+' Файл в облаке не удалён.',true);return false}
+  finally{if(ticket===selectionEpoch){loadingSelection=false;controls()}}
  }
  async function confirmPdfCategory(buffer,format){
   let doc=null;
@@ -192,7 +201,7 @@ export function mountPrintCustomControl({root}){
   const mime=ext==='pdf'?'application/pdf':ext==='png'?'image/png':['jpg','jpeg'].includes(ext)?'image/jpeg':'';
   if(!mime){say('Поддерживаются только PDF, PNG, JPG.',true);return}
   if(revision===null){say('Сначала войди как владелец и обнови библиотеку.',true);return}
-  busy=true;controls();say('Сохраняю макет в общую библиотеку…');
+  busy=true;++refreshEpoch;controls();say('Сохраняю макет в общую библиотеку…');
   try{
    const buffer=await chosen.arrayBuffer();
    if(mime==='application/pdf'&&!(await confirmPdfCategory(buffer,uploadCategory.value))){say('Публикация отменена: выбери правильную категорию PDF.');return;}
@@ -247,7 +256,7 @@ export function mountPrintCustomControl({root}){
   try{records=await localTemplates()}catch(error){say('Локальные этикетки: '+error.message,true);return}
   if(!records.length){say('На этом устройстве нет локально сохранённых PDF/PNG/JPG. Облако не изменено.');return}
   if(!confirm('Опубликовать '+records.length+' локальных макетов для сотрудников всех подключённых точек? Оригиналы останутся на устройстве.'))return;
-  busy=true;controls();let added=0,skipped=0,failures=[];
+  busy=true;++refreshEpoch;controls();let added=0,skipped=0,failures=[];
   try{
    for(const record of records){
     try{
@@ -269,12 +278,12 @@ export function mountPrintCustomControl({root}){
   finally{busy=false;controls()}
  }
  async function saveChanges(){
-  if(!selected||busy||revision===null)return;busy=true;controls();
+  if(!selected||busy||loadingSelection||revision===null)return;const id=selected;busy=true;++refreshEpoch;controls();
   try{
-   const result=await request('/'+encodeURIComponent(selected),'PATCH',{
+   const result=await request('/'+encodeURIComponent(id),'PATCH',{
     revision,name:name.value.trim(),format:size.value,rotate:rotate.checked});
-   revision=result.revision;items=items.map(x=>x.id===selected?result.item:x);drawList();
-   const data=files.get(selected);
+   revision=result.revision;items=items.map(x=>x.id===id?result.item:x);drawList();
+   const data=files.get(id);
    if(data){
     try{await drawPreview(result.item,data)}
     catch(previewError){
@@ -287,13 +296,13 @@ export function mountPrintCustomControl({root}){
   finally{busy=false;controls()}
  }
  async function removeSelected(){
-  if(!selected||busy||revision===null)return;
+  if(!selected||busy||loadingSelection||revision===null)return;
   const id=selected,item=items.find(x=>x.id===id);
   if(!confirm('Удалить макет «'+item.name+'» у всех сотрудников?'))return;
-  busy=true;controls();
+  busy=true;++refreshEpoch;controls();
   try{
    const result=await request('/'+encodeURIComponent(id),'DELETE',{revision});
-   revision=result.revision;items=items.filter(x=>x.id!==id);files.delete(id);selected=null;
+   revision=result.revision;items=items.filter(x=>x.id!==id);files.delete(id);selected=null;++selectionEpoch;++renderEpoch;
    name.value='';drawList();resetPreview();say('✓ Макет удалён из общей библиотеки.');
   }catch(e){say('Не удалено: '+e.message,true)}
   finally{busy=false;controls()}
