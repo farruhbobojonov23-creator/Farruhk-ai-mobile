@@ -3,7 +3,9 @@
 'use strict';
 var $=id=>document.getElementById(id);
 var state='unknown',title='Bluetooth не проверен',detail='Нажми «Проверить Bluetooth» перед первой печатью.';
-var lastAccess=null,expectedReply='';
+var lastAccess=null,expectedReply='',replyTimer=null;
+function clearReply(){window.clearTimeout(replyTimer);replyTimer=null;expectedReply='';}
+function armReply(action){window.clearTimeout(replyTimer);expectedReply=action;replyTimer=window.setTimeout(function(){clearReply();setHealth('offline','Нет ответа от Android',action==='print'?'Печать могла состояться. Проверь наклейку; не отправляй повторно вслепую.':'Проверь Bluetooth и закрой и открой приложение, если принтер не отвечает.');},35000);}
 function nativePrinter(){return !!window.FarukhPrinter&&typeof window.FarukhPrinter.postMessage==='function';}
 function printAllowed(){try{return window.FARUKH_PRINT_CUSTOM_BRIDGE?.canPrint?.()===true;}catch(_){return false;}}
 function setHealth(next,heading,description){
@@ -22,6 +24,7 @@ function accountHealth(){
   var allowed=printAllowed();
   if(lastAccess===allowed)return;
   lastAccess=allowed;
+  clearReply();
   if(!allowed)setHealth('offline','Печать недоступна','Подключи устройство к облаку и войди под учётной записью сотрудника.');
   else if(!nativePrinter())setHealth('unknown','Системная печать','Для прямой Bluetooth-печати открой приложение FARUKH PRINT на Android.');
   else setHealth('unknown','Bluetooth не проверен','Нажми «Проверить Bluetooth». Сопряжение не означает успешную печать.');
@@ -29,7 +32,7 @@ function accountHealth(){
 function requestBluetooth(action){
   if(!printAllowed()){accountHealth();return;}
   if(!nativePrinter()){setHealth('unknown','Системная печать','Bluetooth-печать доступна в Android-приложении.');return;}
-  expectedReply=action;
+  armReply(action);
   setHealth('checking',action==='select'?'Выбор принтера…':action==='print'?'Отправка задания…':'Проверка Bluetooth…',
     action==='print'?'Ожидаю подтверждение передачи от Android.':'Ожидаю ответа устройства V3 BT.');
 }
@@ -38,11 +41,12 @@ function onNativeResult(answer){
   // Old native APKs may reject 30 mm TSPL before any bytes are sent; the
   // existing transport automatically retries using its legacy 31 mm header.
   if(answer?.ok===false&&expectedReply==='print'&&/размер должен быть\s*58\s*[×x]\s*40\s*или\s*31\s*[×x]\s*20/i.test(message)){
+    armReply('print');
     setHealth('checking','Совместимость 30 × 20','Android переключает транспортный заголовок. Ожидаю итоговый ответ.');
     return;
   }
   var isPrint=expectedReply==='print'||/этикетк|переда[чн]|напечат|отправлен|принтеру/i.test(message);
-  expectedReply='';
+  clearReply();
   if(answer?.ok===true){
     if(isPrint)setHealth('ready','Задание передано ✓','Android подтвердил отправку. Проверь физический выход этикетки.');
     else setHealth('checking','Bluetooth настроен','Принтер найден среди сопряжённых. Соединение при печати ещё не проверено.');
@@ -78,9 +82,6 @@ function connectActions(){
   var button=e.target.closest('button');if(!button)return;
   if(button.id==='custom-close-preview'){e.preventDefault();closeCustomSheet();return;}
   if(button.id==='custom-back'){closeCustomSheet();return;}
-  if(button.classList.contains('custom-template-open')||button.classList.contains('custom-template-print')){
-    window.setTimeout(openCustomSheet,250);
-  }
   if(button.dataset.counter){
     e.preventDefault();
     clampCounter($(button.dataset.counter),Number(button.dataset.step)||0);
@@ -120,7 +121,7 @@ function connectErrorMessages(){
       if(node.dataset.error!=='yes')return;
       var msg=String(node.textContent||'').trim();
       if(/печать не выполнена|нет ответа от bluetooth|Bluetooth|диагностик|принтер|переда[чн]а|связ[ьи]/i.test(msg)){
-        expectedReply='';setHealth('offline','Требуется проверка',msg.slice(0,140));
+        clearReply();setHealth('offline','Требуется проверка',msg.slice(0,140));
       }
     };
     new MutationObserver(update).observe(node,{attributes:true,attributeFilter:['data-error'],childList:true,characterData:true,subtree:true});
@@ -131,8 +132,9 @@ function init(){
   document.body.classList.add('fp-unified-ready');
   connectActions();connectNativeResponses();connectErrorMessages();
   var editor=$('custom-editor'),backdrop=$('fp-custom-backdrop');
-  if(editor)new MutationObserver(function(){if(editor.hidden)closeCustomSheet();else openCustomSheet();})
+  if(editor)new MutationObserver(function(){if(editor.hidden)closeCustomSheet();})
     .observe(editor,{attributes:true,attributeFilter:['hidden']});
+  document.addEventListener('farukh-print-custom-selected',openCustomSheet);
   if(backdrop)backdrop.addEventListener('click',closeCustomSheet);
   document.addEventListener('keydown',function(e){if(e.key==='Escape')closeCustomSheet();});
   accountHealth();
