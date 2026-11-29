@@ -233,7 +233,7 @@ async function showList(){
  $('custom-count').textContent=visible.length+' сохранено';
  if(!visible.length){
   list.append(el('div','custom-empty',managed()
-   ?'В категории '+formatName(currentCategory)+' мм пока нет этикеток. Владелец добавляет их через Управляющий центр.'
+   ?'Общая библиотека пуста для размера '+formatName(currentCategory)+' мм. Владелец добавляет этикетки через Управляющий центр.'
    :'В этой категории пока нет этикеток. Добавь PDF, PNG или JPG.'));
   return;
  }
