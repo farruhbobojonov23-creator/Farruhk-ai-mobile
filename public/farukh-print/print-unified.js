@@ -127,6 +127,7 @@ function connectErrorMessages(){
 }
 function init(){
   if(!$('fp-health-product')||!$('fp-health-custom'))return;
+  document.body.classList.add('fp-unified-ready');
   connectActions();connectNativeResponses();connectErrorMessages();
   var editor=$('custom-editor'),backdrop=$('fp-custom-backdrop');
   if(editor)new MutationObserver(function(){if(editor.hidden)closeCustomSheet();else openCustomSheet();})
