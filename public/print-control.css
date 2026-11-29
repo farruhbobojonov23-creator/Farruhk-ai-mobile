@@ -494,3 +494,18 @@
     grid-template-columns:minmax(0,1fr);
   }
 }
+
+
+/* Owner audit: compact controls; preserve the established theme and data model. */
+#print-control-root .pc-advanced-transfer {flex:1 1 100%;padding:8px 0}
+#print-control-root .pc-advanced-transfer summary,
+#print-control-root .pstaff-account-actions summary {cursor:pointer;padding:9px 4px;font-weight:750;min-height:36px}
+#print-control-root .pc-advanced-transfer[open] > :is(button,a),
+#print-control-root .pstaff-account-actions[open] > button {margin:5px 4px 0 0}
+#print-control-root .pstaff-account-actions {min-width:0}
+#print-control-root :is(.pcustom-fields,.pcustom-actions,.pcustom-preview)[hidden] {display:none!important}
+body #print-control-root :is(.pc-badge,.pcloud-state)[data-sync-state="ok"] {color:#156941!important;background:#e4f8ec!important;border-color:#8ccda6!important}
+body #print-control-root :is(.pc-badge,.pcloud-state)[data-sync-state="pending"] {color:#805000!important;background:#fff3d3!important;border-color:#e4c17a!important}
+body #print-control-root :is(.pc-badge,.pcloud-state)[data-sync-state="error"] {color:#9a2336!important;background:#ffe8ec!important;border-color:#e5a7b2!important}
+#print-control-root .pc-badge {white-space:normal;overflow-wrap:anywhere}
+@media(max-width:530px){#print-control-root .pc-advanced-transfer > :is(button,a){display:flex;width:100%}}
