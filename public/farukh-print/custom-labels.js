@@ -70,11 +70,11 @@ function loadScript(src){
 }
 var pdfLoading=null;
 function loadPdf(){
- if(window.pdfjsLib?.getDocument)return Promise.resolve(window.pdfjsLib);
+ if((window.pdfjsLib||window.PDFJS)?.getDocument)return Promise.resolve(window.pdfjsLib||window.PDFJS);
  if(!pdfLoading)pdfLoading=(async()=>{
   var options=['/farukh-print/vendor/pdfjs.js','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'];
   for(var src of options){
-   try{await loadScript(src);if(window.pdfjsLib?.getDocument)return window.pdfjsLib;}catch(_){}
+   try{await loadScript(src);if((window.pdfjsLib||window.PDFJS)?.getDocument)return window.pdfjsLib||window.PDFJS;}catch(_){}
   }
   throw new Error('PDF-движок недоступен. Проверь интернет и повтори.');
  })().catch(err=>{pdfLoading=null;throw err});
@@ -86,8 +86,9 @@ async function pdfImage(item){
  var documentPdf=await (task.promise||task),page;
  try{
   page=await documentPdf.getPage(1);
-  var v=page.getViewport({scale:1}),ratio=Math.min(3.5,Math.max(1,1200/Math.max(v.width,v.height)));
-  var viewport=page.getViewport({scale:ratio});
+  var viewportFor=scale=>{var v=page.getViewport({scale:scale});return v?.width?v:page.getViewport(scale);};
+  var v=viewportFor(1),ratio=Math.min(3.5,Math.max(1,1200/Math.max(v.width,v.height)));
+  var viewport=viewportFor(ratio);
   var c=document.createElement('canvas');c.width=Math.ceil(viewport.width);c.height=Math.ceil(viewport.height);
   var ctx=c.getContext('2d');if(!ctx)throw new Error('Не удалось создать PDF-предпросмотр.');
   ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
@@ -168,6 +169,7 @@ function applyRecord(item){
  $('custom-size').value=item?.format||'58x40';
  $('custom-rotate').checked=!!item?.rotate;
  $('custom-editor').hidden=!item;
+ $('custom-preview-empty-only').hidden=!!item;
  $('custom-save').disabled=!canEdit();$('custom-delete').disabled=!canEdit();
  $('custom-upload').disabled=!canEdit();
  $('custom-print').disabled=!item;
