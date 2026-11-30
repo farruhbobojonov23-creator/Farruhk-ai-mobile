@@ -15,9 +15,10 @@ const dateRu=v=>v?new Date(v).toLocaleDateString('ru-RU',{day:'2-digit',month:'2
 let session=null,projects=[],docs=[],prefs={studio_name:'FARUKH TTK PRO',title:'Студия технико-технологических карт',chef_name:''};
 let currentView='dashboard',editorTab='main',draft=null,dirty=false,workingId=null,modalProjectId=null,modalLogo=null,pendingCreate=false,copySourceId=null,busy=false,toastTimer;
 const templates=[
-{id:'atelier',name:'Фирменный LUX',sub:'Синий · красный · вода',desc:'Цветной фотолист с фирменной лентой и волной.'},
-{id:'classic',name:'ARCTIC PRO',sub:'Сапфир · лёд · серебро',desc:'Ледяная фактура и кристаллы по краям листа.'},
-{id:'arctic',name:'DEEP BLUE',sub:'Тёмно-синий · золото',desc:'Жемчужный лист, золотая лента и морские блики.'}
+{id:'atelier',name:'White Gold',sub:'Белый · золото',desc:'Строгий профессиональный лист А4 без фотографии.'},
+{id:'classic',name:'Emerald Gold',sub:'Изумруд · золото',desc:'Единая структура ТТК, изумрудные заголовки.'},
+{id:'arctic',name:'Navy Silver',sub:'Тёмно-синий · серебро',desc:'Единая структура ТТК, серебряные акценты.'},
+{id:'ruby',name:'Ruby Graphite',sub:'Графит · бордо',desc:'Единая структура ТТК, бордовые акценты.'}
 ];
 const iconPaths={
  lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
@@ -711,11 +712,84 @@ function buildSheetRow(line,i){
  '<button type="button" data-sheet-remove="'+i+'" aria-label="Убрать ингредиент" title="Удалить строку">×</button></td>'+
  '</tr>';
 }
+
+/* MORE SUSHI STUDIO: fixed A4 v2 layout, existing data and validation retained. */
+const MSS_MAIN_ALLERGENS=['Рыба','Ракообразные','Моллюски','Молоко','Яйца','Соя','Кунжут','Глютен','Горчица'];
+function applyMssTtkV2(paper, f){
+ const page=paper.querySelector('.archive-sheet-content'), q=x=>page.querySelector(x);
+ page.classList.add('mss-ttk-v2');
+ page.dataset.mssTheme=draft.template;
+ const hide=['#photoBox','#topArtwork','#bottomWave','#titleDash','.lux-background'];
+ hide.forEach(sel=>{const el=q(sel);if(el)el.style.setProperty('display','none','important')});
+ q('#pageTitle').textContent='ТЕХНИКО-ТЕХНОЛОГИЧЕСКАЯ КАРТА';
+ q('.card4 .cardHead').textContent='4. ТЕХНОЛОГИЯ ПРИГОТОВЛЕНИЯ';
+ const stageLabels=['1. Подготовка сырья','2. Приготовление','3. Формование / сборка','4. Завершение'];
+ q('.processSteps').querySelectorAll('.step b').forEach((el,i)=>el.textContent=stageLabels[i]||'');
+ q('.card5 .cardHead').textContent='5. УСЛОВИЯ ХРАНЕНИЯ И РЕАЛИЗАЦИИ';
+ const labels=q('#f5 .four').querySelectorAll('label');
+ labels[1].textContent='Условия реализации';
+ labels[2].textContent='Температура, срок и условия хранения';
+ q('.card6 .cardHead').textContent='6. ОРГАНОЛЕПТИЧЕСКИЕ ПОКАЗАТЕЛИ';
+ const allergy=q('#allergy');const allergyCard=document.createElement('section');
+ allergyCard.className='card mss-allergy';allergyCard.append(allergy);page.append(allergyCard);
+ const safe=q('[data-key="quality_safety"]'), safeRow=safe.closest('tr');
+ const control=document.createElement('section');control.className='card mss-control';
+ const head=document.createElement('div');head.className='cardHead';head.textContent='8. КОНТРОЛЬ КАЧЕСТВА И БЕЗОПАСНОСТИ';
+ const body=document.createElement('div');body.className='body';
+ const table=document.createElement('table');table.className='mss-control-table';
+ const tbody=document.createElement('tbody');table.append(tbody);tbody.append(safeRow);
+ safeRow.firstElementChild.textContent='Показатели безопасности';
+ const production=document.createElement('tr');const title=document.createElement('td');title.textContent='Производственный контроль';
+ const value=document.createElement('td');value.className='edit';value.contentEditable='true';
+ value.dataset.archiveField='quality_production';value.dataset.archiveGroup='quality';
+ value.textContent=f.archive_parts?.quality_production||'';value.setAttribute('aria-label','Производственный контроль');
+ production.append(title,value);tbody.prepend(production);body.append(table);control.append(head,body);page.append(control);
+ q('.card7 .cardHead').textContent='9. КБЖУ НА 100 Г';
+ const foot=q('#foot'),signs=foot.querySelectorAll('.sign');
+ signs[2].querySelector('label').textContent='Утверждаю:';
+ for(const sign of [signs[1],signs[2]]){
+  const label=document.createElement('span');label.className='mss-sign-name';label.textContent='Ф.И.О.';
+  sign.querySelector('.edit').before(label);
+  const line=document.createElement('small');line.className='mss-sign-line';line.textContent='Подпись __________________';sign.append(line);
+ }
+ const tools=$('sheetThemes');
+ if(tools&&!tools.querySelector('[data-sheet-theme="ruby"]')){
+  const b=document.createElement('button');b.type='button';b.className='sheet-theme-btn';b.dataset.sheetTheme='ruby';b.textContent='Ruby Graphite';tools.append(b);
+ }
+ const host=document.querySelector('.sheet-workbench');
+ if(host){
+  let picker=$('mssAllergenPicker');
+  if(!picker){
+   picker=document.createElement('details');picker.id='mssAllergenPicker';picker.className='mss-allergen-picker';
+   const summary=document.createElement('summary');summary.textContent='Аллергены — быстрый выбор';picker.append(summary);
+   const choices=document.createElement('div');choices.className='mss-allergen-choices';picker.append(choices);
+   for(const name of MSS_MAIN_ALLERGENS){
+    const label=document.createElement('label'),input=document.createElement('input');
+    input.type='checkbox';input.value=name;label.append(input,document.createTextNode(' '+name));choices.append(label);
+    input.addEventListener('change',()=>{
+     if(!draft)return;collectSheetValues();
+     const existing=$('fAllergens').value.trim(), tokens=existing.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);
+     const match=x=>x.toLocaleLowerCase('ru')===name.toLocaleLowerCase('ru');
+     if(input.checked&&!tokens.some(match))tokens.push(name);
+     else if(!input.checked){for(let i=tokens.length-1;i>=0;i--)if(match(tokens[i]))tokens.splice(i,1)}
+     $('fAllergens').value=tokens.join('; ');
+     $('fVerified').value='no';if($('eStatus').value==='Утверждено')$('eStatus').value='На проверке';
+     syncDraft();
+    });
+   }
+   const other=document.createElement('button');other.type='button';other.className='btn btn-light btn-sm';other.textContent='Другие аллергены / возможные следы';
+   other.addEventListener('click',()=>{const field=$('paper')?.querySelector('[data-sheet-field="fAllergens"]');field?.focus()});picker.append(other);host.append(picker);
+  }
+  const tokens=String(f.allergens||'').split(/[,;\n]+/).map(x=>x.trim().toLocaleLowerCase('ru'));
+  picker.querySelectorAll('input[type=checkbox]').forEach(el=>el.checked=tokens.includes(el.value.toLocaleLowerCase('ru')));
+ }
+}
+
 function renderPreview(){
  if(!draft)return;
  const paper=$('paper'),p=byProject(draft.project_id),f=draft.fields||{};
  paper.className='sheet-document archive-sheet';
- paper.innerHTML='<div class="sheet-main archive-sheet-content" data-template="'+({atelier:'a4-01',classic:'a4-02',arctic:'a4-04'}[draft.template]||'a4-01')+'">'+ARCHIVE_HTML+'</div>';
+ paper.innerHTML='<div class="sheet-main archive-sheet-content" data-template="'+({atelier:'a4-01',classic:'a4-02',arctic:'a4-04',ruby:'a4-05'}[draft.template]||'a4-01')+'">'+ARCHIVE_HTML+'</div>';
  const q=s=>paper.querySelector(s);
  const bg=document.createElement('img');bg.className='lux-background';bg.src='./'+({atelier:'lux',classic:'arctic',arctic:'deep'}[draft.template]||'lux')+'-paper.webp';bg.alt='';q('.archive-sheet-content').prepend(bg);
  q('[data-key="name"]').dataset.ph='Название блюда';
@@ -736,9 +810,8 @@ function renderPreview(){
  q('#recipeTable th:last-child').textContent='';q('#recipeTable th:last-child').classList.add('sheet-screen-only');
  q('#recipeTable tfoot td').colSpan=3;q('#totalYield').textContent=fmt(draft.yield_g)+' г';
  q('.smalltools').innerHTML='<button type="button" data-command="sheetAddLine">＋ Строка</button><span>Брутто: <b id="sheetTotalGross">'+fmt(rows.reduce((s,l)=>s+(Number(l.gross_g)||0),0))+' г</b> · Нетто: <b id="sheetTotalNet">'+fmt(rows.reduce((s,l)=>s+(Number(l.net_g)||0),0))+' г</b></span>';
- window.FARUKH_A4_EDITOR?.apply();
- window.FARUKH_TTK_SETTINGS?.apply();
- $('previewStatus').textContent=draft.status||'Черновик';refreshSheetToolbar();fitPaper();requestAnimationFrame(()=>{window.FARUKH_A4_EDITOR?.fit();detectOverflow()});renderReview();
+ applyMssTtkV2(paper, f);
+ $('previewStatus').textContent=draft.status||'Черновик';refreshSheetToolbar();fitPaper();requestAnimationFrame(()=>{detectOverflow()});renderReview();
 }
 
 /* One-sheet, WYSIWYG editing. Existing validated data model remains the source of truth. */
@@ -784,7 +857,7 @@ function collectSheetValues(){
   draft.fields=draft.fields||{};const parts=draft.fields.archive_parts||{};
   archive.forEach(el=>parts[el.dataset.archiveField]=(el.innerText||'').trim());draft.fields.archive_parts=parts;
   const ids={process:'fProcess',serving:'fServing',quality:'fQuality',nutrition:'fNutrition'};
-  Object.entries(ids).forEach(([group,id])=>{const cells=archive.filter(el=>el.dataset.archiveGroup===group);const labels={protein:'Белки, г',fat:'Жиры, г',carbs:'Углеводы, г',kcal:'Энергия, ккал',quality_appearance:'Внешний вид',quality_consistency:'Консистенция',quality_taste:'Вкус и запах',quality_color:'Цвет',quality_safety:'Безопасность'};const text=cells.filter(el=>parts[el.dataset.archiveField]).map(el=>(labels[el.dataset.archiveField]?labels[el.dataset.archiveField]+': ':'')+parts[el.dataset.archiveField]).join('\n');if(group!=='nutrition'||text)$(id).value=text});
+  Object.entries(ids).forEach(([group,id])=>{const cells=archive.filter(el=>el.dataset.archiveGroup===group);const labels={protein:'Белки, г',fat:'Жиры, г',carbs:'Углеводы, г',kcal:'Энергия, ккал',quality_appearance:'Внешний вид',quality_consistency:'Консистенция',quality_taste:'Вкус и запах',quality_color:'Цвет',quality_safety:'Безопасность',quality_production:'Производственный контроль'};const text=cells.filter(el=>parts[el.dataset.archiveField]).map(el=>(labels[el.dataset.archiveField]?labels[el.dataset.archiveField]+': ':'')+parts[el.dataset.archiveField]).join('\n');if(group!=='nutrition'||text)$(id).value=text});
  }
  const rows=[...paper.querySelectorAll('tr[data-sheet-line]')];
  draft.lines=rows.map(tr=>{
@@ -814,7 +887,7 @@ function sheetInputHandler(event){
  sheetMassSummary();
  // Don't replace the live paper while the caret is inside an editable field.
  cancelAnimationFrame(sheetOverflowRequest);
- sheetOverflowRequest=requestAnimationFrame(()=>{window.FARUKH_A4_EDITOR?.fit();detectOverflow()});
+ sheetOverflowRequest=requestAnimationFrame(()=>{detectOverflow()});
 }
 function directSheetMove(index,direction){
  collectSheetValues();
@@ -907,7 +980,7 @@ function detectOverflow(){
  const pageOverflow=paper.scrollHeight>1126||paper.scrollWidth>797;
  const childOverflow=[...main.querySelectorAll('.sheet-section,.sheet-dish-header,.sheet-recipe-section,.sheet-signatures,.card .body,.card .edit,#f5 .edit,#nameStrip .edit,#foot .edit' )]
   .some(el=>el.scrollHeight>el.clientHeight+4||el.scrollWidth>el.clientWidth+4);
- const designerOverflow=window.FARUKH_A4_EDITOR?.hasOverflow()||false;
+ const designerOverflow=main.classList.contains('mss-ttk-v2')?[...main.querySelectorAll('.card,#allergy,#foot')].some(el=>el.scrollHeight>el.clientHeight+3||el.scrollWidth>el.clientWidth+3):window.FARUKH_A4_EDITOR?.hasOverflow()||false;
   const overflow=bodyOverflow||pageOverflow||childOverflow||designerOverflow;
  let hint=$('paperOverflow');
  if(!hint){
@@ -1087,3 +1160,5 @@ init();
 })();
 
 {const s=document.createElement("style");s.textContent="#paper.archive-sheet .archive-sheet-content[data-template][data-template=\"a4-02\"] #recipeTable th{background:#dcecf5;color:#173b50}";document.head.append(s);}
+
+{const style=document.createElement('style');style.textContent="\n#paper.archive-sheet .archive-sheet-content.mss-ttk-v2[data-template] {--mss-head:#52472c;--mss-accent:#987124;--mss-tint:#faf6e9;--mss-border:#c7b994;background:#fff!important;color:#222!important;box-shadow:none;}\n#paper.archive-sheet .mss-ttk-v2[data-mss-theme=\"classic\"]{--mss-head:#174f43;--mss-accent:#987124;--mss-tint:#edf5f0;--mss-border:#9bb7a8}\n#paper.archive-sheet .mss-ttk-v2[data-mss-theme=\"arctic\"]{--mss-head:#243b54;--mss-accent:#526c87;--mss-tint:#edf2f7;--mss-border:#a6b6c7}\n#paper.archive-sheet .mss-ttk-v2[data-mss-theme=\"ruby\"]{--mss-head:#38383b;--mss-accent:#8f3047;--mss-tint:#f8eff1;--mss-border:#c4a6ae}\n#paper.archive-sheet .mss-ttk-v2[data-template]::before{display:none!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] #brand{left:24px!important;top:20px!important;width:125px!important;height:73px!important;display:block!important;text-align:center!important;color:var(--mss-head)!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] #brand img{width:40px!important;height:40px!important;margin:0 auto 3px!important;border:0!important;background:transparent!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] #brand .brandname{font-size:12px!important;margin:0!important;color:var(--mss-head)!important;white-space:normal!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] #brand .brandname em{color:var(--mss-accent)!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] #brand .brandsub{position:static!important;font-size:7px!important;margin:2px 0 0!important;color:var(--mss-head)!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] #pageTitle{left:153px!important;right:153px!important;width:auto!important;top:28px!important;text-align:center!important;font-size:22px!important;line-height:1.15!important;color:var(--mss-head)!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] #nameStrip{left:24px!important;top:100px!important;width:746px!important;height:40px!important;background:var(--mss-tint)!important;color:#222!important;border:1px solid var(--mss-border)!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] #nameStrip::before{display:none!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] #factBox{left:24px!important;top:150px!important;width:746px!important;display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] .fact{height:37px!important;background:var(--mss-tint)!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] .fact b{background:var(--mss-head)!important;color:#fff!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] .card{box-sizing:border-box!important;border:1px solid var(--mss-border)!important;border-radius:4px!important;background:#fff!important;overflow:hidden!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] .cardHead,#paper.archive-sheet .mss-ttk-v2[data-template] #allergy h3{background:var(--mss-head)!important;color:#fff!important;font-size:12px!important;height:27px!important;padding:4px 8px!important;box-sizing:border-box!important;border-radius:0!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] .cardHead::before{display:none!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] .card1{left:24px!important;top:198px!important;width:368px!important;height:112px!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] .card2{left:402px!important;top:198px!important;width:368px!important;height:112px!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] .card3{left:24px!important;top:320px!important;width:412px!important;height:270px!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] .card4{left:446px!important;top:320px!important;width:324px!important;height:270px!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] .card5{left:24px!important;top:600px!important;width:368px!important;height:170px!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] .card6{left:402px!important;top:600px!important;width:368px!important;height:170px!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] .mss-allergy{left:24px!important;top:780px!important;width:368px!important;height:135px!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] .mss-control{left:402px!important;top:780px!important;width:368px!important;height:135px!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] .card7{left:24px!important;top:925px!important;width:746px!important;height:87px!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] .card7 .body{height:60px!important;display:block!important;padding:3px 6px!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] #nutritionHead{display:none!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] #nutritionTable th,#paper.archive-sheet .mss-ttk-v2[data-template] #nutritionTable td{height:22px!important;padding:1px 3px!important;line-height:1.1!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] #nutritionTable th,#paper.archive-sheet .mss-ttk-v2[data-template] #recipeTable th,#paper.archive-sheet .mss-ttk-v2[data-template] #recipeTable tr.total td{background:var(--mss-tint)!important;color:var(--mss-head)!important;border-color:var(--mss-border)!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] .processSteps .step{display:flex!important;flex-direction:column!important;gap:3px!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] .processSteps .step b,#paper.archive-sheet .mss-ttk-v2[data-template] #qualityTable td:first-child,#paper.archive-sheet .mss-ttk-v2[data-template] #f5 label,#paper.archive-sheet .mss-ttk-v2[data-template] .mss-control-table td:first-child{color:var(--mss-accent)!important;font-weight:700!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] #f5{display:block!important;height:calc(100% - 27px)!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] #f5 .four{height:100%!important;grid-template-columns:125px 1fr!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] #f5 .four label{white-space:normal!important;text-align:center!important;line-height:1.15!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] #qualityTable td:first-child,#paper.archive-sheet .mss-ttk-v2[data-template] .mss-control-table td:first-child{background:var(--mss-tint)!important;text-align:center!important;width:125px!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] #allergy{height:100%!important;border:0!important;background:white!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] #allergy .edit{height:calc(100% - 27px)!important;padding:6px 8px!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] .mss-control .body{height:calc(100% - 27px)!important;padding:3px!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] .mss-control-table{height:100%!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] .mss-control-table td{border:1px solid var(--mss-border);padding:3px;font-size:10px;vertical-align:middle}\n#paper.archive-sheet .mss-ttk-v2[data-template] .smalltools{top:auto!important;bottom:3px!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] #foot{left:24px!important;right:24px!important;top:1022px!important;height:76px!important;display:grid!important;grid-template-columns:1fr 1fr!important;gap:4px 14px!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] #foot .sign{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:3px 5px!important;white-space:normal!important;font-size:10px!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] #foot .sign:first-of-type{grid-column:1/-1!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] #foot .sign .edit{min-height:15px!important;min-width:70px!important}\n#paper.archive-sheet .mss-ttk-v2[data-template] #foot .mss-sign-line{flex:0 0 100%;text-align:left;color:#333}\n.mss-allergen-picker{padding:8px 10px;border:1px solid #c7b994;border-radius:8px;flex:1 0 100%}\n.mss-allergen-picker summary{font-weight:700;cursor:pointer}\n.mss-allergen-choices{display:flex;flex-wrap:wrap;gap:8px 14px;margin:8px 0}\n.mss-allergen-choices label{display:flex;align-items:center;white-space:nowrap}\n@media print{.mss-allergen-picker{display:none!important}#paper .mss-ttk-v2 .edit:empty:before{content:none!important}}\n";document.head.append(style);}
