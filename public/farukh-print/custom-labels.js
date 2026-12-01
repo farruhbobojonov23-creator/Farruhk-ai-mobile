@@ -9,6 +9,69 @@ var selected=null,record=null,canvas=null,renderToken=0,printing=false,dbPromise
 var remoteRevision=-1,remoteItems=[],remoteFiles=new Map();
 var currentCategory='58x40',thumbnailEpoch=0,thumbObserver=null,previewCache=new Map();
 var renderedRemoteKey=null,remoteListPending=null,selectionTicket=0;
+var cacheDB=null,verifiedScope=null,remotePending=new Map(),thumbQueue=[],thumbRunning=0;
+var itemVersion=x=>JSON.stringify([x.checksum,x.updatedAt,x.name,x.mime,x.format,x.rotate]);
+// Cache access follows a successful authenticated list request. No raw credentials on disk.
+async function cacheScope(){
+ try{
+  var c=remoteCredentials();
+  var hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(c)));
+  return Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
+ }catch(_){return null;}
+}
+function openSharedCache(){
+ if(!cacheDB)cacheDB=new Promise((resolve,reject)=>{
+  var req=indexedDB.open('farukh-print-shared-cache-v1',1);
+  req.onupgradeneeded=()=>req.result.createObjectStore('artwork',{keyPath:'key'});
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error);
+  req.onblocked=()=>reject(Error('Cache blocked'));
+ }).catch(e=>{cacheDB=null;throw e;});
+ return cacheDB;
+}
+async function cacheOp(mode,fn){
+ try{
+  var db=await openSharedCache();
+  return await new Promise((resolve,reject)=>{
+   var tx=db.transaction('artwork',mode),req;
+   tx.oncomplete=()=>resolve(req?.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+   req=fn(tx.objectStore('artwork'));
+  });
+ }catch(_){return null;}
+}
+var cacheKey=(scope,item,kind)=>scope+':'+item.id+':'+kind;
+async function cacheRead(scope,item,kind){
+ if(!scope)return null;
+ var x=await cacheOp('readonly',store=>store.get(cacheKey(scope,item,kind)));
+ return x?.version===itemVersion(item)?x.data:null;
+}
+async function cacheWrite(scope,item,kind,data){
+ if(!scope||verifiedScope!==scope||!remoteItems.some(x=>x.id===item.id&&itemVersion(x)===itemVersion(item)))return;
+ await cacheOp('readwrite',store=>store.put({key:cacheKey(scope,item,kind),scope,id:item.id,version:itemVersion(item),data}));
+}
+async function pruneCache(scope,items){
+ if(!scope)return;
+ var versions=new Map(items.map(x=>[x.id,itemVersion(x)]));
+ await cacheOp('readwrite',store=>{
+  var req=store.openCursor();
+  req.onsuccess=()=>{
+   var c=req.result;if(!c)return;
+   var x=c.value;if(x.scope!==scope||versions.get(x.id)!==x.version)c.delete();
+   c.continue();
+  };
+  return req;
+ });
+}
+function enqueueThumbnail(item,target,placeholder,epoch){
+ thumbQueue.push({item,target,placeholder,epoch});pumpThumbnails();
+}
+function pumpThumbnails(){
+ while(thumbRunning<2&&thumbQueue.length){
+  var j=thumbQueue.shift();if(j.epoch!==thumbnailEpoch||!j.target.isConnected)continue;
+  thumbRunning++;
+  drawThumbnail(j.item,j.target,j.placeholder,j.epoch).finally(()=>{thumbRunning--;pumpThumbnails();});
+ }
+}
 // An authenticated employee must use the shared library, even on an older device.
 var managed=()=>window.FARUKH_PRINT_EMPLOYEE_ENTRY===true||localStorage.getItem('farukh-print:staff-managed:v1')==='1'||window.FARUKH_PRINT_STAFF_API?.loggedIn?.()===true;
 function remoteCredentials(){
@@ -25,21 +88,47 @@ async function remoteRequest(path=''){
  return data;
 }
 async function remoteList(){
- if(!remoteListPending)remoteListPending=remoteRequest().finally(()=>{remoteListPending=null;});
- var result=await remoteListPending;
- if(remoteRevision!==result.revision){remoteFiles.clear();previewCache.clear();remoteRevision=result.revision;}
- remoteItems=result.items||[];
+ var scope=await cacheScope(),pending=remoteListPending;
+ if(!pending||pending.scope!==scope){pending={scope,promise:remoteRequest()};remoteListPending=pending;}
+ var result;
+ try{result=await pending.promise;}finally{if(remoteListPending===pending)remoteListPending=null;}
+ if(await cacheScope()!==scope)throw Error('Сессия изменилась. Открой список заново.');
+ var items=result.items||[],changed=verifiedScope!==scope||remoteRevision!==result.revision;
+ if(verifiedScope!==scope||!scope){remoteFiles.clear();previewCache.clear();remotePending.clear();renderedRemoteKey=null;}
+ else if(changed){
+  var versions=new Map(items.map(x=>[x.id,itemVersion(x)]));
+  for(var old of remoteItems)if(versions.get(old.id)!==itemVersion(old)){remoteFiles.delete(old.id);previewCache.delete(old.id);}
+ }
+ verifiedScope=scope;remoteRevision=result.revision;remoteItems=items;
+ if(changed)void pruneCache(scope,items);
  if(selected&&!remoteItems.some(x=>x.id===selected)){applyRecord(null);canvas=null;}
  return remoteItems;
 }
 async function remoteLabel(id){
- if(!remoteItems.some(x=>x.id===id))throw Error('Этот макет удалён владельцем. Обнови список.');
+ var meta=remoteItems.find(x=>x.id===id),scope=verifiedScope;
+ if(!meta)throw Error('Этот макет удалён владельцем. Обнови список.');
+ if(await cacheScope()!==scope)throw Error('Сессия изменилась. Открой список заново.');
+ var version=itemVersion(meta),key=JSON.stringify([scope,id,version]);
  if(remoteFiles.has(id))return remoteFiles.get(id);
- var result=await remoteRequest('/'+encodeURIComponent(id)),item=result.item;
- var binary=atob(item.base64),bytes=new Uint8Array(binary.length);
- for(var i=0;i<bytes.length;i++)bytes[i]=binary.charCodeAt(i);
- var saved={...item,bytes:bytes.buffer};
- remoteFiles.set(id,saved);return saved;
+ if(remotePending.has(key))return remotePending.get(key);
+ var task=(async()=>{
+  var bytes=await cacheRead(scope,meta,'original');
+  if(!(bytes instanceof ArrayBuffer)){
+   var result=await remoteRequest('/'+encodeURIComponent(id)),item=result.item;
+   if(itemVersion(item)!==version)throw Error('Макет изменился. Обнови список.');
+   var binary=atob(item.base64),decoded=new Uint8Array(binary.length);
+   for(var i=0;i<decoded.length;i++)decoded[i]=binary.charCodeAt(i);
+   bytes=decoded.buffer;
+  }
+  if(await cacheScope()!==scope||verifiedScope!==scope||!remoteItems.some(x=>x.id===id&&itemVersion(x)===version))
+   throw Error('Макет изменился. Обнови список.');
+  var saved={...meta,bytes};
+  remoteFiles.set(id,saved);
+  if(bytes.byteLength<=2*1024*1024)void cacheWrite(scope,meta,'original',bytes);
+  return saved;
+ })();
+ remotePending.set(key,task);
+ try{return await task;}finally{if(remotePending.get(key)===task)remotePending.delete(key);}
 }
 var sizes={'58x40':[464,320],'30x20':[240,160]};
 var el=(tag,cls,text)=>{var x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
@@ -202,12 +291,27 @@ async function refreshPreview(){
 }
 async function drawThumbnail(item,target,placeholder,epoch){
  try{
+  var shared=managed(),scope=verifiedScope,version=itemVersion(item);
   var artwork=previewCache.get(item.id);
+  if(shared&&await cacheScope()!==scope)return;
+  if(!artwork&&shared){
+   var stored=await cacheRead(scope,item,'thumbnail');
+   if(stored instanceof ArrayBuffer){
+    try{artwork=await rasterImage({bytes:stored,mime:'image/png'});}catch(_){}
+   }
+  }
   if(!artwork){
    var full=await getLabel(item.id);
    artwork=await renderLabel(full);
-   previewCache.set(item.id,artwork);
+   if(shared&&scope&&artwork.toBlob){
+    var tiny=document.createElement('canvas'),ratio=Math.min(1,240/Math.max(artwork.width,artwork.height));
+    tiny.width=Math.max(1,Math.round(artwork.width*ratio));tiny.height=Math.max(1,Math.round(artwork.height*ratio));
+    tiny.getContext('2d').drawImage(artwork,0,0,tiny.width,tiny.height);
+    tiny.toBlob(blob=>{if(blob)void blob.arrayBuffer().then(bytes=>cacheWrite(scope,item,'thumbnail',bytes)).catch(()=>{});},'image/png');
+   }
   }
+  if(shared&&(scope!==verifiedScope||await cacheScope()!==scope||!remoteItems.some(x=>x.id===item.id&&itemVersion(x)===version)))return;
+  previewCache.set(item.id,artwork);
   if(epoch!==thumbnailEpoch||!target.isConnected)return;
   target.width=artwork.width;target.height=artwork.height;
   var ctx=target.getContext('2d');
@@ -235,7 +339,7 @@ async function showList(force=false){
   return;
  }
  renderedRemoteKey=key;
- var epoch=++thumbnailEpoch;
+ var epoch=++thumbnailEpoch;thumbQueue=[];
  if(thumbObserver){thumbObserver.disconnect();thumbObserver=null;}
  list.replaceChildren();updateCategoryButtons(labels);
  var visible=labels.filter(x=>x.format===currentCategory);
@@ -272,13 +376,13 @@ async function showList(force=false){
     if(!entry.isIntersecting)continue;
     observer.unobserve(entry.target);
     var data=pending.get(entry.target);
-    if(data)void drawThumbnail(data.item,data.thumbnail,data.placeholder,epoch);
+    if(data)enqueueThumbnail(data.item,data.thumbnail,data.placeholder,epoch);
    }
   },{rootMargin:'240px'});
   thumbObserver=observer;
   for(const data of elements){pending.set(data.cover,data);observer.observe(data.cover);}
  }else{
-  for(const data of elements)void drawThumbnail(data.item,data.thumbnail,data.placeholder,epoch);
+  for(const data of elements)enqueueThumbnail(data.item,data.thumbnail,data.placeholder,epoch);
  }
 }
 async function switchCategory(format){
