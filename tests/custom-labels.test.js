@@ -9,7 +9,7 @@ test('custom label category is separate from approved food catalog',()=>{
  assert.match(html,/value="58x40"/);
  assert.match(html,/value="30x20"/);
  assert.match(html,/accept="[^"]*\.pdf/);
- assert.match(html,/src="\.\/custom-labels\.js\?v=5"/);
+ assert.match(html,/src="\.\/custom-labels\.js\?v=6"/);
  assert.match(html,/id="choose-prep"/);
  assert.match(html,/id="choose-ready"/);
 });
@@ -56,4 +56,17 @@ test('A signed-in employee uses the shared owner library even if older device fl
  assert.match(js,/\$\('custom-refresh'\)\.hidden=!managed\(\)/);
  assert.match(js,/Общая библиотека пуста/);
  assert.doesNotMatch(js,/Пока нет макетов\. Загрузи PDF/);
+});
+
+test('shared labels cache is separate, scoped and versioned; downloads are bounded',()=>{
+ const js=source('public/farukh-print/custom-labels.js');
+ assert.match(js,/farukh-print-shared-cache-v1/);
+ assert.match(js,/crypto\.subtle\.digest\('SHA-256'/);
+ assert.match(js,/await pending\.promise/);
+ assert.match(js,/await cacheRead\(scope,meta,'original'\)/);
+ assert.match(js,/await cacheRead\(scope,item,'thumbnail'\)/);
+ assert.match(js,/remotePending\.has\(key\)/);
+ assert.match(js,/thumbRunning<2/);
+ assert.match(js,/versions\.get\(old\.id\)!==itemVersion\(old\)/);
+ assert.match(js,/await bridge\(\)\?\.print\(output,copies/);
 });
