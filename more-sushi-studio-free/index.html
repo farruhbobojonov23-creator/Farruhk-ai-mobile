@@ -510,7 +510,7 @@ const oldAdd28=addrow;addrow=function(d){oldAdd28(d);const row=$('rows').lastEle
 const oldData28=$('ingredientData').onclick;
 $('ingredientData').onclick=()=>{oldData28();if(!dialog.open)return;[...$('dataRows').children].forEach((div,i)=>{
  const row=dataTargets[i],name=row.querySelector('input').value,stored=source28(row),found=catalog28[key28(name)]?.data;
- if((!stored||key28(stored.name)!==key28(name))&&found){for(const k of ['kcal','p','f','c','source']){const e=div.querySelector('[data-k="'+k+'"]');if(e)e.value=found[k]??''}for(const e of div.querySelectorAll('[data-a]'))e.checked=(found.allergens||[]).includes(e.value);div.querySelector('[data-k=verified]').checked=false}
+ if((!stored||key28(stored.name)!==key28(name))&&found){for(const k of ['kcal','p','f','c','source']){const e=div.querySelector('[data-k="'+k+'"]');if(e)e.value=found[k]??''}for(const e of div.querySelectorAll('[data-a]'))e.checked=(found.allergens||[]).includes(e.value);div.querySelector('[data-k=verified]').checked=!!found.verified}
  const label=document.createElement('label');label.textContent='Потери при подготовке, % (необязательно)';const input=document.createElement('input');input.type='number';input.min='0';input.max='100';input.step='0.1';input.dataset.k='loss';input.placeholder='Укажите собственную норму';input.value=rowLoss28(row)??found?.loss??'';label.append(input);div.append(label);
  })};
 const oldApply28=$('applyData').onclick;
@@ -535,7 +535,7 @@ window.addEventListener('pagehide',flushDraft28);document.addEventListener('visi
 $('paper').addEventListener('input',e=>{
  const row=e.target.closest('#rows tr');
  if(row){const [name,g,n]=row.querySelectorAll('input');if(e.target===name){if(row.dataset.pfRef30&&row.dataset.pfName30!==name.value){delete row.dataset.pfRef30;delete row.dataset.pfName30;delete row.dataset.sourceData;delete row.dataset.manualNet28}const d=source28(row);if(d&&key28(d.name)!==key28(name.value)){delete row.dataset.sourceData;delete row.dataset.manualNet28}
- const known=catalog28[key28(name.value)]?.data;if(!row.dataset.pfRef30&&!source28(row)&&known){row.dataset.sourceData=JSON.stringify({...known,name:name.value,verified:false});delete row.dataset.manualNet28;applyRowLoss28(row)}
+ const known=catalog28[key28(name.value)]?.data;if(!row.dataset.pfRef30&&!source28(row)&&known){row.dataset.sourceData=JSON.stringify({...known,name:name.value,verified:!!known.verified});delete row.dataset.manualNet28;applyRowLoss28(row)}
  }else if(e.target===g)applyRowLoss28(row);else if(e.target===n)row.dataset.manualNet28='1';
  allergyReviewed28=false;invalidateStorage28();calc()}
  if(e.target.closest('#allergy'))allergyReviewed28=false;
@@ -679,7 +679,7 @@ function renderCatalog29(){
   const actions=document.createElement('div');actions.className='actions29';
   const edit=document.createElement('button');edit.className='secondary';edit.textContent='Изменить';edit.onclick=()=>openCatalog29(item);
   const del=document.createElement('button');del.className='delete29';del.textContent='Удалить';del.onclick=()=>deleteCatalog29(item);
-  actions.append(edit,del);card.append(info,actions);root.append(card);
+  actions.append(edit,del);const make=document.createElement('button');make.className='secondary';make.textContent='ТТК ПФ';make.onclick=()=>startRawPf30(item);actions.append(make);card.append(info,actions);root.append(card);
  }
 }
 $('catalogAdd29').onclick=()=>openCatalog29();$('catalogSearch29').oninput=renderCatalog29;
@@ -731,10 +731,10 @@ const prevCalc30=calc;calc=function(){if(multi30())refreshProduction30();prevCal
 function cardOutputs30(doc){
  if(typeOf30(doc)!=='pf')return [];
  const multi=doc.outputMode30==='multi',raw=multi?(doc.outputs30||[]):[{id:'single',name:doc.fields.title,mass:doc.fields.yield,data:doc.meta30||{}}];
- return raw.filter(o=>String(o.name||'').trim()&&positive30(o.mass)).map(o=>{
+ return raw.filter(o=>String(o.name||'').trim()&&positive30(o.mass)).map((o,i)=>{
   const d=o.data||{},nutrition=multi?d:doc.fields,verified=!!d.verified&&validNutrients30(nutrition)&&!!doc.allergyReviewed28&&(multi?!!doc.outputConfirmed30:!doc.autoYield27);
   const allergens=[...new Set([...(doc.allergens||[]),...(d.allergens||[])])];
-  return {ref:doc.id+'/'+o.id,docId:doc.id,name:o.name,mass:+o.mass,code:doc.fields.code,docTitle:doc.fields.title,verified,storageConfirmed:!!doc.storageConfirmed,temp:d.temp||doc.fields.temp||'',life:d.life||doc.fields.life||'',use:d.use||'',traces:doc.fields.traces||'',allergens,data:{name:o.name,kcal:validNutrients30(nutrition)?nutrition.kcal:'',p:validNutrients30(nutrition)?nutrition.p:'',f:validNutrients30(nutrition)?nutrition.f:'',c:validNutrients30(nutrition)?nutrition.c:'',allergens,source:'ТТК '+doc.fields.code+' · '+doc.fields.title,verified,loss:''},confirmed:multi?!!doc.outputConfirmed30:!doc.autoYield27};
+  return {ref:doc.id+'/'+o.id,docId:doc.id,name:o.name,mass:+o.mass,code:multi?doc.fields.code+'-'+String(i+1).padStart(2,'0'):doc.fields.code,docTitle:doc.fields.title,verified,storageConfirmed:!!doc.storageConfirmed,temp:d.temp||doc.fields.temp||'',life:d.life||doc.fields.life||'',use:d.use||'',traces:doc.fields.traces||'',allergens,data:{name:o.name,kcal:validNutrients30(nutrition)?nutrition.kcal:'',p:validNutrients30(nutrition)?nutrition.p:'',f:validNutrients30(nutrition)?nutrition.f:'',c:validNutrients30(nutrition)?nutrition.c:'',allergens,source:'ТТК '+doc.fields.code+' · '+doc.fields.title,verified,allergyReviewed:!!doc.allergyReviewed28,loss:'0'},confirmed:multi?!!doc.outputConfirmed30:!doc.autoYield27};
  });
 }
 function pfCatalog30(){return docs.flatMap(cardOutputs30)}
@@ -751,7 +751,7 @@ const save30=save;save=function(){
  const d=get();if(cycle30(d,docs)){$('status').textContent='Ошибка: полуфабрикат не может содержать сам себя или зависеть от собственного выхода.';return}
  if(type30.value==='pf'){
   if(multi30()){const b=totals30(d.rows,d.outputs30);if(!b.valid){$('status').textContent='Заполните выходы ПФ и проверьте баланс сырья.';return}}
-  else if(!positive30(d.fields.yield)||!d.fields.title.trim()){$('status').textContent='Укажите название и выход полуфабриката.';return}
+  else if(!positive30(d.fields.yield)||!d.fields.title.trim()||!d.rows.some(r=>String(r.name||'').trim()&&positive30(r.gross)&&positive30(r.net))||d.rows.some(r=>String(r.name||'').trim()&&(!positive30(r.gross)||!positive30(r.net)||+r.net>+r.gross))){$('status').textContent='Укажите название, выход и заполните рецептуру полуфабриката.';return}
  }
  save30();if(active===d.id&&docs.some(x=>x.id===d.id&&x.docType30===d.docType30)&&$('status').textContent.includes('сохранён локально')&&type30.value==='pf')$('status').textContent='✓ ТТК сохранена · в базе ПФ: '+cardOutputs30(d).length;
 };
@@ -786,15 +786,18 @@ const renderRaw30=renderIngredients28;renderIngredients28=function(){if(pickerMo
 function picker30(p){pickerMode30=p;$('pickRaw30').setAttribute('aria-pressed',String(p==='raw'));$('pickPf30').setAttribute('aria-pressed',String(p==='pf'));$('ingredientCustom28').hidden=p==='pf';renderIngredients28()}
 $('pickRaw30').onclick=()=>picker30('raw');$('pickPf30').onclick=()=>picker30('pf');$('ingredientSearch28').oninput=()=>renderIngredients28();
 $('ingredients28').onclick=()=>{$('ingredientSearch28').value='';picker30('raw');ingredientDialog28.showModal()};
-function insertPf30(item){if(!item.verified&&!confirm('Данные этого ПФ ещё требуют проверки. Добавить позицию без подтверждённых КБЖУ?'))return;
+function insertPf30(item){if((!item.verified||!item.storageConfirmed)&&!confirm('Данные или хранение этого ПФ требуют проверки. Добавить позицию для черновика?'))return;
  let row=[...$('rows').rows].find(r=>[...r.querySelectorAll('input')].every(e=>!e.value.trim()));if(!row){addrow();row=$('rows').lastElementChild}
  const [n,g,net]=row.querySelectorAll('input');n.value=item.name;row.dataset.pfRef30=item.ref;row.dataset.pfName30=item.name;row.dataset.sourceData=JSON.stringify(item.data);n.title='ПФ · '+item.code;delete row.dataset.manualNet28;ingredientDialog28.close();resetOutputConfirmation30();invalidateStorage28();allergyReviewed28=false;calc();dirtyMark28();g.focus();
 }
 const go30=go;go=function(id){go30(id);if(id==='ingredients')setBasePane30(basePane30)};
 const render30=render;render=function(){render30();const root=$('saved'),q=$('search').value.toLowerCase(),arr=docs.filter(d=>(d.fields.title+' '+d.fields.code).toLowerCase().includes(q));[...root.querySelectorAll('.listrow')].forEach((row,i)=>{const d=arr[i];if(!d)return;row.hidden=libraryFilter30!=='all'&&typeOf30(d)!==libraryFilter30;const muted=row.querySelector('.muted');if(muted)muted.textContent=d.fields.code+' · '+(typeOf30(d)==='pf'?'Полуфабрикат':'Готовое блюдо')});};
 $('libraryTabs30').onclick=e=>{const b=e.target.closest('[data-filter]');if(!b)return;libraryFilter30=b.dataset.filter;for(const btn of $('libraryTabs30').querySelectorAll('button'))btn.setAttribute('aria-pressed',String(btn===b));render()};
-const scaleApply30=$('scaleApply28').onclick;$('scaleApply28').onclick=()=>{if(multi30()){alert('Для нескольких выходов измените массы сырья и каждого ПФ вручную, затем подтвердите выход.');return}scaleApply30();resetOutputConfirmation30()};
+const scaleApply30=$('scaleApply28').onclick;$('scaleApply28').onclick=()=>{if(!multi30()){scaleApply30();resetOutputConfirmation30();return}const factor=scaleFactor28(+$('scaleFrom28').value,+$('scaleTo28').value);if(factor===null)return;outputs30=outputRows30().map(o=>({...o,mass:o.mass!==''?String(round28(+o.mass*factor)):'',data:{...o.data,verified:false}}));for(const r of $('rows').rows){const [,g,n]=r.querySelectorAll('input');for(const e of [g,n])if(e.value!==''&&Number.isFinite(+e.value))e.value=String(round28(+e.value*factor))}resetOutputConfirmation30();showOutputRows30();refreshProduction30();invalidateStorage28();calc();dirtyMark28();scaleDialog28.close();$('status').textContent='✓ Все выходы и сырьё пересчитаны · подтвердите фактическую массу'}
+function startRawPf30(item){fresh($('theme').value);type30.value='pf';type30.onchange();field('title').value='Проработка — '+item.name;const row=$('rows').rows[0],input=row.querySelector('input');input.value=item.name;input.dispatchEvent(new Event('input',{bubbles:true}));field('title').dispatchEvent(new Event('input',{bubbles:true}));dirtyMark28();row.querySelectorAll('input')[1].focus()}
 const ready30=readiness28;readiness28=function(){const a=ready30();if(multi30()){const b=totals30(currentRows30(),outputRows30());const idx=a.findIndex(x=>x[0]==='Выход');if(idx>=0)a[idx]=['Баланс выходов',b.valid?(outputConfirmed30?'ok':'warn'):'error','Проверьте фактический вес каждого полуфабриката.'];const n=a.findIndex(x=>x[0]==='КБЖУ');if(n>=0)a[n]=['КБЖУ отдельных ПФ',outputs30.every(o=>o.data?.verified&&validNutrients30(o.data))?'ok':'warn','Укажите проверенные КБЖУ каждого выхода отдельно.']}return a};
-const prepare30=preparePrint;preparePrint=function(){prepare30();if(multi30()){for(const tr of $('pfRows30').rows)for(const e of tr.querySelectorAll('input')){const span=document.createElement('span');span.className='printvalue';span.textContent=e.value;e.after(span)}}};
+const prepare30=preparePrint;preparePrint=function(){refreshProduction30();prepare30()};
+const baseCandidates30=candidateAllergies27;candidateAllergies27=function(){const a=new Set(baseCandidates30()),checked=new Set([...$('allergy').querySelectorAll('input:checked')].map(e=>e.value));for(const row of $('rows').rows){const d=source28(row);if(!d||key28(d.name)!==key28(row.querySelector('input').value))continue;for(const x of d.allergens||[])if(!checked.has(x))a.add(x)}return [...a]};
+const readyCalc30=calc;calc=function(){readyCalc30();if(!switching28&&!pfLoading30)updateReady28()};
 document.querySelectorAll('#rows input').forEach(e=>e.oninput=calc);refreshProduction30();updateReady28();render();
 </script></body></html>
