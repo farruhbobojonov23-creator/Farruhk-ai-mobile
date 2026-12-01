@@ -825,13 +825,11 @@ body[data-skin=arctic] #editor .sheetwrap:not(.fit) .paper:not(.print-check) .re
 
 /* 3.6.0: isolated working tabs. These selectors never participate in printing or A4 preflight. */
 @media screen{
-#editor[data-work-tab47]:not([data-work-tab47=all]) [data-work47]{display:none!important}
-#editor[data-work-tab47=recipe] [data-work47=recipe],
-#editor[data-work-tab47=technology] [data-work47=technology],
-#editor[data-work-tab47=nutrition] [data-work47=nutrition],
-#editor[data-work-tab47=control] [data-work47=control]{display:revert!important}
+#editor[data-work-tab47=recipe] [data-work47]:not([data-work47=recipe]),
+#editor[data-work-tab47=technology] [data-work47]:not([data-work47=technology]),
+#editor[data-work-tab47=nutrition] [data-work47]:not([data-work47=nutrition]),
+#editor[data-work-tab47=control] [data-work47]:not([data-work47=control]),
 #editor[data-work-tab47] [data-work47][hidden]{display:none!important}
-#editor[data-work-tab47=recipe] .production-tools30[data-work47=recipe]{display:flex!important}
 #editor[data-work-tab47] .work-panel47{border:1px solid #c4dceb;border-radius:10px;background:#eef7fc;padding:8px;margin:6px 0;color:#153d61}
 #editor[data-work-tab47] .work-panel47 h3{font-size:14px;line-height:1.3;margin:0 0 7px;color:#153d61}
 #editor[data-work-tab47] .work-panel47 .work-actions47{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
