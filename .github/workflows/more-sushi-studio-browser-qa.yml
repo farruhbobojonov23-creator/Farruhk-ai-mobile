@@ -38,9 +38,19 @@ jobs:
                 const context=await browser.newContext({viewport:{width,height},isMobile:width<500,hasTouch:width<500,deviceScaleFactor:1});
                 await context.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:8899/')?route.continue():route.abort());
                 const page=await context.newPage(),errors=[];
-                page.on('pageerror',e=>errors.push(e.message));
+                page.on('pageerror',e=>{errors.push(e.message);console.log('PAGEERROR '+e.stack)});
+                page.setDefaultTimeout(8000);
                 await page.goto('http://127.0.0.1:8899/index.html',{waitUntil:'load'});
                 await page.locator('#home.active').waitFor();
+                if(width===360){
+                  await page.evaluate(()=>fresh('gold'));
+                  console.log('INITIAL '+JSON.stringify(await page.evaluate(()=>({picker:document.querySelector('#ingredientDialog42')?.id,add:document.querySelector('#addPicked42')?.textContent,launch:!!document.querySelector('.recipe-launch43'),hero:!!document.querySelector('.photo-editor-button40')}))));
+                  await page.locator('#rows tr').first().locator('input').first().click();
+                  await page.locator('#ingredientDialog42').waitFor({state:'visible'});
+                  console.log('PASS row opens picker');
+                  await page.locator('#ingredientClose28').click();
+                  await page.evaluate(()=>go('home'));
+                }
                 const previews=await page.locator('#tiles img').evaluateAll(async imgs=>{await Promise.allSettled(imgs.map(i=>i.decode()));return imgs.map(i=>({w:i.naturalWidth,h:i.naturalHeight,fit:getComputedStyle(i).objectFit}))});
                 check(previews.length===4&&previews.every(i=>i.w>0&&i.h>0&&i.fit==='contain'),width+' reference thumbnails',previews);
                 for(const tab of ['home','editor','library','ingredients']){
@@ -58,7 +68,7 @@ jobs:
                   check(metrics.bodyWidth<=width+1,width+' '+tab+' viewport width',metrics);
                   if(width<1050)check(metrics.mainBottom<=metrics.navTop+1&&metrics.navBottom<=height+1&&metrics.activeBottom<=metrics.mainBottom+1,width+' '+tab+' separated navigation',metrics);
                 }
-                const photos=await page.locator('#catalogList29 img').evaluateAll(async imgs=>{await Promise.allSettled(imgs.map(i=>i.decode()));return imgs.map(i=>i.naturalWidth)});
+                const photos=await page.locator('#catalogList29 img').evaluateAll(async imgs=>{await Promise.race([Promise.allSettled(imgs.map(i=>{i.loading='eager';return i.decode()})),new Promise(r=>setTimeout(r,3000))]);return imgs.map(i=>i.naturalWidth)});
                 check(photos.length>0&&photos.every(w=>w>0),width+' product photos',photos.length);
                 if(width===393){
                   await page.evaluate(()=>{
