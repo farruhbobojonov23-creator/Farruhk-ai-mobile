@@ -545,7 +545,6 @@ body[data-skin=arctic] #editor .sheetwrap:not(.fit) .paper:not(.print-check)[dat
 body[data-skin=arctic] #editor .sheetwrap:not(.fit) .paper:not(.print-check)[data-tab34]:not([data-tab34=all]) .block h3{color:#103756;background:linear-gradient(145deg,#edf8ff,#c7e4fa);padding:9px 10px;border-bottom:1px solid #b1d6ef}
 body[data-skin=arctic] #editor .sheetwrap:not(.fit) .paper:not(.print-check)[data-tab34]:not([data-tab34=all]) .fields label,body[data-skin=arctic] #editor .sheetwrap:not(.fit) .paper:not(.print-check)[data-tab34]:not([data-tab34=all]) .facts label{background:#edf8ff;border-color:#afd5ed;color:#103756}
 body[data-skin=arctic] #editor .sheetwrap:not(.fit) .paper:not(.print-check)[data-tab34]:not([data-tab34=all]) .recipe th{background:#cfe7fa;color:#123b63}
-body[data-skin=arctic] #editor .sheetwrap:not(.fit) .paper:not(.print-check)[data-tab34]:not([data-tab34=all]) .paperhead34-unused{display:none}
 body[data-skin=arctic] #editor .sheetwrap:not(.fit) .paper:not(.print-check)[data-tab34]:not([data-tab34=all]) .sum{background:#d4e9f9;color:#123b63}
 body[data-skin=arctic] #editor .sheetwrap:not(.fit) .paper:not(.print-check)[data-tab34]:not([data-tab34=all]) .recipe-actions{background:#e5f3fc}
 }
@@ -1142,7 +1141,7 @@ const tabGroups34={
 for(const [group,selectors] of Object.entries(tabGroups34))for(const sel of selectors){const node=$('paper').querySelector(sel);const block=node?.closest('.block');if(block)block.dataset.group34=group}
 for(const b of $('paper').querySelectorAll(':scope > .pair > .block'))if(!b.dataset.group34)b.dataset.group34='control';
 function tab34(v){if(!['recipe','technology','nutrition','control','all'].includes(v))v='recipe';$('paper').dataset.tab34=v;for(const b of tabs34.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.tab===v));if(v==='all'&&$('editor').classList.contains('active'))resizeText();else if($('editor').classList.contains('active'))requestAnimationFrame(resizeText)}
-tabs34.onclick=e=>{const b=e.target.closest('[data-tab]');if(b)tab34(b.dataset.tab)};
+tabs34.onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;if($('paper').closest('.sheetwrap').classList.contains('fit')&&b.dataset.tab!=='all')$('fitToggle').click();tab34(b.dataset.tab)};
 const beforeFresh34=fresh;fresh=function(t){beforeFresh34(t);tab34('recipe')};
 const beforeOpen34=openDoc;openDoc=function(d){beforeOpen34(d);tab34('recipe')};
 // Brand controls must reveal the original paper header before focus.
