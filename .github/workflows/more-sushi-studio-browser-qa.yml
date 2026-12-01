@@ -60,6 +60,32 @@ jobs:
                 }
                 const photos=await page.locator('#catalogList29 img').evaluateAll(async imgs=>{await Promise.allSettled(imgs.map(i=>i.decode()));return imgs.map(i=>i.naturalWidth)});
                 check(photos.length>0&&photos.every(w=>w>0),width+' product photos',photos.length);
+                if(width===393){
+                  await page.evaluate(()=>{
+                    docs.unshift({id:'qa-pf-test',docType30:'pf',outputMode30:'single',fields:{title:'QA Креветка варёная',code:'QA-PF',category:'Полуфабрикаты',yield:'100'},rows:[],allergens:[],meta30:{},storageConfirmed:false});
+                    fresh('gold');
+                  });
+                  await page.locator('#ingredients28').click();
+                  await page.locator('#ingredientDialog42').waitFor({state:'visible'});
+                  await page.locator('.pick-check42[aria-label="Васаби"]').check();
+                  await page.locator('#pickPf30').click();
+                  await page.locator('.pick-check42[aria-label="QA Креветка варёная"]').check();
+                  check((await page.locator('#selectionCount42').innerText()).includes('2'), 'mixed raw/PF selection count');
+                  await page.locator('#pickRaw30').click();
+                  check(await page.locator('.pick-check42[aria-label="Васаби"]').isChecked(),'selection survives tab change');
+                  await page.screenshot({path:'mss-qa-results/393-recipe-picker.png'});
+                  page.once('dialog',d=>d.accept());
+                  await page.locator('#addPicked42').click();
+                  await page.locator('#ingredientDialog42').waitFor({state:'hidden'});
+                  const result=await page.evaluate(()=>[...document.querySelectorAll('#rows tr')].map(r=>({values:[...r.querySelectorAll('input')].map(i=>i.value),ref:r.dataset.pfRef30,stamp:r.dataset.pfStamp31})).filter(r=>r.values[0]));
+                  check(result.length===2&&result[0].values[0]==='Васаби'&&result[1].ref==='qa-pf-test/single'&&!!result[1].stamp&&result.every(r=>r.values[1]===''&&r.values[2]===''),'mixed batch insertion, blank grams and valid PF stamp',result);
+                  await page.locator('#rows tr').nth(0).locator('input').nth(1).fill('10');
+                  await page.locator('#rows tr').nth(0).locator('input').nth(2).fill('9');
+                  check(await page.locator('#rows tr').nth(0).locator('input').nth(2).inputValue()==='9','manual net weight retained');
+                  page.once('dialog',d=>d.accept());
+                  await page.locator('#rows tr').nth(0).locator('.row-delete42').click();
+                  check(await page.locator('#rows tr').nth(0).locator('input').first().inputValue()==='QA Креветка варёная','delete selected row retains PF');
+                }
                 check(errors.length===0,width+' no runtime exceptions',errors);
                 await context.close();
               }
