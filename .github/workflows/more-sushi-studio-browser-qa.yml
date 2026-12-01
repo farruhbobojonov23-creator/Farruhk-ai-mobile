@@ -75,6 +75,24 @@ jobs:
                     docs.unshift({id:'qa-pf-test',docType30:'pf',outputMode30:'single',fields:{title:'QA Креветка варёная',code:'QA-PF',category:'Полуфабрикаты',yield:'100'},rows:[],allergens:[],meta30:{},storageConfirmed:false});
                     fresh('gold');
                   });
+                  await page.locator('[data-f=title]').fill('QA ТТК');
+                  await page.locator('[data-f=category]').selectOption('Суши');
+                  const groups={recipe:['.recipe-block'],technology:['.technology-block','[data-f=scope]','[data-f=raw]'],nutrition:['.nutrition','#allergySummary'],control:['.quality-table','.storage-table','#organ'],all:['.recipe-block','.technology-block','.nutrition','.quality-table','.storage-table','#organ']};
+                  for(const [tab,selectors] of Object.entries(groups)){
+                    await page.locator('#editorTabs34 [data-tab="'+tab+'"]').click();
+                    const state=await page.evaluate(({tab,selectors})=>{
+                      const visible=e=>!!e&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
+                      return {visible:selectors.map(q=>[q,visible(document.querySelector(q))]),other:[...document.querySelectorAll('#paper .block[data-group34]')].filter(e=>visible(e)&&tab!=='all'&&e.dataset.group34!==tab).map(e=>e.dataset.group34),picker:visible(document.querySelector('#ingredients28')),mass:visible(document.querySelector('.mass-settings')),nutrition:visible(document.querySelector('#ingredientData')),storage:visible(document.querySelector('#storageStatus')),settings:visible(document.querySelector('#tools32')),fit:document.querySelector('.sheetwrap').classList.contains('fit')};
+                    },{tab,selectors});
+                    check(state.visible.every(x=>x[1])&&!state.other.length&&!state.fit,'actual content visible for '+tab,state);
+                    check(state.picker===(tab==='recipe'||tab==='all')&&state.mass===(tab==='recipe'||tab==='all')&&state.nutrition===(tab==='nutrition'||tab==='all')&&state.storage===(tab==='control'||tab==='all')&&state.settings===(tab==='recipe'||tab==='all'),'controls separated for '+tab,state);
+                    await page.screenshot({path:'mss-qa-results/393-tab-'+tab+'.png'});
+                  }
+                  await page.locator('#preview28').click();
+                  await page.locator('#previewFrame28').waitFor({state:'visible'});
+                  check(await page.locator('#previewFrame28').evaluate(f=>f.srcdoc.includes('ТЕХНИКО-ТЕХНОЛОГИЧЕСКАЯ КАРТА')&&!f.srcdoc.includes('id="ingredients28"')),'separate A4 preview without editor controls');
+                  await page.locator('#previewClose28').click();
+                  await page.locator('#editorTabs34 [data-tab=recipe]').click();
                   await page.locator('#ingredients28').click();
                   await page.locator('#ingredientDialog42').waitFor({state:'visible'});
                   await page.locator('.pick-check42[aria-label="Васаби"]').check();
