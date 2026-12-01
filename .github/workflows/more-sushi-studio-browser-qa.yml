@@ -1,0 +1,76 @@
+name: MORE SUSHI STUDIO Browser QA
+on:
+  workflow_dispatch:
+  push:
+    branches: [more-sushi-studio-free]
+    paths:
+      - 'more-sushi-studio-free/index.html'
+      - 'more-sushi-studio-free/photos/**'
+      - '.github/workflows/more-sushi-studio-browser-qa.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Local Chromium checks (no production data)
+        run: |
+          npm install --prefix /tmp/mss-qa --no-save --ignore-scripts --no-audit --no-fund playwright@1.56.1
+          export NODE_PATH=/tmp/mss-qa/node_modules
+          export CHROME="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -n "$CHROME"
+          python3 -m http.server 8899 --bind 127.0.0.1 --directory more-sushi-studio-free >/tmp/mss-http.log 2>&1 &
+          mkdir -p mss-qa-results
+          node <<'JS'
+          const { chromium } = require('playwright');
+          const fs = require('node:fs');
+          const checks = [];
+          const check = (ok, label, data) => {
+            checks.push({ok:!!ok,label,data});
+            console.log((ok?'PASS ':'FAIL ')+label+' '+JSON.stringify(data??''));
+          };
+          (async()=>{
+            const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox']});
+            try {
+              for(const [width,height] of [[360,740],[393,780],[430,900],[1280,800]]){
+                const context=await browser.newContext({viewport:{width,height},isMobile:width<500,hasTouch:width<500,deviceScaleFactor:1});
+                await context.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:8899/')?route.continue():route.abort());
+                const page=await context.newPage(),errors=[];
+                page.on('pageerror',e=>errors.push(e.message));
+                await page.goto('http://127.0.0.1:8899/index.html',{waitUntil:'load'});
+                await page.locator('#home.active').waitFor();
+                const previews=await page.locator('#tiles img').evaluateAll(async imgs=>{await Promise.allSettled(imgs.map(i=>i.decode()));return imgs.map(i=>({w:i.naturalWidth,h:i.naturalHeight,fit:getComputedStyle(i).objectFit}))});
+                check(previews.length===4&&previews.every(i=>i.w>0&&i.h>0&&i.fit==='contain'),width+' reference thumbnails',previews);
+                for(const tab of ['home','editor','library','ingredients']){
+                  if(width>=1050&&tab==='ingredients')await page.evaluate(()=>go('ingredients'));
+                  else await page.locator('.bottom [data-nav="'+tab+'"]').click();
+                  await page.locator('#'+tab+'.active').waitFor();
+                  await page.screenshot({path:'mss-qa-results/'+width+'-'+tab+'.png'});
+                  const metrics=await page.evaluate(()=>{
+                    const main=document.querySelector('main'),nav=document.querySelector('.bottom'),active=document.querySelector('.page.active');
+                    const old=main.scrollTop;main.scrollTop=main.scrollHeight;
+                    const m=main.getBoundingClientRect(),n=nav.getBoundingClientRect(),a=active.getBoundingClientRect();
+                    const v={viewport:innerWidth,bodyWidth:document.documentElement.scrollWidth,mainWidth:main.clientWidth,contentWidth:main.scrollWidth,mainBottom:m.bottom,navTop:n.top,activeBottom:a.bottom,navBottom:n.bottom,viewportHeight:innerHeight};
+                    main.scrollTop=old;return v;
+                  });
+                  check(metrics.bodyWidth<=width+1,width+' '+tab+' viewport width',metrics);
+                  if(width<1050)check(metrics.mainBottom<=metrics.navTop+1&&metrics.navBottom<=height+1&&metrics.activeBottom<=metrics.mainBottom+1,width+' '+tab+' separated navigation',metrics);
+                }
+                const photos=await page.locator('#catalogList29 img').evaluateAll(async imgs=>{await Promise.allSettled(imgs.map(i=>i.decode()));return imgs.map(i=>i.naturalWidth)});
+                check(photos.length>0&&photos.every(w=>w>0),width+' product photos',photos.length);
+                check(errors.length===0,width+' no runtime exceptions',errors);
+                await context.close();
+              }
+            } finally {await browser.close();fs.writeFileSync('mss-qa-results/report.json',JSON.stringify(checks,null,2));}
+            if(checks.some(c=>!c.ok))process.exitCode=1;
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: more-sushi-studio-browser-qa
+          path: mss-qa-results/
+          if-no-files-found: warn
+          retention-days: 7
