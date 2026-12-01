@@ -1193,13 +1193,13 @@ qa36.onclick=async()=>{
  let frame,timer;try{
   const ids=['preview28','ingredients28','recipePlus','recipeMinus','scale28','check28','catalogAdd29','newPf30','pfAdd30','pfMinus30','pfConfirm30','fitToggle','uiSettings32','previewPrint28','previewClose28'];
   const missing=ids.filter(id=>{const b=$(id);return !b||typeof b.onclick!=='function'});
-  checkLine36(missing.length?'⚠ Обработчики не подтверждены: '+missing.join(', '):'✓ Обработчики основных кнопок: '+ids.length+'/'+ids.length,'warn'===String(missing.length)?'warn':missing.length?'warn':'ok');
+  checkLine36(missing.length?'⚠ Обработчики не подтверждены: '+missing.join(', '):'✓ Обработчики основных кнопок: '+ids.length+'/'+ids.length,missing.length?'warn':'ok');
   const p=paperClone36(),style=document.querySelector('head style').textContent;
   frame=document.createElement('iframe');frame.title='Проверка макета А4';frame.setAttribute('sandbox','allow-same-origin');frame.style.cssText='position:fixed;left:-20000px;top:0;width:794px;height:1123px;border:0;visibility:hidden;pointer-events:none';
-  const loaded=new Promise((resolve,reject)=>{frame.onload=resolve;timer=setTimeout(()=>reject(Error('Предпросмотр недоступен')),6000)});
+  const loaded=new Promise((resolve,reject)=>{frame.onload=()=>{if(frame.contentDocument?.querySelector('.paper'))resolve()};timer=setTimeout(()=>reject(Error('Предпросмотр недоступен')),6000)});
   frame.srcdoc='<!doctype html><html lang="ru"><meta charset="utf-8"><style>'+style+'html,body{margin:0;padding:0;background:white}.paper{margin:0!important;max-width:none!important}</style><body><div class="sheetwrap">'+p.outerHTML+'</div></body></html>';document.body.append(frame);await loaded;clearTimeout(timer);
   const clone=frame.contentDocument.querySelector('.paper');if(!clone)throw Error('Лист не найден');
-  for(const [key,name] of [['gold','White Gold'],['emerald','Emerald Gold'],['navy','Navy Silver'],['ruby','Ruby Graphite']]){clone.dataset.theme=key;const result=fitClone36(clone);checkLine36((result.ok?'✓ ':'⚠ ')+name+': '+(result.ok?'размещается на А4 · '+result.mode:'переполнение'),'ok'===String(result.ok)?'ok':result.ok?'ok':'warn')}
+  for(const [key,name] of [['gold','White Gold'],['emerald','Emerald Gold'],['navy','Navy Silver'],['ruby','Ruby Graphite']]){clone.dataset.theme=key;const result=fitClone36(clone);checkLine36((result.ok?'✓ ':'⚠ ')+name+': '+(result.ok?'размещается на А4 · '+result.mode:'переполнение'),result.ok?'ok':'warn')}
   checkLine36('Проверен макет текущей ТТК, без изменения данных. Нажатия, сохранение и системная печать требуют ручной проверки.','warn')
  }catch(e){checkLine36('⚠ Проверка не завершена: '+e.message,'warn')}finally{clearTimeout(timer);frame?.remove();qa36.disabled=false}
 };
