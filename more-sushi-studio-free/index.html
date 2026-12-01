@@ -1286,10 +1286,10 @@ const render37=render;render=function(){renderCategories37();render37()};
 $('search').oninput=debounce31(render);
 $('printQuick37').onclick=()=>printDoc();
 function syncState37(){const e=$('editorState37'),state=$('check28').dataset.state||'warn';e.className='status35 '+state;e.textContent=state==='ok'?'✓ Поля заполнены':state==='error'?'! Заполнить ТТК':'! Требуется проверка'}
-const ready37=updateReady28;updateReady28=function(){ready37();requestAnimationFrame(syncState37)};
+const ready37=updateReady28;let stateFrame37=0;updateReady28=function(){ready37();if(stateFrame37)return;stateFrame37=requestAnimationFrame(()=>{stateFrame37=0;syncState37()})};
 const editor37=syncEditor35;syncEditor35=function(){editor37();syncState37()};
 type30.addEventListener('change',syncState37);
 window.addEventListener('beforeprint',()=>{fillResponsible();preparePrint()});
-const beforePrint37=printDoc;printDoc=function(){const w=$('paper').closest('.sheetwrap'),was=w.classList.contains('fit');if(was)w.classList.remove('fit');try{beforePrint37()}finally{if(was){w.classList.add('fit');fit()}}};
+const beforePrint37=printDoc;printDoc=function(){resetFit37();beforePrint37()};
 renderCategories37();syncState37();
 </script></body></html>
