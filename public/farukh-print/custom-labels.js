@@ -9,6 +9,16 @@ var selected=null,record=null,canvas=null,renderToken=0,printing=false,dbPromise
 var remoteRevision=-1,remoteItems=[],remoteFiles=new Map();
 var currentCategory='58x40',thumbnailEpoch=0,thumbObserver=null,previewCache=new Map();
 var renderedRemoteKey=null,remoteListPending=null,selectionTicket=0;
+var verifiedCredentials=null,lastListCheck=0,backgroundSync=null;
+function credentialsKey(){try{return JSON.stringify(remoteCredentials());}catch(_){return null;}}
+function hasVerifiedList(){var key=credentialsKey();return !!key&&!!verifiedScope&&key===verifiedCredentials;}
+function clearRemoteView(){
+ verifiedScope=null;verifiedCredentials=null;remoteRevision=-1;remoteItems=[];lastListCheck=0;renderedRemoteKey=null;
+ remoteFiles.clear();previewCache.clear();remotePending.clear();thumbnailEpoch++;thumbQueue=[];
+ if(thumbObserver){thumbObserver.disconnect();thumbObserver=null;}
+ selectionTicket++;renderToken++;canvas=null;
+ if($('custom-list')){$('custom-list').replaceChildren();updateCategoryButtons([]);$('custom-count').textContent='0 сохранено';applyRecord(null);}
+}
 var cacheDB=null,verifiedScope=null,remotePending=new Map(),thumbQueue=[],thumbRunning=0;
 var itemVersion=x=>JSON.stringify([x.checksum,x.updatedAt,x.name,x.mime,x.format,x.rotate]);
 // Cache access follows a successful authenticated list request. No raw credentials on disk.
@@ -84,22 +94,28 @@ async function remoteRequest(path=''){
  var res=await fetch('/api/farukh-print/device/staff/custom-labels'+path,{
   credentials:'same-origin',cache:'no-store',headers:remoteCredentials()});
  var data=await res.json().catch(()=>({}));
- if(!res.ok)throw new Error(data.error||'Библиотека недоступна. Проверь интернет.');
+ if(!res.ok){var err=new Error(data.error||'Библиотека недоступна. Проверь интернет.');err.httpStatus=res.status;throw err;}
  return data;
 }
 async function remoteList(){
+ var key=credentialsKey();
+ if(verifiedCredentials&&verifiedCredentials!==key)clearRemoteView();
  var scope=await cacheScope(),pending=remoteListPending;
+ if(!key||credentialsKey()!==key)throw Error('Сессия изменилась. Открой список заново.');
  if(!pending||pending.scope!==scope){pending={scope,promise:remoteRequest()};remoteListPending=pending;}
  var result;
- try{result=await pending.promise;}finally{if(remoteListPending===pending)remoteListPending=null;}
- if(await cacheScope()!==scope)throw Error('Сессия изменилась. Открой список заново.');
+ try{result=await pending.promise;}catch(e){
+  if(credentialsKey()===key&&(e.httpStatus===401||e.httpStatus===403))clearRemoteView();
+  throw e;
+ }finally{if(remoteListPending===pending)remoteListPending=null;}
+ if(credentialsKey()!==key||await cacheScope()!==scope)throw Error('Сессия изменилась. Открой список заново.');
  var items=result.items||[],changed=verifiedScope!==scope||remoteRevision!==result.revision;
  if(verifiedScope!==scope||!scope){remoteFiles.clear();previewCache.clear();remotePending.clear();renderedRemoteKey=null;}
  else if(changed){
   var versions=new Map(items.map(x=>[x.id,itemVersion(x)]));
   for(var old of remoteItems)if(versions.get(old.id)!==itemVersion(old)){remoteFiles.delete(old.id);previewCache.delete(old.id);}
  }
- verifiedScope=scope;remoteRevision=result.revision;remoteItems=items;
+ verifiedScope=scope;verifiedCredentials=key;lastListCheck=Date.now();remoteRevision=result.revision;remoteItems=items;
  if(changed)void pruneCache(scope,items);
  if(selected&&!remoteItems.some(x=>x.id===selected)){applyRecord(null);canvas=null;}
  return remoteItems;
@@ -331,8 +347,11 @@ function updateCategoryButtons(labels){
  }
  $('custom-category-title').textContent='Мои шаблоны '+formatName(currentCategory);
 }
-async function showList(force=false){
- var shared=managed(),labels=shared?await remoteList():await allLabels(),list=$('custom-list');
+async function showList(force=false,useCache=false){
+ var shared=managed();
+ if(shared&&verifiedCredentials&&!hasVerifiedList())clearRemoteView();
+ var labels=shared?(useCache&&hasVerifiedList()?remoteItems:await remoteList()):await allLabels(),list=$('custom-list');
+ if(shared&&!hasVerifiedList()&&verifiedScope)return;
  var key=shared?JSON.stringify([currentCategory,remoteRevision,labels.map(item=>[item.id,item.name,item.format])]):null;
  if(shared&&!force&&key===renderedRemoteKey){
   for(var card of list.querySelectorAll('.custom-template-card'))card.classList.toggle('active',card.dataset.labelId===selected);
@@ -385,11 +404,20 @@ async function showList(force=false){
   for(const data of elements)enqueueThumbnail(data.item,data.thumbnail,data.placeholder,epoch);
  }
 }
+function syncInBackground(force=false){
+ if(!managed()||!credentialsKey()||backgroundSync)return backgroundSync;
+ if(!force&&hasVerifiedList()&&Date.now()-lastListCheck<15000)return;
+ backgroundSync=remoteList().then(()=>{
+  if(!$('custom-labels')?.hidden&&hasVerifiedList())return showList(false,true);
+ }).catch(e=>{if(!$('custom-labels')?.hidden)status(e.message,true);}).finally(()=>{backgroundSync=null;});
+ return backgroundSync;
+}
 async function switchCategory(format){
  if(!sizes[format]||currentCategory===format)return;
  currentCategory=format;selectionTicket++;renderToken++;applyRecord(null);canvas=null;
- await showList();
+ await showList(false,true);
  await refreshPreview();
+ if(managed())void syncInBackground();
 }
 function applyRecord(item){
  record=item;selected=item?.id||null;
@@ -412,7 +440,10 @@ async function choose(id,openPrint=false){
   var item=await getLabel(id);
   if(ticket!==selectionTicket||format!==currentCategory||$('custom-labels').hidden)return;
   if(!item)throw new Error('Этикетка не найдена.');
-  applyRecord(item);await showList();
+  applyRecord(item);
+  if(managed()){
+   for(var card of $('custom-list').querySelectorAll('.custom-template-card'))card.classList.toggle('active',card.dataset.labelId===selected);
+  }else await showList();
   if(ticket!==selectionTicket||format!==currentCategory||$('custom-labels').hidden)return;
   await refreshPreview();
   if(ticket!==selectionTicket||format!==currentCategory||$('custom-labels').hidden||selected!==id)return;
@@ -485,7 +516,9 @@ async function open(){
    :canEdit()?'Личные файлы хранятся только на этом устройстве. Общие макеты загружаются владельцем через FARRUH AI.'
    :'Режим просмотра. Для изменения нужен доступ владельца.';
   $('custom-refresh').hidden=!managed();
-  await showList();
+  var hadCache=managed()&&hasVerifiedList();
+  await showList(false,true);
+  if(hadCache)void syncInBackground();
   if(selected&&!managed())await choose(selected);
   else{applyRecord(null);await refreshPreview();}
  }catch(e){status(e.message,true);}
@@ -500,8 +533,12 @@ function init(){
  var refresh=el('button','button button-ghost','↻ Обновить этикетки');
  refresh.type='button';refresh.id='custom-refresh';refresh.hidden=!managed();
  $('custom-list').before(refresh);
- refresh.onclick=()=>void showList(true).then(()=>status('✓ Список обновлён из Управляющего центра.'))
-  .catch(e=>status(e.message,true));
+ refresh.onclick=()=>{
+  if(refresh.disabled)return;
+  refresh.disabled=true;
+  void showList().then(()=>status('✓ Список обновлён из Управляющего центра.'))
+   .catch(e=>status(e.message,true)).finally(()=>{refresh.disabled=false;});
+ };
  $('custom-file').onchange=e=>void importFile(e.target.files?.[0]);
  $('custom-save').onclick=()=>void saveAction();
  $('custom-delete').onclick=()=>void removeAction();
@@ -512,11 +549,20 @@ function init(){
 }
 document.addEventListener('visibilitychange',()=>{
  if(document.visibilityState==='visible'&&managed()&&!$('custom-labels')?.hidden)
-  void showList().catch(e=>status(e.message,true));
+  void syncInBackground(true);
 });
 setInterval(()=>{
+ if(verifiedCredentials&&!hasVerifiedList())clearRemoteView();
  if(managed()&&document.visibilityState==='visible'&&!$('custom-labels')?.hidden&&window.FARUKH_PRINT_STAFF_API?.loggedIn?.())
-  void showList().catch(e=>status(e.message,true));
+  void syncInBackground(true);
 },60000);
+// Warm only the lightweight, authenticated metadata; never download originals on the home screen.
+var warmAttempts=0;
+var warmTimer=setInterval(()=>{
+ if(++warmAttempts>=15)clearInterval(warmTimer);
+ if(managed()&&document.visibilityState==='visible'&&credentialsKey()&&window.FARUKH_PRINT_STAFF_API?.loggedIn?.()){
+  clearInterval(warmTimer);void syncInBackground();
+ }
+},2000);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
