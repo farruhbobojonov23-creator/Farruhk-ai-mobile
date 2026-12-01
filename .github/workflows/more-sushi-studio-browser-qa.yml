@@ -92,9 +92,14 @@ jobs:
                   await page.locator('#rows tr').nth(0).locator('input').nth(1).fill('10');
                   await page.locator('#rows tr').nth(0).locator('input').nth(2).fill('9');
                   check(await page.locator('#rows tr').nth(0).locator('input').nth(2).inputValue()==='9','manual net weight retained');
+                  check(await page.locator('#grossTotal45').innerText()==='10 г'&&await page.locator('#netTotal45').innerText()==='9 г','live gross and net totals');
+                  const geometry=await page.locator('#rows tr').first().evaluate(r=>{const cells=r.cells,del=r.querySelector('.row-delete42'),n=cells[0].firstChild,range=document.createRange();range.selectNodeContents(n);const a=range.getBoundingClientRect(),b=del.getBoundingClientRect();return {gross:cells[2].clientWidth,net:cells[3].clientWidth,height:r.getBoundingClientRect().height,aligned:Math.abs((a.top+a.bottom-b.top-b.bottom)/2)<5}});
+                  check(geometry.gross>=70&&geometry.net>=70&&geometry.height<=43&&geometry.aligned,'compact aligned recipe geometry',geometry);
+                  await page.screenshot({path:'mss-qa-results/393-recipe-table.png'});
                   page.once('dialog',d=>d.accept());
                   await page.locator('#rows tr').nth(0).locator('.row-delete42').click();
                   check(await page.locator('#rows tr').nth(0).locator('input').first().inputValue()==='QA Креветка варёная','delete selected row retains PF');
+                  check(await page.locator('#grossTotal45').innerText()==='0 г'&&await page.locator('#netTotal45').innerText()==='0 г','totals update after removal');
                 }
                 check(errors.length===0,width+' no runtime exceptions',errors);
                 await context.close();
