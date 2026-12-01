@@ -95,6 +95,10 @@ jobs:
                   check(await page.locator('#grossTotal45').innerText()==='10 г'&&await page.locator('#netTotal45').innerText()==='9 г','live gross and net totals');
                   const geometry=await page.locator('#rows tr').first().evaluate(r=>{const cells=r.cells,del=r.querySelector('.row-delete42'),n=cells[0].firstChild,range=document.createRange();range.selectNodeContents(n);const a=range.getBoundingClientRect(),b=del.getBoundingClientRect();return {gross:cells[2].clientWidth,net:cells[3].clientWidth,height:r.getBoundingClientRect().height,aligned:Math.abs((a.top+a.bottom-b.top-b.bottom)/2)<5}});
                   check(geometry.gross>=70&&geometry.net>=70&&geometry.height<=43&&geometry.aligned,'compact aligned recipe geometry',geometry);
+                  const nameGeometry=await page.locator('#rows tr').first().evaluate(r=>({name:r.cells[1].clientWidth,gross:r.cells[2].clientWidth,net:r.cells[3].clientWidth,mirror:r.querySelector('.recipe-name46')?.textContent}));
+                  check(nameGeometry.name>nameGeometry.gross*1.6&&nameGeometry.name>nameGeometry.net*1.6&&nameGeometry.mirror==='Васаби','ingredient column has priority',nameGeometry);
+                  const wrap=await page.locator('#rows tr').first().evaluate(r=>{const i=r.querySelector('input'),old=i.value;i.value='Лосось — брусочки тёмные, длинное наименование';refreshNames46();const e=r.querySelector('.recipe-name46'),v={height:e.clientHeight,scroll:e.scrollHeight,text:e.textContent};i.value=old;refreshNames46();return v});
+                  check(wrap.height>33&&wrap.scroll<=wrap.height+1&&wrap.text.includes('длинное наименование'),'long ingredient name wraps without clipping',wrap);
                   await page.screenshot({path:'mss-qa-results/393-recipe-table.png'});
                   page.once('dialog',d=>d.accept());
                   await page.locator('#rows tr').nth(0).locator('.row-delete42').click();
