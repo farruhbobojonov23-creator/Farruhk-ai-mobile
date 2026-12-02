@@ -10,7 +10,14 @@ export const TTK_ALLERGENS=Object.freeze([
  {id:'crustacean',name:'Ракообразные',label:'Ракообразные',symbol:'✺',rx:/кревет|краб|лангуст|омар|рак[^у]|shrimp|prawn|crab/i},
  {id:'soy',name:'Соя',label:'Соя и продукты из сои',symbol:'❀',rx:/соев|соя|тофу|эдамам|soy|tofu|edamame/i},
  {id:'sesame',name:'Кунжут',label:'Кунжут и продукты из него',symbol:'✿',rx:/кунжут|тахин|sesame|tahini/i},
- {id:'nuts',name:'Орехи',label:'Орехи',symbol:'◇',rx:/арахис|фундук|миндал|кешью|грецк|фисташ|макадам|пекан|nuts|almond|walnut|peanut/i}
+ {id:'nuts',name:'Орехи',label:'Орехи',symbol:'◇',rx:/фундук|миндал|кешью|грецк|фисташ|макадам|пекан|nuts|almond|walnut/i},
+ {id:'peanut',name:'Арахис',label:'Арахис и продукты из него',symbol:'◇',rx:/арахис|peanut/i},
+ {id:'mustard',name:'Горчица',label:'Горчица и продукты из неё',symbol:'◇',rx:/горчиц|mustard/i},
+ {id:'celery',name:'Сельдерей',label:'Сельдерей и продукты из него',symbol:'◇',rx:/сельдере|celery/i},
+ {id:'mollusc',name:'Моллюски',label:'Моллюски и продукты из них',symbol:'◇',rx:/кальмар|миди[ия]|устриц|осьминог|гребеш|моллюск|squid|octopus|mussel|oyster/i},
+ {id:'lupin',name:'Люпин',label:'Люпин и продукты из него',symbol:'◇',rx:/люпин|lupin/i},
+ {id:'sulphite',name:'Сульфиты >10 мг/кг или л',label:'Диоксид серы и сульфиты выше порогового содержания',symbol:'◇',rx:/сульфит|диоксид серы|\bE22[0-8]\b|sulphite|sulfite/i},
+ {id:'aspartame',name:'Аспартам',label:'Аспартам и аспартам-ацесульфама соль',symbol:'◇',rx:/аспартам|aspartame|\bE951\b|\bE962\b/i}
 ]);
 const POSSIBLE_MIX=/терияки|унаги соус|спайси соус|фирменный соус|соус готовый|соус поке|майонез|сухая смесь|маринад|заправка|приправа|tempura sauce/i;
 export function validAllergenOverrides(input){
@@ -27,7 +34,7 @@ export function recipeAllergenMatrix(recipe={}){
   const tags=Array.isArray(item?.allergens)?item.allergens:[];
   for(const tag of tags)if(TTK_ALLERGENS.some(group=>group.id===tag))explicit.add(tag);
   if(POSSIBLE_MIX.test(name))for(const tag of ['soy','gluten','egg','sesame'])possible.add(tag);
-  for(const group of TTK_ALLERGENS)if(group.rx.test(name))screened.add(group.id);
+  for(const group of TTK_ALLERGENS)if(group.rx.test(name)){if(group.id==='sulphite')possible.add(group.id);else screened.add(group.id);}
  }
  const groups=TTK_ALLERGENS.map(({rx,...group})=>{
   const edited=Object.hasOwn(overrides,group.id);
