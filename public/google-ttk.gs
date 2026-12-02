@@ -84,9 +84,53 @@ function openRecipeTab(documentId,tabId){
  throw Error('Google пока не открыл вкладку этой ТТК. Повторите отправку через несколько секунд; данные на устройстве сохранены.');
 }
 
-const TTK_LAYOUT_VERSION = 'a4-pdf-1';
-const TTK_RECEIVER_VERSION = 'a4-pdf-1-tab-retry-2';
+const TTK_LAYOUT_VERSION = 'sushi-beri-red-a4-1';
+const TTK_RECEIVER_VERSION = 'sushi-beri-red-a4-1';
+// Red and white editable TTK. The matching PDF is the exact print master.
+function formatRedCard(body,card){
+ const RED='#C6000B',INK='#202020',LINE='#D1B6B6',W=545,G=8,HALF=(W-G)/2;
+ body.clear().setPageWidth(595.28).setPageHeight(841.89).setMarginTop(22).setMarginBottom(22).setMarginLeft(25).setMarginRight(25);
+ function para(parent,value,heading=false){const p=parent.appendParagraph(String(value));p.setSpacingBefore(0).setSpacingAfter(heading?2:1).setLineSpacing(1);
+  const t=p.editAsText();if(String(value))t.setFontFamily('Arial').setFontSize(heading?10:9).setBold(heading).setForegroundColor(heading?RED:INK);
+  return p;}
+ function cellPara(cell,value,head=false){const p=cell.getChild(0).asParagraph();p.setSpacingBefore(0).setSpacingAfter(0).setLineSpacing(1);
+  const t=p.editAsText();if(String(value))t.setFontFamily('Arial').setFontSize(8.5).setBold(head).setForegroundColor(head?'#FFFFFF':INK);cell.setPaddingTop(1).setPaddingBottom(1).setPaddingLeft(2).setPaddingRight(2).setVerticalAlignment(DocumentApp.VerticalAlignment.TOP);}
+ function table(parent,rows,width,shares,head=false){
+  const t=parent.appendTable(rows.map(row=>row.map(v=>String(v==null?'—':v))));t.setBorderColor(LINE).setBorderWidth(.35);
+  shares.forEach((v,i)=>t.setColumnWidth(i,width*v));
+  for(let i=0;i<t.getNumRows();i++)for(let j=0;j<t.getRow(i).getNumCells();j++){
+   const cell=t.getCell(i,j);cell.setBackgroundColor(head&&i===0?RED:i%2?'#FFFFFF':'#FFF9F9');cellPara(cell,rows[i][j],head&&i===0);
+  }return t;}
+ function section(parent,title,rows,width,shares,head=false){
+  para(parent,title,true);
+  if(shares.length===1&&rows.length===1)para(parent,rows[0][0]);else table(parent,rows,width,shares,head);
+ }
+ function pair(a,b){
+  const t=body.appendTable([['','']]);t.setBorderWidth(0).setColumnWidth(0,W/2).setColumnWidth(1,W/2);
+  [a,b].forEach((v,i)=>{const cell=t.getCell(0,i);cell.setPaddingTop(1).setPaddingBottom(1).setPaddingLeft(2).setPaddingRight(2).setVerticalAlignment(DocumentApp.VerticalAlignment.TOP);
+   const empty=cell.getChild(0).asParagraph();empty.setSpacingBefore(0).setSpacingAfter(0).setLineSpacing(1);empty.setAttributes({[DocumentApp.Attribute.FONT_SIZE]:1});
+   section(cell,v[0],v[1],HALF,v[2],v[3]);
+   // Empty paragraphs needed by Docs are kept at 1pt, not at default 11pt.
+   for(let k=0;k<cell.getNumChildren();k++){const el=cell.getChild(k);if(el.getType()===DocumentApp.ElementType.PARAGRAPH&&!el.asParagraph().getText()){el.asParagraph().setSpacingBefore(0).setSpacingAfter(0).setLineSpacing(1).setAttributes({[DocumentApp.Attribute.FONT_SIZE]:1});}}
+  });
+ }
+ para(body,'СУШИ БЕРИ • ТЕХНИКО-ТЕХНОЛОГИЧЕСКАЯ КАРТА № '+String(card.recipe.cardNumber||'—'),true);
+ table(body,card.meta,W,[.15,.40,.16,.29]);
+ pair(['1. Область применения',card.scope,[1]],['2. Требования к сырью',card.raw,[1]]);
+ section(body,'3. Рецептура (нормы закладки сырья)',card.ingredients,W,[.06,.46,.16,.16,.16],true);
+ section(body,'4. Технологический процесс',card.process,W,[.25,.75],true);
+ pair(['5. Оформление, подача, реализация и хранение',card.storage,[.35,.65]],['6. Показатели качества и безопасности',card.quality,[.32,.68],true]);
+ const ar=[];for(let i=0;i<card.allergens.length;i+=2)ar.push([card.allergens[i][0],card.allergens[i+1]?card.allergens[i+1][0]:'']);
+ ar.push(['✓ — по составу; ? — уточнить','□ — отсутствие не подтверждено']);
+ pair(['7. Пищевая ценность (КБЖУ)',card.nutrition,[.29,.18,.17,.18,.18],true],['Аллергены',ar,[.5,.5]]);
+ table(body,card.signatures,W,[.18,.32,.22,.28]);
+ para(body,(card.notes||[]).concat(['ГОСТ 31987-2012 • СанПиН 2.3/2.4.4282-26 • ТР ТС 021/2011']).join(' '));
+ function compactEmpty(parent){for(let k=0;k<parent.getNumChildren();k++){const el=parent.getChild(k);if(el.getType()===DocumentApp.ElementType.PARAGRAPH&&!el.asParagraph().getText())el.asParagraph().setSpacingBefore(0).setSpacingAfter(0).setLineSpacing(1).setAttributes({[DocumentApp.Attribute.FONT_SIZE]:1});else if(el.getType()===DocumentApp.ElementType.TABLE){const t=el.asTable();for(let i=0;i<t.getNumRows();i++)for(let j=0;j<t.getRow(i).getNumCells();j++)compactEmpty(t.getCell(i,j));}}}
+ compactEmpty(body);
+}
+
 function formatBody(body, packet) {
+ if(packet.redCard){formatRedCard(body,packet.redCard);return;}
  const r=packet.recipe,sections=packet.sections.map(s=>[s[0],s[1]]);
  if(sections.length===6)sections.unshift(['1. Область применения',[[String(r.scope||('Блюдо «'+r.name+'». Предприятия изготовления и реализации: [уточнить].'))]]]);
  sections.forEach((s,i)=>s[0]=s[0].replace(/^\d+\./,String(i+1)+'.'));
@@ -251,7 +295,7 @@ function doPost(event) {
       const {document,body}=openRecipeTab(documentId,tabId);
       formatBody(body,packet);document.saveAndClose();
       docsApi(':batchUpdate',{requests:[{updateDocumentTabProperties:{tabProperties:{tabId,title,parentTabId:parentId},fields:'title,parentTabId'}}]},documentId);
-      normalizeCardTextHighlights(tabId,documentId);
+      if(packet.redCard){docsApi(':batchUpdate',{requests:[{updateDocumentStyle:{tabId,documentStyle:{background:{color:{color:{rgbColor:{red:1,green:1,blue:1}}}}},fields:'background'}}]},documentId);}else normalizeCardTextHighlights(tabId,documentId);
       // Keep the independent tab A4-sized even if the containing project has
       // legacy default margins. The matching PDF above is always one page.
       docsApi(':batchUpdate',{requests:[{updateDocumentStyle:{
