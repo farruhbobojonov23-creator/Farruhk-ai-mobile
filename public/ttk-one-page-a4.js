@@ -1,4 +1,4 @@
-import {mountTtkGeneralSettings} from './ttk-general-settings.js?v=3';
+import {mountTtkGeneralSettings} from './ttk-general-settings.js?v=rollback1';
 /* FARRUH AI Premium · DIRECT A4 editing.
  * Tapping a field focuses its REAL inline input, without dialog/overlay.
  * All inputs continue to update the canonical recipe. The sheet is still a
@@ -34,12 +34,11 @@ export function mountOnePageA4(editor,stage,live){
  mark.className='ttk-onepage-overflow-marker';
  mark.setAttribute('aria-live','polite');
  page.querySelector('.ttk-live-ingredient-rows')?.after(mark);
- const directSelector='.re-input:not([readonly]),.re-empty-row,.ttk-live-control:not([readonly]),'+
+ const directSelector='.ttk-live-control:not([readonly]),'+
   '.ttk-live-ingredient-input:not([readonly]),'+
   '[contenteditable="plaintext-only"],[contenteditable="true"],'+
   '.ttk-live-add,.ttk-live-remove,.ttk-live-allergen-box[role="checkbox"]';
  function ingredientNote(){
-  if(page.classList.contains('red-elite-page'))return;
   const n=sourceIngredients?.querySelectorAll('.ingredient').length||0;
   mark.textContent=n>5&&!editing?'+ '+(n-5)+' ингредиентов — открыть полностью через «Читать и заполнять»':'';
   page.querySelectorAll('.ttk-live-ingredient-row').forEach((row,i)=>{
@@ -57,7 +56,7 @@ export function mountOnePageA4(editor,stage,live){
  }
  function autogrow(){
   if(!editing)return;
-  for(const ta of page.querySelectorAll('textarea.ttk-live-control,textarea.re-input')){
+  for(const ta of page.querySelectorAll('textarea.ttk-live-control')){
    const visible=ta.getBoundingClientRect();
    if(visible.width<2||visible.height<2)continue;
    // Canonical fields can be filled programmatically immediately before the
@@ -73,18 +72,18 @@ export function mountOnePageA4(editor,stage,live){
  }
  function auditClipped(){
   if(!visible||editing)return;
-  const targets=[...page.querySelectorAll('textarea.re-input,.ttk-live-intro-pair textarea,.ttk-live-safety textarea,'+
+  const targets=[...page.querySelectorAll('.ttk-live-intro-pair textarea,.ttk-live-safety textarea,'+
    '.ttk-ref-stage-body,.ttk-ref-info-row>span,.ttk-ref-haccp-card>span')];
   const count=targets.filter(el=>{
    const style=getComputedStyle(el),txt=(el.value||el.textContent||'').trim();
    return txt.length>18&&style.display!=='none'&&
     el.scrollHeight>el.clientHeight+3&&el.clientHeight>0;
   }).length;
-  const n=sourceIngredients?.querySelectorAll('.ingredient').length||0,limit=page.classList.contains('red-elite-page')?12:5;
-  notice.textContent=count||n>limit?
+  const n=sourceIngredients?.querySelectorAll('.ingredient').length||0;
+  notice.textContent=count||n>5?
    '⚠ Часть текста не помещается на миниатюре · нажмите, чтобы прочитать всё':
    '🔍 Читать и заполнять весь текст ТТК';
-  notice.dataset.overflowCount=String(count+(n>limit?n-limit:0));
+  notice.dataset.overflowCount=String(count+(n>5?n-5:0));
  }
  function scheduleWarning(){
   clearTimeout(warningTimer);
@@ -102,7 +101,7 @@ export function mountOnePageA4(editor,stage,live){
   zoom.setAttribute('aria-pressed',String(editing));
   notice.hidden=editing;
   if(!editing){
-   for(const ta of page.querySelectorAll('textarea.ttk-live-control,textarea.re-input'))
+   for(const ta of page.querySelectorAll('textarea.ttk-live-control'))
     ta.style.removeProperty('height');
   }
   ingredientNote();fit();
@@ -119,7 +118,7 @@ export function mountOnePageA4(editor,stage,live){
  }
  zoom.addEventListener('click',()=>setEditing(!editing));
  page.addEventListener('input',event=>{
-  if(editing&&event.target.matches('textarea.ttk-live-control,textarea.re-input'))
+  if(editing&&event.target.matches('textarea.ttk-live-control'))
    syncGrowingText();
  });
  stage.addEventListener('keydown',event=>{
@@ -174,7 +173,7 @@ export function mountOnePageA4(editor,stage,live){
  // bringing up a bottom modal that hides the TTK from view.
  page.addEventListener('click',event=>{
   if(event.target.closest('button,input,select,textarea,[contenteditable],a'))return;
-  const panel=event.target.closest('.re-section,.re-meta,.re-footer,.ttk-live-name,.ttk-live-title,.ttk-live-meta,'+
+  const panel=event.target.closest('.ttk-live-name,.ttk-live-title,.ttk-live-meta,'+
    '.ttk-live-section,.ttk-live-signatures');
   if(panel){
    if(panel.classList.contains('ttk-live-allergens'))return;
