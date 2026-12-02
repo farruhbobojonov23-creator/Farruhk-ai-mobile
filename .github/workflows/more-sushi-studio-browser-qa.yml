@@ -2,7 +2,7 @@ name: MORE SUSHI STUDIO Browser QA
 on:
   workflow_dispatch:
   push:
-    branches: [more-sushi-studio-free, fix/more-sushi-ttk-clarity-20261203]
+    branches: [more-sushi-studio-free, fix/more-sushi-ttk-clarity-20261203, fix/more-sushi-premium-pro-4templates-20261203]
     paths:
       - 'more-sushi-studio-free/index.html'
       - 'more-sushi-studio-free/photos/**'
@@ -12,7 +12,7 @@ permissions:
 jobs:
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 6
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Local Chromium checks (no production data)
@@ -132,6 +132,64 @@ jobs:
               }
             } finally {await browser.close();fs.writeFileSync('mss-qa-results/report.json',JSON.stringify(checks,null,2));}
             if(checks.some(c=>!c.ok))process.exitCode=1;
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - name: Verify all four templates with real PDF output (5, 8, 12 ingredients)
+        run: |
+          export NODE_PATH=/tmp/mss-qa/node_modules
+          export CHROME="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          command -v pdftotext >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y poppler-utils)
+          python3 -m http.server 8900 --bind 127.0.0.1 --directory more-sushi-studio-free >/tmp/mss-premium-http.log 2>&1 &
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const {execFileSync}=require('node:child_process');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const b=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox']});
+            try {
+              const p=await b.newPage({viewport:{width:1280,height:900}});
+              const errors=[];p.on('pageerror',e=>errors.push(e.message));
+              await p.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8900/')?r.continue():r.abort());
+              await p.goto('http://127.0.0.1:8900/index.html');
+              for(const theme of ['gold','emerald','navy','ruby']){
+                const heights=[];
+                for(const count of [5,8,12]){
+                  const result=await p.evaluate(({theme,count})=>{
+                    fresh(theme);
+                    $('rows').replaceChildren();
+                    for(let i=1;i<=count;i++)addrow({name:'QA_ROW_'+String(i).padStart(2,'0'),gross:20,net:18});
+                    field('title').value='QA Premium Pro';
+                    category.value='Суши';category.dispatchEvent(new Event('change',{bubbles:true}));
+                    autoY.checked=false;field('yield').value=String(count*18);
+                    for(const k of ['step0','step1','step2','step3'])field(k).value='Подготовить сырьё и выполнить технологическую операцию.';
+                    for(const [k,v] of Object.entries({kcal:'185',p:'8',f:'5',c:'27'}))field(k).value=v;
+                    calc();const before=JSON.stringify(get().rows);
+                    let called=0;window.print=()=>called++;
+                    printDoc();
+                    const pad=$('paper').querySelector('.premium-spacer48');
+                    return {called,theme:$('paper').dataset.theme,real:$('rows').rows.length,padded:pad?.rows.length,before,after:JSON.stringify(get().rows),nutrition:field('kcal').value};
+                  },{theme,count});
+                  assert.equal(result.called,1,theme+' '+count+' print allowed');
+                  assert.equal(result.theme,theme);assert.equal(result.real,count);
+                  assert.equal(result.padded,12-count);assert.equal(result.before,result.after);assert.equal(result.nutrition,'185');
+                  await p.locator('#preview28').click();
+                  const preview=p.frameLocator('#previewFrame28').locator('.paper');
+                  const geometry=await preview.evaluate(e=>({height:e.querySelector('.recipe').getBoundingClientRect().height,footer:e.querySelector('.paperfoot').getBoundingClientRect().bottom,paper:e.getBoundingClientRect().bottom,slots:e.querySelectorAll('#rows tr,.premium-spacer48 tr').length}));
+                  assert.equal(geometry.slots,12);assert.ok(geometry.footer<=geometry.paper,JSON.stringify(geometry));heights.push(geometry.height);
+                  await p.locator('#previewClose28').click();
+                  await p.evaluate(()=>printDoc());
+                  const file='mss-qa-results/'+theme+'-'+count+'.pdf';
+                  await p.pdf({path:file,preferCSSPageSize:true,printBackground:true});
+                  const info=execFileSync('pdfinfo',[file],{encoding:'utf8'});
+                  assert.match(info,/Pages:\s+1\b/);assert.match(info,/Page size:\s+595(?:\.\d+)? x 841(?:\.\d+)? pts/);
+                  const txt=execFileSync('pdftotext',[file,'-'],{encoding:'utf8'});
+                  assert.ok(txt.includes('QA Premium Pro')&&txt.includes('QA_ROW_01')&&txt.includes('QA_ROW_'+String(count).padStart(2,'0')),theme+' '+count+' vector text');
+                  console.log('PASS '+theme+' '+count+' ingredients, PDF A4, 12 slots, preserved recipe and nutrition');
+                }
+                assert.ok(Math.max(...heights)-Math.min(...heights)<=5,theme+' recipe table geometry '+JSON.stringify(heights));
+              }
+              assert.deepEqual(errors,[]);
+            }finally{await b.close()}
           })().catch(e=>{console.error(e);process.exitCode=1});
           JS
       - uses: actions/upload-artifact@v4
