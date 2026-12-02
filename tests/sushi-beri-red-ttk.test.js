@@ -40,10 +40,23 @@ test('oversized cards fail explicitly rather than deleting rows or creating a se
 test('RED GRID ELITE preserves source rows, shows waste before net and includes totals',()=>{
  const d=redCardData(sample),g=redGridData(d);
  assert.deepEqual(g.grid[0].slice(2),['Брутто, г','Отходы, %','Нетто, г']);
- assert.equal(g.grid.length,d.ingredients.length+1);
+ assert.equal(g.grid.length,14);
+ assert.deepEqual(g.grid[7],['7','','','','']);
  assert.equal(g.grid[3][3],'20');
  assert.equal(g.grid.at(-1)[1],'ИТОГО / ВЫХОД');
  assert.equal(g.process.length,3);
  assert.equal(g.safety.length,1);
  assert.equal(g.allergens.flat().filter(Boolean).length,15);
+});
+
+test('RED GRID ELITE reserves twelve ingredient slots and never truncates extra ingredients',()=>{
+ for(const count of [5,10,12,13]){
+  const ingredients=Array.from({length:count},(_,i)=>({name:'Компонент '+(i+1),grams:5,grossGrams:5}));
+  const {grid}=redGridData(redCardData({...sample,ingredients,netYieldGrams:5*count}));
+  assert.equal(grid.length,Math.max(12,count)+2);
+  assert.equal(grid[count][1],'Компонент '+count);
+  for(let i=count+1;i<=12;i++)assert.deepEqual(grid[i],[String(i),'','','','']);
+  assert.equal(grid.at(-1)[1],'ИТОГО / ВЫХОД');
+  assert.equal(grid.at(-1)[2],String(5*count));
+ }
 });
