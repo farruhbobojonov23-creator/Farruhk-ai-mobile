@@ -2811,7 +2811,7 @@ const verifiedPremium48=recomputeVerified;recomputeVerified=function(){
  const rowNames=rows.map(n=>n.querySelectorAll('h3').length?[...n.querySelectorAll('h3')].map(h=>h.textContent.trim()).join(' / '):n.matches('.fields')?'Название и категория':n.matches('.facts')?'Выход и количество':'Раздел');
  rows.forEach((n,i)=>n.dataset.d50Row=rowKeys[i]);
  // Remember baseline text in attributes; restore on every application without changing input fields.
- for(const h of original.querySelectorAll('h3,h2')){h.dataset.d50OriginalTitle=h.textContent.trim()}
+ for(const h of original.querySelectorAll('h3,h2')){h.dataset.d50OriginalTitle=[...h.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('')}
  function clone(x){return JSON.parse(JSON.stringify(x))}
  function read(){try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch{return {}}}
  let saved=read(),draft={},activeTheme='gold',activeSection='s0',sequence=0,ok=false;
@@ -2840,14 +2840,14 @@ const verifiedPremium48=recomputeVerified;recomputeVerified=function(){
    delete n.dataset.d50Props
   }
   p.querySelectorAll('.d50-added').forEach(n=>n.remove());
-  for(const h of p.querySelectorAll('[data-d50-original-title]'))replaceTitle(h,h.dataset.d50OriginalTitle);
+  for(const h of p.querySelectorAll('[data-d50-renamed]')){replaceTitle(h,h.dataset.d50OriginalTitle);delete h.dataset.d50Renamed}
  }
  function replaceTitle(h,t){if(!h)return;const texts=[...h.childNodes].filter(n=>n.nodeType===3);if(texts.length){texts[0].textContent=t;for(const n of texts.slice(1))n.textContent=''}else h.append(document.createTextNode(t))}
  const contentSel='.printvalue,th,td,label,.step b,.inner,.sum,.signature-caption49';
  const borders='.block,th,td,.fields label,.facts label,.signature-date49,.signature-name49,.signature-caption49,.paperhead,.num';
  function applySection(n,c){
   if(!n)return;const header=n.matches('.paperhead')?n.querySelector('h2'):n.querySelector('h3');
-  if(c.title)replaceTitle(header,c.title);
+  if(c.title&&header){replaceTitle(header,c.title);header.dataset.d50Renamed='1'}
   if(c.hide==='hide')mark(n,'display','none');
   if(c.swap)mark(n,'order',c.swap==='first'?-1:c.swap==='last'?1:0);
   if(c.bodySize!=null){mark(n,'font-size',px(c.bodySize));many(n,contentSel,'font-size',px(c.bodySize))}
@@ -2885,7 +2885,7 @@ const verifiedPremium48=recomputeVerified;recomputeVerified=function(){
   if(g.headBg)mark(head,'background',g.headBg);
   if(g.headText)many(head||p,'h2,label,.printvalue','color',g.headText);
   if(g.logoHeight!=null)many(p,'.logoimg','max-height',px(g.logoHeight));
-  if(g.brandSize!=null)mark(p.querySelector('#brandname + .printvalue'),'font-size',px(g.brandSize));
+  if(g.brandSize!=null)mark(p.querySelector('#brandname + .printvalue')||head?.querySelector(':scope > div:first-child .printvalue'),'font-size',px(g.brandSize));
   for(const [key,v] of Object.entries(c.sections))applySection(p.querySelector('[data-d50-section="'+key+'"]'),v);
   if(c.order.length){const order=[...c.order,...rowKeys.filter(k=>!c.order.includes(k))];mark(head,'order',-100);order.forEach((k,i)=>mark(p.querySelector('[data-d50-row="'+k+'"]'),'order',i));mark(p.querySelector('.paperfoot'),'order',1000)}
   const footer=p.querySelector('.paperfoot');
@@ -2907,7 +2907,7 @@ const verifiedPremium48=recomputeVerified;recomputeVerified=function(){
  dlg.innerHTML='<div class="d50-top"><h2>Настройка ТТК · конструктор</h2><button type="button" id="d50Close" class="secondary">Закрыть</button></div><div class="d50-layout"><div class="d50-panel"><label>Шаблон <select id="d50Theme"></select></label><details open><summary>Лист и общий стиль</summary><div id="d50Global" class="d50-fields"></div></details><details open><summary>Настройка отдельного раздела</summary><label>Раздел <select id="d50Section"></select></label><div id="d50Per" class="d50-fields"></div><button type="button" class="secondary" id="d50ResetSection">Сброс раздела</button></details><details><summary>Порядок блоков</summary><div id="d50Order"></div></details><details><summary>Добавить свой блок / линию</summary><div id="d50Extras"></div><div class="d50-buttons"><button type="button" class="secondary" id="d50Add">＋ Текст</button><button type="button" class="secondary" id="d50Line">＋ Двойная линия</button></div></details><div class="d50-buttons"><button type="button" class="secondary" id="d50All">Применить ко всем 4</button><button type="button" class="secondary" id="d50Reset">Исходный шаблон</button><button type="button" class="primary" id="d50Save">Сохранить оформление</button></div><small>Настройки хранятся локально. Рецептура и данные не удаляются. Скрытые разделы отмечаются как проект.</small></div><div class="d50-preview"><b>Предпросмотр А4</b><span id="d50Status" role="status"></span><div id="d50FrameBox"><iframe id="d50Frame" title="Предпросмотр оформления ТТК" sandbox="allow-same-origin"></iframe></div></div></div>';
  document.body.append(dlg);
  const btn=document.createElement('button');btn.type='button';btn.className='secondary';btn.id='ttkDesign50';btn.textContent='⚙ Настройка ТТК';$('tools32').querySelector('.tool-grid32').prepend(btn);
- const quick=document.createElement('button');quick.type='button';quick.className='secondary';quick.id='ttkDesignQuick50';quick.textContent='Дизайн';quick.setAttribute('aria-label','Настройка ТТК');$('preview28').before(quick);
+ const quick=document.createElement('button');quick.type='button';quick.className='secondary';quick.id='ttkDesignQuick50';quick.textContent='⚙';quick.setAttribute('aria-label','Настройка ТТК');quick.title='Настройка ТТК';$('preview28').before(quick);
  const themeSel=$('d50Theme'),sectionSel=$('d50Section');
  themes.forEach((t,i)=>themeSel.add(new Option(themeNames[i],t)));sectionNames.forEach((n,i)=>sectionSel.add(new Option(n,'s'+i)));
  function current(){return draft[activeTheme]||(draft[activeTheme]=blank())}
@@ -2940,7 +2940,7 @@ const verifiedPremium48=recomputeVerified;recomputeVerified=function(){
  function queuePreview(){clearTimeout(timer);ok=false;$('d50Save').disabled=true;$('d50Status').textContent='Проверка макета…';timer=setTimeout(renderPreview,140)}
  function renderPreview(){
   if(!dlg.open)return;const seq=++sequence,c=normalize(current());const p=paperClone36();p.dataset.theme=activeTheme;apply(p,c);const frame=$('d50Frame'),style=document.querySelector('head style').textContent;
-  frame.onload=()=>{if(seq!==sequence||!dlg.open)return;try{const sheet=frame.contentDocument.querySelector('.paper');if(!sheet)throw Error('Лист не найден');const fit=fitClone36(sheet);ok=fit.ok;$('d50Status').dataset.ok=String(ok);$('d50Status').textContent=ok?'✓ 1 лист А4 · '+fit.mode:'⚠ Не помещается на А4 — уменьшите размеры или отступы';$('d50Save').disabled=!ok;scale()}catch(e){ok=false;$('d50Status').textContent='Не удалось проверить А4';$('d50Save').disabled=true}};
+  frame.onload=()=>{if(seq!==sequence||!dlg.open)return;try{const sheet=frame.contentDocument.querySelector('.paper');if(!sheet)throw Error('Лист не найден');const fit=fitClone36(sheet);ok=fit.ok&&sheet.scrollWidth<=sheet.clientWidth+1;$('d50Status').dataset.ok=String(ok);$('d50Status').textContent=ok?'✓ 1 лист А4 · '+fit.mode:'⚠ Не помещается на А4 — уменьшите размеры или отступы';$('d50Save').disabled=!ok;scale()}catch(e){ok=false;$('d50Status').textContent='Не удалось проверить А4';$('d50Save').disabled=true}};
   frame.srcdoc='<!doctype html><html lang="ru"><meta charset="utf-8"><style>'+style+'html,body{margin:0;padding:0;background:white;overflow:hidden}.paper{margin:0!important;max-width:none!important}.paper.print-check{box-shadow:none!important}</style><body><div class="sheetwrap">'+p.outerHTML+'</div></body></html>';
  }
  function open(){draft={};for(const t of themes)draft[t]=normalize(cfg(saved,t));activeTheme=original.dataset.theme||'gold';activeSection='s0';renderControls();dlg.showModal();queuePreview()}
@@ -2955,7 +2955,8 @@ const verifiedPremium48=recomputeVerified;recomputeVerified=function(){
  $('d50Save').onclick=()=>{if(!ok)return;const next={};for(const t of themes)next[t]=normalize(cfg(draft,t));try{localStorage.setItem(KEY,JSON.stringify(next));saved=next;restore(original);dlg.close();$('status').textContent='✓ Оформление ТТК сохранено локально'}catch(e){$('d50Status').textContent='Не удалось сохранить оформление';}};
  $('d50Close').onclick=()=>dlg.close();dlg.addEventListener('close',()=>{clearTimeout(timer);sequence++;$('d50Frame').removeAttribute('srcdoc')});new ResizeObserver(scale).observe($('d50FrameBox'));
  // Revert temporary document title changes after system print / normal preview.
- const prevPreview=$('preview28').onclick;$('preview28').onclick=function(){prevPreview();restore(original)};
+ const prevPreview=$('preview28').onclick;$('preview28').onclick=function(){try{prevPreview()}finally{restore(original)}};
+ const prevPrintDesign=printDoc;printDoc=function(){prevPrintDesign();if($('status').textContent.includes('не помещается'))restore(original)};
  window.addEventListener('afterprint',()=>restore(original));
 })();
 
