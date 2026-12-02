@@ -10,7 +10,7 @@
     "/recipe-catalog.js": "/recipe-catalog.js?v=3",
     "/recipe-catalog.js?v=2": "/recipe-catalog.js?v=3",
     "/product-photo.js": "/product-photo.js?v=3",
-    "/recipe-google.js": "/recipe-google.js?v=20",
+    "/recipe-google.js": "/recipe-google.js?v=21",
     "/my-recipe-templates.js?v=2": "/my-recipe-templates.js?v=7",
     "/ttk-layouts.js?v=3": "/ttk-layouts.js?v=8",
     "/system-health.js?v=4": "/system-health.js?v=5",
@@ -129,7 +129,7 @@ import {filterCatalog} from '/recipe-catalog.js?v=3';
 import {categoriesFor} from '/category-model.js';
 import {showProductPhoto} from '/product-photo.js?v=3';
 import {mountCategoryManager} from '/category-manager.js?v=owner-3';
-import {mountGoogleSync} from '/recipe-google.js?v=20';
+import {mountGoogleSync,A4_PDF_VERSION} from '/recipe-google.js?v=21';
 import {mountRecipeDeletionManager} from '/recipe-delete-manager.js?v=3';
 import {createDataCenter} from '/data-center.js?v=2';
 import {mountGoogleDriveBackup} from '/google-backup.js?v=6';
@@ -144,7 +144,7 @@ import {mountTtkProWorkspace} from '/ttk-pro-workspace.js?v=3';
 import {mountTtkStudio} from '/ttk-studio.js?v=17';
 import {mountSiteSettings} from '/site-settings.js?v=9';
 import {mountPremiumWorkspace} from '/premium-workspace.js?v=25';
-import {mountLuxuryUI} from '/luxury-ui.js?v=12';
+import {mountLuxuryUI} from '/luxury-ui.js?v=13';
 let siteSettings;
 const $=id=>document.getElementById(id);const deviceStore=new DeviceStore();let state=null,editId=null,view='home',busy=false,deviceCloudSync=null;
 const desktopMenu=matchMedia('(min-width:1000px)');
@@ -161,6 +161,7 @@ const safely=fn=>{try{return Promise.resolve(fn()).catch(error=>notice(error?.me
 const luxuryUI=mountLuxuryUI({
  onRefresh:()=>render(),
  onOpenCloud:()=>dataCenter.open(),
+ googlePdfUrl:recipe=>{const d=state?.googleDelivery?.[recipe.id];if(d?.layoutVersion!==A4_PDF_VERSION||d?.error||state?.googleSuppressed?.[recipe.id]||recipe.status!=='ready'||d.projectId!==(recipe.projectId||'')||Date.parse(d.syncedAt||'')<Date.parse(recipe.updatedAt||''))return null;try{const u=new URL(d.pdfUrl);return u.protocol==='https:'&&u.hostname==='drive.google.com'&&/^\/file\/d\/[A-Za-z0-9_-]{10,}\/view$/.test(u.pathname)?u.href:null}catch{return null}},
  googleDeliveryStatus:recipe=>{
   if(state?.googleSuppressed?.[recipe.id])return '⏸ Google: удалено или отправка приостановлена';
   if(recipe.status!=='ready')return '🟡 Google: только для готовых ТТК';
@@ -168,7 +169,7 @@ const luxuryUI=mountLuxuryUI({
   if(!cfg?.enabled||!cfg?.endpoint||!cfg?.key)return '⚪ Google: не подключено';
   if(del?.error)return '🔴 Google: ошибка отправки';
   const synced=Date.parse(del?.syncedAt||'')||0,updated=Date.parse(recipe.updatedAt||'')||0;
-  if(del?.pdfUrl&&del?.url&&del.layoutVersion==='a4-pdf-1'&&del.projectId===(recipe.projectId||'')&&synced>=updated)return '🟢 Google: сохранено';
+  if(del?.pdfUrl&&del?.url&&del.layoutVersion===A4_PDF_VERSION&&del.projectId===(recipe.projectId||'')&&synced>=updated)return '🟢 Google: сохранено';
   return '🟡 Google: ожидает отправки';
  },
  onOpenProjects:()=>{const dlg=document.getElementById('pf-project-dialog');if(dlg&&!dlg.open)dlg.showModal();else if(!dlg)show('home')},
