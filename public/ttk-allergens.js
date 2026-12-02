@@ -34,7 +34,7 @@ export function recipeAllergenMatrix(recipe={}){
   const tags=Array.isArray(item?.allergens)?item.allergens:[];
   for(const tag of tags)if(TTK_ALLERGENS.some(group=>group.id===tag))explicit.add(tag);
   if(POSSIBLE_MIX.test(name))for(const tag of ['soy','gluten','egg','sesame'])possible.add(tag);
-  for(const group of TTK_ALLERGENS)if(group.rx.test(name))screened.add(group.id);
+  for(const group of TTK_ALLERGENS)if(group.rx.test(name)){if(group.id==='sulphite')possible.add(group.id);else screened.add(group.id);}
  }
  const groups=TTK_ALLERGENS.map(({rx,...group})=>{
   const edited=Object.hasOwn(overrides,group.id);
