@@ -51,7 +51,7 @@ export function redElitePdf(input){
   doc.font(b?'b':'r').fontSize(f).fillColor(color);
   for(let i=0;i<lines.length;i++){
    const line=lines[i],dx=center?Math.max(0,(w-doc.widthOfString(line))/2):0;
-   doc.text(line,x+dx,y+i*f*1.19,{width:w,lineBreak:false});
+   doc.text(line,x+dx,y+i*f*1.14,{width:w,lineBreak:false});
   }
  }
  function grad(x,y,w,h,radius=6){
@@ -61,10 +61,10 @@ export function redElitePdf(input){
  function rowTable(rows,x,y,w,s,draw,shares,minRow=0,stretch=0){
   let yy=y;
   for(let i=0;i<rows.length;i++){
-   const header=i===0,f=(header?7.7:7.6)*s,pad=1.2*s;
+   const header=i===0,f=(header?7.7:7.45)*s,pad=.9*s;
    const ratio=rows[i].length===1?[1]:shares;
    const cells=rows[i].map((v,j)=>wrap(v,w*ratio[j]-2*pad,f,header));
-   const h=Math.max((header?13:minRow||12)*s,...cells.map(l=>l.length*f*1.19+2*pad))+(header?0:stretch/Math.max(1,rows.length-1));
+   const h=Math.max((header?13:minRow||12)*s,...cells.map(l=>l.length*f*1.14+2*pad))+(header?0:stretch/Math.max(1,rows.length-1));
    if(draw){let xx=x;for(let j=0;j<cells.length;j++){
     const cw=w*ratio[j];
     doc.rect(xx,yy,cw,h).lineWidth(.4).fillAndStroke(header?C.pale:i%2===0?C.alt:C.white,C.line);
@@ -77,7 +77,7 @@ export function redElitePdf(input){
  }
  function box(b,x,y,w,s,draw,atLeast=0){
   const [n,title,rows,shares,minRow,foot]=b;
-  const f=8.8*s,labels=wrap(title,w-29*s,f,true),bh=Math.max(20*s,labels.length*f*1.19+7*s);
+  const f=8.8*s,labels=wrap(title,w-29*s,f,true),bh=Math.max(20*s,labels.length*f*1.14+7*s);
   const th=rowTable(rows,x,y+bh,w,s,false,shares,minRow);
   const footLines=foot?wrap(foot,w-10*s,8*s,true):[];
   const fh=foot?Math.max(19*s,footLines.length*9.52*s+6*s):0;
@@ -87,7 +87,7 @@ export function redElitePdf(input){
    doc.save().roundedRect(x,y,w,h,6).clip();
    grad(x,y,w,bh,5);
    text([String(n)],x+6*s,y+5*s,16*s,12*s,true,C.white);
-   text(labels,x+25*s,y+(bh-labels.length*f*1.19)/2,w-29*s,f,true,C.white);
+   text(labels,x+25*s,y+(bh-labels.length*f*1.14)/2,w-29*s,f,true,C.white);
    const stretch=h-bh-th-fh;
    rowTable(rows,x,y+bh,w,s,true,shares,minRow,stretch);
    const end=y+bh+th+stretch;
@@ -145,7 +145,7 @@ export function redElitePdf(input){
   const note=wrap(notes,W-8,6.5*s);
   if(draw)text(note,X+4,y,W-8,6.5*s,false);
   y+=note.length*6.5*s*1.19+5;
-  const footerH=30;
+  const footerH=27;
   if(draw){grad(9,y,P-18,footerH,8);text(wrap('Разработал: '+val(r.chef),W*.52,8*s,true),X+4,y+5,W*.52,8*s,true,C.white);text(['Подпись: __________   Дата: __________'],X+W*.55,y+5,W*.45,7.4*s,true,C.white);}
   return y+footerH;
  }
