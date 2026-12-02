@@ -2,7 +2,7 @@ name: MORE SUSHI STUDIO Browser QA
 on:
   workflow_dispatch:
   push:
-    branches: [more-sushi-studio-free, fix/more-sushi-ttk-clarity-20261203, fix/more-sushi-premium-pro-4templates-20261203, fix/more-sushi-signature-grid-20261203]
+    branches: [more-sushi-studio-free, fix/more-sushi-ttk-clarity-20261203, fix/more-sushi-premium-pro-4templates-20261203, fix/more-sushi-signature-grid-20261203, feature/more-sushi-ttk-designer-20261203]
     paths:
       - 'more-sushi-studio-free/index.html'
       - 'more-sushi-studio-free/photos/**'
@@ -12,7 +12,7 @@ permissions:
 jobs:
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - name: Local Chromium checks (no production data)
@@ -201,6 +201,90 @@ jobs:
                 assert.ok(Math.max(...heights)-Math.min(...heights)<=5,theme+' recipe table geometry '+JSON.stringify(heights));
               }
               assert.deepEqual(errors,[]);
+            }finally{await b.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - name: TTK Designer — mobile controls, A4 previews, local persistence and reset
+        run: |
+          export NODE_PATH=/tmp/mss-qa/node_modules
+          export CHROME="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          python3 -m http.server 8901 --bind 127.0.0.1 --directory more-sushi-studio-free >/tmp/mss-designer-http.log 2>&1 &
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          const {execFileSync}=require('node:child_process');
+          (async()=>{
+            const b=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox']});
+            try {
+              for(const width of [393,1280]){
+                const p=await b.newPage({viewport:{width,height:900},isMobile:width<500,hasTouch:width<500});
+                const errors=[];p.on('pageerror',e=>errors.push(e.message));
+                await p.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8901/')?r.continue():r.abort());
+                await p.goto('http://127.0.0.1:8901/index.html');
+                await p.evaluate(()=>{
+                  fresh('gold');$('rows').replaceChildren();
+                  for(let i=0;i<5;i++)addrow({name:'QA_ROW_'+i,gross:20,net:18});
+                  field('title').value='QA DESIGNER';category.value='Суши';category.dispatchEvent(new Event('change',{bubbles:true}));autoY.checked=false;field('yield').value='90';calc();
+                });
+                const before=await p.evaluate(()=>JSON.stringify(get().rows));
+                await p.locator('#ttkDesignQuick50').click();
+                const ready=async()=>{await p.waitForFunction(()=>document.querySelector('#d50Status').dataset.ok==='true'&&!document.querySelector('#d50Save').disabled,{},{timeout:12000})};
+                await ready();
+                assert.equal(await p.locator('#d50Theme').locator('option').count(),4);
+                assert.ok(await p.locator('#d50Section').locator('option').count()>=14);
+                await p.locator('#d50Global [data-design-field=band]').fill('#27485f');
+                await p.locator('#d50Global [data-design-field=lineColor]').fill('#617180');
+                await p.locator('#d50Global [data-design-field=icons]').selectOption('hide');
+                const section=await p.locator('#d50Section option').filter({hasText:'Рецептура'}).first().getAttribute('value');
+                await p.locator('#d50Section').selectOption(section);
+                await p.locator('#d50Per [data-design-field=title]').fill('Рецептура PRO');
+                await p.locator('#d50Per [data-design-field=bodySize]').fill('10');
+                await ready();
+                const design=await p.frameLocator('#d50Frame').locator('.paper').evaluate(e=>({theme:e.dataset.theme,title:e.querySelector('.recipe-block h3').textContent.trim(),band:getComputedStyle(e.querySelector('.recipe-block h3')).backgroundColor,line:getComputedStyle(e.querySelector('.recipe th')).borderTopColor,icon:getComputedStyle(e.querySelector('.recipe-block h3 svg')).display,body:getComputedStyle(e.querySelector('.recipe td')).fontSize}));
+                assert.equal(design.title,'Рецептура PRO');assert.equal(design.band,'rgb(39, 72, 95)');assert.equal(design.line,'rgb(97, 113, 128)');assert.equal(design.icon,'none');assert.equal(design.body,'10px');
+                const norm=await p.locator('#d50Section option').filter({hasText:'Нормативная база'}).first().getAttribute('value');
+                await p.locator('#d50Section').selectOption(norm);
+                await p.locator('#d50Per [data-design-field=hide]').selectOption('hide');
+                await ready();
+                assert.ok(await p.frameLocator('#d50Frame').locator('.d50-draft').isVisible());
+                await p.locator('#d50ResetSection').click();await ready();
+                assert.equal(await p.frameLocator('#d50Frame').locator('.d50-draft').count(),0);
+                if(width===1280){
+                  await p.locator('details').filter({has:p.locator('#d50Extras')}).locator('summary').click();
+                  await p.locator('#d50Line').click();await ready();
+                  assert.equal(await p.frameLocator('#d50Frame').locator('.d50-added').count(),1);
+                  await p.locator('#d50Extras button').click();await ready();
+                  await p.locator('details').filter({has:p.locator('#d50Order')}).locator('summary').click();
+                  await p.locator('#d50Order .d50-row').nth(1).locator('button').first().click();await ready();
+                  const orders=await p.frameLocator('#d50Frame').locator('.paper').evaluate(e=>[...e.querySelectorAll(':scope > [data-d50-row]')].map(x=>getComputedStyle(x).order));
+                  assert.equal(orders[0],'1');assert.equal(orders[1],'0');
+                }
+                p.once('dialog',d=>d.accept());await p.locator('#d50All').click();await ready();
+                await p.screenshot({path:'mss-qa-results/designer-'+width+'.png'});
+                await p.locator('#d50Save').click();await p.locator('#ttkDesigner50').waitFor({state:'hidden'});
+                const stored=await p.evaluate(()=>JSON.parse(localStorage.getItem('mss-ttk-designer-v1')));
+                assert.ok(['gold','emerald','navy','ruby'].every(t=>stored[t].global.band==='#27485f'));
+                assert.equal(await p.evaluate(()=>JSON.stringify(get().rows)),before);
+                await p.locator('#preview28').click();
+                const actual=await p.frameLocator('#previewFrame28').locator('.recipe-block h3').evaluate(h=>({title:h.textContent.trim(),color:getComputedStyle(h).backgroundColor}));
+                assert.equal(actual.title,'Рецептура PRO');assert.equal(actual.color,'rgb(39, 72, 95)');
+                await p.locator('#previewClose28').click();
+                if(width===1280){
+                  const called=await p.evaluate(()=>{let c=0;window.print=()=>c++;printDoc();return c});assert.equal(called,1);
+                  const file='mss-qa-results/designer-custom.pdf';await p.pdf({path:file,preferCSSPageSize:true,printBackground:true});
+                  assert.match(execFileSync('pdfinfo',[file],{encoding:'utf8'}),/Pages:\s+1\b/);
+                  const printedText=execFileSync('pdftotext',[file,'-'],{encoding:'utf8'}); assert.match(printedText,/РЕЦЕПТУРА\s+PRO/iu,'Custom heading must be present in PDF (uppercase CSS)');
+                }
+                await p.reload();await p.evaluate(()=>fresh('gold'));await p.locator('#ttkDesignQuick50').click();await ready();
+                assert.equal(await p.locator('#d50Global [data-design-field=band]').inputValue(),'#27485f');
+                p.once('dialog',d=>d.accept());await p.locator('#d50Reset').click();await ready();
+                await p.locator('#d50Save').click();await p.locator('#ttkDesigner50').waitFor({state:'hidden'});
+                await p.locator('#preview28').click();
+                assert.equal(await p.frameLocator('#previewFrame28').locator('.recipe-block h3').evaluate(h=>h.textContent.trim()),'Рецептура');
+                assert.deepEqual(errors,[]);
+                console.log('PASS Designer '+width+'px: controls, preview, save, reset, recipes unchanged');
+                await p.close();
+              }
             }finally{await b.close()}
           })().catch(e=>{console.error(e);process.exitCode=1});
           JS
