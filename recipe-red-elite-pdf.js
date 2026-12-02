@@ -15,7 +15,7 @@ export function redElitePdf(input){
  const stamp=Number.isFinite(parsed.getTime())?parsed:new Date('2000-01-01T00:00:00Z');
  const doc=new PDFDocument({size:'A4',margin:0,bufferPages:true,info:{Title:'ТТК — '+r.name,Author:'FARRUH AI',CreationDate:stamp,ModDate:stamp}});
  doc.registerFont('r',regular);doc.registerFont('b',bold);
- const P=595.276,H=841.89,X=16,W=P-32,G=7;
+ const P=595.276,H=841.89,X=13,W=P-26,G=5;
  const C={red:'#D40B25',dark:'#580813',ink:'#172334',line:'#A2A9B5',pale:'#FBE8EA',alt:'#F6F7F9',white:'#FFFFFF'};
  const ingredientRows=(r.ingredients||[]).map((i,n)=>[String(n+1),val(i.name),num(i.grossGrams),num(i.grams)]);
  while(ingredientRows.length<12)ingredientRows.push([String(ingredientRows.length+1),'','','']);
@@ -124,10 +124,10 @@ export function redElitePdf(input){
   y+=69;
   const mw=W*.70,aw=W-mw-G;
   const meta=[['№ ТТК: '+val(r.cardNumber),'Дата разработки: '+val(r.cardDate)],['Наименование блюда: '+val(r.name)],['Предприятие: '+val(r.projectName)]];
-  const left=rowTable(meta,X,y,mw,s,false,[.65,.35],16);
+  const left=rowTable(meta,X,y,mw,s,false,[.65,.35],13);
   const approval=[['УТВЕРЖДАЮ'],[val(r.approver)],['Подпись / дата: __________']];
-  const right=rowTable(approval,X+mw+G,y,aw,s,false,[1],16);
-  if(draw){rowTable(meta,X,y,mw,s,true,[.65,.35],16,Math.max(0,right-left));rowTable(approval,X+mw+G,y,aw,s,true,[1],16,Math.max(0,left-right))}
+  const right=rowTable(approval,X+mw+G,y,aw,s,false,[1],13);
+  if(draw){rowTable(meta,X,y,mw,s,true,[.65,.35],13,Math.max(0,right-left));rowTable(approval,X+mw+G,y,aw,s,true,[1],13,Math.max(0,left-right))}
   y+=Math.max(left,right)+G;
   const pair=Math.max(box(a,X,y,half,s,false),box(b,X+half+G,y,half,s,false));
   if(draw){box(a,X,y,half,s,true,pair);box(b,X+half+G,y,half,s,true,pair)}
@@ -137,7 +137,7 @@ export function redElitePdf(input){
   if(draw){box(c,X,y,half,s,true,middle);box(d,X+half+G,y,half,s,true,dh);box(e,X+half+G,y+dh+G,half,s,true,middle-dh-G)}
   y+=middle+G;
   // Wider quality cells keep safety descriptions readable.
-  const fw=(W-2*G)*.40,nw=(W-2*G)*.33,aw2=W-2*G-fw-nw;
+  const fw=(W-2*G)*.46,nw=(W-2*G)*.30,aw2=W-2*G-fw-nw;
   const triple=Math.max(box(f,X,y,fw,s,false),box(n,X+fw+G,y,nw,s,false),box(al,X+fw+nw+2*G,y,aw2,s,false));
   if(draw){box(f,X,y,fw,s,true,triple);box(n,X+fw+G,y,nw,s,true,triple);box(al,X+fw+nw+2*G,y,aw2,s,true,triple)}
   y+=triple+G;
@@ -145,7 +145,7 @@ export function redElitePdf(input){
   const note=wrap(notes,W-8,6.5*s);
   if(draw)text(note,X+4,y,W-8,6.5*s,false);
   y+=note.length*6.5*s*1.19+5;
-  const footerH=27;
+  const footerH=25;
   if(draw){grad(9,y,P-18,footerH,8);text(wrap('Разработал: '+val(r.chef),W*.52,8*s,true),X+4,y+5,W*.52,8*s,true,C.white);text(['Подпись: __________   Дата: __________'],X+W*.55,y+5,W*.45,7.4*s,true,C.white);}
   return y+footerH;
  }
