@@ -5,7 +5,7 @@ const fmt=v=>v==null||v===''||!Number.isFinite(Number(v))?'':Number(v).toLocaleS
 export function mountRedElitePage(editor){
  const get=id=>editor.querySelector('#'+id),emit=(n,type='input')=>n.dispatchEvent(new Event(type,{bubbles:true}));
  const page=el('div','ttk-live-page red-elite-page');page.id='ttk-live-page';page.dataset.ttkLayout='teal-matrix';
- const links=[];let timer=null,ingredientSource=[];
+ const links=[];let timer=null,ingredientSource=[],expandedAllergens=false;
  function proxy(id,label,area=true){
   const source=get(id);if(!source)throw Error('RED ELITE: отсутствует поле '+id);
   const input=el(source.tagName==='SELECT'?'select':area?'textarea':'input','re-input');
@@ -74,6 +74,7 @@ export function mountRedElitePage(editor){
  editControls.append(labeled('Категория',proxy('recipe-category','Категория',false)),labeled('Количество',proxy('card-pieces','Количество',false)),labeled('Статус',proxy('recipe-status','Статус',false)));
  const auto=el('label','re-auto'),autoInput=el('input');autoInput.type='checkbox';auto.append(autoInput,el('span','','КБЖУ автоматически'));autoInput.addEventListener('change',()=>{get('nutrition-auto').checked=autoInput.checked;emit(get('nutrition-auto'),'change');schedule()});editControls.append(auto);
  const add=el('button','re-add','＋ Ингредиент');add.type='button';add.addEventListener('click',()=>addIngredient());editControls.append(add);
+ const allergenToggle=el('button','re-add','Уточнить аллергены');allergenToggle.type='button';allergenToggle.addEventListener('click',()=>{expandedAllergens=!expandedAllergens;if(expandedAllergens&&editor.querySelector('.ttk-onepage-zoom')?.getAttribute('aria-pressed')!=='true')editor.querySelector('.ttk-onepage-zoom')?.click();allergenToggle.textContent=expandedAllergens?'✓ Свернуть аллергены':'Уточнить аллергены';refreshComputed()});editControls.append(allergenToggle);
  shell.append(actions,editControls,page);
  function addIngredient(){get('addingredient').click();renderIngredients();refreshComputed();formula.body.querySelector('tr[data-index="'+(ingredientSource.length-1)+'"] input')?.focus()}
  function ingredientInput(source,key,label){
@@ -120,14 +121,15 @@ export function mountRedElitePage(editor){
   let overrides={};try{overrides=JSON.parse(editor.dataset.allergenOverrides||'{}')}catch{}
   const matrix=recipeAllergenMatrix({allergenOverrides:overrides,ingredients:ingredientSource.map(r=>({name:r.querySelector('[data-key="name"]').value}))});
   if(!allergens.body.contains(active)){
-   allergens.body.replaceChildren();const found=matrix.groups.filter(g=>g.checked||g.possible||g.manual);
-   for(const g of found)row(allergens.body,g.name,g.checked?(g.confirmed?'Маркировка':'По составу'):g.possible?'Уточнить':'Отметка: нет');
-   if(!found.length)row(allergens.body,'Не выявлены','Сверить состав');
-   row(allergens.body,'Остальные','Не подтверждено');while(allergens.body.rows.length<6)row(allergens.body,'','');
-   const control=el('button','re-allergen-edit','Уточнить аллергены');control.type='button';control.addEventListener('click',()=>{
-    allergens.body.replaceChildren();
-    for(const g of matrix.groups){const cb=el('input','');cb.type='checkbox';cb.checked=g.checked;cb.setAttribute('aria-label',g.name);cb.addEventListener('change',()=>{let o={};try{o=validAllergenOverrides(JSON.parse(editor.dataset.allergenOverrides||'{}'))}catch{}o[g.id]=cb.checked;editor.dataset.allergenOverrides=JSON.stringify(o);emit(editor);});row(allergens.body,g.name,cb)}
-   });const cell=row(allergens.body,control,'');cell.classList.add('re-allergen-edit-row');
+   allergens.body.replaceChildren();
+   if(expandedAllergens){
+    for(const g of matrix.groups){const cb=el('input','');cb.type='checkbox';cb.checked=g.checked;cb.setAttribute('aria-label',g.name);cb.addEventListener('change',()=>{let o={};try{o=validAllergenOverrides(JSON.parse(editor.dataset.allergenOverrides||'{}'))}catch{}o[g.id]=cb.checked;editor.dataset.allergenOverrides=JSON.stringify(o);emit(editor)});row(allergens.body,g.name,cb)}
+   }else{
+    const found=matrix.groups.filter(g=>g.checked||g.possible||g.manual);
+    for(const g of found)row(allergens.body,g.name,g.checked?(g.confirmed?'Маркировка':'По составу'):g.possible?'Уточнить':'Отметка: нет');
+    if(!found.length)row(allergens.body,'Не выявлены','Сверить состав');
+    row(allergens.body,'Остальные','Не подтверждено');while(allergens.body.rows.length<6)row(allergens.body,'','');
+   }
   }
  }
  function schedule(){clearTimeout(timer);timer=setTimeout(refreshComputed,280)}
