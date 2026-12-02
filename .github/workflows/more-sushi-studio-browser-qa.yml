@@ -2,7 +2,7 @@ name: MORE SUSHI STUDIO Browser QA
 on:
   workflow_dispatch:
   push:
-    branches: [more-sushi-studio-free, fix/more-sushi-ttk-clarity-20261203, fix/more-sushi-premium-pro-4templates-20261203]
+    branches: [more-sushi-studio-free, fix/more-sushi-ttk-clarity-20261203, fix/more-sushi-premium-pro-4templates-20261203, fix/more-sushi-signature-grid-20261203]
     paths:
       - 'more-sushi-studio-free/index.html'
       - 'more-sushi-studio-free/photos/**'
@@ -159,6 +159,7 @@ jobs:
                     $('rows').replaceChildren();
                     for(let i=1;i<=count;i++)addrow({name:'QA_ROW_'+String(i).padStart(2,'0'),gross:20,net:18});
                     field('title').value='QA Premium Pro';
+                    field('author').value='QA Автор, шеф';field('approver').value='QA Руководитель';field('authorDate').value='03.12.2026';field('approverDate').value='03.12.2026';
                     category.value='Суши';category.dispatchEvent(new Event('change',{bubbles:true}));
                     autoY.checked=false;field('yield').value=String(count*18);
                     for(const k of ['step0','step1','step2','step3'])field(k).value='Подготовить сырьё и выполнить технологическую операцию.';
@@ -176,6 +177,16 @@ jobs:
                   const preview=p.frameLocator('#previewFrame28').locator('.paper');
                   const geometry=await preview.evaluate(e=>({height:e.querySelector('.recipe').getBoundingClientRect().height,footer:e.querySelector('.paperfoot').getBoundingClientRect().bottom,paper:e.getBoundingClientRect().bottom,slots:e.querySelectorAll('#rows tr,.premium-spacer48 tr').length}));
                   assert.equal(geometry.slots,12);assert.ok(geometry.footer<=geometry.paper,JSON.stringify(geometry));heights.push(geometry.height);
+                  const sig=await preview.evaluate(e=>[...e.querySelectorAll('.signature-card')].map(c=>{
+                    const rect=x=>x.getBoundingClientRect(),name=c.querySelector('.signature-name49'),date=c.querySelector('.signature-date49'),line=c.querySelector('.signature-line'),inner=c.querySelector('.inner'),header=c.querySelector('h3');
+                    return {name:name.querySelector('.printvalue').textContent,date:date.querySelector('.printvalue').textContent,rule:getComputedStyle(inner).borderTopStyle,divider:getComputedStyle(date).borderLeftStyle,width:rect(c).width,height:rect(c).height,line:rect(line).width,header:getComputedStyle(header).backgroundImage,overflow:inner.scrollWidth>inner.clientWidth+1,fit:rect(line).bottom<=rect(c).bottom+1};
+                  }));
+                  assert.equal(sig.length,2);
+                  assert.equal(sig[0].name,'QA Автор, шеф');assert.equal(sig[1].name,'QA Руководитель');
+                  assert.ok(sig.every(x=>x.date==='03.12.2026'&&x.rule==='double'&&x.divider==='solid'&&x.line>80&&x.fit&&!x.overflow),JSON.stringify(sig));
+                  assert.ok(Math.abs(sig[0].width-sig[1].width)<2&&Math.abs(sig[0].height-sig[1].height)<2,JSON.stringify(sig));
+                  if(count===12)await p.frameLocator('#previewFrame28').locator('.paperfoot').screenshot({path:'mss-qa-results/signature-'+theme+'.png'});
+
                   await p.locator('#previewClose28').click();
                   await p.evaluate(()=>printDoc());
                   const file='mss-qa-results/'+theme+'-'+count+'.pdf';
@@ -184,7 +195,8 @@ jobs:
                   assert.match(info,/Pages:\s+1\b/);const size=info.match(/Page size:\s+([\d.]+) x ([\d.]+) pts/);assert.ok(size&&Math.abs(+size[1]-595.28)<1.5&&Math.abs(+size[2]-841.89)<1.5,info);
                   const txt=execFileSync('pdftotext',[file,'-'],{encoding:'utf8'});
                   assert.ok(txt.includes('QA Premium Pro')&&txt.includes('QA_ROW_01')&&txt.includes('QA_ROW_'+String(count).padStart(2,'0')),theme+' '+count+' vector text');
-                  console.log('PASS '+theme+' '+count+' ingredients, PDF A4, 12 slots, preserved recipe and nutrition');
+                  assert.ok(txt.includes('QA Автор, шеф')&&txt.includes('QA Руководитель')&&txt.includes('03.12.2026'),theme+' PDF signature text');
+                  console.log('PASS '+theme+' '+count+' ingredients, PDF A4, signature grid and preserved recipe and nutrition');
                 }
                 assert.ok(Math.max(...heights)-Math.min(...heights)<=5,theme+' recipe table geometry '+JSON.stringify(heights));
               }
