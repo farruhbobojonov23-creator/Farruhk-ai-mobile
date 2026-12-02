@@ -5,7 +5,12 @@ const STORAGE_KEY='farruh_ai_ttk_defaults_v1';
 const DEFAULT=Object.freeze({
   layout:'teal-matrix',pieces:'8',nutritionAuto:true,showPencils:true,chef:'',approver:''
 });
-const LAYOUTS=[['teal-matrix','01 · RED ELITE']];
+const LAYOUTS=[
+ ['teal-matrix','01 · Бирюзовая матрица'],
+ ['process-matrix','02 · Технологический процесс'],
+ ['gold-allergen','03 · Золотая нумерация'],
+ ['premium-blue','04 · Золотые аллергены']
+];
 function preferences(){
  let raw={};
  try{raw=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}')||{};}catch{}
