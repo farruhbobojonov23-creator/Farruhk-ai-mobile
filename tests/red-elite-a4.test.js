@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {recipePdf} from '../recipe-pdf.js';
+import {redElitePdf} from '../recipe-red-elite-pdf.js';
+import {recipeCategories} from '../public/recipe-math.js';
+const sample={id:'red-elite-test',name:'Тестовый ролл',projectId:'sushi-beri',projectName:'Суши Бери',category:'Холодные роллы',cardNumber:'050',cardDate:'2026-12-02',status:'ready',pieces:8,netYieldGrams:325.5,nutrition:{protein:10,fat:12,carbs:16,kcal:212},ingredients:[{name:'Водоросли нори',grossGrams:.5,grams:.5},{name:'Сыр творожный',grossGrams:65,grams:65},{name:'Мандарин',grossGrams:50,grams:40},{name:'Форель слайсы',grossGrams:75,grams:60},{name:'Соус Юдзу',grossGrams:30,grams:30},{name:'Рис готовый',grossGrams:130,grams:130}]};
+const buffer=doc=>new Promise((resolve,reject)=>{const chunks=[];doc.on('data',b=>chunks.push(b));doc.on('error',reject);doc.on('end',()=>resolve(Buffer.concat(chunks)));doc.end()});
+test('app PDF uses the canonical RED ELITE renderer',()=>{const doc=recipePdf(sample);assert.equal(doc.bufferedPageRange().count,1);assert.ok(doc.ttkLayoutHeight<=842);doc.end()});
+for(const category of recipeCategories)test('one A4 page: '+category,async()=>{const doc=redElitePdf({...sample,category});assert.equal(doc.bufferedPageRange().count,1);assert.ok(Math.abs(doc.page.width-595.28)<1);assert.ok(Math.abs(doc.page.height-841.89)<1);assert.ok(doc.ttkLayoutScale>=.86);const bytes=await buffer(doc);assert.equal(bytes.subarray(0,5).toString(),'%PDF-');assert.ok(bytes.length>1000)});
+test('oversize cards fail without deleting data',()=>{assert.throws(()=>redElitePdf({...sample,ingredients:Array.from({length:200},(_,i)=>({name:'Компонент '+i,grossGrams:5,grams:5}))}),{code:'TTK_A4_TOO_DENSE'})});

@@ -2,7 +2,7 @@
  * Reuses the original controls, validators, photo handler and PDF exporter.
  * No duplicated form state, no changes to recipe persistence or sanitation data.
  */
-import {mountTtkRealPreview} from './ttk-real-a4-preview.js?v=14';
+import {mountTtkRealPreview} from './ttk-real-a4-preview.js?v=15';
 const make=(tag,className,text)=>{
  const el=document.createElement(tag);
  if(className)el.className=className;
@@ -46,7 +46,7 @@ export function mountTtkStudio(editor,{getDraft}={}){
  const kicker=make('div','ttk-studio-kicker','FARRUH AI · DESIGN STUDIO');
  const heading=make('div','ttk-studio-intro-title');
  heading.append(make('h3','','Оформление технологической карты'),
-  make('p','','Выбери стиль — он сразу применится к рабочему листу. Содержание останется без изменений.'));
+  make('p','','RED ELITE · единый дизайн печатного PDF. Содержание останется без изменений.'));
  intro.append(kicker,heading);
  const project=editor.querySelector('.lx-editor-project');
  if(project){project.classList.add('ttk-studio-project');intro.append(project)}

@@ -2,10 +2,7 @@
  * Recipe, nutrition and safety data are unaffected by selecting a design.
  * Legacy two-style recipes are transparently mapped to the closest new style. */
 export const TTK_LAYOUTS=Object.freeze([
- {id:'teal-matrix',name:'01 · Бирюзовая матрица',subtitle:'Бирюзовый · матрица аллергенов',description:'Бирюзовые заголовки, таблица рецептуры и чек-лист аллергенов.',tone:'teal'},
- {id:'process-matrix',name:'02 · Технологический процесс',subtitle:'Бирюзовый · этапы приготовления',description:'Технология в четырёх последовательных блоках и матрица аллергенов.',tone:'process'},
- {id:'gold-allergen',name:'03 · Золотая нумерация',subtitle:'Бирюзовый · девять разделов',description:'Девять разделов с золотыми номерами и проверкой аллергенов.',tone:'gold'},
- {id:'premium-blue',name:'04 · Золотые аллергены',subtitle:'Бирюзовый · золотая матрица',description:'Крупная золотая матрица аллергенов и самостоятельная структура А4.',tone:'blue'}
+ {id:'teal-matrix',name:'01 · RED ELITE',subtitle:'Красно-белый · А4',description:'Единый векторный PDF для приложения и Google Диска.',tone:'teal'}
 ]);
 // Return to the four editable A4 layouts; leave saved recipes untouched.
 export const TTK_GALLERY_LAYOUTS=TTK_LAYOUTS;
@@ -51,7 +48,7 @@ export function mountTtkDesignPicker(editor,{onChange=()=>{}}={}){
  if(!editor)throw Error('Не найден редактор ТТК');
  const panel=el('section','ttk-design-picker');panel.id='ttk-design-picker';
  panel.append(el('h3','','Шаблон оформления · А4'));
- panel.append(el('p','ttk-design-help','Четыре оригинальных оформления А4. Выбери шаблон и заполняй карту прямо на листе. Состав, КБЖУ и аллергены не меняются от выбора дизайна.'));
+ panel.append(el('p','ttk-design-help','RED ELITE · единый печатный PDF А4. Заполняй карту прямо на листе.'));
  const grid=el('div','ttk-design-grid');panel.append(grid);
  const tools=editor.querySelector('.lx-editor-extras')||editor.querySelector('.editor-modes')||editor.firstElementChild;tools?.after(panel);
  let chosen=TTK_DEFAULT_LAYOUT;
