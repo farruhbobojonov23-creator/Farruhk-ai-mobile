@@ -212,6 +212,7 @@ export function mountLuxuryUI(opts={}){
    menu.append(btn(opts.isFavorite?.(r.id)?'★ Убрать из избранного':'☆ В избранное','',()=>opts.onToggleFavorite?.(r)));
    menu.append(btn(r.archived?'↩ Вернуть из архива':'▤ В архив','',()=>opts.onArchive?.(r)));
    menu.append(btn('↓ Скачать PDF','',()=>opts.onPdf?.(r)));
+   const googlePdf=opts.googlePdfUrl?.(r);if(googlePdf){const link=el('a','','Открыть PDF на Google Диске');link.href=googlePdf;link.target='_blank';link.rel='noopener noreferrer';menu.append(link)}
    menu.append(btn('↓ Скачать Word','',()=>opts.onWord?.(r)));
    menu.append(btn('Удалить ТТК','lx-delete-action',()=>opts.onDelete?.(r)));
    details.append(menu);
