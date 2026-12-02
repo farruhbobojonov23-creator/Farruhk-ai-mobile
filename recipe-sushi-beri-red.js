@@ -24,7 +24,7 @@ export function redCardData(input){
 export function redGridData(d){
  const r=d.recipe,items=r.ingredients||[],sum=k=>items.every(i=>i[k]!=null&&i[k]!==''&&Number.isFinite(Number(i[k])))?items.reduce((a,i)=>a+Number(i[k]),0):null;
  const gross=sum('grossGrams'),net=sum('grams');
- const grid=[...d.ingredients.map(row=>[row[0],row[1],row[2],row[4],row[3]]),['','ИТОГО / ВЫХОД',fmt(gross),fmt(gross>0&&net!=null?lossFromWeights(gross,net):null),fmt(r.netYieldGrams)]];
+ const grid=[...d.ingredients.map(row=>[row[0],row[1],row[2],row[4],row[3]]),...Array.from({length:Math.max(0,12-items.length)},(_,i)=>[String(items.length+i+1),'','','','']),['','ИТОГО / ВЫХОД',fmt(gross),fmt(gross>0&&net!=null?lossFromWeights(gross,net):null),fmt(r.netYieldGrams)]];
  return {grid,meta:[['КАТЕГОРИЯ','ВЫХОД БЛЮДА','ПОРЦИЯ'],[safe(r.category),fmt(r.netYieldGrams)+' г',r.pieces?fmt(r.pieces)+' шт.':'—']],process:d.process.slice(1).map((row,i)=>[String(i+1),row.join(': ')]),quality:d.quality.slice(1).filter(row=>row[0]!=='Безопасность'),safety:d.quality.filter(row=>row[0]==='Безопасность'),allergens:Array.from({length:Math.ceil(d.allergens.length/2)},(_,i)=>[d.allergens[2*i][0],d.allergens[2*i+1]?.[0]||''])};
 }
 export function sushiBeriRedPdf(input){
@@ -34,7 +34,7 @@ export function sushiBeriRedPdf(input){
  function wrap(value,w,f,heavy=false){doc.font(heavy?'bold':'regular').fontSize(f);const out=[];for(const p of safe(value).split('\n')){let line='';for(const word of p.split(/\s+/).filter(Boolean)){const next=line?line+' '+word:word;if(doc.widthOfString(next)<=w){line=next;continue}if(line)out.push(line);line='';for(const char of word){if(line&&doc.widthOfString(line+char)>w){out.push(line);line=''}line+=char}}out.push(line||' ')}return out}
  function txt(lines,x,y,w,f,heavy,color){doc.font(heavy?'bold':'regular').fontSize(f).fillColor(color||C.ink);lines.forEach((l,i)=>doc.text(l,x,y+i*f*1.19,{width:w,lineBreak:false}))}
  function table(rows,x,y,w,s,draw,shares,header=false){let yy=y;const f=9*s,pad=1.35*s;
- for(let n=0;n<rows.length;n++){const row=rows[n],strong=header&&n===0,lines=row.map((v,j)=>wrap(v,w*shares[j]-2*pad,f,strong));const h=Math.max(12*s,Math.max(...lines.map(a=>a.length))*f*1.19+2*pad);
+ for(let n=0;n<rows.length;n++){const row=rows[n],strong=header&&n===0,lines=row.map((v,j)=>v===''?[' ']:wrap(v,w*shares[j]-2*pad,f,strong));const h=Math.max(12*s,Math.max(...lines.map(a=>a.length))*f*1.19+2*pad);
  if(draw){let xx=x;row.forEach((v,j)=>{const cw=w*shares[j];doc.rect(xx,yy,cw,h).lineWidth(.6).fillAndStroke(strong?C.gray:row[1]==='ИТОГО / ВЫХОД'?C.pale:n%2?C.white:'#F7F8FA',C.line);txt(lines[j],xx+pad,yy+pad,cw-2*pad,f,strong,strong?C.ink:row[1]==='ИТОГО / ВЫХОД'?C.red:C.ink);xx+=cw})}yy+=h}return yy-y}
  function box(title,rows,x,y,w,s,draw,shares,header=false,min=0){const f=9.3*s,lines=wrap(title,w-14*s,f,true),bh=Math.max(17*s,lines.length*f*1.23+6*s),inner=table(rows,x+3*s,y+bh+2*s,w-6*s,s,false,shares,header),h=Math.max(min,bh+inner+4*s);
  if(draw){doc.rect(x,y,w,h).lineWidth(.65).fillAndStroke(C.white,C.line);doc.rect(x,y,w,bh).fillAndStroke(C.gray,C.line);doc.rect(x,y,3*s,bh).fill(C.red);txt(lines,x+7*s,y+4*s,w-14*s,f,true,C.ink);table(rows,x+3*s,y+bh+3*s,w-6*s,s,true,shares,header)}return h}
