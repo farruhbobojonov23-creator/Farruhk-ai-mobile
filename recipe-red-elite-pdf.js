@@ -23,7 +23,7 @@ export function redElitePdf(input){
  const term=storage.match(/\d+(?:[.,]\d+)?\s*(?:час(?:а|ов)?|ч\.?|сут(?:ок|ки)?|дн(?:ей|я)?|день)(?![а-я])/i)?.[0];
  const temp=storage.match(/\+?\d+(?:[.,]\d+)?\s*(?:…|\.\.\.|–|—|-|до)\s*\+?\d+(?:[.,]\d+)?\s*°?\s*[СC]/i)?.[0];
  const matrix=recipeAllergenMatrix(r);
- const allergenRows=matrix.groups.filter(g=>g.checked||g.possible||g.manual).map(g=>[g.name,g.checked?(g.confirmed?'По маркировке':'По составу; сверить'):g.possible?'Уточнить':'Отметка вручную: нет']);
+ const allergenRows=matrix.groups.filter(g=>g.checked||g.possible||g.manual).map(g=>[g.name,g.checked?(g.confirmed?'Маркировка':'По составу'):g.possible?'Уточнить':'Отметка вручную: нет']);
  if(!allergenRows.length)allergenRows.push(['Не выявлены по составу','Сверить маркировку']);
  allergenRows.push(['Остальные','Отсутствие не подтверждено']);
  while(allergenRows.length<4)allergenRows.push(['','']);
@@ -59,11 +59,12 @@ export function redElitePdf(input){
  function rowTable(rows,x,y,w,s,draw,shares,minRow=0,stretch=0){
   let yy=y;
   for(let i=0;i<rows.length;i++){
-   const header=i===0,f=(header?7.7:7.6)*s,pad=3*s;
-   const cells=rows[i].map((v,j)=>wrap(v,w*shares[j]-2*pad,f,header));
+   const header=i===0,f=(header?7.7:7.6)*s,pad=2.3*s;
+   const ratio=rows[i].length===1?[1]:shares;
+   const cells=rows[i].map((v,j)=>wrap(v,w*ratio[j]-2*pad,f,header));
    const h=Math.max((header?15:minRow||14)*s,...cells.map(l=>l.length*f*1.19+2*pad))+(header?0:stretch/Math.max(1,rows.length-1));
    if(draw){let xx=x;for(let j=0;j<cells.length;j++){
-    const cw=w*shares[j];
+    const cw=w*ratio[j];
     doc.rect(xx,yy,cw,h).lineWidth(.4).fillAndStroke(header?C.pale:i%2===0?C.alt:C.white,C.line);
     text(cells[j],xx+pad,yy+pad,cw-2*pad,f,header,C.ink,header);
     xx+=cw;
@@ -119,7 +120,7 @@ export function redElitePdf(input){
   }
   y+=69;
   const mw=W*.70,aw=W-mw-G;
-  const meta=[['№ ТТК: '+val(r.cardNumber),'Дата разработки: '+val(r.cardDate)],['Наименование блюда: '+val(r.name),''],['Предприятие: '+val(r.projectName),'']];
+  const meta=[['№ ТТК: '+val(r.cardNumber),'Дата разработки: '+val(r.cardDate)],['Наименование блюда: '+val(r.name)],['Предприятие: '+val(r.projectName)]];
   const left=rowTable(meta,X,y,mw,s,false,[.65,.35],16);
   const approval=[['УТВЕРЖДАЮ'],[val(r.approver)],['Подпись / дата: __________']];
   const right=rowTable(approval,X+mw+G,y,aw,s,false,[1],16);
@@ -133,7 +134,7 @@ export function redElitePdf(input){
   if(draw){box(c,X,y,half,s,true,middle);box(d,X+half+G,y,half,s,true,dh);box(e,X+half+G,y+dh+G,half,s,true,middle-dh-G)}
   y+=middle+G;
   // Wider quality cells keep safety descriptions readable.
-  const fw=(W-2*G)*.40,nw=(W-2*G)*.32,aw2=W-2*G-fw-nw;
+  const fw=(W-2*G)*.43,nw=(W-2*G)*.31,aw2=W-2*G-fw-nw;
   const triple=Math.max(box(f,X,y,fw,s,false),box(n,X+fw+G,y,nw,s,false),box(al,X+fw+nw+2*G,y,aw2,s,false));
   if(draw){box(f,X,y,fw,s,true,triple);box(n,X+fw+G,y,nw,s,true,triple);box(al,X+fw+nw+2*G,y,aw2,s,true,triple)}
   y+=triple+G;
