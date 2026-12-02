@@ -24,13 +24,13 @@ export function redCardData(input){
 export function sushiBeriRedPdf(input){
  const d=redCardData(input),doc=new PDFDocument({size:'A4',margin:0,bufferPages:true,info:{Title:'ТТК — '+d.recipe.name,Author:'FARRUH AI'}});
  doc.registerFont('regular',font);doc.registerFont('bold',bold);
- const X=22,W=551,G=6,H=841.89,C={red:'#C6000B',dark:'#AA0009',ink:'#202020',line:'#D1B6B6',pale:'#FCE8E8',white:'#FFFFFF'};
+ const X=22,W=551,G=4,H=841.89,C={red:'#C6000B',dark:'#AA0009',ink:'#202020',line:'#D1B6B6',pale:'#FCE8E8',white:'#FFFFFF'};
  function wrap(value,w,f,heavy=false){doc.font(heavy?'bold':'regular').fontSize(f);const out=[];for(const p of safe(value).split('\n')){let line='';for(const word of p.split(/\s+/).filter(Boolean)){const next=line?line+' '+word:word;if(doc.widthOfString(next)<=w){line=next;continue}if(line)out.push(line);line='';for(const char of word){if(line&&doc.widthOfString(line+char)>w){out.push(line);line=''}line+=char}}out.push(line||' ')}return out}
- function txt(lines,x,y,w,f,heavy,color){doc.font(heavy?'bold':'regular').fontSize(f).fillColor(color||C.ink);lines.forEach((l,i)=>doc.text(l,x,y+i*f*1.23,{width:w,lineBreak:false}))}
- function table(rows,x,y,w,s,draw,shares,header=false){let yy=y;const f=9*s,pad=2*s;
- for(let n=0;n<rows.length;n++){const row=rows[n],strong=header&&n===0,lines=row.map((v,j)=>wrap(v,w*shares[j]-2*pad,f,strong));const h=Math.max(13*s,Math.max(...lines.map(a=>a.length))*f*1.23+2*pad);
+ function txt(lines,x,y,w,f,heavy,color){doc.font(heavy?'bold':'regular').fontSize(f).fillColor(color||C.ink);lines.forEach((l,i)=>doc.text(l,x,y+i*f*1.19,{width:w,lineBreak:false}))}
+ function table(rows,x,y,w,s,draw,shares,header=false){let yy=y;const f=9*s,pad=1.35*s;
+ for(let n=0;n<rows.length;n++){const row=rows[n],strong=header&&n===0,lines=row.map((v,j)=>wrap(v,w*shares[j]-2*pad,f,strong));const h=Math.max(12*s,Math.max(...lines.map(a=>a.length))*f*1.19+2*pad);
  if(draw){let xx=x;row.forEach((v,j)=>{const cw=w*shares[j];doc.rect(xx,yy,cw,h).lineWidth(.35).fillAndStroke(strong?C.red:n%2?C.white:'#FFF9F9',C.line);txt(lines[j],xx+pad,yy+pad,cw-2*pad,f,strong,strong?C.white:C.ink);xx+=cw})}yy+=h}return yy-y}
- function box(title,rows,x,y,w,s,draw,shares,header=false,min=0){const f=9.3*s,lines=wrap(title,w-14*s,f,true),bh=Math.max(17*s,lines.length*f*1.23+7*s),inner=table(rows,x+3*s,y+bh+3*s,w-6*s,s,false,shares,header),h=Math.max(min,bh+inner+6*s);
+ function box(title,rows,x,y,w,s,draw,shares,header=false,min=0){const f=9.3*s,lines=wrap(title,w-14*s,f,true),bh=Math.max(17*s,lines.length*f*1.23+6*s),inner=table(rows,x+3*s,y+bh+2*s,w-6*s,s,false,shares,header),h=Math.max(min,bh+inner+4*s);
  if(draw){doc.roundedRect(x,y,w,h,5*s).lineWidth(.65).fillAndStroke(C.white,C.red);doc.roundedRect(x,y,w,bh+1*s,5*s).fill(C.red);txt(lines,x+7*s,y+4*s,w-14*s,f,true,C.white);table(rows,x+3*s,y+bh+3*s,w-6*s,s,true,shares,header)}return h}
  function pair(a,b,y,s,draw){const w=(W-G)/2,h=Math.max(box(a[0],a[1],X,y,w,s,false,a[2],a[3]),box(b[0],b[1],X+w+G,y,w,s,false,b[2],b[3]));if(draw){box(a[0],a[1],X,y,w,s,true,a[2],a[3],h);box(b[0],b[1],X+w+G,y,w,s,true,b[2],b[3],h)}return h}
  function page(s,draw=false){let y=18;
