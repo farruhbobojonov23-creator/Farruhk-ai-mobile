@@ -228,7 +228,7 @@ export function templateFor(category,pieces=8){
 /** Build product-specific editable field suggestions from the actual recipe.
  * No inferred heating temperatures, holding periods or allergen certifications:
  * generic HACCP instructions remain in the category template until confirmed. */
-export function individualRecipeFields(recipe={}){
+function legacyIndividualRecipeFields(recipe={}){
  const category=String(recipe.category||'Холодные роллы');
  const pieces=Math.max(1,Math.trunc(Number(recipe.pieces)||8));
  const base=templateFor(category,pieces);
@@ -254,17 +254,42 @@ export function individualRecipeFields(recipe={}){
  };
 }
 
+// Compact category-specific autofill. No guessed cooking parameters or shelf life.
+export function individualRecipeFields(recipe={}){
+ const category=String(recipe.category||'Холодные роллы'),pieces=Math.max(1,Math.trunc(Number(recipe.pieces)||8));
+ const base=templateFor(category,pieces),d=categoryDescriptions[category];
+ const cold=['Холодные роллы','Маки-роллы'].includes(category);
+ const org=String(recipe.projectName||'Суши Бери').trim();
+ const requestedStorage=cold&&/суши[\s-]*бери|sushi[\s-]*beri/i.test(org)
+  ?' Предлагаемый режим предприятия: 12 часов с момента приготовления при +2…+6 °C; подтвердить для блюда.'
+  :' Срок и температура — по подтверждённым данным для блюда.';
+ const name=String(recipe.name||'').trim()||'указанное блюдо';
+ const sliced=['Холодные роллы','Запечённые роллы','Темпурные роллы','Маки-роллы'].includes(category);
+ return {...base,
+  scope:'ТТК распространяется на блюдо «'+name+'», изготовляемое и реализуемое предприятием «'+org+'», включая вынос и доставку.',
+  rawRequirements:'Сырьё соответствует применимым техрегламентам ЕАЭС. Проверяют маркировку, срок годности, упаковку, температурный режим и сопроводительные документы. Сырьё с признаками порчи не используют.',
+  preparation:d?.preparation||base.preparation,
+  forming:d?.forming||base.forming,
+  serving:sliced?(category==='Запечённые роллы'?'Перед запеканием делят ролл на '+pieces+' равных частей.':'Нарезают на '+pieces+' равных частей.')+' Оформляют по рецептуре.':'Порционируют и оформляют по рецептуре.',
+  storage:(d?.handling||base.storage)+requestedStorage+' Маркируют время изготовления и окончания срока. СанПиН '+sanpinNumber+'.',
+  appearance:d?.appearance||base.appearance,taste:d?.taste||base.taste,
+  safety:'Безопасность — по ТР ТС 021/2011, профильным регламентам и программе производственного контроля (ХАССП). '+(categorySafetyChecks[category]||'')
+ };
+}
+
 export const categoryTextFields=['rawRequirements','preparation','forming','serving','storage','appearance','taste','safety'];
 // Upgrade known default text only. User-written descriptions remain intact.
 export function resolveCategoryFields(recipe){
  if(recipe.customTemplate===true)return {...recipe};
- const next=templateFor(recipe.category,recipe.pieces);
+ const next=individualRecipeFields(recipe);
+ const legacy=legacyIndividualRecipeFields(recipe);
  const known=recipeCategories.flatMap(c=>[legacyTemplateFor(c,recipe.pieces),templateFor(c,recipe.pieces),{...previousCategoryFields[c],safety:rollTemplate.safety+' Контролируют подготовку компонентов и операции, указанные в технологическом процессе категории «'+c+'».'}]);
  const result={...recipe};
  for(const key of categoryTextFields){
   const text=key==='forming'?(recipe.forming||recipe.technology):recipe[key];
-  if(!text||text===rollTemplate[key]||known.some(t=>text===t[key]))result[key]=next[key];
+  if(!text||text===legacy[key]||text===rollTemplate[key]||known.some(t=>text===t[key]))result[key]=next[key];
  }
+ if(!recipe.scope||recipe.scope===legacy.scope||recipe.scope===scopeForName(rollTemplate.scope,recipe.name))result.scope=next.scope;
  if(result.forming!==recipe.forming)result.technology=result.forming;
  return result;
 }
