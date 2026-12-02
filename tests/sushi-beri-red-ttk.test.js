@@ -23,3 +23,16 @@ test('red PDF emits exactly one A4 page for representative cold roll',async()=>{
  const bytes=await new Promise((resolve,reject)=>{const chunks=[];doc.on('data',b=>chunks.push(b));doc.on('error',reject);doc.on('end',()=>resolve(Buffer.concat(chunks)));doc.end()});
  assert.ok(bytes.length>1000);
 });
+
+test('representative one-page cards across all 11 categories',async()=>{
+ for(const category of recipeCategories){
+  const doc=sushiBeriRedPdf({...sample,category});
+  assert.equal(doc.bufferedPageRange().count,1,category);
+  assert.ok(doc.ttkLayoutScale>=.84,category);
+  const bytes=await new Promise((resolve,reject)=>{const chunks=[];doc.on('data',b=>chunks.push(b));doc.on('error',reject);doc.on('end',()=>resolve(Buffer.concat(chunks)));doc.end()});
+  assert.ok(bytes.length>1000,category);
+ }
+});
+test('oversized cards fail explicitly rather than deleting rows or creating a second page',()=>{
+ assert.throws(()=>sushiBeriRedPdf({...sample,ingredients:Array.from({length:200},(_,i)=>({...sample.ingredients[0],name:'Ингредиент '+i}))}),{code:'TTK_A4_TOO_DENSE'});
+});
