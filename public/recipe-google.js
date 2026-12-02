@@ -2,7 +2,9 @@ import {postGooglePacket} from './google-sync-transport.js?v=1';
 import {readyArchive,recipeDigest} from './recipe-release.js';
 const PROJECT_CATALOG_KEY='farruh-ai-project-catalog-v1';
 const PROJECT_FILTER_KEY='farruh-ai-ttk-project-filter-v2';
-const A4_PDF_VERSION='a4-pdf-1';
+const A4_PDF_VERSION='red-elite-a4-v1';
+// Include the PDF design version in the receiver digest to refresh the same file, not create a duplicate.
+const pdfDigest=recipe=>recipeDigest({recipe,pdfLayout:A4_PDF_VERSION});
 function linkedProjects(state){
  let saved;
  try{saved=JSON.parse(localStorage.getItem(PROJECT_CATALOG_KEY)||'null')?.projects}catch{}
@@ -37,7 +39,7 @@ export function mountGoogleSync({getState,store,onState,notify,mountRoot=null}){
  backupTools.append(backupTitle,summary);(mountRoot||recipesView).append(backupTools);if(mountRoot)backupTools.open=true;
  const dialog=document.createElement('dialog');dialog.className='category-dialog data-center-subdialog';dialog.setAttribute('aria-label','Автосохранение готовых ТТК');dialog.innerHTML='<div class="bar"><h2>Автосохранение готовых ТТК</h2><button data-close type="button">✕</button></div><p>Только готовые ТТК отправляются в Google. Изменения обновляют ту же вкладку, без дублей. Возврат в разработку сохраняет последнюю готовую версию.</p><p class="small"><strong>Важно:</strong> для ТТК и для резервных копий Google Диска используются разные веб-приложения Apps Script и разные ключи подключения. Ссылка от резервных копий не отправляет техкарты.</p><p><a href="/google-ttk-setup.html" target="_blank" rel="noopener">Инструкция по подключению Google ТТК</a></p><form><label>Адрес подключения Google<input name="endpoint" type="url" placeholder="https://script.google.com/macros/s/…/exec" required></label><div class="bar"><button data-copy-endpoint type="button">📋 Скопировать ссылку</button></div><label>Ключ подключения<input name="key" type="password" minlength="24" autocomplete="off" required></label><div class="bar"><button data-toggle-key type="button">Показать ключ</button><button data-copy-key type="button">📋 Скопировать ключ</button></div><p class="small">Адрес и ключ сохраняются в этом браузере. Ключ можно скопировать для повторного подключения, не показывая его на экране. Никому не передавайте ключ.</p><label><input name="enabled" type="checkbox" style="width:auto" checked> Автоматически сохранять готовые ТТК</label><div class="bar"><button class="primary" type="submit">Проверить и подключить</button><button data-disable type="button">Отключить</button></div></form><p data-result role="status"></p>';document.body.append(dialog);
  const archiveDialog=document.createElement('dialog');archiveDialog.className='category-dialog data-center-subdialog';archiveDialog.setAttribute('aria-label','Последние готовые версии ТТК');document.body.append(archiveDialog);
- archiveButton.onclick=()=>{archiveDialog.innerHTML='<div class="bar"><h2>Последние готовые версии</h2><button type="button">✕</button></div><p>Нажмите ✕ возле ТТК, чтобы удалить её с телефона и из списка. Google и общая база удаляются отдельно в «Мои данные».</p><p data-fast-result role="status" aria-live="polite"></p>';archiveDialog.querySelector('button').onclick=()=>archiveDialog.close();const recipes=readyArchive(getState()||{});if(!recipes.length){const empty=document.createElement('p');empty.textContent='Готовых ТТК пока нет.';archiveDialog.append(empty)}for(const recipe of recipes){const row=document.createElement('div');row.className='row';const label=document.createElement('span');label.textContent=recipe.name+' · '+recipe.category;const download=document.createElement('button');download.type='button';download.textContent='Скачать Word';download.onclick=async()=>{download.disabled=true;try{const response=await fetch('/api/recipes/word',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({recipe})});if(!response.ok)throw Error('Не удалось подготовить Word.');const url=URL.createObjectURL(await response.blob()),link=document.createElement('a');link.href=url;link.download='ТТК_'+recipe.name+'.docx';link.click();setTimeout(()=>URL.revokeObjectURL(url),60000)}catch(e){notify(e.message,true)}finally{download.disabled=false}};row.append(label,download);
+ archiveButton.onclick=()=>{archiveDialog.innerHTML='<div class="bar"><h2>Последние готовые версии</h2><button type="button">✕</button></div><p>Нажмите ✕ возле ТТК, чтобы удалить её с телефона и из списка. Google и общая база удаляются отдельно в «Мои данные».</p><p data-fast-result role="status" aria-live="polite"></p>';archiveDialog.querySelector('button').onclick=()=>archiveDialog.close();const recipes=readyArchive(getState()||{});if(!recipes.length){const empty=document.createElement('p');empty.textContent='Готовых ТТК пока нет.';archiveDialog.append(empty)}for(const recipe of recipes){const row=document.createElement('div');row.className='row';const label=document.createElement('span');label.textContent=recipe.name+' · '+recipe.category;const download=document.createElement('button');download.type='button';download.textContent='Скачать PDF А4';download.onclick=async()=>{download.disabled=true;try{const response=await fetch('/api/recipes/pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({recipe})});if(!response.ok)throw Error('Не удалось подготовить PDF А4.');const url=URL.createObjectURL(await response.blob()),link=document.createElement('a');link.href=url;link.download='ТТК_'+recipe.name+'.pdf';link.click();setTimeout(()=>URL.revokeObjectURL(url),60000)}catch(e){notify(e.message,true)}finally{download.disabled=false}};row.append(label,download);
  const quickDelete=document.createElement('button');quickDelete.type='button';
  quickDelete.className='ready-version-delete-x';quickDelete.textContent='✕';
  quickDelete.setAttribute('aria-label','Удалить с телефона ТТК '+recipe.name);
@@ -95,7 +97,7 @@ export function mountGoogleSync({getState,store,onState,notify,mountRoot=null}){
   if(running){status.textContent='Отправляю готовые ТТК в Google…';return}
   status.textContent='Google: проверяю готовые версии…';
   try{
-   const digests=await Promise.all(recipes.map(recipeDigest));
+   const digests=await Promise.all(recipes.map(pdfDigest));
    if(getState()!==s||running)return;
    const deliveries=recipes.map(r=>s.googleDelivery?.[r.id]);
    const confirmed=deliveries.filter((d,i)=>d?.digest===digests[i]&&d?.layoutVersion===A4_PDF_VERSION&&!d.error).length;
@@ -146,7 +148,7 @@ export function mountGoogleSync({getState,store,onState,notify,mountRoot=null}){
    for(const recipe of googleReady(getState())){
     if(isStopped(recipe.id))continue;
     if(!getState()?.googleSync?.enabled||getState().googleSync.endpoint!==config.endpoint||getState().googleSync.key!==config.key)break;
-    const digest=await recipeDigest(recipe);
+    const digest=await pdfDigest(recipe);
     if(isStopped(recipe.id))continue;
     const previous=getState().googleDelivery?.[recipe.id];
     if(previous?.digest===digest&&previous?.layoutVersion===A4_PDF_VERSION&&!previous.error)continue;
