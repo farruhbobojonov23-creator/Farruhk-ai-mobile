@@ -53,7 +53,7 @@ for(const layoutTemplate of TTK_LAYOUTS.map(x=>x.id)){
   const doc=recipePdf(r);
   assert.ok(doc.ttkLayoutScale>=.74);
   const m=doc.ttkAllergenMatrix;
-  assert.equal(m.groups.length,8);
+  assert.equal(m.groups.length,15);
   assert.equal(m.groups.find(x=>x.id==='fish').checked,true);
   const data=await bytes(doc);
   assert.doesNotMatch(data.toString('latin1'),/\/Subtype\s*\/Image/);

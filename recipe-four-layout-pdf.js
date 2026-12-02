@@ -136,10 +136,10 @@ export function fourTtkPdf(input){
   // Fit long, realistic prep catalogues without discarding any ingredient:
   // compact physical rows only in multi-column tables; all numeric data remains.
   function compactRows(rows,px,py,pw,drawRows){
-   let yy=py;const shares=[.55,.225,.225],size=6.25*s,pad=2*s;
+   let yy=py;const shares=[.58,.21,.21],size=6.25*s,pad=1.3*s;
    for(let n=0;n<rows.length;n++){
     const cells=rows[n],lines=cells.map((v,j)=>wrap(v,pw*shares[j]-pad*2,size,n===0));
-    const hh=Math.max(11*s,Math.max(...lines.map(a=>a.length))*size*1.2+pad*2);
+    const hh=Math.max(10*s,Math.max(...lines.map(a=>a.length))*size*1.2+pad*2);
     if(drawRows){
      let xx=px;
      for(let j=0;j<3;j++){

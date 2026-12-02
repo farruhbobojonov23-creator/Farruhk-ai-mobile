@@ -84,47 +84,44 @@ function openRecipeTab(documentId,tabId){
  throw Error('Google пока не открыл вкладку этой ТТК. Повторите отправку через несколько секунд; данные на устройстве сохранены.');
 }
 
-const TTK_LAYOUT_VERSION = 'sushi-beri-red-a4-1';
-const TTK_RECEIVER_VERSION = 'sushi-beri-red-a4-1';
-// Red and white editable TTK. The matching PDF is the exact print master.
+const TTK_LAYOUT_VERSION = 'sushi-beri-red-grid-2';
+const TTK_RECEIVER_VERSION = 'sushi-beri-red-grid-2';
 function formatRedCard(body,card){
- const RED='#C6000B',INK='#202020',LINE='#D1B6B6',W=545,G=8,HALF=(W-G)/2;
- body.clear().setPageWidth(595.28).setPageHeight(841.89).setMarginTop(22).setMarginBottom(22).setMarginLeft(25).setMarginRight(25);
- function para(parent,value,heading=false){const p=parent.appendParagraph(String(value));p.setSpacingBefore(0).setSpacingAfter(heading?2:1).setLineSpacing(1);
-  const t=p.editAsText();if(String(value))t.setFontFamily('Arial').setFontSize(heading?10:9).setBold(heading).setForegroundColor(heading?RED:INK);
-  return p;}
- function cellPara(cell,value,head=false){const p=cell.getChild(0).asParagraph();p.setSpacingBefore(0).setSpacingAfter(0).setLineSpacing(1);
-  const t=p.editAsText();if(String(value))t.setFontFamily('Arial').setFontSize(8.5).setBold(head).setForegroundColor(head?'#FFFFFF':INK);cell.setPaddingTop(1).setPaddingBottom(1).setPaddingLeft(2).setPaddingRight(2).setVerticalAlignment(DocumentApp.VerticalAlignment.TOP);}
+ const RED='#A51D36',INK='#202830',LINE='#8B9199',GRAY='#F2F3F5',W=545,HALF=W/2-5;
+ const r=card.recipe,g=card.gridElite;
+ if(!g)throw Error('Требуется актуальная версия FARRUH AI RED GRID ELITE.');
+ body.clear().setPageWidth(595.28).setPageHeight(841.89).setMarginTop(18).setMarginBottom(18).setMarginLeft(25).setMarginRight(25);
+ function para(parent,value,size=8,bold=false,color=INK){const p=parent.appendParagraph(String(value));p.setSpacingBefore(0).setSpacingAfter(1).setLineSpacing(1);if(String(value))p.editAsText().setFontFamily('Arial').setFontSize(size).setBold(bold).setForegroundColor(color);return p;}
+ function styleCell(cell,size,bold,color,bg){cell.setPaddingTop(1).setPaddingBottom(1).setPaddingLeft(2).setPaddingRight(2).setVerticalAlignment(DocumentApp.VerticalAlignment.TOP).setBackgroundColor(bg);const p=cell.getChild(0).asParagraph();p.setSpacingBefore(0).setSpacingAfter(0).setLineSpacing(1);if(p.getText())p.editAsText().setFontFamily('Arial').setFontSize(size).setBold(bold).setForegroundColor(color);}
  function table(parent,rows,width,shares,head=false){
-  const t=parent.appendTable(rows.map(row=>row.map(v=>String(v==null?'—':v))));t.setBorderColor(LINE).setBorderWidth(.35);
+  const t=parent.appendTable(rows.map(row=>row.map(v=>String(v==null?'—':v))));t.setBorderColor(LINE).setBorderWidth(.65);
   shares.forEach((v,i)=>t.setColumnWidth(i,width*v));
   for(let i=0;i<t.getNumRows();i++)for(let j=0;j<t.getRow(i).getNumCells();j++){
-   const cell=t.getCell(i,j);cell.setBackgroundColor(head&&i===0?RED:i%2?'#FFFFFF':'#FFF9F9');cellPara(cell,rows[i][j],head&&i===0);
-  }return t;}
+   const total=rows[i][1]==='ИТОГО / ВЫХОД',strong=head&&i===0;
+   styleCell(t.getCell(i,j),8,strong||total,total?RED:INK,total?'#F5EAED':strong?GRAY:i%2?'#FFFFFF':'#F7F8FA');
+  }return t;
+ }
  function section(parent,title,rows,width,shares,head=false){
-  para(parent,title,true);
-  if(shares.length===1&&rows.length===1)para(parent,rows[0][0]);else table(parent,rows,width,shares,head);
+  const band=parent.appendTable([['',title]]);band.setBorderColor(LINE).setBorderWidth(.65).setColumnWidth(0,4).setColumnWidth(1,width-4);
+  styleCell(band.getCell(0,0),8,true,RED,RED);styleCell(band.getCell(0,1),8,true,INK,GRAY);
+  table(parent,rows,width,shares,head);
  }
  function pair(a,b){
   const t=body.appendTable([['','']]);t.setBorderWidth(0).setColumnWidth(0,W/2).setColumnWidth(1,W/2);
-  [a,b].forEach((v,i)=>{const cell=t.getCell(0,i);cell.setPaddingTop(1).setPaddingBottom(1).setPaddingLeft(2).setPaddingRight(2).setVerticalAlignment(DocumentApp.VerticalAlignment.TOP);
-   const empty=cell.getChild(0).asParagraph();empty.setSpacingBefore(0).setSpacingAfter(0).setLineSpacing(1);empty.setAttributes({[DocumentApp.Attribute.FONT_SIZE]:1});
-   section(cell,v[0],v[1],HALF,v[2],v[3]);
-   // Empty paragraphs needed by Docs are kept at 1pt, not at default 11pt.
-   for(let k=0;k<cell.getNumChildren();k++){const el=cell.getChild(k);if(el.getType()===DocumentApp.ElementType.PARAGRAPH&&!el.asParagraph().getText()){el.asParagraph().setSpacingBefore(0).setSpacingAfter(0).setLineSpacing(1).setAttributes({[DocumentApp.Attribute.FONT_SIZE]:1});}}
-  });
+  [a,b].forEach((v,i)=>{const c=t.getCell(0,i);c.setPaddingTop(0).setPaddingBottom(0).setPaddingLeft(2).setPaddingRight(2).setVerticalAlignment(DocumentApp.VerticalAlignment.TOP);section(c,v[0],v[1],HALF,v[2],v[3]);});
  }
- para(body,'СУШИ БЕРИ • ТЕХНИКО-ТЕХНОЛОГИЧЕСКАЯ КАРТА № '+String(card.recipe.cardNumber||'—'),true);
- table(body,card.meta,W,[.15,.40,.16,.29]);
- pair(['1. Область применения',card.scope,[1]],['2. Требования к сырью',card.raw,[1]]);
- section(body,'3. Рецептура (нормы закладки сырья)',card.ingredients,W,[.06,.46,.16,.16,.16],true);
- section(body,'4. Технологический процесс',card.process,W,[.25,.75],true);
- pair(['5. Оформление, подача, реализация и хранение',card.storage,[.35,.65]],['6. Показатели качества и безопасности',card.quality,[.32,.68],true]);
- const ar=[];for(let i=0;i<card.allergens.length;i+=2)ar.push([card.allergens[i][0],card.allergens[i+1]?card.allergens[i+1][0]:'']);
- ar.push(['✓ — по составу; ? — уточнить','□ — отсутствие не подтверждено']);
- pair(['7. Пищевая ценность (КБЖУ)',card.nutrition,[.29,.18,.17,.18,.18],true],['Аллергены',ar,[.5,.5]]);
+ para(body,'СУШИ БЕРИ                                      FARRUH AI / RED GRID ELITE',10,true,RED);
+ para(body,'ТЕХНИКО-ТЕХНОЛОГИЧЕСКАЯ КАРТА',13,true);
+ para(body,String(r.name)+'     /     ТТК № '+String(r.cardNumber||'—')+'     /     '+String(r.cardDate||'—'),12,true);
+ table(body,g.meta,W,[.34,.33,.33],true);
+ pair(['01  ОБЛАСТЬ ПРИМЕНЕНИЯ',card.scope,[1]],['02  ТРЕБОВАНИЯ К СЫРЬЮ',card.raw,[1]]);
+ section(body,'03  РЕЦЕПТУРА И НОРМЫ ЗАКЛАДКИ',g.grid,W,[.06,.46,.16,.16,.16],true);
+ pair(['04  ТЕХНОЛОГИЯ ПРИГОТОВЛЕНИЯ',g.process,[.09,.91]],['05  ПОДАЧА И ХРАНЕНИЕ',card.storage,[.35,.65]]);
+ pair(['06  ОРГАНОЛЕПТИКА',g.quality,[.32,.68]],['07  БЕЗОПАСНОСТЬ И КОНТРОЛЬ',g.safety,[.26,.74]]);
+ const ar=g.allergens.concat([['✓ — по составу; ? — уточнить','□ — отсутствие не подтверждено']]);
+ pair(['08  КБЖУ',card.nutrition,[.29,.18,.17,.18,.18],true],['09  АЛЛЕРГЕНЫ / ОТМЕТКИ',ar,[.5,.5]]);
  table(body,card.signatures,W,[.18,.32,.22,.28]);
- para(body,(card.notes||[]).concat(['ГОСТ 31987-2012 • СанПиН 2.3/2.4.4282-26 • ТР ТС 021/2011']).join(' '));
+ para(body,(card.notes||[]).concat(['ГОСТ 31987-2012 • СанПиН 2.3/2.4.4282-26 • ТР ТС 021/2011']).join(' '),7);
  function compactEmpty(parent){for(let k=0;k<parent.getNumChildren();k++){const el=parent.getChild(k);if(el.getType()===DocumentApp.ElementType.PARAGRAPH&&!el.asParagraph().getText())el.asParagraph().setSpacingBefore(0).setSpacingAfter(0).setLineSpacing(1).setAttributes({[DocumentApp.Attribute.FONT_SIZE]:1});else if(el.getType()===DocumentApp.ElementType.TABLE){const t=el.asTable();for(let i=0;i<t.getNumRows();i++)for(let j=0;j<t.getRow(i).getNumCells();j++)compactEmpty(t.getCell(i,j));}}}
  compactEmpty(body);
 }

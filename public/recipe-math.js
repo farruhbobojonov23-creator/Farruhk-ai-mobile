@@ -255,7 +255,7 @@ function legacyIndividualRecipeFields(recipe={}){
 }
 
 // Compact category-specific autofill. No guessed cooking parameters or shelf life.
-export function individualRecipeFields(recipe={}){
+function previousCompactRecipeFields(recipe={}){
  const category=String(recipe.category||'Холодные роллы'),pieces=Math.max(1,Math.trunc(Number(recipe.pieces)||8));
  const base=templateFor(category,pieces),d=categoryDescriptions[category];
  const cold=['Холодные роллы','Маки-роллы'].includes(category);
@@ -277,17 +277,39 @@ export function individualRecipeFields(recipe={}){
  };
 }
 
+// Preserve compact A4 text, but identify each dish and its actual ingredients.
+export function individualRecipeFields(recipe={}){
+ const base=previousCompactRecipeFields(recipe);
+ const name=String(recipe.name||'').trim()||'указанное блюдо';
+ const title='«'+name+'»';
+ const names=[...new Set((Array.isArray(recipe.ingredients)?recipe.ingredients:[]).map(i=>String(i?.name||'').trim()).filter(Boolean))];
+ const list=names.slice(0,3).join(', ')+(names.length>3?' и др.':'');
+ const ingredients=list||'компоненты по рецептуре';
+ const pieces=Math.max(1,Math.trunc(Number(recipe.pieces)||8));
+ return {...base,
+  rawRequirements:'Для '+title+' проверяют '+ingredients+'. Приёмка: маркировка, сроки, упаковка, температура и документы по ТР ЕАЭС; сырьё с признаками порчи исключают.',
+  preparation:base.preparation+' Состав: '+ingredients+'.',
+  forming:base.forming+' Состав: '+ingredients+'.',
+  serving:base.serving+' '+title+' — '+pieces+' шт. по карте.',
+  storage:base.storage+' '+title+': по утверждённым данным предприятия.',
+  appearance:base.appearance+' Контроль '+title+'.',
+  taste:base.taste+' Сверяют с образцом '+title+'.',
+  safety:base.safety+' Контроль '+title+'.'
+ };
+}
+
 export const categoryTextFields=['rawRequirements','preparation','forming','serving','storage','appearance','taste','safety'];
 // Upgrade known default text only. User-written descriptions remain intact.
 export function resolveCategoryFields(recipe){
  if(recipe.customTemplate===true)return {...recipe};
- const next=individualRecipeFields(recipe);
+ const next=String(recipe.name||'').trim()?individualRecipeFields(recipe):templateFor(recipe.category,recipe.pieces);
  const legacy=legacyIndividualRecipeFields(recipe);
+ const compact=previousCompactRecipeFields(recipe);
  const known=recipeCategories.flatMap(c=>[legacyTemplateFor(c,recipe.pieces),templateFor(c,recipe.pieces),{...previousCategoryFields[c],safety:rollTemplate.safety+' Контролируют подготовку компонентов и операции, указанные в технологическом процессе категории «'+c+'».'}]);
  const result={...recipe};
  for(const key of categoryTextFields){
   const text=key==='forming'?(recipe.forming||recipe.technology):recipe[key];
-  if(!text||text===legacy[key]||text===rollTemplate[key]||known.some(t=>text===t[key]))result[key]=next[key];
+  if(!text||text===legacy[key]||text===compact[key]||text===rollTemplate[key]||known.some(t=>text===t[key]))result[key]=next[key];
  }
  if(!recipe.scope||recipe.scope===legacy.scope||recipe.scope===scopeForName(rollTemplate.scope,recipe.name))result.scope=next.scope;
  if(result.forming!==recipe.forming)result.technology=result.forming;
