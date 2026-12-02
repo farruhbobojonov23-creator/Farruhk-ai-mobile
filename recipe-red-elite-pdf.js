@@ -56,12 +56,12 @@ export function redElitePdf(input){
   const g=doc.linearGradient(x,y,x+w,y);g.stop(0,C.dark).stop(.46,'#CD0B25').stop(1,C.dark);
   doc.roundedRect(x,y,w,h,radius).fill(g);
  }
- function rowTable(rows,x,y,w,s,draw,shares,minRow=0){
+ function rowTable(rows,x,y,w,s,draw,shares,minRow=0,stretch=0){
   let yy=y;
   for(let i=0;i<rows.length;i++){
    const header=i===0,f=(header?7.7:7.6)*s,pad=3*s;
    const cells=rows[i].map((v,j)=>wrap(v,w*shares[j]-2*pad,f,header));
-   const h=Math.max((header?15:minRow||14)*s,...cells.map(l=>l.length*f*1.19+2*pad));
+   const h=Math.max((header?15:minRow||14)*s,...cells.map(l=>l.length*f*1.19+2*pad))+(header?0:stretch/Math.max(1,rows.length-1));
    if(draw){let xx=x;for(let j=0;j<cells.length;j++){
     const cw=w*shares[j];
     doc.rect(xx,yy,cw,h).lineWidth(.4).fillAndStroke(header?C.pale:i%2===0?C.alt:C.white,C.line);
@@ -85,19 +85,20 @@ export function redElitePdf(input){
    grad(x,y,w,bh,5);
    text([String(n)],x+6*s,y+5*s,16*s,12*s,true,C.white);
    text(labels,x+25*s,y+(bh-labels.length*f*1.19)/2,w-29*s,f,true,C.white);
-   rowTable(rows,x,y+bh,w,s,true,shares,minRow);
-   const end=y+bh+th;
+   const stretch=h-bh-th-fh;
+   rowTable(rows,x,y+bh,w,s,true,shares,minRow,stretch);
+   const end=y+bh+th+stretch;
    if(foot){doc.rect(x,end,w,fh).lineWidth(.4).fillAndStroke(C.pale,C.line);text(footLines,x+5*s,end+3*s,w-10*s,8*s,true);}
    doc.restore();
    doc.roundedRect(x,y,w,h,6).lineWidth(.8).stroke(C.red);
   }
   return h;
  }
- const a=[1,'ОБЛАСТЬ ПРИМЕНЕНИЯ',[['Параметр','Сведения'],['Предприятие',val(r.projectName)],['Категория',val(r.category)],['Область реализации',val(sections[0][1][0][0])]], [.34,.66]];
+ const a=[1,'ОБЛАСТЬ ПРИМЕНЕНИЯ',[['Параметр','Сведения'],['Категория',val(r.category)],['Область реализации',val(sections[0][1][0][0])]], [.34,.66]];
  const b=[2,'ТРЕБОВАНИЯ К КАЧЕСТВУ СЫРЬЯ',[['Показатель','Требование'],['Приёмка, документы, качество',val(sections[1][1][0][0])]], [.32,.68]];
  const c=[3,'РЕЦЕПТУРА',ingredients,[.09,.51,.20,.20],16,'Выход готового блюда (нетто): '+yieldText];
  const d=[4,'ТЕХНОЛОГИЧЕСКИЙ ПРОЦЕСС',[['Этап','Операция'],...sections[3][1].slice(1)], [.23,.77]];
- const e=[5,'ОФОРМЛЕНИЕ, ПОДАЧА, РЕАЛИЗАЦИЯ И ХРАНЕНИЕ',[['Параметр','Требование'],['Оформление и подача',val(r.serving)],['Реализация и хранение',storage],['Температура',temp||'Уточнить'],['Срок годности',term||'Подтвердить']], [.35,.65]];
+ const e=[5,'ОФОРМЛЕНИЕ, ПОДАЧА, РЕАЛИЗАЦИЯ И ХРАНЕНИЕ',[['Параметр','Требование'],['Оформление и подача','См. раздел 4'],['Реализация и хранение',storage],['Температура',temp||'Уточнить'],['Срок годности',term||'Подтвердить']], [.35,.65]];
  const f=[6,'ПОКАЗАТЕЛИ КАЧЕСТВА И БЕЗОПАСНОСТИ',sections[5][1],[.32,.68]];
  const n=[7,'ПИЩЕВАЯ ЦЕННОСТЬ',[['Показатель','На 100 г','На порцию'],...values.map(([label,v])=>[label,num(v),per(v)])],[.46,.27,.27]];
  const al=[8,'АЛЛЕРГЕНЫ',[['Аллерген','Наличие'],...allergenRows],[.51,.49]];
@@ -113,7 +114,7 @@ export function redElitePdf(input){
    text(['FARRUH AI'],60,y+8,140,20,true,C.white);
    text(['КУЛИНАРНЫЕ СТАНДАРТЫ'],60,y+34,140,7.5,true,C.white);
    doc.moveTo(208,y+11).lineTo(208,y+51).lineWidth(.5).stroke('#F7848D');
-   text(['ТЕХНИКО-ТЕХНОЛОГИЧЕСКАЯ','КАРТА (ТТК)'],220,y+9,P-245,14,true,C.white,true);
+   text(['ТЕХНИКО-ТЕХНОЛОГИЧЕСКАЯ','КАРТА (ТТК)'],220,y+9,275,13.5,true,C.white,true);
    for(let i=0;i<3;i++)doc.polygon([P-102+i*13,y+62],[P-66+i*13,y],[P-60+i*13,y],[P-96+i*13,y+62]).fill('#F65A6C');
   }
   y+=69;
@@ -122,7 +123,7 @@ export function redElitePdf(input){
   const left=rowTable(meta,X,y,mw,s,false,[.65,.35],16);
   const approval=[['УТВЕРЖДАЮ'],[val(r.approver)],['Подпись / дата: __________']];
   const right=rowTable(approval,X+mw+G,y,aw,s,false,[1],16);
-  if(draw){rowTable(meta,X,y,mw,s,true,[.65,.35],16);rowTable(approval,X+mw+G,y,aw,s,true,[1],16)}
+  if(draw){rowTable(meta,X,y,mw,s,true,[.65,.35],16,Math.max(0,right-left));rowTable(approval,X+mw+G,y,aw,s,true,[1],16,Math.max(0,left-right))}
   y+=Math.max(left,right)+G;
   const pair=Math.max(box(a,X,y,half,s,false),box(b,X+half+G,y,half,s,false));
   if(draw){box(a,X,y,half,s,true,pair);box(b,X+half+G,y,half,s,true,pair)}
