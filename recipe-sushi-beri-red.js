@@ -6,7 +6,7 @@ const font=new URL('./node_modules/dejavu-fonts-ttf/ttf/DejaVuSans.ttf',import.m
 const bold=new URL('./node_modules/dejavu-fonts-ttf/ttf/DejaVuSans-Bold.ttf',import.meta.url).pathname;
 const safe=v=>v==null||v===''?'—':String(v);
 const fmt=v=>v==null||v===''?'—':Number.isFinite(Number(v))?Number(v).toLocaleString('ru-RU',{maximumFractionDigits:3}):String(v);
-export const isSushiBeri=r=>!String(r?.projectName||'').trim()||/суши[\s-]*бери|sushi[\s-]*beri/i.test(r.projectName);
+export const isSushiBeri=r=>r?.projectId==='sushi-beri'||/суши[\s-]*бери|sushi[\s-]*beri/i.test(String(r?.projectName||''));
 export function redCardData(input){
  const {recipe:r,sections,nutrition}=recipeSections(input);
  const loss=i=>lossFromWeights(i.grossGrams,i.grams);
