@@ -1,7 +1,7 @@
 /* FARRUH AI · Real A4 showroom. Four editable reference designs.
  * Uses the original live editor and server PDF renderer; one shared recipe. */
-import {mountRedElitePage} from './ttk-red-elite-page.js?v=1';
-import {mountOnePageA4} from './ttk-one-page-a4.js?v=7';
+import {mountInlineTtkPage} from './ttk-inline-a4-editor.js?v=8';
+import {mountOnePageA4} from './ttk-one-page-a4.js?v=rollback1';
 const ui=(tag,cls,content)=>{
  const el=document.createElement(tag);
  if(cls)el.className=cls;
@@ -48,8 +48,8 @@ export function mountTtkRealPreview(editor,{getDraft,picker,intro}={}){
  stage.append(quickNav);
  const mast=ui('div','ttk-real-a4-mast');
  mast.append(ui('span','ttk-real-a4-kicker','FARRUH AI  /  PREMIUM A4'),
-  ui('h3','','RED ELITE · А4'),
-  ui('p','','Единый RED ELITE. Редактируй поля, а точный печатный лист открывай кнопкой PDF.'));
+  ui('h3','','4 шаблона технологической карты'),
+  ui('p','','Четыре варианта А4: каждый редактируется прямо на листе. После заполнения можно посмотреть и сохранить PDF.'));
  stage.append(mast);
  const gallery=ui('div','ttk-real-a4-gallery');
  stage.append(gallery);
@@ -59,7 +59,7 @@ export function mountTtkRealPreview(editor,{getDraft,picker,intro}={}){
  stage.append(startEdit);
  const output=ui('section','ttk-real-a4-output');
  output.setAttribute('aria-label','Просмотр выбранного шаблона');
- const live=mountRedElitePage(editor);
+ const live=mountInlineTtkPage(editor);
  const status=ui('p','ttk-real-a4-status','Заполняй поля на выбранном листе. Для проверки печатного вида открой PDF.');
  status.setAttribute('role','status');
  const actions=ui('div','ttk-real-a4-actions');
@@ -68,8 +68,6 @@ export function mountTtkRealPreview(editor,{getDraft,picker,intro}={}){
  preview.type='button';
  open.target='_blank';open.rel='noopener noreferrer';open.hidden=true;
  actions.append(preview,open);
- const exact=ui('button','ttk-red-elite-exact','◉ Предпросмотр PDF А4');exact.type='button';exact.addEventListener('click',()=>void showPdf());
- stage.append(exact);
  const frame=ui('iframe','ttk-real-a4-frame');
  frame.title='ТТК A4 — подлинный PDF выбранного дизайна';
  frame.setAttribute('loading','eager');
@@ -136,7 +134,6 @@ export function mountTtkRealPreview(editor,{getDraft,picker,intro}={}){
    objectUrl=URL.createObjectURL(blob);
    frame.src=objectUrl;frame.hidden=false;
    open.href=objectUrl;open.hidden=false;
- frame.scrollIntoView({behavior:'smooth',block:'start'});
    status.textContent='Печатная версия вашей ТТК «'+recipe.name+'». Выбранный дизайн: '+
      (picker.querySelector('[aria-pressed="true"] .ttk-design-info strong')?.textContent||selected)+'.';
   }catch(error){
