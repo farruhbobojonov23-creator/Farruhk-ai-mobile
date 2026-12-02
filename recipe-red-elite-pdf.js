@@ -11,7 +11,9 @@ const num=v=>v==null||v===''||!Number.isFinite(Number(v))?'—':Number(v).toLoca
 const overflow=()=>Object.assign(new Error('RED ELITE: ТТК не помещается на один читаемый лист А4. Сократите повторяющиеся описания; данные сохранены.'),{status:422,code:'TTK_A4_TOO_DENSE'});
 export function redElitePdf(input){
  const {recipe:r,sections,nutrition}=recipeSections(input);
- const doc=new PDFDocument({size:'A4',margin:0,bufferPages:true,info:{Title:'ТТК — '+r.name,Author:'FARRUH AI'}});
+ const parsed=new Date(r.cardDate||'');
+ const stamp=Number.isFinite(parsed.getTime())?parsed:new Date('2000-01-01T00:00:00Z');
+ const doc=new PDFDocument({size:'A4',margin:0,bufferPages:true,info:{Title:'ТТК — '+r.name,Author:'FARRUH AI',CreationDate:stamp,ModDate:stamp}});
  doc.registerFont('r',regular);doc.registerFont('b',bold);
  const P=595.276,H=841.89,X=16,W=P-32,G=7;
  const C={red:'#D40B25',dark:'#580813',ink:'#172334',line:'#A2A9B5',pale:'#FBE8EA',alt:'#F6F7F9',white:'#FFFFFF'};
