@@ -38,6 +38,11 @@ export function installRecipeExportApi(app,{request=fetch}={}){
    // pagination is editor-dependent, so retain a real PDF next to each tab.
    let pdfBase64;
    if(recipe){
+    if(isSushiBeri(recipe)){
+     const check=await request(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,action:'check'}),signal:AbortSignal.timeout(30000),redirect:'follow'});
+     const receiver=check.ok?await check.json():{};
+     if(receiver.receiverVersion!=='sushi-beri-red-a4-1')return res.status(409).json({code:'GOOGLE_TTK_RECEIVER_UPDATE_REQUIRED',error:'Для нового красно-белого шаблона обновите существующий Google Apps Script «Farukh AI ТТК». Сохранённые документы не изменены. Инструкция: /google-ttk-setup.html.'});
+    }
     const doc=recipePdf(recipe);
     const chunks=[];
     const bytes=await new Promise((resolve,reject)=>{
