@@ -28,7 +28,7 @@ export function redElitePdf(input){
  const allergenRows=matrix.groups.filter(g=>g.checked||g.possible||g.manual).map(g=>[g.name,g.checked?(g.confirmed?'Маркировка':'По составу'):g.possible?'Уточнить':'Отметка вручную: нет']);
  if(!allergenRows.length)allergenRows.push(['Не выявлены по составу','Сверить маркировку']);
  allergenRows.push(['Остальные','Отсутствие не подтверждено']);
- while(allergenRows.length<4)allergenRows.push(['','']);
+ while(allergenRows.length<6)allergenRows.push(['','']);
  const values=[['Энергия, ккал',nutrition.kcal],['Энергия, кДж',nutrition.kcal==null?null:Number(nutrition.kcal)*4.184],['Белки, г',nutrition.protein],['Жиры, г',nutrition.fat],['Углеводы, г',nutrition.carbs]];
  const per=(v)=>v!=null&&Number(r.netYieldGrams)>0?num(Number(v)*Number(r.netYieldGrams)/100):'—';
  const hasReference=(r.ingredients||[]).some(i=>i.nutritionOrigin==='reference');
@@ -61,7 +61,7 @@ export function redElitePdf(input){
  function rowTable(rows,x,y,w,s,draw,shares,minRow=0,stretch=0){
   let yy=y;
   for(let i=0;i<rows.length;i++){
-   const header=i===0,f=(header?7.7:7.6)*s,pad=2.3*s;
+   const header=i===0,f=(header?7.7:7.6)*s,pad=1.6*s;
    const ratio=rows[i].length===1?[1]:shares;
    const cells=rows[i].map((v,j)=>wrap(v,w*ratio[j]-2*pad,f,header));
    const h=Math.max((header?15:minRow||14)*s,...cells.map(l=>l.length*f*1.19+2*pad))+(header?0:stretch/Math.max(1,rows.length-1));
@@ -77,7 +77,7 @@ export function redElitePdf(input){
  }
  function box(b,x,y,w,s,draw,atLeast=0){
   const [n,title,rows,shares,minRow,foot]=b;
-  const f=9*s,labels=wrap(title,w-29*s,f,true),bh=Math.max(23*s,labels.length*f*1.19+9*s);
+  const f=8.8*s,labels=wrap(title,w-29*s,f,true),bh=Math.max(20*s,labels.length*f*1.19+7*s);
   const th=rowTable(rows,x,y+bh,w,s,false,shares,minRow);
   const footLines=foot?wrap(foot,w-10*s,8*s,true):[];
   const fh=foot?Math.max(19*s,footLines.length*9.52*s+6*s):0;
@@ -97,15 +97,16 @@ export function redElitePdf(input){
   }
   return h;
  }
- const a=[1,'ОБЛАСТЬ ПРИМЕНЕНИЯ',[['Параметр','Сведения'],['Категория',val(r.category)],['Область реализации',val(sections[0][1][0][0])]], [.34,.66]];
- const b=[2,'ТРЕБОВАНИЯ К КАЧЕСТВУ СЫРЬЯ',[['Показатель','Требование'],['Приёмка, документы, качество',val(sections[1][1][0][0])]], [.32,.68]];
- const c=[3,'РЕЦЕПТУРА',ingredients,[.09,.51,.20,.20],16,'Выход готового блюда (нетто): '+yieldText];
- const d=[4,'ТЕХНОЛОГИЧЕСКИЙ ПРОЦЕСС',[['Этап','Операция'],...sections[3][1].slice(1)], [.23,.77]];
- const e=[5,'ОФОРМЛЕНИЕ, ПОДАЧА, РЕАЛИЗАЦИЯ И ХРАНЕНИЕ',[['Параметр','Требование'],['Оформление и подача','См. раздел 4'],['Реализация и хранение',storage],['Температура',temp||'Уточнить'],['Срок годности',term||'Подтвердить']], [.35,.65]];
- const f=[6,'ПОКАЗАТЕЛИ КАЧЕСТВА И БЕЗОПАСНОСТИ',sections[5][1],[.32,.68]];
- const n=[7,'ПИЩЕВАЯ ЦЕННОСТЬ',[['Показатель','На 100 г','На порцию'],...values.map(([label,v])=>[label,num(v),per(v)])],[.46,.27,.27]];
- const al=[8,'АЛЛЕРГЕНЫ',[['Аллерген','Наличие'],...allergenRows],[.51,.49]];
- const eq=[9,'ОБОРУДОВАНИЕ И КОНТРОЛЬ',[['Оборудование / инвентарь','Контрольный параметр / допустимое значение'],[val(r.equipment),val(r.controlParameters)]],[.45,.55]];
+ const opt=v=>v==null?'':String(v);
+ const a=[1,'ОБЛАСТЬ ПРИМЕНЕНИЯ',[['Параметр','Сведения'],['Предприятие',opt(r.projectName)],['Подразделение',opt(r.subdivision)],['Область реализации',val(sections[0][1][0][0])]], [.48,.52],11];
+ const b=[2,'ТРЕБОВАНИЯ К КАЧЕСТВУ СЫРЬЯ',[['Показатель','Требование'],['ГОСТ / ТУ / ТР ТС',opt(r.rawStandards)],['Документы качества',opt(r.rawDocuments)],['Условия приёмки',val(sections[1][1][0][0])]], [.48,.52],11];
+ const c=[3,'РЕЦЕПТУРА',ingredients,[.09,.51,.20,.20],15,'Выход готового блюда (нетто), г: '+yieldText];
+ const d=[4,'ТЕХНОЛОГИЧЕСКИЙ ПРОЦЕСС',[['Этап','Операция','Режим'],...[r.preparation,r.forming||r.technology,r.serving,r.processStep4,r.processStep5,r.processStep6].map((v,i)=>[String(i+1),opt(v),opt(r['processRegime'+(i+1)])])],[.14,.59,.27],11];
+ const e=[5,'ОФОРМЛЕНИЕ, ПОДАЧА, РЕАЛИЗАЦИЯ И ХРАНЕНИЕ',[['Параметр','Требование'],['Оформление и подача','См. раздел 4'],['Реализация',storage],['Температура хранения',temp||'Уточнить'],['Срок годности',term||'Подтвердить'],['Транспортирование',opt(r.transport)]], [.49,.51],11];
+ const f=[6,'ПОКАЗАТЕЛИ КАЧЕСТВА И БЕЗОПАСНОСТИ',[['Показатель','Характеристика'],['Внешний вид',val(r.appearance)],['Консистенция',opt(r.consistency)],['Цвет',opt(r.color)],['Вкус',val(r.taste)],['Запах',opt(r.smell)],['Микробиология',opt(r.microbiology)],['Иные показатели',val(r.safety)]],[.40,.60],11];
+ const n=[7,'ПИЩЕВАЯ ЦЕННОСТЬ',[['Показатель','На 100 г','На порцию'],...values.map(([label,v])=>[label,num(v),per(v)])],[.46,.27,.27],11];
+ const al=[8,'АЛЛЕРГЕНЫ',[['Аллерген','Наличие'],...allergenRows],[.58,.42],11];
+ const eq=[9,'ОБОРУДОВАНИЕ И КОНТРОЛЬ',[['Оборудование / инвентарь','Контрольный параметр / допустимое значение'],...['','2','3'].map(k=>[opt(r['equipment'+k]),opt(r['controlParameters'+k])])],[.46,.54],11];
  function page(s,draw=false,extra=0){
   let y=9,half=(W-G)/2;
   if(draw){
@@ -136,7 +137,7 @@ export function redElitePdf(input){
   if(draw){box(c,X,y,half,s,true,middle);box(d,X+half+G,y,half,s,true,dh);box(e,X+half+G,y+dh+G,half,s,true,middle-dh-G)}
   y+=middle+G;
   // Wider quality cells keep safety descriptions readable.
-  const fw=(W-2*G)*.43,nw=(W-2*G)*.31,aw2=W-2*G-fw-nw;
+  const fw=(W-2*G)*.40,nw=(W-2*G)*.33,aw2=W-2*G-fw-nw;
   const triple=Math.max(box(f,X,y,fw,s,false),box(n,X+fw+G,y,nw,s,false),box(al,X+fw+nw+2*G,y,aw2,s,false));
   if(draw){box(f,X,y,fw,s,true,triple);box(n,X+fw+G,y,nw,s,true,triple);box(al,X+fw+nw+2*G,y,aw2,s,true,triple)}
   y+=triple+G;
