@@ -283,15 +283,15 @@ export function individualRecipeFields(recipe={}){
  const name=String(recipe.name||'').trim()||'указанное блюдо';
  const title='«'+name+'»';
  const names=[...new Set((Array.isArray(recipe.ingredients)?recipe.ingredients:[]).map(i=>String(i?.name||'').trim()).filter(Boolean))];
- const list=names.slice(0,4).join(', ')+(names.length>4?' и др.':'');
+ const list=names.slice(0,3).join(', ')+(names.length>3?' и др.':'');
  const ingredients=list||'компоненты по рецептуре';
  const pieces=Math.max(1,Math.trunc(Number(recipe.pieces)||8));
  return {...base,
-  rawRequirements:base.rawRequirements+' Для '+title+' проверяют '+ingredients+'.',
-  preparation:base.preparation+' Компоненты: '+ingredients+' (по нормам закладки).',
-  forming:base.forming+' Для '+title+': '+ingredients+'.',
+  rawRequirements:'Для '+title+' проверяют '+ingredients+'. Приёмка: маркировка, сроки, упаковка, температура и документы по ТР ЕАЭС; сырьё с признаками порчи исключают.',
+  preparation:base.preparation+' Состав: '+ingredients+'.',
+  forming:base.forming+' Состав: '+ingredients+'.',
   serving:base.serving+' '+title+' — '+pieces+' шт. по карте.',
-  storage:base.storage+' Для '+title+' — по утверждённым данным предприятия.',
+  storage:base.storage+' '+title+': по утверждённым данным предприятия.',
   appearance:base.appearance+' Контроль '+title+'.',
   taste:base.taste+' Сверяют с образцом '+title+'.',
   safety:base.safety+' Контроль '+title+'.'
@@ -302,7 +302,7 @@ export const categoryTextFields=['rawRequirements','preparation','forming','serv
 // Upgrade known default text only. User-written descriptions remain intact.
 export function resolveCategoryFields(recipe){
  if(recipe.customTemplate===true)return {...recipe};
- const next=individualRecipeFields(recipe);
+ const next=String(recipe.name||'').trim()?individualRecipeFields(recipe):templateFor(recipe.category,recipe.pieces);
  const legacy=legacyIndividualRecipeFields(recipe);
  const compact=previousCompactRecipeFields(recipe);
  const known=recipeCategories.flatMap(c=>[legacyTemplateFor(c,recipe.pieces),templateFor(c,recipe.pieces),{...previousCategoryFields[c],safety:rollTemplate.safety+' Контролируют подготовку компонентов и операции, указанные в технологическом процессе категории «'+c+'».'}]);
