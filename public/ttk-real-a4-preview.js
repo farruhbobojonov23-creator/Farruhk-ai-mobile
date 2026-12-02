@@ -1,7 +1,7 @@
 /* FARRUH AI · Real A4 showroom. Four editable reference designs.
  * Uses the original live editor and server PDF renderer; one shared recipe. */
-import {mountInlineTtkPage} from './ttk-inline-a4-editor.js?v=8';
-import {mountOnePageA4} from './ttk-one-page-a4.js?v=6';
+import {mountRedElitePage} from './ttk-red-elite-page.js?v=1';
+import {mountOnePageA4} from './ttk-one-page-a4.js?v=7';
 const ui=(tag,cls,content)=>{
  const el=document.createElement(tag);
  if(cls)el.className=cls;
@@ -59,7 +59,7 @@ export function mountTtkRealPreview(editor,{getDraft,picker,intro}={}){
  stage.append(startEdit);
  const output=ui('section','ttk-real-a4-output');
  output.setAttribute('aria-label','Просмотр выбранного шаблона');
- const live=mountInlineTtkPage(editor);
+ const live=mountRedElitePage(editor);
  const status=ui('p','ttk-real-a4-status','Заполняй поля на выбранном листе. Для проверки печатного вида открой PDF.');
  status.setAttribute('role','status');
  const actions=ui('div','ttk-real-a4-actions');
