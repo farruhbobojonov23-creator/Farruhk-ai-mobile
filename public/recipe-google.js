@@ -2,7 +2,7 @@ import {postGooglePacket} from './google-sync-transport.js?v=1';
 import {readyArchive,recipeDigest} from './recipe-release.js';
 const PROJECT_CATALOG_KEY='farruh-ai-project-catalog-v1';
 const PROJECT_FILTER_KEY='farruh-ai-ttk-project-filter-v2';
-const A4_PDF_VERSION='red-elite-a4-v2';
+export const A4_PDF_VERSION='red-elite-a4-v3';
 // Include the PDF design version in the receiver digest to refresh the same file, not create a duplicate.
 const pdfDigest=recipe=>recipeDigest({recipe,pdfLayout:A4_PDF_VERSION});
 function linkedProjects(state){
@@ -84,7 +84,7 @@ export function mountGoogleSync({getState,store,onState,notify,mountRoot=null}){
   const fallback=selected==='all'||selected==='sushi-beri'?config?.documentUrl:null;
   try{const u=new URL(chosen?.documentUrl||fallback);if(u.protocol==='https:'&&u.hostname==='docs.google.com')safeUrl=u.href}catch{}
   documentLink.hidden=!safeUrl;
-  documentLink.textContent=chosen?'Открыть Google-документ этого проекта':'Открыть Google-документ';
+  documentLink.textContent=chosen?'Открыть оглавление проекта (Google Docs)':'Открыть оглавление (Google Docs)';
   if(safeUrl)documentLink.href=safeUrl;
   retryButton.hidden=!config?.enabled||!count;
   retryButton.disabled=running;
