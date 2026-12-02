@@ -2,7 +2,7 @@ name: MORE SUSHI STUDIO Browser QA
 on:
   workflow_dispatch:
   push:
-    branches: [more-sushi-studio-free]
+    branches: [more-sushi-studio-free, fix/more-sushi-ttk-clarity-20261203]
     paths:
       - 'more-sushi-studio-free/index.html'
       - 'more-sushi-studio-free/photos/**'
@@ -91,6 +91,10 @@ jobs:
                   await page.locator('#preview28').click();
                   await page.locator('#previewFrame28').waitFor({state:'visible'});
                   check(await page.locator('#previewFrame28').evaluate(f=>f.srcdoc.includes('ТЕХНИКО-ТЕХНОЛОГИЧЕСКАЯ КАРТА')&&!f.srcdoc.includes('id="ingredients28"')),'separate A4 preview without editor controls');
+                  const clarity = await page.frameLocator('#previewFrame28').locator('.paper').evaluate(p=>({label:getComputedStyle(p.querySelector('.fields label')).color,rule:getComputedStyle(p.querySelector('.recipe th')).borderTopColor,header:getComputedStyle(p.querySelector('.block h3')).color,footer:p.querySelector('.paperfoot').getBoundingClientRect().bottom,paper:p.getBoundingClientRect().bottom,height:p.clientHeight,scroll:p.scrollHeight}));
+                  check(clarity.label==='rgb(21, 21, 21)'&&clarity.rule==='rgb(140, 121, 91)'&&clarity.header==='rgb(255, 255, 255)','TTK preview contrast',clarity);
+                  check(clarity.scroll<=clarity.height+1&&clarity.footer<=clarity.paper,'TTK preview A4 fit',clarity);
+                  await page.screenshot({path:'mss-qa-results/393-ttk-clarity.png'});
                   await page.locator('#previewClose28').click();
                   await page.locator('#editorTabs34 [data-tab=recipe]').click();
                   await page.locator('#ingredients28').click();
