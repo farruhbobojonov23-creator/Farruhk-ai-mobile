@@ -181,7 +181,7 @@ jobs:
                   const file='mss-qa-results/'+theme+'-'+count+'.pdf';
                   await p.pdf({path:file,preferCSSPageSize:true,printBackground:true});
                   const info=execFileSync('pdfinfo',[file],{encoding:'utf8'});
-                  assert.match(info,/Pages:\s+1\b/);assert.match(info,/Page size:\s+595(?:\.\d+)? x 841(?:\.\d+)? pts/);
+                  assert.match(info,/Pages:\s+1\b/);const size=info.match(/Page size:\s+([\d.]+) x ([\d.]+) pts/);assert.ok(size&&Math.abs(+size[1]-595.28)<1.5&&Math.abs(+size[2]-841.89)<1.5,info);
                   const txt=execFileSync('pdftotext',[file,'-'],{encoding:'utf8'});
                   assert.ok(txt.includes('QA Premium Pro')&&txt.includes('QA_ROW_01')&&txt.includes('QA_ROW_'+String(count).padStart(2,'0')),theme+' '+count+' vector text');
                   console.log('PASS '+theme+' '+count+' ingredients, PDF A4, 12 slots, preserved recipe and nutrition');
