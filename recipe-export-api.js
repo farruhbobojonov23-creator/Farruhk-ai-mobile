@@ -31,7 +31,7 @@ export function installRecipeExportApi(app,{request=fetch}={}){
     return res.status(400).json({error:'Неверный идентификатор удаляемой ТТК.'});
    const projectId=String(recipe?.projectId||req.body?.projectId||'').trim().slice(0,100);
    const projectName=String(req.body?.projectName||recipe?.projectName||'').trim().slice(0,120);
-   if(recipe&&projectName)recipe.projectName=projectName;
+   // Routing title is independent of the canonical recipe PDF. Preserve the same input used for local download.
    if(recipe&&recipe.status!=='ready')return res.status(400).json({error:'В Google передаются только готовые ТТК.'});
    if(recipe&&!/^[a-f0-9]{64}$/.test(digest||''))return res.status(400).json({error:'Неверная версия ТТК.'});
    // The PDF is the canonical one-page A4 print version. Google Docs
@@ -54,6 +54,7 @@ export function installRecipeExportApi(app,{request=fetch}={}){
     if(bytes.length>3*1024*1024)throw Error('PDF ТТК превышает лимит синхронизации.');
     pdfBase64=bytes.toString('base64');
    }
+   if(recipe&&projectName)recipe.projectName=projectName;
    const payload={key,action,digest,projectId,projectName,...(recipeId?{recipeId}:{}),...(recipe?recipeSections(recipe):{}),...(recipe&&isSushiBeri(recipe)?{redCard:((d)=>({...d,gridElite:redGridData(d)}))(redCardData(recipe))}:{}),...(pdfBase64?{pdfBase64,pdfPageCount:1}: {})};
    const response=await request(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(100000),redirect:'follow'});
    if(!response.ok)throw Error('Google временно недоступен. Сохранённая ТТК осталась на устройстве.');
