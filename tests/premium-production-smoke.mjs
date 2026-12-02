@@ -219,7 +219,7 @@ async function auditRoyal(page,tag,mobile,errors){
    });
    check(tag+' four-layout choice opens directly editable actual TTK, not static PDF',
      inlineState.visible&&inlineState.layout==='gold-allergen'&&inlineState.name&&
-     inlineState.rows>=1&&inlineState.allergens===8&&inlineState.pdfHidden,inlineState);
+     inlineState.rows>=1&&inlineState.allergens===15&&inlineState.pdfHidden,inlineState);
    const onePage=await page.evaluate(()=>{
      const page=document.querySelector('#ttk-live-page');
      const outer=page.getBoundingClientRect();
@@ -337,7 +337,7 @@ async function auditRoyal(page,tag,mobile,errors){
        soy:row('Соя')?.querySelector('strong')?.textContent};
    });
    check(tag+' live allergen matrix checks fish and dairy, warns for sauces',
-      matrix.count===8&&matrix.fish==='✓'&&matrix.milk==='✓'&&matrix.soy==='?',matrix);
+      matrix.count===15&&matrix.fish==='✓'&&matrix.milk==='✓'&&matrix.soy==='?',matrix);
    await page.locator('#card-chef').fill('Фаррух');
    await page.locator('#card-approver').fill('Бободжонов');
    await page.evaluate(()=>{const input=document.getElementById('nutrition-auto');input.checked=false;input.dispatchEvent(new Event('change',{bubbles:true}))});
