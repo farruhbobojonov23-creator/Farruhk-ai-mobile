@@ -273,7 +273,7 @@ jobs:
                   const called=await p.evaluate(()=>{let c=0;window.print=()=>c++;printDoc();return c});assert.equal(called,1);
                   const file='mss-qa-results/designer-custom.pdf';await p.pdf({path:file,preferCSSPageSize:true,printBackground:true});
                   assert.match(execFileSync('pdfinfo',[file],{encoding:'utf8'}),/Pages:\s+1\b/);
-                  assert.ok(execFileSync('pdftotext',[file,'-'],{encoding:'utf8'}).includes('Рецептура PRO'));
+                  const printedText=execFileSync('pdftotext',[file,'-'],{encoding:'utf8'}); assert.match(printedText,/РЕЦЕПТУРА\s+PRO/iu,'Custom heading must be present in PDF (uppercase CSS)');
                 }
                 await p.reload();await p.evaluate(()=>fresh('gold'));await p.locator('#ttkDesignQuick50').click();await ready();
                 assert.equal(await p.locator('#d50Global [data-design-field=band]').inputValue(),'#27485f');
