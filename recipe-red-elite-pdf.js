@@ -125,7 +125,7 @@ export function redElitePdf(input){
   const mw=W*.70,aw=W-mw-G;
   const meta=[['№ ТТК: '+val(r.cardNumber),'Дата разработки: '+val(r.cardDate)],['Наименование блюда: '+val(r.name)],['Предприятие: '+val(r.projectName)]];
   const left=rowTable(meta,X,y,mw,s,false,[.65,.35],13);
-  const approval=[['УТВЕРЖДАЮ'],[val(r.approver)],['Подпись / дата: __________']];
+  const approval=[['УТВЕРЖДАЮ'],['Должность / Ф.И.О. '+val(r.approver)],['Подпись / дата: __________']];
   const right=rowTable(approval,X+mw+G,y,aw,s,false,[1],13);
   if(draw){rowTable(meta,X,y,mw,s,true,[.65,.35],13,Math.max(0,right-left));rowTable(approval,X+mw+G,y,aw,s,true,[1],13,Math.max(0,left-right))}
   y+=Math.max(left,right)+G;
@@ -146,7 +146,7 @@ export function redElitePdf(input){
   if(draw)text(note,X+4,y,W-8,6.5*s,false);
   y+=note.length*6.5*s*1.19+5;
   const footerH=25;
-  if(draw){grad(9,y,P-18,footerH,8);text(wrap('Разработал: '+val(r.chef),W*.52,8*s,true),X+4,y+5,W*.52,8*s,true,C.white);text(['Подпись: __________   Дата: __________'],X+W*.55,y+5,W*.45,7.4*s,true,C.white);}
+  if(draw){grad(9,y,P-18,footerH,8);text(wrap('Разработал: '+val(r.chef),W*.32,8*s,true),X+4,y+5,W*.32,8*s,true,C.white);text(['Подпись: __________   Дата: __________'],X+W*.34,y+5,W*.46,7.4*s,true,C.white);text(['FARRUH AI'],X+W*.83,y+5,W*.16,7.4*s,true,C.white,true);}
   return y+footerH;
  }
  let scale=1;
