@@ -2694,7 +2694,8 @@ $('responsibleSettings').onclick=()=>{$('defaultAuthor').value=lastBrand.author|
 $('cancelResponsible').onclick=()=>rd.close();$('saveResponsible').onclick=()=>{const a=$('defaultAuthor').value.trim(),b=$('defaultApprover').value.trim();if(!a||!b)return;lastBrand={...lastBrand,author:a,approver:b};try{localStorage.setItem('mss-demo-brand',JSON.stringify(lastBrand))}catch{ $('status').textContent='Не удалось сохранить настройки на устройстве';return}field('author').value=a;field('approver').value=b;fillResponsible();rd.close();$('status').textContent='✓ Ответственные лица сохранены для новых ТТК'};
 // Retain the four original reference images in the template cards; no synthetic miniature.
 
-function fitsA4(){const p=$('paper');const footer=p.querySelector('.paperfoot');return !!footer&&p.clientHeight>0&&p.scrollHeight<=p.clientHeight+1&&footer.getBoundingClientRect().bottom<=p.getBoundingClientRect().bottom-12}
+function fitsA4(p=$('paper')){const footer=p.querySelector('.paperfoot');return !!footer&&p.clientHeight>0&&p.scrollHeight<=p.clientHeight+1&&footer.getBoundingClientRect().bottom<=p.getBoundingClientRect().bottom-12}
+function fitA4Modes65(p){p.classList.remove('tight','dense28');p.classList.add('print-check');let mode='Стандартный';let ok=fitsA4(p);if(!ok){p.classList.add('tight');mode='Компактный';ok=fitsA4(p)}if(!ok){p.classList.add('dense28');mode='Плотный';ok=fitsA4(p)}return {ok,mode}}
 printDoc=function(){fillResponsible();preparePrint();const p=$('paper');p.classList.remove('tight');p.classList.add('print-check');if(!fitsA4())p.classList.add('tight');const ok=fitsA4();p.classList.remove('print-check');if(!ok){p.classList.remove('tight');$('status').textContent='ТТК не помещается на А4 — сократите длинные поля или строки рецептуры.';return}window.print()};
 window.addEventListener('afterprint',()=>$('paper').classList.remove('tight'));
 
@@ -2842,7 +2843,7 @@ function setFocus28(on){document.body.classList.toggle('focus28',on);$('focus28'
 $('focus28').onclick=()=>setFocus28(!document.body.classList.contains('focus28'));focusExit28.onclick=()=>setFocus28(false);
 const previewDialog28=document.createElement('dialog');previewDialog28.className='preview-dialog28';previewDialog28.innerHTML='<h2>Предпросмотр А4</h2><div id="previewStatus28" role="status"></div><div class="row"><button class="primary" id="previewPrint28">PDF / печать</button><button class="secondary" id="previewClose28">Вернуться к редактированию</button></div><div id="previewBox28"><iframe id="previewFrame28" title="Чистая ТТК А4" sandbox=""></iframe></div>';document.body.append(previewDialog28);
 function clearLayout28(){const p=$('paper');p.classList.remove('print-check','tight','dense28')}
-function fitPaper28(){const p=$('paper');fillResponsible();preparePrint();clearLayout28();p.classList.add('print-check');let mode='Стандартный';if(!fitsA4()){p.classList.add('tight');mode='Компактный'}if(!fitsA4()){p.classList.add('dense28');mode='Плотный'}return {ok:fitsA4(),mode}}
+function fitPaper28(){const p=$('paper');fillResponsible();preparePrint();clearLayout28();return fitA4Modes65(p)}
 function sizePreview28(){const w=$('previewBox28').clientWidth;if(!w)return;const scale=Math.min(1,w/794);$('previewFrame28').style.transform='scale('+scale+')';$('previewBox28').style.height=(1123*scale)+'px'}
 $('preview28').onclick=()=>{const result=fitPaper28(),p=$('paper'),clone=p.cloneNode(true);const src=[...p.querySelectorAll('input[type=checkbox]')],dst=[...clone.querySelectorAll('input[type=checkbox]')];dst.forEach((e,i)=>{e.toggleAttribute('checked',!!src[i]?.checked);e.disabled=true});clone.querySelectorAll('.screen-only,.screen-note,.empty-print,input:not([type=checkbox]),select,textarea').forEach(e=>e.remove());const style=document.querySelector('head style').textContent;clearLayout28();$('previewFrame28').srcdoc='<!doctype html><html lang="ru"><meta charset="utf-8"><style>'+style+'html,body{margin:0;padding:0;background:white;overflow:hidden}.paper{margin:0!important;max-width:none!important}.paper.print-check{box-shadow:none!important}</style><body><div class="sheetwrap">'+clone.outerHTML+'</div></body></html>';$('previewStatus28').textContent=result.ok?'✓ 1 лист А4 · '+result.mode:'⚠ Не помещается на один А4. Сократите текст или строки.';$('previewPrint28').disabled=!result.ok;previewDialog28.showModal();sizePreview28()};
 $('previewClose28').onclick=()=>previewDialog28.close();$('previewPrint28').onclick=()=>{previewDialog28.close();printDoc()};new ResizeObserver(sizePreview28).observe($('previewBox28'));
@@ -3256,7 +3257,7 @@ const dash36=dashboard32;dashboard32=function(){dash36();const b=$('metrics32').
 type30.addEventListener('change',syncEditor35);
 const qa36=el35('button','secondary','Проверка кнопок и А4');qa36.type='button';settings32.querySelector('.row').prepend(qa36);
 const report36=el35('div','check-results36');report36.setAttribute('role','status');settings32.querySelector('.row').after(report36);
-function fitClone36(p){const footer=p.querySelector('.paperfoot');p.classList.remove('tight','dense28');p.classList.add('print-check');const fits=()=>!!footer&&p.scrollHeight<=p.clientHeight+1&&footer.getBoundingClientRect().bottom<=p.getBoundingClientRect().bottom-12;let mode='Стандартный';if(!fits()){p.classList.add('tight');mode='Компактный'}if(!fits()){p.classList.add('dense28');mode='Плотный'}return {ok:fits(),mode}}
+function fitClone36(p){return fitA4Modes65(p)}
 function paperClone36(){
  const src=$('paper'),p=src.cloneNode(true);p.classList.remove('tight','dense28','print-check');p.removeAttribute('data-tab34');
  p.querySelectorAll('.printvalue').forEach(e=>e.remove());const from=[...src.querySelectorAll('input,select,textarea')],to=[...p.querySelectorAll('input,select,textarea')];
@@ -4163,8 +4164,10 @@ showMode('all');
 (()=>{
  const has=v=>v!=null&&String(v).trim()!=='';
  const num=v=>has(v)&&Number.isFinite(+v)&&+v>=0;
- function collectionState19(d){
-  const f=d.fields||{},rows=(d.rows||[]).filter(r=>has(r.name)||has(r.gross)||has(r.net)),issues=linkIssues31(d,docs);
+ let statusDocs65=null,statusCache65=new WeakMap(),statusMemo65=new Map();
+ function collectionState19(d){if(statusDocs65!==docs){statusDocs65=docs;statusCache65=new WeakMap();statusMemo65=new Map()}if(statusCache65.has(d))return statusCache65.get(d);const result=computeCollectionState65(d);statusCache65.set(d,result);return result}
+ function computeCollectionState65(d){
+  const f=d.fields||{},rows=(d.rows||[]).filter(r=>has(r.name)||has(r.gross)||has(r.net)),issues=linkIssues31(d,docs,statusMemo65);
   const multi=typeOf30(d)==='pf'&&d.outputMode30==='multi',outs=d.outputs30||[];
   const validRecipe=rows.length>0&&rows.every(r=>has(r.name)&&num(r.gross)&&num(r.net)&&+r.net>0&&+r.net<=+r.gross);
   const mass=multi?totals30(rows,outs).valid:num(f.yield)&&+f.yield>0;
