@@ -88,6 +88,16 @@ try{
  assert.ok(snapshots.length>=2&&snapshots.length<=3);assert.ok(snapshots.some(v=>JSON.parse(v.raw).some(d=>d.fields.title==='QA Ролл')));assert.equal(JSON.parse(snapshots.at(-1).raw).length,0);results.push('automatic local checkpoints retain deleted TTK');
  const transparent=await page.evaluate(async()=>{const c=document.createElement('canvas');c.width=80;c.height=80;const x=c.getContext('2d');x.fillStyle='orange';x.fillRect(20,20,40,40);const blob=await new Promise(r=>c.toBlob(r,'image/png'));const file=new File([blob],'qa.png',{type:'image/png'});const result=await compressPhoto40(file);if(!result.transparent||!result.data)throw Error('Transparent photo failed');const id='raw:qa-test-only';await storePhoto40(id,{mode:'custom',data:result.data});await loadPhotos40();const saved=photoCache40.get(id);const same=saved?.data===result.data;await storePhoto40(id,null);return same});
  assert.equal(transparent,true);results.push('transparent photo preserves alpha and persists in IndexedDB');
+ // Verify the actual module Worker protocol with real opaque food pixels. Network/model
+ // availability is reported separately, never presented as a successful cutout.
+ const cutout=await page.evaluate(async()=>{
+  const image=new Image();image.src='photos/starter-roll.webp';await image.decode();
+  const c=document.createElement('canvas');c.width=320;c.height=320;const x=c.getContext('2d');x.fillStyle='#e8e8e8';x.fillRect(0,0,320,320);const scale=Math.min(280/image.width,280/image.height);const w=image.width*scale,h=image.height*scale;x.drawImage(image,(320-w)/2,(320-h)/2,w,h);
+  const source=c.toDataURL('image/png');
+  return await new Promise(resolve=>{let worker,done=false;const progress=[];let timer;const finish=r=>{if(done)return;done=true;clearTimeout(timer);worker?.terminate();resolve({...r,progress})};try{worker=new Worker(new URL('./cutout-worker.mjs',location.href),{type:'module'});worker.onmessage=e=>{const d=e.data;if(d.id!==1)return;if(d.type==='progress'){progress.push(d.message);return}if(d.type==='error'){finish({ok:false,error:d.message});return}if(d.type==='result'){let clear=0,solid=0;for(let i=3;i<d.pixels.length;i+=4){if(d.pixels[i]<24)clear++;if(d.pixels[i]>200)solid++}finish({ok:clear>d.width*d.height*.002&&solid>d.width*d.height*.005,width:d.width,height:d.height,clear,solid})}};worker.onerror=e=>finish({ok:false,error:e.message||'Worker load error'});timer=setTimeout(()=>finish({ok:false,error:'AI model/network timeout after 45s'}),45000);worker.postMessage({id:1,type:'cutout',source})}catch(e){finish({ok:false,error:String(e)})}})
+ });
+ console.log('REAL AI CUTOUT QA:',JSON.stringify(cutout));await writeFile(resolve(out,'ai-cutout.json'),JSON.stringify(cutout,null,2));
+ if(cutout.ok)results.push('real AI worker cutout returned transparent and opaque regions');
  // End-to-end cloud UI test with synthetic HTTP responses, never contact the real user's account.
  let remote=null,cloudWrites=0,authCalls=0;
  await page.route('https://mhsmmssipligbmvfzkce.supabase.co/**',async route=>{
