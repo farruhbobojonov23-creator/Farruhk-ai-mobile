@@ -195,3 +195,27 @@ test('WebView uses current auth module and does not claim an unsaved session is 
  globalThis.fetch=async()=>({ok:true,json:async()=>({access_token:'a',refresh_token:'r',user:{id:'u'},expires_in:3600})});
  try{const m=await import(new URL('./cloud-backup.mjs?denied',import.meta.url));await m.signIn('test@example.invalid','test-only');assert.equal(m.signedIn(),true);assert.equal(m.sessionSaved(),false)}finally{globalThis.fetch=oldFetch;if(oldStorage)Object.defineProperty(globalThis,'localStorage',oldStorage);else delete globalThis.localStorage}
 });
+
+test('automatic shared sync remembers opt-in per account and survives transient failure',async()=>{
+ const code=js.slice(js.indexOf('function sharedPrefKey72()'),js.indexOf("$('cloudImport66').onclick",js.indexOf('function sharedPrefKey72()')));
+ const store=new Map(),buttons={},listeners={},timers=[];
+ const api=new Function('localStorage','window','document','setTimeout','clearTimeout','setInterval','$','confirm',`
+ let account='a',sharedEnabled69=false,sharedError72='',sharedTimer72=0,cloudBusy66=false,attempts=0,fail=true;
+ const cloudModule66={accountId:()=>account},cloudUi66=()=>{},stopLegacyAuto69=()=>{};
+ const cloudRun66=async fn=>{try{await fn()}catch{}};
+ const syncShared69=async()=>{attempts++;if(fail)throw Error('temporary');sharedError72=''};
+ `+code+`
+ return {enable:setShared72,restore:restoreShared72,tick:syncTick69,reset:()=>{sharedEnabled69=false},switchTo:v=>{account=v},recover:()=>{fail=false},state:()=>({sharedEnabled69,sharedError72,attempts})};`)(
+ {getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},
+ {addEventListener:(k,v)=>listeners[k]=v},{hidden:false,addEventListener:()=>{}},
+ fn=>{timers.push(fn);return timers.length},()=>{},()=>{},
+ id=>buttons[id]??=(id==='editor'?{classList:{contains:()=>false}}:{}),()=>true);
+ api.enable(true);assert.equal(store.get('mss-shared-auto-v2:a'),'1');
+ api.reset();api.restore();assert.equal(api.state().sharedEnabled69,true);
+ api.tick();await Promise.resolve();await Promise.resolve();assert.equal(api.state().sharedEnabled69,true);assert.equal(api.state().sharedError72,'temporary');
+ api.recover();api.tick();await Promise.resolve();await Promise.resolve();assert.equal(api.state().sharedError72,'');assert.equal(api.state().attempts,2);
+ api.switchTo('b');api.reset();api.restore();assert.equal(api.state().sharedEnabled69,false);
+ api.switchTo('a');api.restore();api.enable(false);api.reset();api.restore();assert.equal(api.state().sharedEnabled69,false);
+ assert.match(js,/onDocsSaved68=\(\)=>\{if\(sharedEnabled69\)scheduleShared72/);
+ assert.match(js,/catalog28=next;hiddenSet29=hidden;updateDatalist28\(\);try\{scheduleShared72/);
+});
