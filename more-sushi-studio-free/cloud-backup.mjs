@@ -10,6 +10,7 @@ export async function signIn(email,password){
  session={token:d.access_token,user:d.user.id,expires:Date.now()+Number(d.expires_in||3600)*1000-15000};
 }
 export function signOut(){session=null}
+export function accountId(){return signedIn()?session.user:null}
 async function api(query,method='GET',payload){
  if(!signedIn()){signOut();throw Error('Войдите в облако заново')}
  const r=await fetch(base+'/rest/v1/mss_studio_backup_v1'+query,{method,headers:{apikey:key,Authorization:'Bearer '+session.token,'Content-Type':'application/json',Prefer:'return=representation'},...(payload===undefined?{}:{body:JSON.stringify(payload)})});
@@ -21,5 +22,13 @@ export async function saveBackup(docs,priorRevision){
  const record={revision:crypto.randomUUID(),docs,saved_at:new Date().toISOString()};
  const rows=priorRevision?await api('?revision=eq.'+encodeURIComponent(priorRevision),'PATCH',record):await api('','POST',record);
  if(rows.length!==1)throw Error('Копия изменилась на другом устройстве; прочитайте её снова');
+ return rows[0];
+}
+
+export async function readShared(){const rows=await api('?select=revision,docs,ingredients,saved_at&limit=1');return rows[0]||null}
+export async function saveShared(docs,ingredients,priorRevision){
+ const record={revision:crypto.randomUUID(),docs,ingredients,saved_at:new Date().toISOString()};
+ const rows=priorRevision?await api('?revision=eq.'+encodeURIComponent(priorRevision),'PATCH',record):await api('','POST',record);
+ if(rows.length!==1)throw Error('Общая база изменилась на другом устройстве. Повторите синхронизацию.');
  return rows[0];
 }
