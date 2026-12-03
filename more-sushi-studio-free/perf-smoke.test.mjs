@@ -188,7 +188,7 @@ test('compact home reserves panorama and identifies sync scope',()=>{
 });
 
 test('WebView uses current auth module and does not claim an unsaved session is remembered',async()=>{
- assert.equal((html.match(/import\('\.\/cloud-backup\.mjs\?v=71'\)/g)||[]).length,2);
+ assert.equal((html.match(/import\('\.\/cloud-backup\.mjs\?v=73'\)/g)||[]).length,2);
  assert.match(html,/cloudModule66\.sessionSaved\(\)/);
  const oldFetch=globalThis.fetch,oldStorage=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>null,setItem:()=>{throw Error('storage denied')},removeItem:()=>{}}});
@@ -218,4 +218,18 @@ test('automatic shared sync remembers opt-in per account and survives transient 
  api.switchTo('a');api.restore();api.enable(false);api.reset();api.restore();assert.equal(api.state().sharedEnabled69,false);
  assert.match(js,/onDocsSaved68=\(\)=>\{if\(sharedEnabled69\)scheduleShared72/);
  assert.match(js,/catalog28=next;hiddenSet29=hidden;updateDatalist28\(\);try\{scheduleShared72/);
+});
+
+test('visual assets merge independently, verify payload hash and retain conflicting records',async()=>{
+ const {assetDigest,assetAction,syncAssets}=await import('./asset-sync.mjs');
+ const a={kind:'photo',record:{id:'category:1',mode:'custom',data:'a'}},b={kind:'photo',record:{id:'category:1',mode:'custom',data:'b'}},h={kind:'visibility',keys:['salt']};
+ const ha=await assetDigest(a),hb=await assetDigest(b),hh=await assetDigest(h);
+ assert.equal(assetAction(ha,hb,null),'conflict');assert.equal(assetAction(ha,hb,ha),'pull');assert.equal(assetAction(ha,hb,hb),'push');assert.equal(assetAction(null,hb,ha),'pull');
+ const local=new Map([['photo/category:1',a],['raw-visibility',h]]),remote=new Map([['photo/category:1',{asset_id:'photo/category:1',revision:'1',digest:hb,payload:b}],['panorama',{asset_id:'panorama',revision:'1',digest:hh,payload:h}]]),base={};
+ const transport={listAssets:async()=>[...remote.values()].map(({payload,...m})=>m),readAsset:async(id,rev)=>remote.get(id),saveAsset:async(id,digest,payload,rev)=>{remote.set(id,{asset_id:id,digest,payload,revision:'2'})}};
+ const result=await syncAssets({transport,local,baseline:base,readLocal:async id=>local.get(id),applyLocal:async(id,p)=>local.set(id,p),ensureAccount:()=>{},onBaseline:(id,d)=>base[id]=d});
+ assert.deepEqual(result,{pushed:1,pulled:1,conflicts:['photo/category:1']});assert.deepEqual(local.get('photo/category:1'),a);assert.deepEqual(remote.get('photo/category:1').payload,b);assert.equal(base['raw-visibility'],hh);
+ const pull=await syncAssets({transport,local,baseline:{...base,'photo/category:1':ha},readLocal:async id=>local.get(id),applyLocal:async(id,p)=>local.set(id,p),ensureAccount:()=>{},onBaseline:()=>{}});
+ assert.equal(pull.pulled,1);assert.deepEqual(local.get('photo/category:1'),b);
+ assert.match(html,/Фото и оформление: подключить/);assert.match(html,/mss-ingredients-hidden-v29/);
 });
