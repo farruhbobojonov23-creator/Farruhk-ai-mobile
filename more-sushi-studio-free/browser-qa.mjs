@@ -62,6 +62,10 @@ try{
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);results.push('mobile viewport');
  await page.locator('.bottom [data-nav="library"]').click();await page.locator('#saved .docs-row35 button').filter({hasText:'Удалить'}).first().click();
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('mss-demo-v2')).length),0);results.push('delete synthetic TTK');
+ const snapshots=await page.evaluate(async()=>{await checkpointChain65;const db=await openCheckpoint65();return await readRequest64(db.transaction('snapshots').objectStore('snapshots').getAll())});
+ assert.ok(snapshots.length>=2&&snapshots.length<=3);assert.ok(snapshots.some(v=>JSON.parse(v.raw).some(d=>d.fields.title==='QA Ролл')));assert.equal(JSON.parse(snapshots.at(-1).raw).length,0);results.push('automatic local checkpoints retain deleted TTK');
+ const transparent=await page.evaluate(async()=>{const c=document.createElement('canvas');c.width=80;c.height=80;const x=c.getContext('2d');x.fillStyle='orange';x.fillRect(20,20,40,40);const blob=await new Promise(r=>c.toBlob(r,'image/png'));const file=new File([blob],'qa.png',{type:'image/png'});const result=await compressPhoto40(file);if(!result.transparent||!result.data)throw Error('Transparent photo failed');const id='raw:qa-test-only';await storePhoto40(id,{mode:'custom',data:result.data});await loadPhotos40();const saved=photoCache40.get(id);const same=saved?.data===result.data;await storePhoto40(id,null);return same});
+ assert.equal(transparent,true);results.push('transparent photo preserves alpha and persists in IndexedDB');
  assert.deepEqual(errors,[]);results.push('no uncaught browser errors');
  console.log('BROWSER QA:',JSON.stringify(results));await writeFile(resolve(out,'report.json'),JSON.stringify({status:'pass',results},null,2));await context.close();
 }finally{await browser?.close();await new Promise(r=>server.close(r))}
