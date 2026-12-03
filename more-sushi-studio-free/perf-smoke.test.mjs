@@ -113,3 +113,15 @@ test('cloud backup transport uses login, revision guarded updates and no stored 
  await assert.rejects(()=>m.saveBackup([],'old'),/другом устройстве/);m.signOut();assert.equal(m.signedIn(),false);
  }finally{globalThis.fetch=oldFetch}
 });
+
+test('report npm dependency audit and distinguish browser-served dependencies',async()=>{
+ const {execFile}=await import('node:child_process');const {promisify}=await import('node:util');
+ const run=promisify(execFile);let raw;
+ try{raw=(await run('npm',['audit','--omit=dev','--json'],{timeout:45000,maxBuffer:8*1024*1024})).stdout}catch(e){raw=e.stdout}
+ if(!raw){console.log('NPM SECURITY QA: audit unavailable');return}
+ let audit;try{audit=JSON.parse(raw)}catch{console.log('NPM SECURITY QA: audit response not JSON');return}
+ if(audit.error){console.log('NPM SECURITY QA:',JSON.stringify({error:audit.error.code||audit.error.summary}));return}
+ const items=Object.entries(audit.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,direct:v.isDirect,range:v.range,fixAvailable:v.fixAvailable,advisories:(v.via||[]).filter(x=>typeof x==='object').map(x=>({title:x.title,url:x.url,severity:x.severity}))}));
+ const external=[...new Set([...html.matchAll(/https?:\/\/[^\s"'<>\x60]+/g)].map(m=>m[0]).filter(x=>/cdn\.jsdelivr|accounts\.google/.test(x)))];
+ console.log('NPM SECURITY QA:',JSON.stringify({counts:audit.metadata?.vulnerabilities,items,externalBrowserDependencies:external,note:'Root repository dependencies are not automatically shipped with this static site. Review reachability and other apps separately; no forced package upgrades.'}));
+});
