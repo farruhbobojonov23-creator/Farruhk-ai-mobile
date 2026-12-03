@@ -2,7 +2,7 @@ name: MORE SUSHI STUDIO Browser QA
 on:
   workflow_dispatch:
   push:
-    branches: [more-sushi-studio-free, fix/more-sushi-ttk-clarity-20261203, fix/more-sushi-premium-pro-4templates-20261203, fix/more-sushi-signature-grid-20261203, feature/more-sushi-ttk-designer-20261203, feature/ttk-designer-simple-20261203]
+    branches: [more-sushi-studio-free, fix/more-sushi-ttk-clarity-20261203, fix/more-sushi-premium-pro-4templates-20261203, fix/more-sushi-signature-grid-20261203, feature/more-sushi-ttk-designer-20261203, feature/ttk-designer-simple-20261203, fix/ttk-delete-20261203]
     paths:
       - 'more-sushi-studio-free/index.html'
       - 'more-sushi-studio-free/photos/**'
@@ -296,6 +296,52 @@ jobs:
                 console.log('PASS Designer '+width+'px: controls, preview, save, reset, recipes unchanged');
                 await p.close();
               }
+            }finally{await b.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - name: TTK deletion — confirmation, dependencies, persistence
+        run: |
+          export NODE_PATH=/tmp/mss-qa/node_modules
+          export CHROME="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          python3 -m http.server 8902 --bind 127.0.0.1 --directory more-sushi-studio-free >/tmp/mss-delete-http.log 2>&1 &
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const b=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox']});
+            try{
+              const p=await b.newPage({viewport:{width:393,height:850},isMobile:true,hasTouch:true});
+              const errors=[];p.on('pageerror',e=>errors.push(e.message));
+              await p.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8902/')?r.continue():r.abort());
+              await p.goto('http://127.0.0.1:8902/index.html');
+              await p.evaluate(()=>{
+                fresh('gold');
+                const make=(id,title,code)=>{const d=JSON.parse(JSON.stringify(get()));d.id=id;d.fields.title=title;d.fields.code=code;d.fields.yield='100';d.fields.category='Холодные роллы';d.rows=[{name:'QA',gross:'100',net:'100'}];return d};
+                const pf=make('qa-pf','QA ПФ','ТТК-0001');pf.docType30='pf';pf.fields.category='Полуфабрикаты';
+                const dish=make('qa-dish','QA Блюдо','ТТК-0002');dish.rows[0].pfRef30='qa-pf/single';
+                const free=make('qa-free','QA Свободная','ТТК-0003');
+                docs=[pf,dish,free];recovery28={'qa-free':{doc:free,at:Date.now()}};
+                writeLocal28('mss-demo-v2',docs);writeLocal28('mss-drafts-v28',recovery28);
+                go('library');$('libraryTabs30').querySelector('[data-filter=all]').click();
+              });
+              assert.equal(await p.locator('#saved .ttk-delete51').count(),3);
+              p.once('dialog',d=>{assert.match(d.message(),/используется/);return d.accept()});
+              await p.getByRole('button',{name:'Удалить ТТК QA ПФ',exact:true}).click();
+              assert.equal(await p.locator('#saved .ttk-delete51').count(),3);
+              p.once('dialog',d=>d.dismiss());
+              await p.getByRole('button',{name:'Удалить ТТК QA Свободная',exact:true}).click();
+              assert.equal(await p.locator('#saved .ttk-delete51').count(),3);
+              p.once('dialog',d=>d.accept());
+              await p.getByRole('button',{name:'Удалить ТТК QA Свободная',exact:true}).click();
+              assert.equal(await p.locator('#saved .ttk-delete51').count(),2);
+              assert.ok(await p.locator('#ttkDeleteStatus51').isVisible());
+              assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('mss-demo-v2')).map(d=>d.id)),['qa-pf','qa-dish']);
+              assert.equal(await p.evaluate(()=>Object.keys(JSON.parse(localStorage.getItem('mss-drafts-v28'))).length),0);
+              await p.reload();await p.evaluate(()=>{go('library');$('libraryTabs30').querySelector('[data-filter=all]').click()});
+              assert.equal(await p.locator('#saved .ttk-delete51').count(),2);
+              assert.deepEqual(errors,[]);
+              await p.screenshot({path:'mss-qa-results/delete-ttk.png'});
+              console.log('PASS confirmed delete, cancel, dependency protection, persistence, draft cleanup');
             }finally{await b.close()}
           })().catch(e=>{console.error(e);process.exitCode=1});
           JS
