@@ -2,7 +2,7 @@ name: MORE SUSHI STUDIO Browser QA
 on:
   workflow_dispatch:
   push:
-    branches: [more-sushi-studio-free, fix/more-sushi-ttk-clarity-20261203, fix/more-sushi-premium-pro-4templates-20261203, fix/more-sushi-signature-grid-20261203, feature/more-sushi-ttk-designer-20261203, feature/ttk-designer-simple-20261203, fix/ttk-delete-20261203, feature/frosted-product-card-20261203]
+    branches: [more-sushi-studio-free, fix/more-sushi-ttk-clarity-20261203, fix/more-sushi-premium-pro-4templates-20261203, fix/more-sushi-signature-grid-20261203, feature/more-sushi-ttk-designer-20261203, feature/ttk-designer-simple-20261203, fix/ttk-delete-20261203, feature/frosted-product-card-20261203, feature/frosted-card-compact-20261203]
     paths:
       - 'more-sushi-studio-free/index.html'
       - 'more-sushi-studio-free/photos/**'
@@ -72,6 +72,11 @@ jobs:
                 check(photos.length>0&&photos.every(w=>w>0),width+' product photos',photos.length);
                 const glass=await page.locator('#catalogList29 .product-photo38').first().evaluate(el=>{const r=el.getBoundingClientRect(),i=el.querySelector('img'),ir=i.getBoundingClientRect(),c=getComputedStyle(el),row=el.closest('.table-row35');return {w:r.width,h:r.height,fit:getComputedStyle(i).objectFit,contained:ir.left>=r.left&&ir.right<=r.right&&ir.top>=r.top&&ir.bottom<=r.bottom,bg:c.backgroundImage,border:c.borderTopWidth,shadow:c.boxShadow,overflow:row.scrollWidth>row.clientWidth+1}});
                 check(glass.w>=67&&glass.h>=67&&glass.fit==='contain'&&glass.contained&&glass.bg.includes('gradient')&&glass.border==='1px'&&glass.shadow!=='none'&&!glass.overflow,width+' frosted photo frame',glass);
+                if(width<1050){
+                  const compact=await page.locator('#catalogList29 .product-photo38').first().evaluate(el=>{const r=el.getBoundingClientRect(),row=el.closest('.table-row35'),name=row.querySelector('.table-name35 b').getBoundingClientRect(),cell=row.querySelector('.table-cell35').getBoundingClientRect(),status=row.querySelector('.table-status35').getBoundingClientRect(),actions=row.querySelector('.table-actions35').getBoundingClientRect();return {nameRight:name.left>=r.right,cellRight:cell.left>=r.right,statusRight:status.left>=r.right,cellBeside:cell.top<r.bottom,actionsBelow:actions.top>=r.bottom,icons:row.querySelectorAll('.action-icon52').length,height:row.getBoundingClientRect().height,overflow:row.scrollWidth>row.clientWidth+1}});
+                  check(compact.nameRight&&compact.cellRight&&compact.statusRight&&compact.cellBeside&&compact.actionsBelow&&compact.icons>=3&&!compact.overflow,width+' compact product layout',compact);
+                }
+
 
                 if(width===393){
                   await page.evaluate(()=>{
