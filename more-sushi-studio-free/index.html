@@ -4054,14 +4054,17 @@ const verifiedPremium48=recomputeVerified;recomputeVerified=function(){
  $('d50Zoom').onclick=()=>{zoomed=!zoomed;$('d50Zoom').textContent=zoomed?'Уменьшить':'Увеличить';$('d50Zoom').setAttribute('aria-pressed',String(zoomed));scale();highlight(true)};
  function bindPreview(doc){
   doc.querySelectorAll('[data-d50-section]').forEach(n=>{n.style.cursor='pointer';n.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();activeSection=n.dataset.d50Section;sectionSel.value=activeSection;renderPer();selectView('block');})});
-  const st=doc.createElement('style');st.textContent='[data-d50-selected]{outline:3px solid #008cff!important;outline-offset:-2px!important}';doc.head.append(st);highlight();
+  if(!doc.getElementById('d50Highlight66')){const st=doc.createElement('style');st.id='d50Highlight66';st.textContent='[data-d50-selected]{outline:3px solid #008cff!important;outline-offset:-2px!important}';doc.head.append(st)}highlight();
  }
  let timer;
  function queuePreview(){clearTimeout(timer);ok=false;$('d50Save').disabled=true;$('d50Status').textContent='Проверка макета…';timer=setTimeout(renderPreview,140)}
  function renderPreview(){
-  if(!dlg.open)return;const seq=++sequence,c=normalize(current());const p=paperClone36();p.dataset.theme=activeTheme;apply(p,c);const frame=$('d50Frame'),style=document.querySelector('head style').textContent;
-  frame.onload=()=>{if(seq!==sequence||!dlg.open)return;try{const sheet=frame.contentDocument.querySelector('.paper');if(!sheet)throw Error('Лист не найден');const fit=fitClone36(sheet);ok=fit.ok&&sheet.scrollWidth<=sheet.clientWidth+1;$('d50Status').dataset.ok=String(ok);$('d50Status').textContent=ok?'✓ 1 лист А4 · '+fit.mode:'⚠ Не помещается на А4 — уменьшите размеры или отступы';$('d50Save').disabled=!ok;scale();bindPreview(frame.contentDocument)}catch(e){ok=false;$('d50Status').textContent='Не удалось проверить А4';$('d50Save').disabled=true}};
-  frame.srcdoc='<!doctype html><html lang="ru"><meta charset="utf-8"><style>'+style+'html,body{margin:0;padding:0;background:white;overflow:hidden}.paper{margin:0!important;max-width:none!important}.paper.print-check{box-shadow:none!important}</style><body><div class="sheetwrap">'+p.outerHTML+'</div></body></html>';
+  if(!dlg.open)return;const seq=++sequence,c=normalize(current());const p=paperClone36();p.dataset.theme=activeTheme;apply(p,c);const frame=$('d50Frame');
+  const finish=()=>{if(seq!==sequence||!dlg.open)return;try{const doc=frame.contentDocument,box=doc.querySelector('#d50Sheet66');if(!box)throw Error('Лист не найден');box.replaceChildren(doc.importNode(p,true));const sheet=box.querySelector('.paper');const fit=fitClone36(sheet);ok=fit.ok&&sheet.scrollWidth<=sheet.clientWidth+1;$('d50Status').dataset.ok=String(ok);$('d50Status').textContent=ok?'✓ 1 лист А4 · '+fit.mode:'⚠ Не помещается на А4 — уменьшите размеры или отступы';$('d50Save').disabled=!ok;scale();bindPreview(doc)}catch(e){ok=false;$('d50Status').textContent='Не удалось проверить А4';$('d50Save').disabled=true}};
+  if(frame.contentDocument?.getElementById('d50Sheet66')){finish();return}
+  const style=document.querySelector('head style').textContent;
+  frame.onload=finish;
+  frame.srcdoc='<!doctype html><html lang="ru"><meta charset="utf-8"><style>'+style+'html,body{margin:0;padding:0;background:white;overflow:hidden}.paper{margin:0!important;max-width:none!important}.paper.print-check{box-shadow:none!important}</style><body><div id="d50Sheet66" class="sheetwrap"></div></body></html>';
  }
  function open(){draft={};for(const t of themes)draft[t]=normalize(cfg(saved,t));activeTheme=original.dataset.theme||'gold';activeSection='s0';renderControls();dlg.showModal();zoomed=false;$('d50Zoom').textContent='Увеличить';$('d50Zoom').setAttribute('aria-pressed','false');$('d50FrameBox').scrollTop=0;$('d50Actions').open=false;selectView('whole');queuePreview()}
  btn.onclick=quick.onclick=open;
@@ -4073,7 +4076,7 @@ const verifiedPremium48=recomputeVerified;recomputeVerified=function(){
  $('d50Add').onclick=()=>{if(current().extras.length>=6)return;current().extras.push({kind:'text',title:'Дополнительные сведения',text:''});renderExtras();queuePreview()};
  $('d50Line').onclick=()=>{if(current().extras.length>=6)return;current().extras.push({kind:'line',title:'',text:''});renderExtras();queuePreview()};
  $('d50Save').onclick=()=>{if(!ok)return;const next={};for(const t of themes)next[t]=normalize(cfg(draft,t));try{localStorage.setItem(KEY,JSON.stringify(next));saved=next;restore(original);dlg.close();$('status').textContent='✓ Оформление ТТК сохранено локально'}catch(e){$('d50Status').textContent='Не удалось сохранить оформление';}};
- $('d50Close').onclick=()=>dlg.close();dlg.addEventListener('close',()=>{clearTimeout(timer);sequence++;$('d50Frame').removeAttribute('srcdoc')});new ResizeObserver(scale).observe($('d50FrameBox'));
+ $('d50Close').onclick=()=>dlg.close();dlg.addEventListener('close',()=>{clearTimeout(timer);sequence++;const frame=$('d50Frame');frame.onload=null;frame.removeAttribute('srcdoc')});new ResizeObserver(scale).observe($('d50FrameBox'));
  // Revert temporary document title changes after system print / normal preview.
  const prevPreview=$('preview28').onclick;$('preview28').onclick=function(){try{prevPreview()}finally{restore(original)}};
  const prevPrintDesign=printDoc;printDoc=function(){prevPrintDesign();if($('status').textContent.includes('не помещается'))restore(original)};
@@ -4275,6 +4278,9 @@ function lossMath21(g,n,p,side){
  },true);
  const priorReady=readiness28;readiness28=function(){const a=priorReady();const missing=[...$('rows').rows].some(r=>r.querySelector('input').value.trim()&&actualLoss(r)===null);if(missing)a.push(['Потери сырья','warn','Укажите процент потерь или фактические брутто и нетто.']);return a};
  refresh();
+ // Recipe inputs are already handled in the capturing paper input listener; remove duplicate target handlers.
+ for(const row of $('rows').rows)for(const input of row.querySelectorAll('input'))input.oninput=null;
+ const finalAdd66=addrow;addrow=function(d){finalAdd66(d);for(const input of $('rows').lastElementChild.querySelectorAll('input'))input.oninput=null};
 })();
 
 
