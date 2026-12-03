@@ -26,9 +26,9 @@ export async function restoreSession(){return locked(async()=>{
  const d=await r.json();if(!d.refresh_token)throw Error('Не получен новый токен сессии');persist(fromResponse(d,s));return true
 })}
 if(typeof window!=='undefined')window.addEventListener('storage',e=>{if(e.key===storageKey||e.key===null)session=stored()});
-async function api(query,method='GET',payload){
+async function api(query,method='GET',payload,table='mss_studio_backup_v1'){
  if(!await restoreSession())throw Error('Войдите в облако заново');
- const r=await fetch(base+'/rest/v1/mss_studio_backup_v1'+query,{method,headers:{apikey:key,Authorization:'Bearer '+session.token,'Content-Type':'application/json',Prefer:'return=representation'},...(payload===undefined?{}:{body:JSON.stringify(payload)})});
+ const r=await fetch(base+'/rest/v1/'+table+query,{method,headers:{apikey:key,Authorization:'Bearer '+session.token,'Content-Type':'application/json',Prefer:'return=representation'},...(payload===undefined?{}:{body:JSON.stringify(payload)})});
  if(!r.ok){if(r.status===401&&session?.refresh){session.expires=0;persist(session);}if(r.status===409)throw Error('Копия изменилась на другом устройстве; прочитайте её снова');throw Error('Облако: HTTP '+r.status)}
  return r.json();
 }
@@ -47,3 +47,9 @@ export async function saveShared(docs,ingredients,priorRevision){
  if(rows.length!==1)throw Error('Общая база изменилась на другом устройстве. Повторите синхронизацию.');
  return rows[0];
 }
+
+const assetTable='mss_studio_assets_v1';
+export async function listAssets(){const out=[];for(let offset=0;;offset+=200){const rows=await api('?select=asset_id,revision,digest&order=asset_id&limit=200&offset='+offset,'GET',undefined,assetTable);out.push(...rows);if(rows.length<200)return out;if(offset>=10000)throw Error('Слишком много облачных файлов')}}
+const assetFilter=id=>'asset_id=eq.'+encodeURIComponent(id);
+export async function readAsset(id,revision){const rows=await api('?select=asset_id,revision,digest,payload&'+assetFilter(id)+'&revision=eq.'+encodeURIComponent(revision),'GET',undefined,assetTable);if(rows.length!==1)throw Error('Файл изменился, повторите синхронизацию');return rows[0]}
+export async function saveAsset(id,digest,payload,prior){const record={asset_id:id,digest,payload,revision:crypto.randomUUID(),saved_at:new Date().toISOString()};const rows=prior?await api('?'+assetFilter(id)+'&revision=eq.'+encodeURIComponent(prior),'PATCH',record,assetTable):await api('','POST',record,assetTable);if(rows.length!==1)throw Error('Файл изменился, повторите синхронизацию');return rows[0]}
