@@ -125,3 +125,18 @@ test('report npm dependency audit and distinguish browser-served dependencies',a
  const external=[...new Set([...html.matchAll(/https?:\/\/[^\s"'<>\x60]+/g)].map(m=>m[0]).filter(x=>/cdn\.jsdelivr|accounts\.google/.test(x)))];
  console.log('NPM SECURITY QA:',JSON.stringify({counts:audit.metadata?.vulnerabilities,items,externalBrowserDependencies:external,note:'Root repository dependencies are not automatically shipped with this static site. Review reachability and other apps separately; no forced package upgrades.'}));
 });
+
+test('cloud copy preserves deletions, updates only acknowledged revisions and compares JSONB safely',()=>{
+ const src=js.slice(js.indexOf('function validDocs65('),js.indexOf('const fields='));
+ const factory=new Function('localStorage',`let docs=[],docsRaw65=null,docsReadError65='',checkpoint65=()=>{};${src};return {planCloud68,mergeDocs65,sameDoc68}`);
+ const f=factory({getItem:()=>null,setItem:()=>{}});
+ const a=doc65('a'),b=doc65('b'),updated=doc65('a','new'),remoteEdit=doc65('a','remote');
+ const reordered={allergens:[],rows:[],fields:{title:'a'},id:'a'};
+ assert.equal(f.sameDoc68(a,reordered),true);
+ assert.equal(f.mergeDocs65([a],[reordered]).added,0);
+ assert.deepEqual(f.planCloud68([a,b],[updated],[a]),{docs:[updated,b],added:0,updated:1});
+ assert.deepEqual(f.planCloud68([a,b],[a],[a,b]),{docs:[a,b],added:0,updated:0});
+ assert.deepEqual(f.planCloud68([a],[a,b]),{docs:[a,b],added:1,updated:0});
+ assert.throws(()=>f.planCloud68([remoteEdit],[updated],[a]),/Конфликт/);
+ assert.throws(()=>f.planCloud68([a],[updated],[]),/Конфликт/);
+});
