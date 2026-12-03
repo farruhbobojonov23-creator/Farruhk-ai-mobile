@@ -170,3 +170,19 @@ test('cloud session survives reload, refreshes, excludes password and clears on 
   await reopened.signOut();assert.equal(map.size,0);const final=await import(path.href+'?persist3');assert.equal(await final.restoreSession(),false);
  }finally{globalThis.fetch=oldFetch;if(oldStorage)Object.defineProperty(globalThis,'localStorage',oldStorage);else delete globalThis.localStorage}
 });
+
+test('Workspace opens canonical studio and keeps legacy data access',()=>{
+ const hub=readFileSync(new URL('./workspace-hub.js',import.meta.url),'utf8');
+ const mobile=readFileSync(new URL('./mobile.html',import.meta.url),'utf8');
+ assert.doesNotThrow(()=>new Script(hub));
+ assert.match(hub,/id:'more',name:'MORE SUSHI STUDIO'[^\n]*https:\/\/moresushi\.onrender\.com/);
+ assert.match(hub,/p\.id==='more'/);
+ assert.match(mobile,/https:\/\/moresushi\.onrender\.com\/\?ocean=1&amp;view=editor/);
+ assert.match(mobile,/href="https:\/\/more-sushi-studio\.onrender\.com\/\?ocean=1" data-hub-open data-title="Старая база MORE SUSHI"/);
+ assert.match(mobile,/workspace-hub\.js\?v=1\.10\.5/);
+});
+test('compact home reserves panorama and identifies sync scope',()=>{
+ assert.match(html,/iceWater29\{flex:0 0 clamp\(48px,9cqh,70px\);min-height:48px\}/);
+ assert.match(html,/Облачная синхронизация/);
+ assert.match(html,/Объединить и синхронизировать/);
+});
