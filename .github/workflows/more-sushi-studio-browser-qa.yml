@@ -2,7 +2,7 @@ name: MORE SUSHI STUDIO Browser QA
 on:
   workflow_dispatch:
   push:
-    branches: [more-sushi-studio-free, fix/more-sushi-ttk-clarity-20261203, fix/more-sushi-premium-pro-4templates-20261203, fix/more-sushi-signature-grid-20261203, feature/more-sushi-ttk-designer-20261203]
+    branches: [more-sushi-studio-free, fix/more-sushi-ttk-clarity-20261203, fix/more-sushi-premium-pro-4templates-20261203, fix/more-sushi-signature-grid-20261203, feature/more-sushi-ttk-designer-20261203, feature/ttk-designer-simple-20261203]
     paths:
       - 'more-sushi-studio-free/index.html'
       - 'more-sushi-studio-free/photos/**'
@@ -232,11 +232,19 @@ jobs:
                 await ready();
                 assert.equal(await p.locator('#d50Theme').locator('option').count(),4);
                 assert.ok(await p.locator('#d50Section').locator('option').count()>=14);
-                await p.locator('#d50Global [data-design-field=band]').fill('#27485f');
-                await p.locator('#d50Global [data-design-field=lineColor]').fill('#617180');
+                assert.ok(await p.locator('#d50FrameBox').isVisible());
+                assert.ok(await p.locator('#d50Whole').isVisible());
+                assert.ok(!(await p.locator('#d50Block').isVisible()));
+                assert.ok(!(await p.locator('#d50Global [data-design-field=margin]').isVisible()));
+                await p.locator('#d50Global [data-design-color=band]').fill('#27485f');
+                await p.locator('#d50Global [data-design-color=lineColor]').fill('#617180');
                 await p.locator('#d50Global [data-design-field=icons]').selectOption('hide');
                 const section=await p.locator('#d50Section option').filter({hasText:'Рецептура'}).first().getAttribute('value');
-                await p.locator('#d50Section').selectOption(section);
+                await ready();
+                await p.frameLocator('#d50Frame').locator('.recipe-block h3').click();
+                assert.equal(await p.locator('#d50Section').inputValue(),section);
+                assert.equal(await p.frameLocator('#d50Frame').locator('.recipe-block').getAttribute('data-d50-selected'),'1');
+                assert.ok(await p.locator('#d50Block').isVisible());
                 await p.locator('#d50Per [data-design-field=title]').fill('Рецептура PRO');
                 await p.locator('#d50Per [data-design-field=bodySize]').fill('10');
                 await ready();
@@ -250,16 +258,19 @@ jobs:
                 await p.locator('#d50ResetSection').click();await ready();
                 assert.equal(await p.frameLocator('#d50Frame').locator('.d50-draft').count(),0);
                 if(width===1280){
-                  await p.locator('details').filter({has:p.locator('#d50Extras')}).locator('summary').click();
+                  await p.locator('#d50WholeTab').click();
+                  await p.locator('#d50Whole > details > summary').click();
+                  await p.locator('details').filter({has:p.locator('#d50Extras')}).last().locator(':scope > summary').click();
                   await p.locator('#d50Line').click();await ready();
                   assert.equal(await p.frameLocator('#d50Frame').locator('.d50-added').count(),1);
                   await p.locator('#d50Extras button').click();await ready();
-                  await p.locator('details').filter({has:p.locator('#d50Order')}).locator('summary').click();
+                  await p.locator('details').filter({has:p.locator('#d50Order')}).last().locator(':scope > summary').click();
                   await p.locator('#d50Order .d50-row').nth(1).locator('button').first().click();await ready();
                   const orders=await p.frameLocator('#d50Frame').locator('.paper').evaluate(e=>[...e.querySelectorAll(':scope > [data-d50-row]')].map(x=>getComputedStyle(x).order));
                   assert.equal(orders[0],'1');assert.equal(orders[1],'0');
                 }
-                p.once('dialog',d=>d.accept());await p.locator('#d50All').click();await ready();
+                await p.locator('#d50Actions > summary').click();p.once('dialog',d=>d.accept());await p.locator('#d50All').click();await ready();
+                await p.locator('#d50Actions > summary').click();
                 await p.screenshot({path:'mss-qa-results/designer-'+width+'.png'});
                 await p.locator('#d50Save').click();await p.locator('#ttkDesigner50').waitFor({state:'hidden'});
                 const stored=await p.evaluate(()=>JSON.parse(localStorage.getItem('mss-ttk-designer-v1')));
@@ -277,7 +288,7 @@ jobs:
                 }
                 await p.reload();await p.evaluate(()=>fresh('gold'));await p.locator('#ttkDesignQuick50').click();await ready();
                 assert.equal(await p.locator('#d50Global [data-design-field=band]').inputValue(),'#27485f');
-                p.once('dialog',d=>d.accept());await p.locator('#d50Reset').click();await ready();
+                await p.locator('#d50Actions > summary').click();p.once('dialog',d=>d.accept());await p.locator('#d50Reset').click();await ready();
                 await p.locator('#d50Save').click();await p.locator('#ttkDesigner50').waitFor({state:'hidden'});
                 await p.locator('#preview28').click();
                 assert.equal(await p.frameLocator('#previewFrame28').locator('.recipe-block h3').evaluate(h=>h.textContent.trim()),'Рецептура');
