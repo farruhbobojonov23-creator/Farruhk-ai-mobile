@@ -1,5 +1,4 @@
 import {createServer} from 'node:http';
-import {execFileSync} from 'node:child_process';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {resolve,extname,sep} from 'node:path';
@@ -9,7 +8,7 @@ import chromiumBinary from '@sparticuz/chromium';
 const root=fileURLToPath(new URL('./',import.meta.url));
 const out=resolve(root,'qa-browser');await mkdir(out,{recursive:true});
 const types={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.js':'text/javascript; charset=utf-8','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.jpg':'image/jpeg','.jpeg':'image/jpeg'};
-const baseline=execFileSync('git',['show','797654783be8badb0a57d2602488e45061481804:more-sushi-studio-free/index.html'],{maxBuffer:8*1024*1024});
+const baseline=await readFile(resolve(root,'../qa-fixtures/more-sushi-baseline-7976547.html'));
 const server=createServer(async(req,res)=>{try{const u=new URL(req.url,'http://localhost');if(u.pathname==='/'&&u.searchParams.has('baseline')){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(baseline);return}const name=decodeURIComponent(u.pathname);const f=resolve(root,'.'+(name==='/'?'/index.html':name));if(!f.startsWith(root.endsWith(sep)?root:root+sep))throw Error('path');const body=await readFile(f);res.writeHead(200,{'Content-Type':types[extname(f)]||'application/octet-stream'});res.end(body)}catch{res.writeHead(404);res.end('Not found')}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;
 let browser;const results=[];let comparison;
