@@ -3380,7 +3380,9 @@ function openPhotoDB40(){
 const photoId40=(kind,name,ref)=>kind==='raw'?'raw:'+key28(name):kind+':'+String(ref||'');
 function defaultPhoto40(kind,name){return kind==='raw'?(rawPhotos39.get(photoKey38(name))||photos38.get(photoKey38(name))||''):kind==='pf'?(pfPhotos39.get(photoKey38(name))||''):''}
 function resolvedPhoto40(kind,name,ref){const record=photoCache40.get(photoId40(kind,name,ref));return record?record.mode==='custom'?record.data:'':defaultPhoto40(kind,name)}
-async function loadPhotos40(){
+let photoLoadPending64=null;
+function loadPhotos40(){if(photoLoadPending64)return photoLoadPending64;photoLoadPending64=readPhotos64().finally(()=>{photoLoadPending64=null});return photoLoadPending64}
+async function readPhotos64(){
  const db=await openPhotoDB40(),rows=await new Promise((resolve,reject)=>{const req=db.transaction(photoStore40,'readonly').objectStore(photoStore40).getAll();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
  photoCache40.clear();for(const row of rows)if(row&&typeof row.id==='string'&&(row.mode==='hidden'||row.mode==='custom'&&/^data:image\/(webp|png|jpeg);base64,/.test(row.data)))photoCache40.set(row.id,row);
  photoReady40=true;photoError40='';
@@ -3416,6 +3418,14 @@ async function compressOriginal37(file){
 
 /* 3.6.37: product cutout, local processing, no upload of photo pixels. ORMBG (Apache-2.0). */
 let cutoutEngine37=null;
+let cutoutWorker64=null,cutoutSeq64=0,cutoutQueue64=Promise.resolve();
+function workerCutout64(source,notify){
+ const task=()=>new Promise((resolve,reject)=>{let w;try{w=cutoutWorker64||(cutoutWorker64=new Worker(new URL('./cutout-worker.mjs',location.href),{type:'module'}))}catch(e){reject(e);return}const id=++cutoutSeq64;
+ const finish=(error,value)=>{clearTimeout(timer);w.removeEventListener('message',onMessage);w.removeEventListener('error',onError);if(error){w.terminate();if(cutoutWorker64===w)cutoutWorker64=null;reject(error)}else resolve(value)};
+ const onMessage=e=>{const d=e.data;if(d?.id!==id)return;if(d.type==='progress')notify(d.message);else if(d.type==='result')finish(null,d);else if(d.type==='error')finish(Error(d.message))};
+ const onError=()=>finish(Error('Worker недоступен'));const timer=setTimeout(()=>finish(Error('Превышено время обработки фото')),180000);w.addEventListener('message',onMessage);w.addEventListener('error',onError);try{w.postMessage({type:'cutout',id,source})}catch(e){finish(e)}
+ });const p=cutoutQueue64.then(task);cutoutQueue64=p.catch(()=>{});return p;
+}
 async function compressPhoto40(file,notify=()=>{}){
  const original=await compressOriginal37(file),img=new Image();img.src=original;await img.decode();
  const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const ctx=c.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error('Обработка изображения недоступна');ctx.drawImage(img,0,0);
@@ -3424,7 +3434,10 @@ async function compressPhoto40(file,notify=()=>{}){
  const info=alphaInfo(pixels);if(info.clear>info.total*.002&&info.solid>0)return {data:original,original,transparent:true};
  try{
   notify('Подготовка ИИ для удаления фона… при первом запуске требуется интернет');
-  if(!cutoutEngine37)cutoutEngine37=(async()=>{const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');env.allowLocalModels=false;if(env.backends?.onnx?.wasm)env.backends.onnx.wasm.numThreads=1;return pipeline('background-removal','onnx-community/ormbg-ONNX',{device:'wasm',dtype:'q8'})})().catch(e=>{cutoutEngine37=null;throw e});
+  if(typeof Worker==='function'&&typeof OffscreenCanvas==='function'){
+    try{const out=await workerCutout64(original,notify);const result=document.createElement('canvas');result.width=out.width;result.height=out.height;const cx=result.getContext('2d');cx.putImageData(new ImageData(out.pixels,out.width,out.height),0,0);const stat=alphaInfo(out.pixels);if(stat.clear<stat.total*.002||stat.solid<stat.total*.005)throw Error('Не удалось надёжно выделить товар');const cut=result.toDataURL('image/webp',.9);if(!/^data:image\/(webp|png);base64,/.test(cut)||cut.length>3000000)throw Error('Не удалось сохранить результат');return {data:cut,original,transparent:true};}catch(e){notify('Фоновая обработка недоступна · резервный режим')}
+   }
+   if(!cutoutEngine37)cutoutEngine37=(async()=>{const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');env.allowLocalModels=false;if(env.backends?.onnx?.wasm)env.backends.onnx.wasm.numThreads=1;return pipeline('background-removal','onnx-community/ormbg-ONNX',{device:'wasm',dtype:'q8'})})().catch(e=>{cutoutEngine37=null;throw e});
   const engine=await cutoutEngine37;notify('ИИ выделяет товар…');
   const out=await engine(c),photo=out[0];if(!photo||typeof photo.toCanvas!=='function')throw Error('Модель не вернула изображение');
   const result=photo.toCanvas();const data=result.getContext('2d').getImageData(0,0,result.width,result.height),stat=alphaInfo(data.data);
@@ -4329,7 +4342,7 @@ let homePhotoEdit37=false;
 const photoToggle37=document.createElement('button');photoToggle37.type='button';photoToggle37.className='icePhotoToggle37';photoToggle37.textContent='✎ Фото';photoToggle37.setAttribute('aria-pressed','false');photoToggle37.onclick=()=>{homePhotoEdit37=!homePhotoEdit37;photoToggle37.setAttribute('aria-pressed',String(homePhotoEdit37));photoToggle37.textContent=homePhotoEdit37?'✓ Готово':'✎ Фото';home.classList.toggle('editingPhotos37',homePhotoEdit37)};
 categoryPanel32.querySelector('.icePanelHead32').insertBefore(photoToggle37,categoryPanel32.querySelector('.icePanelHead32 button'));
 function drawHomePhoto37(art,kind,name,ref,fallback){
- const url=resolvedPhoto40(kind,name,ref);art.replaceChildren();if(!url){art.innerHTML=icon33(fallback);return}const img=document.createElement('img');img.alt='';img.decoding='async';img.onerror=()=>{art.innerHTML=icon33(fallback)};img.src=url;art.append(img);
+ const url=resolvedPhoto40(kind,name,ref);const key=url||'fallback:'+fallback;if(art._mssPhotoKey64===key&&art.firstChild)return;art._mssPhotoKey64=key;art.replaceChildren();if(!url){art.innerHTML=icon33(fallback);return}const img=document.createElement('img');img.alt='';img.decoding='async';img.onerror=()=>{if(img.parentNode===art){art._mssPhotoKey64=null;art.innerHTML=icon33(fallback)}};img.src=url;art.append(img);
 }
 function refreshHomePhotos37(){
  for(const [i,[label,cat]] of categoryItems32.entries()){const b=catGrid32.children[i];if(b)drawHomePhoto37(b.querySelector('.iceCatArt32'),'category',cat,cat,'dish')}
@@ -4404,6 +4417,10 @@ function setHorizon45(blob){if(horizonObject45)URL.revokeObjectURL(horizonObject
 openHorizon45().then(db=>{const q=db.transaction('art').objectStore('art').get(horizonKey45);q.onsuccess=()=>{if(q.result)setHorizon45(q.result)}}).catch(()=>{});
 const horizonControls45=document.createElement('div');horizonControls45.className='row';horizonControls45.innerHTML='<button type="button" class="secondary">Заменить пейзаж</button><button type="button" class="secondary">Стандартный пейзаж</button><input type="file" accept="image/png,image/jpeg,image/webp" hidden><small class="muted" role="status"></small>';
 settings32.append(horizonControls45);const [choose45,reset45,file45,notice45]=horizonControls45.children;
+const backupButton64=document.createElement('button');backupButton64.type='button';backupButton64.className='secondary';backupButton64.textContent='Резервная копия всех данных';const backupStatus64=document.createElement('small');backupStatus64.className='muted';backupStatus64.setAttribute('role','status');const backupRow64=document.createElement('div');backupRow64.className='row';backupRow64.append(backupButton64,backupStatus64);settings32.append(backupRow64);
+const readRequest64=req=>new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||Error('Ошибка чтения'))});
+const blobData64=blob=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(blob)});
+backupButton64.onclick=async()=>{backupButton64.disabled=true;backupStatus64.textContent='Создание копии…';try{flushDraft28();if(dirty28)throw Error('Не удалось сохранить текущий черновик');const local={};for(const key of ['mss-demo-v2','mss-demo-brand','mss-drive-client-id','mss-ingredients-v28','mss-drafts-v28','mss-ingredients-hidden-v29','mss-ttk-designer-v1']){const value=localStorage.getItem(key);if(value!==null)local[key]=value}const pdb=await openPhotoDB40(),photos=await readRequest64(pdb.transaction(photoStore40).objectStore(photoStore40).getAll());const hdb=await openHorizon45(),horizon=await readRequest64(hdb.transaction('art').objectStore('art').get(horizonKey45));const data={format:'more-sushi-backup-v1',created:new Date().toISOString(),local,photos,horizon:horizon instanceof Blob?await blobData64(horizon):null};const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='more-sushi-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);backupStatus64.textContent='✓ Копия создана · ТТК, сырьё, настройки и фото'}catch(e){backupStatus64.textContent='Ошибка резервной копии: '+e.message}finally{backupButton64.disabled=false}};
 choose45.onclick=()=>file45.click();
 async function persistHorizon45(blob){const db=await openHorizon45();await new Promise((resolve,reject)=>{const tx=db.transaction('art','readwrite'),s=tx.objectStore('art');if(blob)s.put(blob,horizonKey45);else s.delete(horizonKey45);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Сохранение отменено'))});setHorizon45(blob)}
 file45.onchange=async()=>{const f=file45.files?.[0];file45.value='';if(!f)return;choose45.disabled=reset45.disabled=true;let u='';try{if(!/^image\/(png|jpeg|webp)$/.test(f.type)||f.size>20*1024*1024)throw Error('PNG, JPG или WebP до 20 МБ');u=URL.createObjectURL(f);const im=new Image();im.src=u;await im.decode();if(!im.naturalWidth||im.naturalWidth*im.naturalHeight>60000000)throw Error('Недопустимый размер изображения');await persistHorizon45(f);notice45.textContent='Пейзаж сохранён · '+im.naturalWidth+' × '+im.naturalHeight}catch(e){notice45.textContent='Ошибка: '+e.message}finally{if(u)URL.revokeObjectURL(u);choose45.disabled=reset45.disabled=false}};
