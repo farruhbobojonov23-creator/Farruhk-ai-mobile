@@ -15,7 +15,15 @@ try{
  browser=await chromium.launch({executablePath:await chromiumBinary.executablePath(),args:chromiumBinary.args,headless:true});
  const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,acceptDownloads:true});
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('dialog',d=>d.accept());
+ const templateRequests=[];page.on('request',r=>{if(r.url().endsWith('/template-previews.mjs'))templateRequests.push(r.url())});
  await page.goto(url,{waitUntil:'load'});await page.waitForFunction(()=>typeof window.homeState29==='function'&&document.querySelector('.iceCategories32'));
+ assert.equal(templateRequests.length,0);
+ await page.locator('.iceActions29 button').first().click();
+ await page.waitForFunction(()=>{const imgs=[...document.querySelectorAll('.picker-grid48 img')];return imgs.length===4&&imgs.every(i=>i.complete&&i.naturalWidth>0)});
+ assert.equal(templateRequests.length,1);await page.locator('.picker-head48 button').click();
+ await page.locator('.iceActions29 button').first().click();
+ await page.waitForFunction(()=>[...document.querySelectorAll('.picker-grid48 img')].every(i=>i.complete&&i.naturalWidth>0));
+ assert.equal(templateRequests.length,1);await page.locator('.picker-head48 button').click();results.push('four original template previews loaded only on demand and reused');
  await page.locator('.bottom [data-nav="editor"]').click();assert.equal(await page.locator('#editor').evaluate(e=>e.classList.contains('active')),true);
  // Seed synthetic test recipe through the normal editor state and save handler, not real user data.
  await page.evaluate(()=>{fresh('gold');const field=k=>document.querySelector('[data-f="'+k+'"]');field('title').value='QA Ролл';field('category').value='Холодные роллы';field('category').dispatchEvent(new Event('change',{bubbles:true}));const row=document.querySelector('#rows tr');const [n,g,net]=row.querySelectorAll('input');n.value='Рис';g.value='100';net.value='90';field('yield').value='90';document.getElementById('autoYield').checked=false;field('qty').value='1';calc();dirtyMark28();save()});
@@ -41,6 +49,14 @@ try{
  assert.equal(await page.evaluate(()=>window.qaPrinted),true);
  const pdf=await page.pdf({format:'A4',printBackground:true,preferCSSPageSize:true});const pages=(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length;assert.equal(pages,1);await writeFile(resolve(out,'synthetic-a4.pdf'),pdf);results.push('single page PDF');
  await page.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
+ for(const theme of ['emerald','navy','ruby']){
+  await page.evaluate(t=>{document.getElementById('theme').value=t;document.getElementById('paper').dataset.theme=t;window.qaPrinted=false;printDoc()},theme);
+  assert.equal(await page.evaluate(()=>window.qaPrinted),true,'Print validation '+theme);
+  const themedPdf=await page.pdf({format:'A4',printBackground:true,preferCSSPageSize:true});
+  assert.equal((themedPdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,1,'Page count '+theme);
+  await writeFile(resolve(out,'synthetic-'+theme+'.pdf'),themedPdf);
+  await page.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
+ }results.push('all four themes produce one-page A4 PDFs for synthetic TTK');
  await page.locator('.bottom [data-nav="ingredients"]').click();assert.equal(await page.locator('#ingredients').evaluate(e=>e.classList.contains('active')),true);results.push('ingredient base navigation');
  await page.locator('.bottom [data-nav="home"]').click();await page.screenshot({path:resolve(out,'mobile-home.png')});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);results.push('mobile viewport');
