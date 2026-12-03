@@ -1,20 +1,34 @@
 // Opt-in backup transport. Only publishable API key, no stored passwords or privileged keys.
 const base='https://mhsmmssipligbmvfzkce.supabase.co';
 const key="sb_publishable_JKA5HzoGDIkLxBnctT27hw_TBIqnoc0";
-let session=null;
-export function signedIn(){return !!session&&Date.now()<session.expires}
-export async function signIn(email,password){
+// Browser session only; never persist a password. Excluded from business-data exports.
+const storageKey='sb-mss-cloud-auth-v1';
+let session=null, chain=Promise.resolve();
+function stored(){try{return JSON.parse(globalThis.localStorage?.getItem(storageKey)||'null')}catch{return null}}
+function persist(value){session=value;try{if(value?.refresh)globalThis.localStorage?.setItem(storageKey,JSON.stringify(value));else globalThis.localStorage?.removeItem(storageKey)}catch{}}
+function valid(s){return !!s&&typeof s.token==='string'&&typeof s.user==='string'&&Number.isFinite(s.expires)}
+function current(){const s=stored();if(valid(s))session=s;return session}
+function locked(fn){const run=()=>globalThis.navigator?.locks?.request?globalThis.navigator.locks.request(storageKey,fn):fn();const next=chain.then(run,run);chain=next.catch(()=>{});return next}
+function fromResponse(d,prior){if(!d.access_token||!(d.user?.id||prior?.user))throw Error('Не получена сессия');return {token:d.access_token,refresh:d.refresh_token||null,user:d.user?.id||prior.user,expires:Date.now()+Number(d.expires_in||3600)*1000-60000}}
+export function signedIn(){const s=current();return valid(s)&&(Date.now()<s.expires||!!s.refresh)}
+export function accountId(){return signedIn()?current().user:null}
+export async function signIn(email,password){return locked(async()=>{
  const r=await fetch(base+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({email,password})});
  if(!r.ok)throw Error('Вход не выполнен: проверьте учётные данные');
- const d=await r.json();if(!d.access_token||!d.user?.id)throw Error('Не получена сессия');
- session={token:d.access_token,user:d.user.id,expires:Date.now()+Number(d.expires_in||3600)*1000-15000};
-}
-export function signOut(){session=null}
-export function accountId(){return signedIn()?session.user:null}
+ persist(fromResponse(await r.json()));
+})}
+export function signOut(){const s=current();persist(null);return locked(async()=>{persist(null);if(s?.refresh)try{await fetch(base+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+s.token}})}catch{}})}
+export async function restoreSession(){return locked(async()=>{
+ const s=current();if(!valid(s))return false;if(Date.now()<s.expires)return true;if(!s.refresh){persist(null);return false}
+ const r=await fetch(base+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh})});
+ if(!r.ok){if(r.status===400||r.status===401||r.status===403){persist(null);return false}throw Error('Не удалось обновить сессию: HTTP '+r.status)}
+ const d=await r.json();if(!d.refresh_token)throw Error('Не получен новый токен сессии');persist(fromResponse(d,s));return true
+})}
+if(typeof window!=='undefined')window.addEventListener('storage',e=>{if(e.key===storageKey||e.key===null)session=stored()});
 async function api(query,method='GET',payload){
- if(!signedIn()){signOut();throw Error('Войдите в облако заново')}
+ if(!await restoreSession())throw Error('Войдите в облако заново');
  const r=await fetch(base+'/rest/v1/mss_studio_backup_v1'+query,{method,headers:{apikey:key,Authorization:'Bearer '+session.token,'Content-Type':'application/json',Prefer:'return=representation'},...(payload===undefined?{}:{body:JSON.stringify(payload)})});
- if(!r.ok){if(r.status===401)signOut();if(r.status===409)throw Error('Копия изменилась на другом устройстве; прочитайте её снова');throw Error('Облако: HTTP '+r.status)}
+ if(!r.ok){if(r.status===401)persist(null);if(r.status===409)throw Error('Копия изменилась на другом устройстве; прочитайте её снова');throw Error('Облако: HTTP '+r.status)}
  return r.json();
 }
 export async function readBackup(){const rows=await api('?select=revision,docs,saved_at&limit=1');return rows[0]||null}
