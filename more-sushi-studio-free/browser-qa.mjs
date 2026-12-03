@@ -88,6 +88,32 @@ try{
  assert.ok(snapshots.length>=2&&snapshots.length<=3);assert.ok(snapshots.some(v=>JSON.parse(v.raw).some(d=>d.fields.title==='QA Ролл')));assert.equal(JSON.parse(snapshots.at(-1).raw).length,0);results.push('automatic local checkpoints retain deleted TTK');
  const transparent=await page.evaluate(async()=>{const c=document.createElement('canvas');c.width=80;c.height=80;const x=c.getContext('2d');x.fillStyle='orange';x.fillRect(20,20,40,40);const blob=await new Promise(r=>c.toBlob(r,'image/png'));const file=new File([blob],'qa.png',{type:'image/png'});const result=await compressPhoto40(file);if(!result.transparent||!result.data)throw Error('Transparent photo failed');const id='raw:qa-test-only';await storePhoto40(id,{mode:'custom',data:result.data});await loadPhotos40();const saved=photoCache40.get(id);const same=saved?.data===result.data;await storePhoto40(id,null);return same});
  assert.equal(transparent,true);results.push('transparent photo preserves alpha and persists in IndexedDB');
+ // End-to-end cloud UI test with synthetic HTTP responses, never contact the real user's account.
+ let remote=null,cloudWrites=0,authCalls=0;
+ await page.route('https://mhsmmssipligbmvfzkce.supabase.co/**',async route=>{
+  const req=route.request(),u=new URL(req.url()),method=req.method();
+  const fulfill=(data,status=200)=>route.fulfill({status,contentType:'application/json',headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,PATCH,OPTIONS'},body:JSON.stringify(data)});
+  if(method==='OPTIONS')return fulfill({});
+  if(u.pathname==='/auth/v1/token'){authCalls++;return fulfill({access_token:'synthetic-test-token',user:{id:'qa-user'},expires_in:3600})}
+  if(u.pathname==='/rest/v1/mss_studio_backup_v1'){if(method==='GET')return fulfill(remote?[remote]:[]);if(method==='PATCH'&&u.searchParams.get('revision')!=='eq.'+remote?.revision)return fulfill([]);if(method==='POST'&&remote)return fulfill({},409);if(method==='POST'||method==='PATCH'){cloudWrites++;remote=req.postDataJSON();return fulfill([remote])}}
+  return fulfill({},404)
+ });
+ await page.locator('.bottom [data-nav="home"]').click();
+ // The cloud card can be in the hidden legacy footer on compact screens; trigger its real dialog handler.
+ await page.locator('.iceConnect29').evaluate(b=>b.click());
+ await page.locator('#cloudLogin66 input[type=email]').fill('qa@example.invalid');await page.locator('#cloudLogin66 input[type=password]').fill('synthetic-password');await page.locator('#cloudLogin66 button[type=submit]').click();
+ await page.waitForFunction(()=>document.getElementById('cloudAuto68').offsetWidth>0);assert.equal(authCalls,1);
+ await page.locator('#cloudAuto68').click();await page.locator('#cloudClose66').click();
+ await page.evaluate(()=>{fresh('gold');document.querySelector('[data-f=title]').value='QA Cloud';dirtyMark28();save()});
+ for(let i=0;i<50&&cloudWrites<1;i++)await page.waitForTimeout(100);assert.equal(cloudWrites,1);assert.equal(remote.docs[0].fields.title,'QA Cloud');
+ await page.evaluate(()=>{document.querySelector('[data-f=title]').value='QA Cloud edited';dirtyMark28();save()});
+ for(let i=0;i<50&&cloudWrites<2;i++)await page.waitForTimeout(100);assert.equal(cloudWrites,2);assert.equal(remote.docs[0].fields.title,'QA Cloud edited');
+ remote={...remote,revision:'external-change',docs:remote.docs.map(d=>({...d,fields:{...d.fields,title:'Other device'}}))};
+ await page.evaluate(()=>{document.querySelector('[data-f=title]').value='Local conflict';dirtyMark28();save()});
+ await page.waitForFunction(()=>document.getElementById('cloudStatus66').textContent.includes('Конфликт'));
+ assert.equal(cloudWrites,2);assert.equal(remote.docs[0].fields.title,'Other device');assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('mss-demo-v2'))[0].fields.title),'Local conflict');
+ await page.locator('.iceConnect29').evaluate(b=>b.click());await page.locator('#cloudLogout66').click();await page.locator('#cloudClose66').click();
+ results.push('opt-in automatic cloud backup, edited revision and concurrent conflict with mocked authenticated API');
  assert.deepEqual(errors,[]);results.push('no uncaught browser errors');
  console.log('BROWSER QA:',JSON.stringify(results));await writeFile(resolve(out,'report.json'),JSON.stringify({status:'pass',results,comparison},null,2));await context.close();
 }finally{await browser?.close();await new Promise(r=>server.close(r))}
