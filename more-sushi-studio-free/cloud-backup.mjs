@@ -6,6 +6,7 @@ const storageKey='sb-mss-cloud-auth-v1';
 let session=null, chain=Promise.resolve();
 function stored(){try{return JSON.parse(globalThis.localStorage?.getItem(storageKey)||'null')}catch{return null}}
 function persist(value){session=value;try{if(value?.refresh)globalThis.localStorage?.setItem(storageKey,JSON.stringify(value));else globalThis.localStorage?.removeItem(storageKey)}catch{}}
+export function sessionSaved(){const s=stored();return !!(valid(s)&&s.refresh&&s.user===session?.user&&s.refresh===session?.refresh)}
 function valid(s){return !!s&&typeof s.token==='string'&&typeof s.user==='string'&&Number.isFinite(s.expires)}
 function current(){const s=stored();if(valid(s))session=s;return session}
 function locked(fn){const run=()=>globalThis.navigator?.locks?.request?globalThis.navigator.locks.request(storageKey,fn):fn();const next=chain.then(run,run);chain=next.catch(()=>{});return next}
@@ -28,7 +29,7 @@ if(typeof window!=='undefined')window.addEventListener('storage',e=>{if(e.key===
 async function api(query,method='GET',payload){
  if(!await restoreSession())throw Error('Войдите в облако заново');
  const r=await fetch(base+'/rest/v1/mss_studio_backup_v1'+query,{method,headers:{apikey:key,Authorization:'Bearer '+session.token,'Content-Type':'application/json',Prefer:'return=representation'},...(payload===undefined?{}:{body:JSON.stringify(payload)})});
- if(!r.ok){if(r.status===401)persist(null);if(r.status===409)throw Error('Копия изменилась на другом устройстве; прочитайте её снова');throw Error('Облако: HTTP '+r.status)}
+ if(!r.ok){if(r.status===401&&session?.refresh){session.expires=0;persist(session);}if(r.status===409)throw Error('Копия изменилась на другом устройстве; прочитайте её снова');throw Error('Облако: HTTP '+r.status)}
  return r.json();
 }
 export async function readBackup(){const rows=await api('?select=revision,docs,saved_at&limit=1');return rows[0]||null}
