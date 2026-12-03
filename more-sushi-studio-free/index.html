@@ -2842,8 +2842,8 @@ function readiness28(){const v=k=>String(field(k).value||'').trim(),positive=k=>
  ['Условия хранения',storageConfirmed&&['temp','life','storage','sale','transport'].every(v)?'ok':'warn','Подтвердите обоснованный срок и режим хранения.'],
  ['Ответственные лица',v('author')&&v('approver')&&v('date')?'ok':'warn','Подписи ставятся после реального утверждения.']];
  return results;}
-function updateReady28(){const rows=readiness28(),state=rows.some(r=>r[1]==='error')?'error':rows.some(r=>r[1]==='warn')?'warn':'ok',b=$('check28');b.dataset.state=state;b.textContent=state==='error'?'🔴 Заполнить':state==='warn'?'🟡 Проверить':'🟢 Поля заполнены';if(readinessDialog28.open)renderReady28()}
-function renderReady28(){const root=$('readyList28');root.replaceChildren();for(const [name,state,hint] of readiness28()){const d=document.createElement('div');d.className='checkline28 '+state;const b=document.createElement('b');b.textContent=({ok:'✓ ',warn:'! ',error:'× '})[state]+name;d.append(b);if(state!=='ok')d.append(document.createTextNode(hint));root.append(d)}$('allergyChecked28').textContent=allergyReviewed28?'Отменить проверку аллергенов':'Состав и аллергены проверены'}
+function updateReady28(){const rows=readiness28(),state=rows.some(r=>r[1]==='error')?'error':rows.some(r=>r[1]==='warn')?'warn':'ok',b=$('check28');b.dataset.state=state;b.textContent=state==='error'?'🔴 Заполнить':state==='warn'?'🟡 Проверить':'🟢 Поля заполнены';if(readinessDialog28.open)renderReady28(rows)}
+function renderReady28(rows=readiness28()){const root=$('readyList28');root.replaceChildren();for(const [name,state,hint] of rows){const d=document.createElement('div');d.className='checkline28 '+state;const b=document.createElement('b');b.textContent=({ok:'✓ ',warn:'! ',error:'× '})[state]+name;d.append(b);if(state!=='ok')d.append(document.createTextNode(hint));root.append(d)}$('allergyChecked28').textContent=allergyReviewed28?'Отменить проверку аллергенов':'Состав и аллергены проверены'}
 $('check28').onclick=()=>{renderReady28();readinessDialog28.showModal()};$('readyClose28').onclick=()=>readinessDialog28.close();$('allergyChecked28').onclick=()=>{if(!allergyReviewed28&&!confirm('Подтверждаете проверку аллергенов и возможных следов по составу каждого ингредиента?'))return;allergyReviewed28=!allergyReviewed28;dirtyMark28();renderReady28()};
 const focusExit28=document.createElement('button');focusExit28.id='focusExit28';focusExit28.className='primary screen-only';focusExit28.textContent='⛶ Выйти';focusExit28.hidden=true;document.body.append(focusExit28);
 function setFocus28(on){document.body.classList.toggle('focus28',on);$('focus28').setAttribute('aria-pressed',String(on));$('focus28').textContent=on?'⛶ Обычный режим':'⛶ На весь экран';focusExit28.hidden=!on;fit();if($('editor').classList.contains('active'))resizeText()}
@@ -3075,7 +3075,7 @@ function startRawPf30(item){fresh($('theme').value);type30.value='pf';type30.onc
 const ready30=readiness28;readiness28=function(){const a=ready30();if(multi30()){const b=totals30(currentRows30(),outputRows30());const idx=a.findIndex(x=>x[0]==='Выход');if(idx>=0)a[idx]=['Баланс выходов',b.valid?(outputConfirmed30?'ok':'warn'):'error','Проверьте фактический вес каждого полуфабриката.'];const n=a.findIndex(x=>x[0]==='КБЖУ');if(n>=0)a[n]=['КБЖУ отдельных ПФ',outputs30.every(o=>o.data?.verified&&validNutrients30(o.data))?'ok':'warn','Укажите проверенные КБЖУ каждого выхода отдельно.']}return a};
 const prepare30=preparePrint;preparePrint=function(){refreshProduction30();prepare30()};
 const baseCandidates30=candidateAllergies27;candidateAllergies27=function(){const a=new Set(baseCandidates30()),checked=new Set([...$('allergy').querySelectorAll('input:checked')].map(e=>e.value));for(const row of $('rows').rows){const d=source28(row);if(!d||key28(d.name)!==key28(row.querySelector('input').value))continue;for(const x of d.allergens||[])if(!checked.has(x))a.add(x)}return [...a]};
-const readyCalc30=calc;calc=function(){readyCalc30();if(!switching28&&!pfLoading30)updateReady28()};
+// Readiness is already refreshed by finalCalc28; no second calculation wrapper is needed.
 document.querySelectorAll('#rows input').forEach(e=>e.oninput=calc);refreshProduction30();updateReady28();render();
 
 /* 3.1: keep old archive; starter recipes are explicitly incomplete until measured. */
@@ -3637,9 +3637,10 @@ function refreshDelete42(){
  const rows=$('rows');[...rows.rows].forEach((row,i)=>{
   const cell=row.cells[0];if(!cell)return;
   let button=cell.querySelector('.row-delete42');
-  if(!button){cell.textContent=String(i+1);button=document.createElement('button');button.type='button';button.className='row-delete42 screen-only';button.textContent='×';cell.append(button)}else if(cell.firstChild?.nodeType===3)cell.firstChild.textContent=String(i+1);
-  button.setAttribute('aria-label','Удалить строку '+(i+1));button.title='Удалить ингредиент';button.disabled=rows.rows.length<=1;
-  button.onclick=()=>{if(rows.rows.length<=1)return;const n=row.querySelector('input').value.trim();if(n&&!confirm('Убрать «'+n+'» из рецептуры?'))return;row.remove();resetOutputConfirmation30();invalidateStorage28();allergyReviewed28=false;calc();refreshLinks31();dirtyMark28();refreshDelete42()};
+  if(!button){cell.textContent=String(i+1);button=document.createElement('button');button.type='button';button.className='row-delete42 screen-only';button.textContent='×';cell.append(button);button.title='Удалить ингредиент';
+   button.onclick=()=>{if(rows.rows.length<=1)return;const n=row.querySelector('input').value.trim();if(n&&!confirm('Убрать «'+n+'» из рецептуры?'))return;row.remove();resetOutputConfirmation30();invalidateStorage28();allergyReviewed28=false;calc();refreshLinks31();dirtyMark28()};
+  }else if(cell.firstChild?.nodeType===3&&cell.firstChild.textContent!==String(i+1))cell.firstChild.textContent=String(i+1);
+  const aria='Удалить строку '+(i+1);if(button.getAttribute('aria-label')!==aria)button.setAttribute('aria-label',aria);button.disabled=rows.rows.length<=1;
  });
 }
 const calc42=calc;calc=function(){calc42();refreshDelete42()};refreshDelete42();
@@ -3711,8 +3712,8 @@ function refreshNames46(){
   const cell=row.cells[1],input=cell?.querySelector('input');if(!input)continue;
   let label=cell.querySelector('.recipe-name46');
   if(!label){label=document.createElement('span');label.className='recipe-name46 screen-only';label.setAttribute('aria-hidden','true');cell.append(label)}
-  const name=input.value.trim();label.textContent=name||'Выбрать ингредиент';label.classList.toggle('empty46',!name);
-  input.setAttribute('aria-label',name?'Заменить ингредиент: '+name:'Выбрать ингредиент из базы');
+  const name=input.value.trim(),caption=name||'Выбрать ингредиент',aria=name?'Заменить ингредиент: '+name:'Выбрать ингредиент из базы';if(label.textContent!==caption)label.textContent=caption;label.classList.toggle('empty46',!name);
+  if(input.getAttribute('aria-label')!==aria)input.setAttribute('aria-label',aria);
  }
 }
 const calc46=calc;calc=function(){calc46();refreshNames46()};
