@@ -76,3 +76,15 @@ test('TTK storage rejects stale tabs and malformed input without changing the ra
  values.set(key,'{broken');const broken=factory(storage);
  assert.throws(()=>broken.writeDocs65([]),/восстановления/);assert.equal(values.get(key),'{broken');
 });
+
+test('Chromium mobile workflow and actual PDF page count',{timeout:240000},async()=>{
+ const {execFile}=await import('node:child_process');
+ const {promisify}=await import('node:util');
+ const run=promisify(execFile);
+ const opts={timeout:180000,maxBuffer:8*1024*1024};
+ try{
+   const install=await run('npm',['install','--no-save','--package-lock=false','--no-audit','--no-fund','playwright-core','@sparticuz/chromium'],opts);
+   console.log(install.stdout);
+   const result=await run(process.execPath,['more-sushi-studio-free/browser-qa.mjs'],opts);console.log(result.stdout);
+ }catch(e){console.error(e.stdout||'',e.stderr||'');throw e}
+});
