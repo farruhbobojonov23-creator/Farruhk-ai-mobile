@@ -140,3 +140,19 @@ test('cloud copy preserves deletions, updates only acknowledged revisions and co
  assert.throws(()=>f.planCloud68([remoteEdit],[updated],[a]),/Конфликт/);
  assert.throws(()=>f.planCloud68([a],[updated],[]),/Конфликт/);
 });
+
+test('shared database merges devices, pulls edits and protects concurrent changes',async()=>{
+ const {reconcileShared}=await import('./shared-sync.mjs');
+ const a=doc65('a','Browser'),b=doc65('b','Workspace'),rawA={rice:{name:'Рис'}},rawB={fish:{name:'Форель'}};
+ const x=await reconcileShared({docs:[a],ingredients:rawA},{docs:[b],ingredients:rawB});
+ assert.deepEqual(x.merged.docs,[a,b]);assert.deepEqual(x.merged.ingredients,{...rawA,...rawB});
+ const edit={...a,fields:{title:'Browser edited'}};
+ const y=await reconcileShared(x.merged,{docs:[edit,b],ingredients:x.merged.ingredients},x.baseline);
+ assert.equal(y.merged.docs[0].fields.title,'Browser edited');
+ const pull=await reconcileShared(y.merged,x.merged,x.baseline);
+ assert.equal(pull.merged.docs[0].fields.title,'Browser edited');
+ const conflict={...a,fields:{title:'Concurrent edit'}};
+ await assert.rejects(()=>reconcileShared(y.merged,{docs:[conflict,b],ingredients:x.merged.ingredients},x.baseline),/Конфликт/);
+ const deletion=await reconcileShared(y.merged,{docs:[b],ingredients:{}},y.baseline);
+ assert.equal(deletion.merged.docs.length,2);assert.deepEqual(deletion.merged.ingredients,x.merged.ingredients);
+});
