@@ -1,4 +1,5 @@
 import {createServer} from 'node:http';
+import {execFileSync} from 'node:child_process';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {resolve,extname,sep} from 'node:path';
@@ -8,11 +9,31 @@ import chromiumBinary from '@sparticuz/chromium';
 const root=fileURLToPath(new URL('./',import.meta.url));
 const out=resolve(root,'qa-browser');await mkdir(out,{recursive:true});
 const types={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.js':'text/javascript; charset=utf-8','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.jpg':'image/jpeg','.jpeg':'image/jpeg'};
-const server=createServer(async(req,res)=>{try{const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname);const f=resolve(root,'.'+(name==='/'?'/index.html':name));if(!f.startsWith(root.endsWith(sep)?root:root+sep))throw Error('path');const body=await readFile(f);res.writeHead(200,{'Content-Type':types[extname(f)]||'application/octet-stream'});res.end(body)}catch{res.writeHead(404);res.end('Not found')}});
+const baseline=execFileSync('git',['show','797654783be8badb0a57d2602488e45061481804:more-sushi-studio-free/index.html'],{maxBuffer:8*1024*1024});
+const server=createServer(async(req,res)=>{try{const u=new URL(req.url,'http://localhost');if(u.pathname==='/'&&u.searchParams.has('baseline')){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(baseline);return}const name=decodeURIComponent(u.pathname);const f=resolve(root,'.'+(name==='/'?'/index.html':name));if(!f.startsWith(root.endsWith(sep)?root:root+sep))throw Error('path');const body=await readFile(f);res.writeHead(200,{'Content-Type':types[extname(f)]||'application/octet-stream'});res.end(body)}catch{res.writeHead(404);res.end('Not found')}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;
-let browser;const results=[];
+let browser;const results=[];let comparison;
 try{
  browser=await chromium.launch({executablePath:await chromiumBinary.executablePath(),args:chromiumBinary.args,headless:true});
+ // Compare a pinned pre-optimization release against this build in separate fresh browser contexts.
+ const sample=async(target,label)=>{
+  const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+  try{
+   const p=await ctx.newPage();const cdp=await ctx.newCDPSession(p);await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
+   const started=Date.now();await p.goto(target,{waitUntil:'load'});
+   await p.waitForFunction(()=>typeof window.homeState29==='function'&&document.querySelector('.iceCategories32'));
+   const readyMs=Date.now()-started;
+   await p.evaluate(async()=>{await document.fonts.ready;await Promise.allSettled([...document.images].filter(i=>i.getClientRects().length).map(i=>i.decode()));});
+   await p.waitForTimeout(200);
+   const metrics=await p.evaluate(()=>{const n=performance.getEntriesByType('navigation')[0];return {htmlDecodedBytes:n.decodedBodySize,domContentLoadedMs:Math.round(n.domContentLoadedEventEnd),loadMs:Math.round(n.loadEventEnd),width:innerWidth,height:innerHeight}});
+   const screenshot=await p.screenshot({animations:'disabled',path:resolve(out,label+'-home.png')});
+   await p.locator('.bottom [data-nav="editor"]').click();await p.evaluate(()=>fresh('gold'));
+   const input=await p.evaluate(()=>{const r=document.querySelector('#rows tr'),g=r.querySelectorAll('input')[1],times=[];let calls=0;const prev=calc;calc=function(...args){calls++;return prev.apply(this,args)};try{for(let i=0;i<12;i++){const t=performance.now();g.value=String(100+i);g.dispatchEvent(new Event('input',{bubbles:true}));times.push(performance.now()-t)}}finally{calc=prev}times.sort((a,b)=>a-b);return {medianMs:Math.round(times[6]*100)/100,calcCalls:calls,events:12}});
+   return {screenshot,metrics:{readyMs,...metrics,input}};
+  }finally{await ctx.close()}
+ };
+ const before=await sample(url+'/?baseline=1','baseline'),after=await sample(url+'/','optimized');
+ const compareContext=await browser.newContext();try{const p=await compareContext.newPage();const delta=await p.evaluate(async({a,b})=>{async function pixels(base64){const img=await createImageBitmap(await (await fetch('data:image/png;base64,'+base64)).blob());const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const ctx=c.getContext('2d');ctx.drawImage(img,0,0);return {w:img.width,h:img.height,data:ctx.getImageData(0,0,c.width,c.height).data}}const x=await pixels(a),y=await pixels(b);if(x.w!==y.w||x.h!==y.h)throw Error('Screenshot size mismatch');let changed=0,total=0;for(let i=0;i<x.data.length;i+=4){const d=Math.max(Math.abs(x.data[i]-y.data[i]),Math.abs(x.data[i+1]-y.data[i+1]),Math.abs(x.data[i+2]-y.data[i+2]));if(d>12)changed++;total+=d}return {width:x.w,height:x.h,changedPercent:Math.round(10000*changed/(x.w*x.h))/100,meanMaxChannelDelta:Math.round(100*total/(x.w*x.h))/100}},{a:before.screenshot.toString('base64'),b:after.screenshot.toString('base64')});comparison={baseline:before.metrics,optimized:after.metrics,homeScreenshot:delta,conditions:'Chromium 390x844, isolated fresh contexts, 4x simulated CPU slowdown; single run, not physical phone'};console.log('VISUAL PERFORMANCE QA:',JSON.stringify(comparison));await writeFile(resolve(out,'comparison.json'),JSON.stringify(comparison,null,2));assert.ok(after.metrics.htmlDecodedBytes<before.metrics.htmlDecodedBytes*.75,'HTML payload regression');assert.equal(after.metrics.input.calcCalls,12,'One calculation per input');}finally{await compareContext.close()}
  const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,acceptDownloads:true});
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('dialog',d=>d.accept());
  const templateRequests=[];page.on('request',r=>{if(r.url().endsWith('/template-previews.mjs'))templateRequests.push(r.url())});
@@ -69,5 +90,5 @@ try{
  const transparent=await page.evaluate(async()=>{const c=document.createElement('canvas');c.width=80;c.height=80;const x=c.getContext('2d');x.fillStyle='orange';x.fillRect(20,20,40,40);const blob=await new Promise(r=>c.toBlob(r,'image/png'));const file=new File([blob],'qa.png',{type:'image/png'});const result=await compressPhoto40(file);if(!result.transparent||!result.data)throw Error('Transparent photo failed');const id='raw:qa-test-only';await storePhoto40(id,{mode:'custom',data:result.data});await loadPhotos40();const saved=photoCache40.get(id);const same=saved?.data===result.data;await storePhoto40(id,null);return same});
  assert.equal(transparent,true);results.push('transparent photo preserves alpha and persists in IndexedDB');
  assert.deepEqual(errors,[]);results.push('no uncaught browser errors');
- console.log('BROWSER QA:',JSON.stringify(results));await writeFile(resolve(out,'report.json'),JSON.stringify({status:'pass',results},null,2));await context.close();
+ console.log('BROWSER QA:',JSON.stringify(results));await writeFile(resolve(out,'report.json'),JSON.stringify({status:'pass',results,comparison},null,2));await context.close();
 }finally{await browser?.close();await new Promise(r=>server.close(r))}
