@@ -88,3 +88,28 @@ test('Chromium mobile workflow and actual PDF page count',{timeout:240000},async
    const result=await run(process.execPath,['more-sushi-studio-free/browser-qa.mjs'],opts);console.log(result.stdout);
  }catch(e){console.error(e.stdout||'',e.stderr||'');throw e}
 });
+
+test('textarea resizing measures only edited field or batches full form',()=>{
+ const src=js.slice(js.indexOf('function resizeText('),js.indexOf('function scopeText(',js.indexOf('function resizeText(')));
+ const trace=[];const make=(id,rows,h)=>({tagName:'TEXTAREA',rows,style:{set height(v){trace.push([id,'write',v])}},get scrollHeight(){trace.push([id,'read']);return h}});
+ const a=make('a',1,20),b=make('b',2,40);
+ const resize=new Function('document',src+';return resizeText;')({querySelectorAll:()=>[a,b]});
+ resize(a);assert.deepEqual(trace,[['a','write','auto'],['a','read'],['a','write','22px']]);
+ trace.length=0;resize();assert.deepEqual(trace,[['a','write','auto'],['b','write','auto'],['a','read'],['b','read'],['a','write','22px'],['b','write','42px']]);
+});
+test('cloud backup transport uses login, revision guarded updates and no stored passwords',async()=>{
+ const path=new URL('./cloud-backup.mjs',import.meta.url);
+ const source=readFileSync(path,'utf8');
+ assert.ok(!source.includes('localStorage'));assert.ok(!source.includes('service_role'));
+ const requests=[],responses=[{access_token:'test',user:{id:'user'},expires_in:3600},[{revision:'old',docs:[]}],[{revision:'new'}],[]];
+ const oldFetch=globalThis.fetch;
+ globalThis.fetch=async(url,opts)=>{requests.push({url,opts});return {ok:true,json:async()=>responses.shift()}};
+ try{
+ const m=await import(path.href+'?mock');
+ assert.equal(m.signedIn(),false);await assert.rejects(()=>m.readBackup(),/Войдите/);
+ await m.signIn('test@example.invalid','test-only');assert.equal(m.signedIn(),true);
+ const prior=await m.readBackup();assert.equal(prior.revision,'old');
+ await m.saveBackup([],prior.revision);assert.match(requests[2].url,/revision=eq.old/);assert.equal(requests[2].opts.method,'PATCH');assert.equal(requests[2].opts.headers.Authorization,'Bearer test');
+ await assert.rejects(()=>m.saveBackup([],'old'),/другом устройстве/);m.signOut();assert.equal(m.signedIn(),false);
+ }finally{globalThis.fetch=oldFetch}
+});
