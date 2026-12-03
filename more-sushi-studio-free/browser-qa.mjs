@@ -1,0 +1,42 @@
+import {createServer} from 'node:http';
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+import {resolve,extname,sep} from 'node:path';
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright-core';
+import chromiumBinary from '@sparticuz/chromium';
+const root=fileURLToPath(new URL('./',import.meta.url));
+const out=resolve(root,'qa-browser');await mkdir(out,{recursive:true});
+const types={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.js':'text/javascript; charset=utf-8','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.jpg':'image/jpeg','.jpeg':'image/jpeg'};
+const server=createServer(async(req,res)=>{try{const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname);const f=resolve(root,'.'+(name==='/'?'/index.html':name));if(!f.startsWith(root.endsWith(sep)?root:root+sep))throw Error('path');const body=await readFile(f);res.writeHead(200,{'Content-Type':types[extname(f)]||'application/octet-stream'});res.end(body)}catch{res.writeHead(404);res.end('Not found')}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;
+let browser;const results=[];
+try{
+ browser=await chromium.launch({executablePath:await chromiumBinary.executablePath(),args:chromiumBinary.args,headless:true});
+ const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,acceptDownloads:true});
+ const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('dialog',d=>d.accept());
+ await page.goto(url,{waitUntil:'load'});await page.waitForFunction(()=>typeof window.homeState29==='function'&&document.querySelector('.iceCategories32'));
+ await page.locator('.bottom [data-nav="editor"]').click();assert.equal(await page.locator('#editor').evaluate(e=>e.classList.contains('active')),true);
+ // Seed synthetic test recipe through the normal editor state and save handler, not real user data.
+ await page.evaluate(()=>{fresh('gold');const field=k=>document.querySelector('[data-f="'+k+'"]');field('title').value='QA Ролл';field('category').value='Холодные роллы';field('category').dispatchEvent(new Event('change',{bubbles:true}));const row=document.querySelector('#rows tr');const [n,g,net]=row.querySelectorAll('input');n.value='Рис';g.value='100';net.value='90';field('yield').value='90';document.getElementById('autoYield').checked=false;field('qty').value='1';calc();dirtyMark28();save()});
+ const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('mss-demo-v2')||'[]'));assert.equal(stored.length,1);assert.equal(stored[0].fields.title,'QA Ролл');results.push('save TTK');
+ await page.locator('.bottom [data-nav="library"]').click();assert.equal(await page.locator('#saved .docs-row35').count(),1);results.push('library navigation');
+ await page.reload({waitUntil:'load'});await page.waitForFunction(()=>document.querySelector('.iceCategories32'));
+ await page.locator('.bottom [data-nav="library"]').click();assert.equal(await page.locator('#saved .docs-row35').count(),1);results.push('reload persistence');
+ await page.locator('#saved .docs-row35 button').filter({hasText:'Открыть'}).first().click();
+ assert.equal(await page.locator('[data-f="title"]').inputValue(),'QA Ролл');
+ await page.locator('#preview28').click();assert.equal(await page.locator('#previewFrame28').evaluate(e=>e.srcdoc.includes('QA Ролл')),true);
+ const preview=await page.locator('#previewStatus28').textContent();assert.match(preview,/1 лист А4/);results.push('A4 preview');
+ await page.locator('#previewClose28').click();
+ await page.evaluate(()=>{window.print=()=>{window.qaPrinted=true};printDoc()});
+ assert.equal(await page.evaluate(()=>window.qaPrinted),true);
+ const pdf=await page.pdf({format:'A4',printBackground:true,preferCSSPageSize:true});const pages=(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length;assert.equal(pages,1);await writeFile(resolve(out,'synthetic-a4.pdf'),pdf);results.push('single page PDF');
+ await page.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
+ await page.locator('.bottom [data-nav="ingredients"]').click();assert.equal(await page.locator('#ingredients').evaluate(e=>e.classList.contains('active')),true);results.push('ingredient base navigation');
+ await page.locator('.bottom [data-nav="home"]').click();await page.screenshot({path:resolve(out,'mobile-home.png')});
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);results.push('mobile viewport');
+ await page.locator('.bottom [data-nav="library"]').click();await page.locator('#saved .docs-row35 button').filter({hasText:'Удалить'}).first().click();
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('mss-demo-v2')).length),0);results.push('delete synthetic TTK');
+ assert.deepEqual(errors,[]);results.push('no uncaught browser errors');
+ console.log('BROWSER QA:',JSON.stringify(results));await writeFile(resolve(out,'report.json'),JSON.stringify({status:'pass',results},null,2));await context.close();
+}finally{await browser?.close();await new Promise(r=>server.close(r))}
