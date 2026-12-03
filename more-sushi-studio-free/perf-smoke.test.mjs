@@ -163,8 +163,8 @@ test('cloud session survives reload, refreshes, excludes password and clears on 
  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)}});
  globalThis.fetch=async(url,opts)=>{calls.push({url,opts});return {ok:true,json:async()=>url.includes('grant_type=password')?{access_token:'access1',refresh_token:'refresh1',user:{id:'u'},expires_in:1}:url.includes('grant_type=refresh_token')?{access_token:'access2',refresh_token:'refresh2',user:{id:'u'},expires_in:3600}:[]}};
  try{
-  const m=await import(path.href+'?persist1');await m.signIn('test@example.invalid','secret-only');assert.ok(!JSON.stringify([...map]).includes('secret-only'));
-  const reopened=await import(path.href+'?persist2');assert.equal(await reopened.restoreSession(),true);assert.equal(reopened.accountId(),'u');
+  const m=await import(path.href+'?persist1');await m.signIn('test@example.invalid','secret-only');assert.equal(m.sessionSaved(),true);assert.ok(!JSON.stringify([...map]).includes('secret-only'));
+  const reopened=await import(path.href+'?persist2');assert.equal(await reopened.restoreSession(),true);assert.equal(reopened.sessionSaved(),true);assert.equal(reopened.accountId(),'u');
   assert.equal(calls.filter(x=>x.url.includes('grant_type=password')).length,1);assert.equal(calls.filter(x=>x.url.includes('grant_type=refresh_token')).length,1);
   await reopened.readBackup();assert.equal(calls.at(-1).opts.headers.Authorization,'Bearer access2');
   await reopened.signOut();assert.equal(map.size,0);const final=await import(path.href+'?persist3');assert.equal(await final.restoreSession(),false);
@@ -185,4 +185,13 @@ test('compact home reserves panorama and identifies sync scope',()=>{
  assert.match(html,/iceWater29\{flex:0 0 clamp\(48px,9cqh,70px\);min-height:48px\}/);
  assert.match(html,/Облачная синхронизация/);
  assert.match(html,/Объединить и синхронизировать/);
+});
+
+test('WebView uses current auth module and does not claim an unsaved session is remembered',async()=>{
+ assert.equal((html.match(/import\('\.\/cloud-backup\.mjs\?v=71'\)/g)||[]).length,2);
+ assert.match(html,/cloudModule66\.sessionSaved\(\)/);
+ const oldFetch=globalThis.fetch,oldStorage=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>null,setItem:()=>{throw Error('storage denied')},removeItem:()=>{}}});
+ globalThis.fetch=async()=>({ok:true,json:async()=>({access_token:'a',refresh_token:'r',user:{id:'u'},expires_in:3600})});
+ try{const m=await import(new URL('./cloud-backup.mjs?denied',import.meta.url));await m.signIn('test@example.invalid','test-only');assert.equal(m.signedIn(),true);assert.equal(m.sessionSaved(),false)}finally{globalThis.fetch=oldFetch;if(oldStorage)Object.defineProperty(globalThis,'localStorage',oldStorage);else delete globalThis.localStorage}
 });
