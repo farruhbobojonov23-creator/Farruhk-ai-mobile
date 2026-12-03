@@ -182,7 +182,10 @@ test('Workspace opens canonical studio and keeps legacy data access',()=>{
  assert.match(mobile,/workspace-hub\.js\?v=1\.10\.5/);
 });
 test('compact home reserves panorama and identifies sync scope',()=>{
- assert.match(html,/iceWater29\{flex:0 0 clamp\(48px,9cqh,70px\);min-height:48px\}/);
+ const css=html.slice(html.indexOf('/* Mobile home: full-width hero'),html.indexOf('</style></head>'));
+ assert.match(css,/iceWater29\{flex:1 0 clamp\(48px,9cqh,70px\);min-height:48px;overflow:hidden\}/);
+ assert.match(css,/chef-image363\{[^}]*width:100%;aspect-ratio:3\/1;object-fit:cover!important/);
+ assert.match(css,/main\{padding-bottom:0;scroll-padding-bottom:0\}/);
  assert.match(html,/Облачная синхронизация/);
  assert.match(html,/Объединить и синхронизировать/);
 });
