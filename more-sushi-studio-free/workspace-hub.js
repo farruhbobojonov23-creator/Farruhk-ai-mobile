@@ -14,7 +14,7 @@ const insideNative=/\bFarruhWorkspaceNative\/1\.\d+\b/.test(navigator.userAgent)
 root.classList.toggle('workspace-webview',insideNative);
 
 const defaults=[
- {id:'more',name:'MORE SUSHI STUDIO',desc:'ТТК · Рецептуры · Каталог · PDF',url:'./index.html?ocean=1',color:'ruby',symbol:'wc-fish'},
+ {id:'more',name:'MORE SUSHI STUDIO',desc:'ТТК · Рецептуры · Каталог · PDF',url:'https://moresushi.onrender.com/?ocean=1',color:'ruby',symbol:'wc-fish'},
  {id:'ai',name:'FARRUH AI',desc:'ИИ-помощник шеф-повара',url:'https://farruhk-ai-mobile.onrender.com/',color:'charcoal',symbol:'wc-a'},
  {id:'revision',name:'FARUKH REVISION',desc:'Ревизия · Склад · Остатки',url:'./revision.html?rev=045',color:'green',symbol:'wc-chart'},
  {id:'print',name:'FARUKH PRINT',desc:'Этикетки · QR · Печать',url:'https://farruhk-ai-mobile.onrender.com/farukh-print/staff/',color:'blue',symbol:'wc-print'},
@@ -208,7 +208,9 @@ let activeTab='home';
 const viewer=$('#hubViewer'),frame=$('#hubViewerFrame'),viewerExternal=$('#hubViewerExternal');
 let viewing=null;
 function openProject(p){
- const url=normalizeUrl(p.url);if(!url){toast('Ссылка проекта некорректна');return}
+ let url=normalizeUrl(p.url);if(!url){toast('Ссылка проекта некорректна');return}
+ // Upgrade only the built-in studio's old addresses, never other custom projects.
+ if(p.id==='more'){const u=new URL(url);if(['more-sushi-studio.onrender.com','more-sushi-perf-test-20261203.onrender.com'].includes(u.hostname)&&['/','/index.html'].includes(u.pathname)){u.hostname='moresushi.onrender.com';url=u.href}}
  // The Chromium iframe error "ERR_BLOCKED_BY_RESPONSE" is not a site outage.
  // Open non-frameable destinations as real pages, not in a frame. Android
  // users can return using the hardware/system Back button; browser history
