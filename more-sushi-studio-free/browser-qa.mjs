@@ -25,6 +25,15 @@ try{
  await page.locator('.bottom [data-nav="library"]').click();assert.equal(await page.locator('#saved .docs-row35').count(),1);results.push('reload persistence');
  await page.locator('#saved .docs-row35 button').filter({hasText:'Открыть'}).first().click();
  assert.equal(await page.locator('[data-f="title"]').inputValue(),'QA Ролл');
+ const inputTest=await page.evaluate(()=>{const row=document.querySelector('#rows tr'),g=row.querySelectorAll('input')[1];const previous=calc;let calls=0;calc=function(...args){calls++;return previous.apply(this,args)};try{g.value='100';g.dispatchEvent(new Event('input',{bubbles:true}));return {calls,net:row.querySelectorAll('input')[2].value}}finally{calc=previous}});
+ assert.equal(inputTest.calls,1);assert.ok(Number(inputTest.net)>0);results.push('one recipe recalculation per input');
+ await page.locator('#ttkDesignQuick50').click();
+ await page.waitForFunction(()=>document.getElementById('d50Frame').contentDocument?.querySelector('.paper')&&document.getElementById('d50Status').dataset.ok!==undefined);
+ const frameMarker=await page.evaluate(()=>{const doc=document.getElementById('d50Frame').contentDocument;doc.qaMarker='same-document';return doc.querySelector('.paper').dataset.theme});
+ const nextTheme=frameMarker==='navy'?'gold':'navy';await page.locator('#d50Theme').selectOption(nextTheme);
+ await page.waitForFunction(t=>document.getElementById('d50Frame').contentDocument?.querySelector('.paper')?.dataset.theme===t,nextTheme);
+ assert.equal(await page.evaluate(()=>document.getElementById('d50Frame').contentDocument.qaMarker),'same-document');results.push('designer updates without iframe reload');
+ await page.locator('#d50Close').click();
  await page.locator('#preview28').click();assert.equal(await page.locator('#previewFrame28').evaluate(e=>e.srcdoc.includes('QA Ролл')),true);
  const preview=await page.locator('#previewStatus28').textContent();assert.match(preview,/1 лист А4/);results.push('A4 preview');
  await page.locator('#previewClose28').click();
