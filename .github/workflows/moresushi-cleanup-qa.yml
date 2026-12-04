@@ -1,0 +1,26 @@
+name: More Sushi cleanup QA
+on:
+  push:
+    branches: [moresushi-cleanup-3684]
+permissions:
+  contents: read
+concurrency:
+  group: moresushi-cleanup-qa
+  cancel-in-progress: true
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund
+      - run: node --test more-sushi-studio-free/perf-smoke.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: more-sushi-3684-qa
+          path: more-sushi-studio-free/qa-browser/
+          if-no-files-found: ignore
