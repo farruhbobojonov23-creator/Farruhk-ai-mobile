@@ -1,79 +1,60 @@
-/* Ocean Cinema — isolated, web-updateable opening animation. No business storage access. */
+/* CHRONOS / cinematic system intro. Pure UI, no business-data access. */
 (function(){
 'use strict';
-const VERSION='ocean-cinema-1';
+const VERSION='chronos-2',DURATION=3400;
 const style=document.createElement('style');
-style.textContent=[
- '#mssCinema78{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 32%,#1c7596 0%,#06344d 36%,#021523 85%);color:#fff;isolation:isolate;transition:opacity .35s ease;pointer-events:auto;font-family:system-ui,sans-serif}',
- '#mssCinema78 .mss-ocean{position:absolute;inset:0;width:100%;height:100%;opacity:.95}',
- '#mssCinema78 .mss-vignette{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 16%,#00152222 50%,#00101dd9 100%);pointer-events:none}',
- '#mssCinema78 .mss-light{position:absolute;inset:0;background:conic-gradient(from 150deg at 50% 18%,transparent,#b5eaff16,transparent 30%);opacity:.7;animation:mssCinemaLight 3.8s ease-in-out both}',
- '#mssCinema78 .mss-center{position:relative;width:min(90vw,520px);display:flex;align-items:center;flex-direction:column;text-align:center;transform:translateY(-5vh)}',
- '#mssCinema78 .mss-tail{position:absolute;top:0;width:clamp(145px,39vw,240px);height:auto;filter:drop-shadow(0 0 18px #72d5ff88);animation:mssCinemaTail 2.25s cubic-bezier(.2,.7,.2,1) both}',
- '#mssCinema78 .mss-emblem{width:clamp(115px,33vw,180px);height:auto;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 12px 22px #0009) drop-shadow(0 0 15px #9be7ff50);animation:mssCinemaEmblem 1.5s 1.2s cubic-bezier(.2,.8,.2,1) both}',
- '#mssCinema78 .mss-title{display:flex;align-items:baseline;justify-content:center;gap:.24em;margin-top:20px;letter-spacing:.11em;font-size:clamp(29px,8.2vw,48px);font-weight:800;white-space:nowrap;line-height:1.2;text-shadow:0 3px 18px #001522}',
- '#mssCinema78 .mss-title span{display:inline-block;animation:mssCinemaText .85s cubic-bezier(.2,.8,.2,1) both}',
- '#mssCinema78 .mss-title span:first-child{animation-delay:1.65s;color:#f2faff}',
- '#mssCinema78 .mss-title span:last-child{animation-delay:2.05s;color:#ff6464}',
- '#mssCinema78 .mss-sub{font-size:10px;letter-spacing:.38em;color:#d0eaf3;margin-top:12px;animation:mssCinemaText .6s 2.5s both}',
- '#mssCinema78 .mss-skip{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));right:20px;border:1px solid #d0eeff44;background:#082f4380;color:#e8faff;border-radius:30px;padding:10px 17px;font:12px system-ui;min-height:42px}',
- '#mssCinema78 .mss-line{position:absolute;bottom:max(45px,calc(env(safe-area-inset-bottom) + 20px));left:7%;height:1px;width:34%;background:#b1e7ff30}',
- '#mssCinema78 .mss-line:after{content:"";display:block;width:100%;height:1px;transform-origin:left;background:#d5f7ff;animation:mssCinemaProgress 3.65s linear both}',
- '@keyframes mssCinemaTail{0%{opacity:0;transform:translateY(44px) scale(.72)}30%{opacity:1}58%{opacity:1;transform:translateY(-14px) scale(1.13)}100%{opacity:0;transform:translateY(0) scale(.65)}}',
- '@keyframes mssCinemaEmblem{0%{opacity:0;transform:scale(.78);filter:brightness(2) blur(5px)}100%{opacity:1;transform:scale(1)}}',
- '@keyframes mssCinemaText{0%{opacity:0;clip-path:inset(0 100% 0 0);transform:translateY(5px)}100%{opacity:1;clip-path:inset(0);transform:translateY(0)}}',
- '@keyframes mssCinemaLight{0%{transform:scale(1.08);opacity:0}45%{opacity:.8}100%{transform:scale(1);opacity:.2}}',
- '@keyframes mssCinemaProgress{from{transform:scaleX(0)}to{transform:scaleX(1)}}',
- '@media(prefers-reduced-motion:reduce){#mssCinema78 *,#mssCinema78 *:after{animation:none!important}#mssCinema78 .mss-tail{display:none}#mssCinema78{transition:none}}',
- '@media print{#mssCinema78{display:none!important}}'
-].join('\n');
-const vert='attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
-const frag=[
-'precision mediump float;uniform vec2 r;uniform float t;',
-'float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
-'float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}',
-'float sea(vec2 p){float h=0.;float a=.55;mat2 m=mat2(1.58,1.18,-1.18,1.58);for(int j=0;j<4;j++){float n=noise(p*.6);h+=a*sin(p.x+p.y*.43+n*2.7+t*(1.+float(j)*.12));p=m*p;a*=.48;}return h;}',
-'void main(){vec2 uv=gl_FragCoord.xy/r;float x=(uv.x-.5)*r.x/r.y;float y=uv.y;float horizon=.52;vec3 col;float glw=exp(-abs(x)*4.4);',
-'if(y>horizon){float h=(y-horizon)/(1.-horizon);col=mix(vec3(.15,.43,.54),vec3(.006,.065,.14),pow(h,.6));float cloud=noise(vec2(x*4.+t*.06,h*10.))*noise(vec2(x*9.,h*22.));col+=vec3(.25,.36,.40)*cloud*.42;col+=vec3(.50,.55,.47)*exp(-length(vec2(x,(y-.64)*1.3))*7.);}',
-'else{float d=max(.025,horizon-y);float z=1./(d+.085);vec2 p=vec2(x*z*3.5,z*1.8-t*.75);float h=sea(p);float nx=sea(p+vec2(.035,0.))-h;float nz=sea(p+vec2(0.,.035))-h;vec3 n=normalize(vec3(-nx*11.,1.,-nz*11.));vec3 l=normalize(vec3(.18,.62,-.7));float spec=pow(max(0.,dot(reflect(-l,n),normalize(vec3(0.,.37,-.92)))),18.);float rim=pow(max(0.,h+.30),3.);col=mix(vec3(.003,.045,.092),vec3(.035,.27,.36),clamp(.42+h*.38,0.,1.));col+=vec3(.30,.65,.72)*spec*.75;col+=vec3(.16,.32,.34)*rim*.38;col+=vec3(.42,.63,.66)*glw*exp(-d*3.)*max(0.,h+.15)*.36;col=mix(col,vec3(.17,.40,.49),exp(-d*32.)*.65);}',
-'float v=1.-.52*length(vec2(x,(y-.5)*.9));col*=max(.46,v);col+=vec3((hash(gl_FragCoord.xy+floor(t*24.))-.5)*.018);gl_FragColor=vec4(clamp(col,0.,1.),1.);}'
-].join('\n');
-function ocean(canvas){
- let gl,program,buffer,frame=0,active=true,start=performance.now(),last=0;
- try{
-  gl=canvas.getContext('webgl',{alpha:false,antialias:false,depth:false,preserveDrawingBuffer:false,powerPreference:'low-power'});
-  if(!gl)return ()=>{};
-  function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){gl.deleteShader(s);throw Error('shader')}return s}
-  const v=shader(gl.VERTEX_SHADER,vert),f=shader(gl.FRAGMENT_SHADER,frag);program=gl.createProgram();gl.attachShader(program,v);gl.attachShader(program,f);gl.linkProgram(program);gl.deleteShader(v);gl.deleteShader(f);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('link');
-  gl.useProgram(program);buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
-  const pos=gl.getAttribLocation(program,'a'),res=gl.getUniformLocation(program,'r'),time=gl.getUniformLocation(program,'t');gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
-  function size(){canvas.width=Math.min(540,Math.max(1,Math.round(canvas.clientWidth*.75)));canvas.height=Math.min(900,Math.max(1,Math.round(canvas.clientHeight*.75)));gl.viewport(0,0,canvas.width,canvas.height);gl.uniform2f(res,canvas.width,canvas.height)}
-  size();window.addEventListener('resize',size);
-  function draw(now){if(!active)return;if(now-last>=33){last=now;gl.uniform1f(time,(now-start)/1000);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}frame=requestAnimationFrame(draw)}
-  frame=requestAnimationFrame(draw);
-  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();active=false;cancelAnimationFrame(frame);canvas.style.opacity='0'},{once:true});
-  return ()=>{active=false;cancelAnimationFrame(frame);window.removeEventListener('resize',size);if(!gl.isContextLost()){gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext()}};
- }catch{canvas.style.opacity='0';return ()=>{}}
-}
+style.textContent=
+'#mssCinema78{position:fixed;inset:0;z-index:2147483000;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 44%,#15202b 0%,#090d13 43%,#030507 90%);color:#eaf1f8;display:grid;place-items:center;font-family:system-ui,sans-serif;transition:opacity .32s ease;pointer-events:auto}'+
+'#mssCinema78 *{box-sizing:border-box}'+
+'#mssCinema78 .chrono-grid{position:absolute;inset:0;background-image:linear-gradient(#9ab6d50c 1px,transparent 1px),linear-gradient(90deg,#9ab6d50c 1px,transparent 1px);background-size:36px 36px;mask-image:radial-gradient(ellipse,#000,transparent 78%)}'+
+'#mssCinema78 .chrono-light{position:absolute;inset:-40%;background:conic-gradient(from 20deg,transparent 0 38%,#bdeaff0d 43%,transparent 50% 86%,#bdeaff16 92%,transparent);animation:chronoSweep 5s linear infinite;pointer-events:none}'+
+'#mssCinema78 .chrono-top{position:absolute;top:max(24px,env(safe-area-inset-top));left:7%;right:7%;display:flex;justify-content:space-between;align-items:center;font:10px ui-monospace,monospace;letter-spacing:.17em;color:#9bacbc;border-bottom:1px solid #a8c8e424;padding:0 0 13px}'+
+'#mssCinema78 .chrono-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#c4e9ff;box-shadow:0 0 10px #a0ddff;margin-right:8px}'+
+'#mssCinema78 .chrono-core{width:min(84vw,400px);display:flex;flex-direction:column;align-items:center;position:relative;transform:translateY(-2vh)}'+
+'#mssCinema78 .chrono-dial{width:min(68vw,280px);aspect-ratio:1;position:relative;display:grid;place-items:center}'+
+'#mssCinema78 .chrono-dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}'+
+'#mssCinema78 .chrono-orbit{transform-origin:150px 150px;animation:chronoSpin 8s linear infinite}'+
+'#mssCinema78 .chrono-inner{transform-origin:150px 150px;animation:chronoSpin 12s linear infinite reverse}'+
+'#mssCinema78 .chrono-num{position:relative;text-align:center;font:300 clamp(42px,13vw,64px)/1 ui-monospace,monospace;letter-spacing:-.07em;font-variant-numeric:tabular-nums;text-shadow:0 0 28px #a9e1ff42}'+
+'#mssCinema78 .chrono-num small{font-size:19px;letter-spacing:0;color:#9cb3c6}'+
+'#mssCinema78 .chrono-elapsed{position:absolute;top:64%;font:11px ui-monospace,monospace;color:#a4b8ca;letter-spacing:.15em}'+
+'#mssCinema78 .chrono-title{margin-top:25px;font-size:clamp(20px,6.5vw,30px);font-weight:650;letter-spacing:.21em;white-space:nowrap;text-indent:.21em;animation:chronoReveal .8s .22s both}'+
+'#mssCinema78 .chrono-sub{margin-top:10px;font-size:10px;letter-spacing:.28em;color:#93a5b5;animation:chronoReveal .8s .55s both}'+
+'#mssCinema78 .chrono-data{width:100%;margin-top:25px;padding:13px 0;border-top:1px solid #a8c8e42a;border-bottom:1px solid #a8c8e42a;display:grid;grid-template-columns:1fr 1fr;gap:18px}'+
+'#mssCinema78 .chrono-data small{display:block;font:9px ui-monospace,monospace;color:#a8b8c7;letter-spacing:.12em;margin-bottom:6px}'+
+'#mssCinema78 .chrono-bars{height:38px;display:flex;align-items:end;gap:4px;overflow:hidden}'+
+'#mssCinema78 .chrono-bars i{display:block;flex:1;background:linear-gradient(#d0e8fa,#496d89);height:var(--h);transform-origin:bottom;animation:chronoBar .8s var(--d) both}'+
+'#mssCinema78 .chrono-trace{width:100%;height:38px;display:block}'+
+'#mssCinema78 .chrono-trace path{stroke-dasharray:180;stroke-dashoffset:180;animation:chronoDraw 1.6s .15s forwards}'+
+'#mssCinema78 .chrono-status{width:100%;display:flex;justify-content:space-between;gap:10px;margin-top:18px;font:10px ui-monospace,monospace;color:#a4b8ca;letter-spacing:.08em}'+
+'#mssCinema78 .chrono-track{width:100%;height:2px;background:#a8c8e426;margin-top:9px}'+
+'#mssCinema78 .chrono-track i{display:block;height:2px;background:#e1f4ff;transform-origin:left;transform:scaleX(0);box-shadow:0 0 12px #b9dfff}'+
+'#mssCinema78 .mss-skip{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));right:7%;border:1px solid #b2c9df37;border-radius:25px;background:#101820a0;color:#c5d4df;padding:10px 17px;min-height:42px;font:12px system-ui}'+
+'#mssCinema78 .chrono-footer{position:absolute;bottom:max(35px,calc(env(safe-area-inset-bottom) + 12px));left:7%;color:#7c8d9e;font:9px ui-monospace,monospace;letter-spacing:.12em}'+
+'@keyframes chronoSpin{to{transform:rotate(360deg)}}@keyframes chronoSweep{to{transform:rotate(360deg)}}@keyframes chronoReveal{from{opacity:0;transform:translateY(7px);clip-path:inset(0 100% 0 0)}to{opacity:1;transform:none;clip-path:inset(0)}}@keyframes chronoBar{from{transform:scaleY(.06);opacity:.15}to{transform:scaleY(1);opacity:.85}}@keyframes chronoDraw{to{stroke-dashoffset:0}}'+
+'@media(max-height:620px){#mssCinema78 .chrono-dial{width:min(44vw,190px)}#mssCinema78 .chrono-title{margin-top:8px}#mssCinema78 .chrono-data{margin-top:12px;padding:8px 0}#mssCinema78 .chrono-core{transform:none}}'+
+'@media(prefers-reduced-motion:reduce){#mssCinema78 *,#mssCinema78 *:after{animation:none!important;transition:none!important}#mssCinema78 .chrono-trace path{stroke-dashoffset:0}}@media print{#mssCinema78{display:none!important}}';
 let closeCurrent=null;
 function play(){
  if(closeCurrent)return;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  if(!style.isConnected)document.head.append(style);
- const root=document.createElement('div');root.id='mssCinema78';root.dataset.version=VERSION;root.setAttribute('role','region');root.setAttribute('aria-label','Заставка Море Суши');
- root.innerHTML='<canvas class="mss-ocean" aria-hidden="true"></canvas><div class="mss-light" aria-hidden="true"></div><div class="mss-vignette" aria-hidden="true"></div><div class="mss-center"><svg class="mss-tail" aria-hidden="true" viewBox="0 0 180 140"><defs><linearGradient id="mssTailGrad78" x1="0" y1="0" x2=".5" y2="1"><stop stop-color="#c5efff"/><stop offset=".42" stop-color="#419fc6"/><stop offset="1" stop-color="#04283e"/></linearGradient></defs><path fill="url(#mssTailGrad78)" stroke="#b2eaff" stroke-width=".65" d="M90 124C84 103 78 84 67 70C56 56 33 58 19 41C11 31 5 14 8 9C32 12 53 14 70 27C79 33 86 42 90 50C94 42 101 33 110 27C127 14 148 12 172 9C175 14 169 31 161 41C147 58 124 56 113 70C102 84 96 103 90 124Z"/></svg><img class="mss-emblem" src="photos/brand-whale-pearl-366.webp" alt=""><div class="mss-title"><span>МОРЕ</span><span>СУШИ</span></div><div class="mss-sub">ARCTIC OCEAN STUDIO</div></div><div class="mss-line" aria-hidden="true"></div><button class="mss-skip" type="button">Пропустить</button>';
+ const root=document.createElement('div');root.id='mssCinema78';root.dataset.version=VERSION;root.setAttribute('role','region');root.setAttribute('aria-label','Заставка запуска');
+ root.innerHTML='<div class="chrono-grid" aria-hidden="true"></div><div class="chrono-light" aria-hidden="true"></div><div class="chrono-top"><span><i class="chrono-dot"></i>STUDIO / START</span><time class="chrono-clock"></time></div><div class="chrono-core"><div class="chrono-dial"><svg viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="142" fill="none" stroke="#8aa6bf" stroke-opacity=".16"/><circle class="chrono-orbit" cx="150" cy="150" r="137" fill="none" stroke="#c4dcee" stroke-opacity=".65" stroke-width="1.6" stroke-dasharray="2 12"/><circle cx="150" cy="150" r="119" fill="none" stroke="#8baec7" stroke-opacity=".22" stroke-width="5"/><circle class="chrono-ring" cx="150" cy="150" r="119" fill="none" stroke="#d8efff" stroke-width="4" stroke-linecap="round" stroke-dasharray="747.699" stroke-dashoffset="747.699" transform="rotate(-90 150 150)"/><circle class="chrono-inner" cx="150" cy="150" r="105" fill="none" stroke="#99bed7" stroke-opacity=".48" stroke-width="1" stroke-dasharray="71 13 4 19"/><circle cx="150" cy="150" r="94" fill="none" stroke="#8aa6bf" stroke-opacity=".13"/><path d="M150 0v15M150 285v15M0 150h15M285 150h15" stroke="#bad9ee" stroke-width="1" opacity=".6"/></svg><div class="chrono-num"><span>00</span><small>%</small></div><div class="chrono-elapsed">00.00 S</div></div><div class="chrono-title">STUDIO PRO</div><div class="chrono-sub">M O R E &nbsp; S U S H I</div><div class="chrono-data" aria-hidden="true"><div><small>SEQUENCE / 01</small><div class="chrono-bars"></div></div><div><small>SEQUENCE / 02</small><svg class="chrono-trace" viewBox="0 0 150 38" preserveAspectRatio="none"><path d="M0 31H12L20 22L32 26L44 10L55 19L68 17L80 29L91 7L104 14L115 12L130 20L150 3" fill="none" stroke="#b7dcf2" stroke-width="1.4"/></svg></div></div><div class="chrono-status"><span class="chrono-phase">ЗАПУСК</span><span>INTRO</span></div><div class="chrono-track"><i></i></div></div><div class="chrono-footer">CHRONOS / 02</div><button class="mss-skip" type="button">Пропустить</button>';
+ const bars=root.querySelector('.chrono-bars');[23,55,39,71,46,88,64,96,77,100,63,84,98,72,91].forEach((h,i)=>{const b=document.createElement('i');b.style.setProperty('--h',h+'%');b.style.setProperty('--d',(i*45)+'ms');bars.append(b)});
  document.body.append(root);
- const canvas=root.querySelector('canvas'),stop=reduced?()=>{}:ocean(canvas);if(reduced)canvas.style.display='none';
- let timer,finished=false;
- const finish=()=>{if(finished)return;finished=true;clearTimeout(timer);stop();root.style.pointerEvents='none';root.style.opacity='0';document.removeEventListener('keydown',key);setTimeout(()=>{root.remove();closeCurrent=null},reduced?0:360)};
+ const clock=root.querySelector('.chrono-clock'),num=root.querySelector('.chrono-num span'),elapsed=root.querySelector('.chrono-elapsed'),ring=root.querySelector('.chrono-ring'),track=root.querySelector('.chrono-track i'),phase=root.querySelector('.chrono-phase');
+ clock.textContent=new Date().toLocaleTimeString('ru-RU',{hour12:false});
+ let frame=0,timer=0,finished=false;const start=performance.now(),duration=reduced?550:DURATION;
+ function draw(now){if(finished)return;const dt=Math.max(0,now-start),p=Math.min(1,dt/duration);num.textContent=String(Math.floor(p*100)).padStart(2,'0');elapsed.textContent=(dt/1000).toFixed(2).padStart(5,'0')+' S';ring.setAttribute('stroke-dashoffset',String(747.699*(1-p)));track.style.transform='scaleX('+p+')';phase.textContent=p<.35?'ЗАПУСК':p<.75?'ИНТЕРФЕЙС':'ОТКРЫТИЕ';if(p<1)frame=requestAnimationFrame(draw)}
  const key=e=>{if(e.key==='Escape')finish()};
- closeCurrent=finish;root.querySelector('button').addEventListener('click',finish,{once:true});document.addEventListener('keydown',key);timer=setTimeout(finish,reduced?550:3650);
+ function finish(){if(finished)return;finished=true;cancelAnimationFrame(frame);clearTimeout(timer);root.style.pointerEvents='none';root.style.opacity='0';document.removeEventListener('keydown',key);setTimeout(()=>{root.remove();closeCurrent=null},reduced?0:340)}
+ closeCurrent=finish;root.querySelector('button').addEventListener('click',finish,{once:true});document.addEventListener('keydown',key);frame=requestAnimationFrame(draw);timer=setTimeout(finish,duration);
 }
 window.MoreSushiIntro={play,version:VERSION};
 function start(){
- const q=new URLSearchParams(location.search);
- const native=/(;\s*wv\b|FarruhWorkspaceNative|FarruhWorkspaceUpdate)/i.test(navigator.userAgent);
- if(q.has('intro')&&q.get('intro')==='1'){play();return}
+ const q=new URLSearchParams(location.search),native=/(;\s*wv\b|FarruhWorkspaceNative|FarruhWorkspaceUpdate)/i.test(navigator.userAgent);
+ if(q.get('intro')==='1'){play();return}
  if(!native||q.has('view')||document.visibilityState==='hidden')return;
  let seen=false;try{seen=sessionStorage.getItem('mss-intro-seen')===VERSION;sessionStorage.setItem('mss-intro-seen',VERSION)}catch{}
  if(!seen||q.has('_mss_update'))play();
