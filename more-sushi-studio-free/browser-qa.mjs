@@ -37,6 +37,11 @@ try{
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('dialog',d=>d.accept());
  const templateRequests=[];page.on('request',r=>{if(r.url().endsWith('/template-previews.mjs'))templateRequests.push(r.url())});
  await page.goto(url,{waitUntil:'load'});await page.waitForFunction(()=>typeof window.homeState29==='function'&&document.querySelector('.iceCategories32'));
+ assert.equal(await page.locator('.iceCategories32 button').count(),12);
+ assert.equal(await page.locator('.iceCloud29 .mssSyncLine83').count(),2);
+ assert.equal(await page.locator('.iceCloud29 .mssSyncLine83[data-sync="ok"]').count(),0);
+ results.push('all 12 dish categories and separate local cloud indicators');
+
  // CHRONOS: actual playback, clock and diagram structure, skip and automatic dismissal.
  const introSnapshot=await page.evaluate(()=>{window.MoreSushiIntro.play();const e=document.getElementById('mssCinema78');return {version:e.dataset.version,clock:e.querySelector('.chrono-clock').textContent,bars:e.querySelectorAll('.chrono-bars i').length,title:e.querySelector('.chrono-title').textContent}});
  assert.equal(introSnapshot.version,'chronos-ai-premium-1');assert.match(introSnapshot.clock,/^\d{2}:\d{2}:\d{2}$/);assert.equal(introSnapshot.bars,15);assert.equal(introSnapshot.title,'MORE SUSHI');
