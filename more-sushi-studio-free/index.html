@@ -4439,7 +4439,7 @@ const photoToggle37=document.createElement('button');photoToggle37.type='button'
 categoryPanel32.querySelector('.icePanelHead32').insertBefore(photoToggle37,categoryPanel32.querySelector('.icePanelHead32 button'));
 function drawHomePhoto37(art,kind,name,ref,fallback){
  const url=resolvedPhoto40(kind,name,ref),key=url||'fallback:'+fallback;
- if(art._mssPhotoKey64===key&&art.firstChild)return Promise.resolve();
+ if(art._mssPhotoKey64===key&&art.firstChild){art._mssPendingKey74=null;return Promise.resolve()}
  if(art._mssPendingKey74===key)return art._mssPending74;
  art._mssPendingKey74=key;
  if(!url){art._mssPhotoKey64=key;art.innerHTML=icon33(fallback);art._mssPendingKey74=null;return Promise.resolve()}
