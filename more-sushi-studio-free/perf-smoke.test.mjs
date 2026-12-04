@@ -43,7 +43,7 @@ test('quick categories navigate and render once without stale filter',()=>{
  `);
  const a=factory([{docType30:'dish',fields:{category:'Суши'}}],d=>d.docType30);
  a.showDishes32('Суши');assert.deepEqual(a.state(),{renders:1,nav:'library',filter:'dish',category:'Суши',search:'',pressed:['false','true','false']});
- a.showDishes32('Воки');assert.equal(a.state().renders,2);assert.equal(a.state().category,'');assert.equal(a.state().search,'Воки');
+ a.showDishes32('Воки');assert.equal(a.state().renders,2);assert.equal(a.state().category,'Воки');assert.equal(a.state().search,'');
  a.showDishes32();assert.equal(a.state().renders,3);assert.equal(a.state().search,'');
 });
 
@@ -172,15 +172,15 @@ test('cloud session survives reload, refreshes, excludes password and clears on 
  }finally{globalThis.fetch=oldFetch;if(oldStorage)Object.defineProperty(globalThis,'localStorage',oldStorage);else delete globalThis.localStorage}
 });
 
-test('Workspace opens canonical studio and keeps legacy data access',()=>{
+test('Workspace opens only canonical More Sushi',()=>{
  const hub=readFileSync(new URL('./workspace-hub.js',import.meta.url),'utf8');
  const mobile=readFileSync(new URL('./mobile.html',import.meta.url),'utf8');
  assert.doesNotThrow(()=>new Script(hub));
- assert.match(hub,/id:'more',name:'MORE SUSHI STUDIO'[^\n]*https:\/\/moresushi\.onrender\.com/);
+ assert.match(hub,/id:'more',name:'MORE SUSHI'[^\n]*https:\/\/moresushi\.onrender\.com/);
  assert.match(hub,/p\.id==='more'/);
  assert.match(mobile,/https:\/\/moresushi\.onrender\.com\/\?ocean=1&amp;view=editor/);
- assert.match(mobile,/href="https:\/\/more-sushi-studio\.onrender\.com\/\?ocean=1" data-hub-open data-title="Старая база MORE SUSHI"/);
- assert.match(mobile,/workspace-hub\.js\?v=1\.10\.[56]/);
+ assert.doesNotMatch(mobile,/more-sushi-studio\.onrender\.com/);
+ assert.match(mobile,/workspace-hub\.js\?v=1\.10\.7/);
  assert.match(hub,/if\(p\.id==='more'\)merged\.url=p\.url/);
  assert.match(hub,/Number\(b\.id==='more'\)-Number\(a\.id==='more'\)/);
 });
@@ -292,4 +292,20 @@ test('shared v2 converges raw add, edit and delete; stale clients never resurrec
  assert.ok(dependent.view.docs.some(d=>d.id==='x'));assert.deepEqual(dependent.view.deletedDocs,[]);
  const migrated=await reconcileV2({docs:[],ingredients:{b:raw('b')},state:{legacyVisibility:true,visibility:{b:true}}},local({a:raw('a')}));
  assert.deepEqual(migrated.view.hidden,['b']);assert.equal(migrated.view.ingredients.b,undefined);
+});
+
+test('independent sync indicator never marks mere login or pending changes as saved',()=>{
+ const source=js.slice(js.indexOf('function syncLabel83('),js.indexOf('let syncAccount83='));
+ const label=new Function(source+';return syncLabel83;')();
+ const pending={phase:'pending'},ok={phase:'ok',time:'20:22'},error={phase:'error'},busy={phase:'busy'},conflict={phase:'conflict',count:2};
+ assert.equal(label(false,true,true,ok).mode,'warn');
+ assert.equal(label(true,true,false,ok).mode,'warn');
+ assert.equal(label(true,true,true,pending).text,'Ожидает');
+ assert.equal(label(true,true,true,busy).mode,'busy');
+ assert.equal(label(true,true,true,error).mode,'error');
+ assert.equal(label(true,true,true,conflict).mode,'warn');
+ assert.equal(label(true,false,true,ok).mode,'warn');
+ assert.equal(label(true,true,true,ok).text,'✓ 20:22');
+ assert.match(js,/trackSync83\('base',priorBaseSync83\)/);
+ assert.match(js,/trackSync83\('photo',priorPhotoSync83\)/);
 });
