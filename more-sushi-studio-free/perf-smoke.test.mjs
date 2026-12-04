@@ -318,5 +318,18 @@ test('independent sync indicator never marks mere login or pending changes as sa
  const out=parse(JSON.stringify({groups:[[],['Варить 10 минут.'],['Промыть.'],['Промаркировать.']],missing:['Срок хранения']}));
  assert.deepEqual(out.values,['','1. Варить 10 минут.','2. Промыть.','3. Промаркировать.']);assert.deepEqual(out.missing,['Срок хранения']);
  for(const invalid of ['invalid','{}','{"groups":[[],[],[],[]]}','{"groups":[[],[],[],[2]]}'])assert.throws(()=>parse(invalid));
- assert.match(pf,/CreateWebWorkerMLCEngine/);assert.match(pf,/Qwen2\.5-1\.5B-Instruct/);
+ assert.match(pf,/CreateWebWorkerMLCEngine/);assert.match(pf,/Qwen2\.5-0\.5B-Instruct/);
  });
+
+test('mobile PF fallback parses dictated noodle workflow immediately without fabricating parameters',()=>{
+ const pf=scripts.find(s=>s.includes('function pfSteps87('));assert.ok(pf);
+ const src=pf.slice(pf.indexOf('function pfSteps87('),pf.indexOf('const ed=',pf.indexOf('function pfSteps87(')));
+ const {pfSteps87,pfGroups87}=new Function(src+';return {pfSteps87,pfGroups87}')();
+ const spoken='Что ты можешь делать надо оформить так чтобы было чётко красиво Ясно описание как мы варим лапша лапша для лапшоу дома сначала ставим воду когда закипит туда бросаем лапшу варим 10 минут отсеиваем промываем холодной водой убираем контейнер';
+ assert.deepEqual(pfGroups87(pfSteps87(spoken)),['','1. Поставить воду.\n2. Когда закипит, поместить лапшу.\n3. Варить 10 минут.','4. Отцедить.\n5. Промыть холодной водой.','6. Убрать контейнер.']);
+ assert.ok(pf.indexOf('show(fallback)')<pf.indexOf("confirm('Черновик уже готов"));
+ assert.match(pf,/edits\.every\(\(e,i\)=>e\.value===fallback\[i\]\)/);
+ assert.match(pf,/arm\(45000/);
+ assert.match(pf,/arm\(60000/);
+ assert.match(pf,/if\(!isCurrent\(\)\)throw/);
+});
