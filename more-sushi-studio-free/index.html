@@ -4913,9 +4913,9 @@ function draftTechnology({category,title,ingredients=[]}={}){
 (()=>{
 function normalizeOffPilot(p){
  const n=p?.nutriments||{},pairs={kcal:'energy-kcal_100g',p:'proteins_100g',f:'fat_100g',c:'carbohydrates_100g'};
- if(!/^\d{8,14}$/.test(String(p?.code??''))||!String(p.product_name??p.product_name_ru??'').trim()||keysMissing())return null;
- function keysMissing(){return p?.nutrition_data_per==='serving'||p?.product_quantity_unit==='ml'||Object.values(pairs).some(k=>n[k]==null||String(n[k]).trim()===''||!Number.isFinite(+n[k])||+n[k]<0)}
- return {name:String(p.product_name_ru||p.product_name),brand:String(p.brands||''),code:String(p.code),data:Object.fromEntries(Object.entries(pairs).map(([k,v])=>[k,Number(n[v])])),allergens:Array.isArray(p.allergens_tags)?p.allergens_tags:[],traces:Array.isArray(p.traces_tags)?p.traces_tags:[]};
+ if(!/^\d{8,14}$/.test(String(p?.code??''))||!String(p.product_name_ru||p.product_name||'').trim()||keysMissing())return null;
+ function keysMissing(){return p?.nutrition_data_per==='serving'||/^(ml|cl|dl|l|мл|л)$/i.test(String(p?.product_quantity_unit||'').trim())||/\d\s*(?:ml|cl|dl|l|мл|л)(?:\s|$)/iu.test(String(p?.quantity||''))||Object.values(pairs).some(k=>n[k]==null||String(n[k]).trim()===''||!Number.isFinite(+n[k])||+n[k]<0)}
+ return {name:String(p.product_name_ru||p.product_name),brand:String(p.brands||''),pack:String(p.quantity||'').slice(0,100),code:String(p.code),data:Object.fromEntries(Object.entries(pairs).map(([k,v])=>[k,Number(n[v])])),allergens:Array.isArray(p.allergens_tags)?p.allergens_tags:[],traces:Array.isArray(p.traces_tags)?p.traces_tags:[]};
 }
  const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='Найти КБЖУ в открытой базе';
  const results=document.createElement('div');results.setAttribute('role','status');
@@ -4931,7 +4931,7 @@ function normalizeOffPilot(p){
   try{
    const url=new URL('https://search.openfoodfacts.org/search');
    const barcode=/^\d{8,14}$/.test(q);
-   const fields='code,product_name,product_name_ru,brands,nutriments,allergens_tags,traces_tags,nutrition_data_per,product_quantity_unit';
+   const fields='code,product_name,product_name_ru,brands,nutriments,allergens_tags,traces_tags,nutrition_data_per,product_quantity_unit,quantity';
    let products;
    if(barcode){const u=new URL('https://world.openfoodfacts.org/api/v2/product/'+q+'.json');u.searchParams.set('fields',fields);const res=await fetch(u,{signal:controller.signal,credentials:'omit'});if(!res.ok)throw Error('HTTP '+res.status);const j=await res.json();products=j.product?[j.product]:[];}
    else{url.search=new URLSearchParams({q:q.replace(/[^\p{L}\p{N}\s-]/gu,' ').trim(),langs:'ru,en',page_size:'8',fields});const res=await fetch(url,{signal:controller.signal,credentials:'omit'});if(!res.ok)throw Error('HTTP '+res.status);const j=await res.json();products=j.hits||[];}
@@ -4940,14 +4940,16 @@ function normalizeOffPilot(p){
    if(!items.length){results.textContent='Нет подходящих данных на 100 г. Используйте этикетку или ручной ввод.';return}
    const note=document.createElement('p');note.textContent='Open Food Facts · справочные данные. Сверьте марку, состав и единицы с этикеткой. Аллергены и следы требуют отдельной проверки.';results.append(note);
    for(const item of items){
-    const row=document.createElement('div'),title=document.createElement('p');title.textContent=item.name+' · '+item.brand+' · '+item.code+' · '+item.data.kcal+' ккал / Б '+item.data.p+' / Ж '+item.data.f+' / У '+item.data.c+' на 100 г';row.append(title);
+    const row=document.createElement('div'),title=document.createElement('p');title.textContent=item.name+' · '+item.brand+' · '+item.code+(item.pack?' · фасовка '+item.pack:' · фасовка не указана')+' · '+item.data.kcal+' ккал / Б '+item.data.p+' / Ж '+item.data.f+' / У '+item.data.c+' на 100 г';row.append(title);
     const link=document.createElement('a');link.href='https://world.openfoodfacts.org/product/'+item.code;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Источник и состав';row.append(link);
     const pick=document.createElement('button');pick.type='button';pick.className='secondary';pick.textContent='Предложить КБЖУ';pick.onclick=()=>{
      if(mine!==generation||nameInput.value.trim()!==q)return;
      if($('catalogVerified29').checked){results.textContent='Подтверждённые данные защищены. Снимите подтверждение только при намерении заменить данные.';return}
-     for(const [k,v] of Object.entries(item.data)){const field=$(fields29[k]);if(!field.value)field.value=String(v)}
-     if(!$('catalogSource29').value)$('catalogSource29').value='Open Food Facts '+item.code+' (сверить с этикеткой)';
-     $('catalogVerified29').checked=false;results.textContent='Предложены только недостающие значения. Сверьте с этикеткой, аллергены подтвердите вручную.';
+     const entries=Object.entries(item.data);const existing=entries.some(([k])=>$(fields29[k]).value.trim()!=='')||$('catalogSource29').value.trim()!=='';
+     if(existing&&!confirm('Заменить все четыре неподтверждённых показателя КБЖУ данными одного выбранного продукта? Текущий источник будет заменён.'))return;
+     for(const [k,v] of entries)$(fields29[k]).value=String(v);
+     $('catalogSource29').value='Open Food Facts '+item.code+' (сверить с этикеткой)';
+     $('catalogVerified29').checked=false;results.textContent='Предложены четыре показателя из одного источника. Сверьте марку, фасовку, единицы и аллергены с этикеткой.';
     };row.append(pick);results.append(row);
    }
   }catch(e){if(mine===generation)results.textContent='Внешняя база недоступна. Локальные данные не изменены.'}
