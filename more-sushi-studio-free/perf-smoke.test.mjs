@@ -194,7 +194,7 @@ test('compact home reserves panorama and identifies sync scope',()=>{
 });
 
 test('WebView uses current auth module and does not claim an unsaved session is remembered',async()=>{
- assert.equal((html.match(/import\('\.\/cloud-backup\.mjs\?v=73'\)/g)||[]).length,2);
+ assert.equal((html.match(/import\('\.\/cloud-backup\.mjs\?v=77'\)/g)||[]).length,2);
  assert.match(html,/cloudModule66\.sessionSaved\(\)/);
  const oldFetch=globalThis.fetch,oldStorage=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>null,setItem:()=>{throw Error('storage denied')},removeItem:()=>{}}});
@@ -216,11 +216,11 @@ test('automatic shared sync remembers opt-in per account and survives transient 
  {addEventListener:(k,v)=>listeners[k]=v},{hidden:false,addEventListener:()=>{}},
  fn=>{timers.push(fn);return timers.length},()=>{},()=>{},
  id=>buttons[id]??=(id==='editor'?{classList:{contains:()=>false}}:{}),()=>true);
- api.enable(true);assert.equal(store.get('mss-shared-auto-v2:a'),'1');
+ api.enable(true);assert.equal(store.get('mss-shared-auto-v3:a'),'1');
  api.reset();api.restore();assert.equal(api.state().sharedEnabled69,true);
  api.tick();await Promise.resolve();await Promise.resolve();assert.equal(api.state().sharedEnabled69,true);assert.equal(api.state().sharedError72,'temporary');
  api.recover();api.tick();await Promise.resolve();await Promise.resolve();assert.equal(api.state().sharedError72,'');assert.equal(api.state().attempts,2);
- api.switchTo('b');api.reset();api.restore();assert.equal(api.state().sharedEnabled69,false);
+ api.switchTo('b');api.reset();api.restore();assert.equal(api.state().sharedEnabled69,true);
  api.switchTo('a');api.restore();api.enable(false);api.reset();api.restore();assert.equal(api.state().sharedEnabled69,false);
  assert.match(js,/onDocsSaved68=\(\)=>\{if\(sharedEnabled69\)scheduleShared72/);
  assert.match(js,/catalog28=next;hiddenSet29=hidden;updateDatalist28\(\);try\{scheduleShared72/);
@@ -267,4 +267,29 @@ test('initial art hydration is bounded and unchanged cloud poll skips DOM refres
  assert.match(js,/Promise\.allSettled\(\[initialPhotos74,atlasReady74,catsReady74,horizonReady74\]\)/);
  assert.match(js,/if\(result\.pulled\)\{await loadPhotos40\(\);refreshProductPhotos40\(\)/);
  assert.match(js,/if\(baseline\[k\]!==v\)/);
+});
+
+test('shared v2 converges raw add, edit and delete; stale clients never resurrect deletions',async()=>{
+ const {reconcileV2}=await import('./shared-sync-v2.mjs');
+ const raw=(name,n=1)=>({name,data:{n}}),doc=(id,rows=[])=>({id,fields:{title:id},rows,allergens:[]});
+ const local=(ingredients={},hidden=[],docs=[],deletedDocs=[])=>({docs,ingredients,hidden,deletedDocs});
+ const initial=await reconcileV2({docs:[],ingredients:{},state:{}},local({a:raw('a'),b:raw('b')},[],[doc('x')]));
+ const other=await reconcileV2(initial.merged,local({c:raw('c')},['b']));
+ assert.deepEqual(Object.keys(other.view.ingredients).sort(),['a','b','c']);assert.equal(other.conflicts,1);
+ const removed=await reconcileV2(other.merged,{...other.view,ingredients:{a:raw('a'),c:raw('c')},hidden:['b']},other.baseline);
+ assert.deepEqual(removed.view.hidden,['b']);assert.equal(removed.view.ingredients.b,undefined);
+ const stale=await reconcileV2(removed.merged,other.view,other.baseline);
+ assert.deepEqual(stale.view.hidden,['b']);assert.equal(stale.view.ingredients.b,undefined);
+ const added=await reconcileV2(stale.merged,{...stale.view,ingredients:{...stale.view.ingredients,b:raw('b',2)},hidden:[]},stale.baseline);
+ assert.equal(added.view.ingredients.b.data.n,2);assert.deepEqual(added.view.hidden,[]);
+ const legacy=await reconcileV2(added.merged,local({},['b']));assert.equal(legacy.view.ingredients.b.data.n,2);
+ const edited=await reconcileV2(added.merged,{...added.view,ingredients:{...added.view.ingredients,b:raw('b',3)}},added.baseline);
+ const conflict=await reconcileV2(edited.merged,{...added.view,ingredients:{...added.view.ingredients,b:raw('b',4)}},added.baseline);
+ assert.equal(conflict.view.ingredients.b.data.n,3);assert.ok(conflict.merged.state.conflicts.some(c=>c.record?.data?.n===4));
+ const deleted=await reconcileV2(edited.merged,{...edited.view,docs:[],deletedDocs:['x']},edited.baseline);
+ assert.deepEqual(deleted.view.docs,[]);assert.deepEqual((await reconcileV2(deleted.merged,edited.view,edited.baseline)).view.docs,[]);
+ const dependent=await reconcileV2(edited.merged,{...edited.view,docs:[doc('y',[{pfRef30:'x/1'}])],deletedDocs:['x']},edited.baseline);
+ assert.ok(dependent.view.docs.some(d=>d.id==='x'));assert.deepEqual(dependent.view.deletedDocs,[]);
+ const migrated=await reconcileV2({docs:[],ingredients:{b:raw('b')},state:{legacyVisibility:true,visibility:{b:true}}},local({a:raw('a')}));
+ assert.deepEqual(migrated.view.hidden,['b']);assert.equal(migrated.view.ingredients.b,undefined);
 });
