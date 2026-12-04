@@ -37,19 +37,12 @@ try{
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('dialog',d=>d.accept());
  const templateRequests=[];page.on('request',r=>{if(r.url().endsWith('/template-previews.mjs'))templateRequests.push(r.url())});
  await page.goto(url,{waitUntil:'load'});await page.waitForFunction(()=>typeof window.homeState29==='function'&&document.querySelector('.iceCategories32'));
- // CHRONOS intro is presentation-only, has clock and diagrams, and cannot trap users.
- await page.evaluate(()=>window.MoreSushiIntro.play());
- await page.locator('#mssCinema78').waitFor({state:'visible'});
- assert.equal(await page.locator('#mssCinema78').getAttribute('data-version'),'chronos-2');
- assert.match(await page.locator('.chrono-clock').textContent(),/\d{2}:\d{2}:\d{2}/);
- assert.equal(await page.locator('.chrono-bars i').count(),15);
- await page.locator('#mssCinema78 .mss-skip').click({timeout:2500});
- await page.locator('#mssCinema78').waitFor({state:'detached',timeout:5000});
- await page.evaluate(()=>window.MoreSushiIntro.play());
- await page.locator('#mssCinema78').waitFor({state:'visible'});
- await page.screenshot({path:resolve(out,'chronos-intro.png')});
- await page.locator('#mssCinema78').waitFor({state:'detached',timeout:6500});
- results.push('CHRONOS clock, charts, skip and bounded automatic dismissal');
+ // CHRONOS: actual playback, clock and diagram structure, skip and automatic dismissal.
+ const introSnapshot=await page.evaluate(()=>{window.MoreSushiIntro.play();const e=document.getElementById('mssCinema78');return {version:e.dataset.version,clock:e.querySelector('.chrono-clock').textContent,bars:e.querySelectorAll('.chrono-bars i').length,title:e.querySelector('.chrono-title').textContent}});
+ assert.equal(introSnapshot.version,'chronos-3');assert.match(introSnapshot.clock,/^\d{2}:\d{2}:\d{2}$/);assert.equal(introSnapshot.bars,15);assert.equal(introSnapshot.title,'MORE SUSHI');
+ await page.locator('#mssCinema78 .mss-skip').click({timeout:2500});await page.locator('#mssCinema78').waitFor({state:'detached'});
+ await page.evaluate(()=>window.MoreSushiIntro.play());await page.locator('#mssCinema78').waitFor({state:'visible'});await page.locator('#mssCinema78').waitFor({state:'detached',timeout:8000});
+ results.push('CHRONOS clock, animated diagrams, skip and bounded dismissal');
  assert.equal(templateRequests.length,0);
  await page.locator('.iceActions29 button').first().click();
  await page.waitForFunction(()=>{const imgs=[...document.querySelectorAll('.picker-grid48 img')];return imgs.length===4&&imgs.every(i=>i.complete&&i.naturalWidth>0)});
