@@ -331,3 +331,24 @@ test('technology editor formats continuous speech in one editable text without w
  assert.match(pf,/class="pf-output102"/);assert.match(pf,/navigator\.clipboard\.writeText/);assert.match(pf,/SpeechRecognition/);
  assert.doesNotMatch(pf,/pfGroups87|CreateWebWorkerMLCEngine|pf-apply87|field\(keys\[i\]\)\.value\s*=/);
 });
+
+test('Olala editor uses keyless request, handles limits and only returns final text',async()=>{
+ const pf=scripts.find(s=>s.includes('function requestOlala103('));assert.ok(pf);
+ const code=pf.slice(pf.indexOf('function olalaPrompt103('),pf.indexOf(' const ed=',pf.indexOf('function olalaPrompt103(')));
+ const request=new Function(code+';return requestOlala103;')();
+ let payload;
+ const text=await request('Варим 10 минут',undefined,async(url,opts)=>{
+  assert.equal(url,'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions');
+  assert.equal(opts.credentials,'omit');assert.equal(opts.headers.Authorization,undefined);
+  payload=JSON.parse(opts.body);
+  return {ok:true,status:200,json:async()=>({choices:[{finish_reason:'stop',message:{content:'Варить 10 минут.',reasoning_content:'private'}}]})};
+ });
+ assert.equal(text,'Варить 10 минут.');
+ assert.equal(payload.model,'Olala-v1.0-mini-7A1B');
+ assert.equal(payload.reasoning_effort,'low');
+ assert.match(payload.messages[0].content,/Варим 10 минут/);
+ await assert.rejects(request('test',undefined,async()=>({ok:false,status:429})),/2 запроса/);
+ await assert.rejects(request('test',undefined,async()=>({ok:true,status:200,json:async()=>({choices:[{finish_reason:'length',message:{content:'partial'}}]})})),/полный текст/);
+ assert.doesNotMatch(pf,/show\(formatTech102\(source\.value\)\)/);
+ assert.match(pf,/pending103!==controller/);
+});
