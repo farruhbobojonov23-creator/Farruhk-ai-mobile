@@ -105,7 +105,7 @@
    const controller=new AbortController();
    const timer=setTimeout(()=>controller.abort(),TIMEOUT);
    try{
-     const res=await fetch(new URL('./workspace-stable-update.json',document.baseURI),{cache:'no-store',signal:controller.signal});
+     const res=await fetch(new URL(location.hostname==='moresushi.onrender.com'?'./workspace-canonical-update.json':'./workspace-stable-update.json',document.baseURI),{cache:'no-store',signal:controller.signal});
      if(!res.ok)throw new Error('APK manifest');
      const release=await res.json();
      const newer=release.packageName==='ai.farukh.workspace'&&Number.isSafeInteger(release.versionCode)&&release.versionCode>ceiling;
