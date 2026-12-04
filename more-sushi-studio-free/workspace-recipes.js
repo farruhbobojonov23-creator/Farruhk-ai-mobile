@@ -56,7 +56,7 @@ function card(row){
  root.append(top,foot);
  const link=document.createElement('a');link.className='recipe-import-button';
  link.dataset.hubOpen='';link.dataset.title='Создать ТТК: '+String(row.name||'');
- link.href='./index.html?'+new URLSearchParams({ocean:'1',view:'editor',from_recipe:String(row.id),from_kind:row.kind});
+ link.href=(location.hostname==='more-sushi-studio.onrender.com'?'https://moresushi.onrender.com/':'./index.html')+'?'+new URLSearchParams({ocean:'1',view:'editor',from_recipe:String(row.id),from_kind:row.kind});
  link.textContent='Создать черновик ТТК ↗';
  link.setAttribute('aria-label','Создать черновик ТТК из '+String(row.name||''));
  root.append(link);return root;
