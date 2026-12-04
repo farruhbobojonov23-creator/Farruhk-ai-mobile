@@ -104,7 +104,7 @@ try{
   const req=route.request(),u=new URL(req.url()),method=req.method();
   const fulfill=(data,status=200)=>route.fulfill({status,contentType:'application/json',headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,PATCH,OPTIONS'},body:JSON.stringify(data)});
   if(method==='OPTIONS')return fulfill({});
-  if(u.pathname==='/auth/v1/token'){authCalls++;return fulfill({access_token:'synthetic-test-token',user:{id:'qa-user'},expires_in:3600})}
+  if(u.pathname==='/auth/v1/token'){authCalls++;return fulfill({access_token:'synthetic-test-token',refresh_token:'synthetic-refresh-token',user:{id:'qa-user'},expires_in:3600})}
   if(u.pathname==='/rest/v1/mss_studio_backup_v1'){if(method==='GET')return fulfill(remote?[remote]:[]);if(method==='PATCH'&&u.searchParams.get('revision')!=='eq.'+remote?.revision)return fulfill([]);if(method==='POST'&&remote)return fulfill({},409);if(method==='POST'||method==='PATCH'){cloudWrites++;remote=req.postDataJSON();return fulfill([remote])}}
   if(u.pathname==='/rest/v1/mss_studio_assets_v1')return fulfill([]);
   if(u.pathname==='/rest/v1/mss_studio_shared_v2'){if(method==='GET')return fulfill(sharedRemote?[sharedRemote]:[]);if(method==='PATCH'&&u.searchParams.get('revision')!=='eq.'+sharedRemote?.revision)return fulfill([]);if(method==='POST'&&sharedRemote)return fulfill({},409);if(method==='POST'||method==='PATCH'){sharedRemote=req.postDataJSON();return fulfill([sharedRemote])}}
@@ -140,10 +140,11 @@ try{
  for(let i=0;i<100&&!sharedRemote?.state?.deletedDocs?.includes(pfId);i++)await page.waitForTimeout(100);
  assert.ok(sharedRemote.state.deletedDocs.includes(pfId));assert.ok(!sharedRemote.docs.some(d=>d.id===pfId));
  await page.reload({waitUntil:'load'});await page.waitForFunction(()=>document.querySelector('.iceCategories32'));await page.evaluate(()=>{go('ingredients');setBasePane30('pf')});
+ await page.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('sb-mss-cloud-auth-v1')||'null');return s?.user==='qa-user'&&!!s.refresh});
  assert.equal(await page.locator('#pfList30 .pf-row35').filter({hasText:'QA PF delete'}).count(),0);
  results.push('PF card deletion persists in cloud and after reload');
 
- await page.locator('.iceConnect29').evaluate(b=>b.click());await page.locator('#cloudLogout66').click();await page.locator('#cloudClose66').click();
+ await page.locator('.iceConnect29').evaluate(b=>b.click());await page.locator('#cloudLogout66').waitFor({state:'visible'});await page.locator('#cloudLogout66').click();await page.locator('#cloudClose66').click();
  results.push('opt-in automatic cloud backup, edited revision and concurrent conflict with mocked authenticated API');
  assert.deepEqual(errors,[]);results.push('no uncaught browser errors');
  console.log('BROWSER QA:',JSON.stringify(results));await writeFile(resolve(out,'report.json'),JSON.stringify({status:'pass',results,comparison},null,2));await context.close();
