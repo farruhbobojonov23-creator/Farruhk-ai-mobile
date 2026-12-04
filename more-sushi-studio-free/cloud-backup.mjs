@@ -53,3 +53,21 @@ export async function listAssets(){const out=[];for(let offset=0;;offset+=200){c
 const assetFilter=id=>'asset_id=eq.'+encodeURIComponent(id);
 export async function readAsset(id,revision){const rows=await api('?select=asset_id,revision,digest,payload&'+assetFilter(id)+'&revision=eq.'+encodeURIComponent(revision),'GET',undefined,assetTable);if(rows.length!==1)throw Error('Файл изменился, повторите синхронизацию');return rows[0]}
 export async function saveAsset(id,digest,payload,prior){const record={asset_id:id,digest,payload,revision:crypto.randomUUID(),saved_at:new Date().toISOString()};const rows=prior?await api('?'+assetFilter(id)+'&revision=eq.'+encodeURIComponent(prior),'PATCH',record,assetTable):await api('','POST',record,assetTable);if(rows.length!==1)throw Error('Файл изменился, повторите синхронизацию');return rows[0]}
+
+const sharedTableV2='mss_studio_shared_v2';
+export async function readSharedV2(){
+ const rows=await api('?select=revision,docs,ingredients,state,saved_at&limit=1','GET',undefined,sharedTableV2);return rows[0]||null;
+}
+export async function readLegacySharedV2(){
+ const legacy=await readShared();
+ const assets=await api('?select=payload&asset_id=eq.raw-visibility&limit=1','GET',undefined,assetTable);
+ const p=assets[0]?.payload;
+ const keys=p?.kind==='visibility'&&Array.isArray(p.keys)?p.keys:[];
+ return {docs:legacy?.docs||[],ingredients:legacy?.ingredients||{},state:{visibility:Object.fromEntries(keys.filter(k=>typeof k==='string'&&!['__proto__','constructor','prototype'].includes(k)).map(k=>[k,true])),deletedDocs:[],conflicts:[]}};
+}
+export async function saveSharedV2(data,priorRevision){
+ const record={revision:crypto.randomUUID(),docs:data.docs,ingredients:data.ingredients,state:data.state,saved_at:new Date().toISOString()};
+ const rows=priorRevision?await api('?revision=eq.'+encodeURIComponent(priorRevision),'PATCH',record,sharedTableV2):await api('','POST',record,sharedTableV2);
+ if(rows.length!==1)throw Error('Общая база изменилась. Повторная синхронизация.');
+ return rows[0];
+}
