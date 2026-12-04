@@ -5222,7 +5222,7 @@ function pfSteps87(source){
  let input=String(source||'').trim();
   const intro=input.search(/(?:^|\s)сначала\s+/iu);
   if(intro>0&&/оформить|описание|расскажу|рассказываю|что ты можешь/iu.test(input.slice(0,intro)))input=input.slice(intro).trim();
-  input=input.replace(/\s+(?=когда\s+(?:вода\s+)?закипит)/giu,'; ').replace(/((?:когда\s+(?:вода\s+)?закипит)\s+)(?:туда\s+)?(?=бросаем|кладём|кладем|закидываем)/giu,'$1').replace(/\s+(?=(?:ставим|наливаем|доводим|кипятим|бросаем|варим|отвариваем|отсеиваем|сливаем|промываем|убираем|перекладываем|охлаждаем|маркируем|закрываем|нарезаем|добавляем|смешиваем)(?=\s|$|[,.]))/giu,(space,offset,whole)=>/когда\s+(?:вода\s+)?закипит$/iu.test(whole.slice(0,offset))?space:'; ');
+  input=input.replace(/^сначала\s+/iu,'').replace(/\s+(?=когда\s+(?:вода\s+)?закипит)/giu,'; ').replace(/((?:когда\s+(?:вода\s+)?закипит)\s+)(?:туда\s+)?(?=бросаем|кладём|кладем|закидываем)/giu,'$1').replace(/\s+(?=(?:ставим|наливаем|доводим|кипятим|бросаем|варим|отвариваем|отсеиваем|сливаем|промываем|убираем|перекладываем|охлаждаем|маркируем|закрываем|нарезаем|добавляем|смешиваем)(?=\s|$|[,.]))/giu,(space,offset,whole)=>/когда\s+(?:вода\s+)?закипит$/iu.test(whole.slice(0,offset))?space:'; ');
   const chunks=input.split(/(?:\r?\n+|;+\s*|[.!?](?=\s|$)|,?\s+(?:(?:а\s+)?потом|затем|далее|после этого)\s+|,\s+(?=(?:маркируем|закрываем|охлаждаем|промываем|чистим|взвешиваем|упаковываем)(?:\s|$|[,.]))|\s+и\s+(?=(?:бросаем|насаживаем|промываем|начинаем|маркируем|закрываем|охлаждаем)(?:\s|$|[,.])))/giu);
  return chunks.map(v=>v.trim().replace(/^\d+[.)]\s+/,'').replace(/^сначала\s+/iu,'').replace(/\s+(?:и|а|потом|затем)$/iu,'').replace(/,\s*да\s*$/iu,'').replace(/[,.!?;\s]+$/u,'')).filter(Boolean).map(v=>{
   const rules=[['ставим','Поставить'],['наливаем','Налить'],['доводим','Довести'],['кипятим','Вскипятить'],['варим','Варить'],['отвариваем','Отварить'],['отсеиваем','Отцедить'],['сливаем','Слить'],['убираем','Убрать'],['удаляем','Удалить'],['насаживаем','Насадить'],['бросаем','Поместить'],['держим','Выдержать'],['остываем','Охладить'],['охлаждаем','Охладить'],['промываем','Промыть'],['начинаем чистить','Очистить'],['чистим','Очистить'],['выбираем','Подобрать'],['маркируем','Промаркировать'],['закрываем','Закрыть'],['взвешиваем','Взвесить'],['упаковываем','Упаковать'],['добавляем','Добавить'],['смешиваем','Смешать'],['перекладываем','Переложить'],['нарезаем','Нарезать']];
@@ -5299,10 +5299,10 @@ function pfGroups87(steps){
   if(recognition){status.textContent='Сначала остановите запись и дождитесь распознавания.';return}
   if(input.length>3000){status.textContent='Сократите описание до 3000 символов для локальной модели.';return}
   const fallback=pfGroups87(pfSteps87(input));show(fallback);
-   status.textContent='Обычный черновик готов. Проверьте формулировки и уточните недостающие параметры.';
+   status.textContent='Обычный черновик готов. Проверьте формулировки и уточните недостающие параметры.'+(/убираем контейнер/iu.test(input)?' Уточните: переложить продукт в контейнер или убрать контейнер?':'');
    if(!engine&&!confirm('Черновик уже готов. Улучшить его бесплатным локальным ИИ? При первом запуске загружается модель; рекомендуется Wi-Fi.'))return;
   busy=true;generate.disabled=true;localFallback.hidden=true;const id=++runId,doc=currentKey();
-  const valid=()=>id===runId&&doc===currentKey()&&isPf()&&source.value.trim()===input;
+  const valid=()=>id===runId&&doc===currentKey()&&isPf()&&source.value.trim()===input&&!review.hidden;
   let timer,hardTimer,rejectDeadline,lastProgress=-1;
   try{
    status.textContent='Подготовка локального ИИ Qwen…';
@@ -5318,8 +5318,9 @@ function pfGroups87(steps){
     if(answer.choices[0]?.finish_reason==='length')throw new Error('Ответ модели не завершён. Сократите описание.');
     return parsePfAI(answer.choices[0]?.message?.content);
    })(),deadline]);
-   if(result&&valid()&&!review.hidden&&edits.every((e,i)=>e.value===fallback[i])){show(result.values);status.textContent='Черновик Qwen — проверьте последовательность и все параметры.'+(result.missing.length?' Уточнить: '+result.missing.join('; '):'');}
-  }catch(err){releaseModel();if(valid()){status.textContent='ИИ недоступен: '+String(err?.message||err).slice(0,220)+' Обычный черновик уже подготовлен; проверьте и отредактируйте его.';localFallback.hidden=false;}}
+   if(result&&valid()&&edits.every((e,i)=>e.value===fallback[i])){show(result.values);status.textContent='Черновик Qwen — проверьте последовательность и все параметры.'+(result.missing.length?' Уточнить: '+result.missing.join('; '):'');}
+  else if(valid()){status.textContent='Ваши изменения черновика сохранены; ответ ИИ их не заменил.';}
+   }catch(err){releaseModel();if(valid()){status.textContent='ИИ недоступен: '+String(err?.message||err).slice(0,220)+' Обычный черновик уже подготовлен; проверьте и отредактируйте его.';localFallback.hidden=false;}}
   finally{clearTimeout(timer);clearTimeout(hardTimer);busy=false;generate.disabled=false;runId++;}
  };
  box.querySelector('.pf-edit87').onclick=()=>show(keys.map(k=>field(k).value));
