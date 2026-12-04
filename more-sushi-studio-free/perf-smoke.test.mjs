@@ -332,23 +332,24 @@ test('technology editor formats continuous speech in one editable text without w
  assert.doesNotMatch(pf,/pfGroups87|CreateWebWorkerMLCEngine|pf-apply87|field\(keys\[i\]\)\.value\s*=/);
 });
 
-test('Olala editor uses keyless request, handles limits and only returns final text',async()=>{
- const pf=scripts.find(s=>s.includes('function requestOlala103('));assert.ok(pf);
- const code=pf.slice(pf.indexOf('function olalaPrompt103('),pf.indexOf(' const ed=',pf.indexOf('function olalaPrompt103(')));
- const request=new Function(code+';return requestOlala103;')();
- let payload;
- const text=await request('Варим 10 минут',undefined,async(url,opts)=>{
-  assert.equal(url,'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions');
-  assert.equal(opts.credentials,'omit');assert.equal(opts.headers.Authorization,undefined);
-  payload=JSON.parse(opts.body);
-  return {ok:true,status:200,json:async()=>({choices:[{finish_reason:'stop',message:{content:'Варить 10 минут.',reasoning_content:'private'}}]})};
+test('AI Horde is sole cloud editor, chooses online models and preserves final text',async()=>{
+ const pf=scripts.find(s=>s.includes('function requestHorde111('));assert.ok(pf);
+ const code=pf.slice(pf.indexOf('function hordePrompt111('),pf.indexOf(' const ed=',pf.indexOf('function hordePrompt111(')));
+ const request=new Function(code+';return requestHorde111;')();
+ const calls=[];
+ const models={data:[{id:'offline',x_horde:{workers:0}},{id:'other',x_horde:{workers:4}},{id:'qwen-test',x_horde:{workers:2},top_provider:{max_completion_tokens:256}}]};
+ const reply=await request('Варим 10 минут',undefined,async(url,opts)=>{
+  calls.push({url,opts});return {ok:true,json:async()=>url.endsWith('/models')?models:{model:'qwen-test',choices:[{finish_reason:'stop',message:{content:'Варить 10 минут.',reasoning_content:'private'}}]}};
  });
- assert.equal(text,'Варить 10 минут.');
- assert.equal(payload.model,'Olala-v1.0-mini-7A1B');
- assert.equal(payload.reasoning_effort,'low');
- assert.match(payload.messages[0].content,/Варим 10 минут/);
- await assert.rejects(request('test',undefined,async()=>({ok:false,status:429})),/2 запроса/);
- await assert.rejects(request('test',undefined,async()=>({ok:true,status:200,json:async()=>({choices:[{finish_reason:'length',message:{content:'partial'}}]})})),/полный текст/);
- assert.doesNotMatch(pf,/show\(formatTech102\(source\.value\)\)/);
+ assert.deepEqual(reply,{text:'Варить 10 минут.',model:'qwen-test'});
+ assert.equal(calls[0].url,'https://oai.aihorde.net/v1/models');
+ assert.equal(calls[1].url,'https://oai.aihorde.net/v1/chat/completions');
+ assert.equal(calls[1].opts.credentials,'omit');
+ assert.equal(calls[1].opts.headers.Authorization,'Bearer 0000000000');
+ const payload=JSON.parse(calls[1].opts.body);assert.equal(payload.model,'qwen-test');assert.equal(payload.max_tokens,256);assert.equal(payload.messages[1].content,'Варим 10 минут');
+ await assert.rejects(request('test',undefined,async()=>({ok:false,status:429})),/HTTP 429/);
+ await assert.rejects(request('test',undefined,async()=>({ok:true,json:async()=>({data:[]})})),/Нет доступных моделей/);
+ await assert.rejects(request('test',undefined,async url=>({ok:true,json:async()=>url.endsWith('/models')?models:{choices:[{finish_reason:'length',message:{content:'partial'}}]}})),/полный текст/);
+ assert.doesNotMatch(pf,/Olala|kepler\.ai|show\(formatTech102\(source\.value\)\)/i);
  assert.match(pf,/pending103!==controller/);
 });
