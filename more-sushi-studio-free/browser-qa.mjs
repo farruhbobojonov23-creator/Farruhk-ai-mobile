@@ -37,6 +37,15 @@ try{
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('dialog',d=>d.accept());
  const templateRequests=[];page.on('request',r=>{if(r.url().endsWith('/template-previews.mjs'))templateRequests.push(r.url())});
  await page.goto(url,{waitUntil:'load'});await page.waitForFunction(()=>typeof window.homeState29==='function'&&document.querySelector('.iceCategories32'));
+ // Web intro is isolated from stored business data and never traps the user.
+ await page.evaluate(()=>window.MoreSushiIntro.play());
+ await page.locator('#mssCinema78').waitFor({state:'visible'});
+ assert.equal(await page.locator('#mssCinema78').getAttribute('data-version'),'ocean-cinema-1');
+ assert.equal(await page.locator('#mssCinema78 .mss-emblem').evaluate(async i=>{await i.decode();return i.naturalWidth>0}),true);
+ await page.waitForTimeout(2600);await page.screenshot({path:resolve(out,'ocean-cinema-intro.png')});
+ await page.locator('#mssCinema78 .mss-skip').click();await page.locator('#mssCinema78').waitFor({state:'detached'});
+ await page.evaluate(()=>window.MoreSushiIntro.play());await page.locator('#mssCinema78').waitFor({state:'detached',timeout:6500});
+ results.push('web intro brand artwork, skip and bounded auto-dismiss');
  assert.equal(templateRequests.length,0);
  await page.locator('.iceActions29 button').first().click();
  await page.waitForFunction(()=>{const imgs=[...document.querySelectorAll('.picker-grid48 img')];return imgs.length===4&&imgs.every(i=>i.complete&&i.naturalWidth>0)});
