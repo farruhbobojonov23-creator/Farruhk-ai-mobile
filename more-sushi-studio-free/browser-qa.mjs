@@ -42,8 +42,8 @@ try{
  await page.locator('#mssCinema78').waitFor({state:'visible'});
  assert.equal(await page.locator('#mssCinema78').getAttribute('data-version'),'ocean-cinema-1');
  assert.equal(await page.locator('#mssCinema78 .mss-emblem').evaluate(async i=>{await i.decode();return i.naturalWidth>0}),true);
- await page.waitForTimeout(2600);await page.screenshot({path:resolve(out,'ocean-cinema-intro.png')});
- await page.locator('#mssCinema78 .mss-skip').click();await page.locator('#mssCinema78').waitFor({state:'detached'});
+ await page.locator('#mssCinema78 .mss-skip').click({timeout:2500});await page.locator('#mssCinema78').waitFor({state:'detached'});
+ await page.evaluate(()=>window.MoreSushiIntro.play());await page.locator('#mssCinema78').waitFor({state:'visible'});await page.screenshot({path:resolve(out,'ocean-cinema-intro.png')});await page.locator('#mssCinema78').waitFor({state:'detached',timeout:6500});
  await page.evaluate(()=>window.MoreSushiIntro.play());await page.locator('#mssCinema78').waitFor({state:'detached',timeout:6500});
  results.push('web intro brand artwork, skip and bounded auto-dismiss');
  assert.equal(templateRequests.length,0);
