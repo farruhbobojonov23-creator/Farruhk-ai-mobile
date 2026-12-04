@@ -7,9 +7,11 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.animation.AnimatorSet;
+import android.text.SpannableString;
+import android.text.style.ForegroundColorSpan;
 import android.graphics.drawable.GradientDrawable;
 import android.animation.ObjectAnimator;
-import android.animation.ValueAnimator;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.print.PrintManager;
 import android.webkit.*;
@@ -32,7 +34,9 @@ public final class MainActivity extends Activity {
     private TextView status;
     private Button retry;
     private ProgressBar progress;
-    private ObjectAnimator pulse;
+    private AnimatorSet reveal;
+    private ImageView brandMark;
+    private View brandTitle;
     private final Runnable timeout=()->{if(loading!=null && loading.getVisibility()==View.VISIBLE && !failed) showError();};
     private ValueCallback<Uri[]> chooser;
     private byte[] pendingFile;
@@ -55,19 +59,17 @@ public final class MainActivity extends Activity {
         loading=new LinearLayout(this); loading.setOrientation(LinearLayout.VERTICAL);
         loading.setGravity(Gravity.CENTER);
         loading.setPadding(dp(28),dp(28),dp(28),dp(28));
-        loading.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff041b35,0xff0d527c,0xff09263e}));
-        ImageView logo=new ImageView(this); logo.setImageResource(R.drawable.launcher);
-        logo.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        logo.setBackground(glass(0xffe1f8ff,0xff267dad,30));
-        logo.setClipToOutline(true);
-        logo.setElevation(dp(12));
-        loading.addView(logo,new LinearLayout.LayoutParams(dp(164),dp(164)));
-        pulse=ObjectAnimator.ofFloat(logo,"alpha",0.72f,1f);
-        pulse.setDuration(1000);pulse.setRepeatMode(ValueAnimator.REVERSE);pulse.setRepeatCount(ValueAnimator.INFINITE);
-        pulse.setInterpolator(new AccelerateDecelerateInterpolator());
+        loading.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff082c48,0xff073b57,0xff0b5673}));
+        brandMark=new ImageView(this); brandMark.setImageResource(R.drawable.mss_whale_mark);
+        brandMark.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        brandMark.setContentDescription("Логотип Море Суши");
+        loading.addView(brandMark,new LinearLayout.LayoutParams(dp(156),dp(156)));
         TextView title=new TextView(this);
-        title.setText("МОРЕ СУШИ");title.setTextSize(26);title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);title.setLetterSpacing(.08f);title.setTextColor(0xffeffcff);title.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams titleLp=new LinearLayout.LayoutParams(-1,-2);titleLp.topMargin=dp(24);loading.addView(title,titleLp);
+        SpannableString name=new SpannableString("МОРЕ СУШИ");
+        name.setSpan(new ForegroundColorSpan(0xffff7777),5,9,0);
+        title.setText(name);title.setTextSize(30);title.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));title.setLetterSpacing(.13f);title.setTextColor(0xffeffcff);title.setGravity(Gravity.CENTER);
+        brandTitle=title;
+        LinearLayout.LayoutParams titleLp=new LinearLayout.LayoutParams(-1,-2);titleLp.topMargin=dp(0);loading.addView(title,titleLp);
         status=new TextView(this);status.setTextColor(0xffc5eaff);status.setTextSize(14);status.setGravity(Gravity.CENTER);status.setPadding(0,dp(12),0,dp(18));loading.addView(status);
         progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progress.setIndeterminate(true);
         progress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(0xff91eaff));
@@ -164,12 +166,29 @@ public final class MainActivity extends Activity {
     private void confirmUpdate(){new AlertDialog.Builder(this).setTitle("Обновить приложение?")
         .setMessage("Сохраните незавершённые изменения. Авторизация и локальные данные не очищаются.")
         .setPositiveButton("Обновить",(d,w)->reload()).setNegativeButton("Отмена",null).show();}
-    private void beginLoading(){failed=false;status.setText("Подключение к рабочему сайту…");
+    private void beginLoading(){failed=false;status.setText("Загрузка…");
         loading.setVisibility(View.VISIBLE);retry.setVisibility(View.GONE);progress.setVisibility(View.VISIBLE);
-        if(!pulse.isStarted())pulse.start();panel.removeCallbacks(timeout);panel.postDelayed(timeout,35000);}
-    private void finishLoading(){panel.removeCallbacks(timeout);pulse.cancel();loading.setVisibility(View.GONE);
+        getWindow().setStatusBarColor(0xff082c48);getWindow().setNavigationBarColor(0xff0b5673);getWindow().getDecorView().setSystemUiVisibility(0);
+        loading.animate().cancel();loading.setAlpha(1f);
+        if(reveal!=null)reveal.cancel();
+        brandMark.setAlpha(0f);brandMark.setScaleX(.88f);brandMark.setScaleY(.88f);
+        brandTitle.setAlpha(0f);brandTitle.setTranslationY(dp(10));
+        reveal=new AnimatorSet();
+        ObjectAnimator markAlpha=ObjectAnimator.ofFloat(brandMark,"alpha",0f,1f);
+        ObjectAnimator sx=ObjectAnimator.ofFloat(brandMark,"scaleX",.88f,1f);
+        ObjectAnimator sy=ObjectAnimator.ofFloat(brandMark,"scaleY",.88f,1f);
+        ObjectAnimator titleAlpha=ObjectAnimator.ofFloat(brandTitle,"alpha",0f,1f);
+        ObjectAnimator titleY=ObjectAnimator.ofFloat(brandTitle,"translationY",dp(10),0);
+        titleAlpha.setStartDelay(120);titleY.setStartDelay(120);
+        reveal.playTogether(markAlpha,sx,sy,titleAlpha,titleY);
+        reveal.setDuration(580);reveal.setInterpolator(new AccelerateDecelerateInterpolator());reveal.start();
+        panel.removeCallbacks(timeout);panel.postDelayed(timeout,35000);}
+    private void finishLoading(){panel.removeCallbacks(timeout);if(reveal!=null)reveal.cancel();
+        if(loading.getVisibility()==View.VISIBLE){
+            loading.animate().alpha(0f).setDuration(220).withEndAction(()->{if(!failed){loading.setVisibility(View.GONE);loading.setAlpha(1f);getWindow().setStatusBarColor(0xffd3edf9);getWindow().setNavigationBarColor(0xffb4dbef);getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);}}).start();
+        }
         web.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);}
-    private void showError(){failed=true;panel.removeCallbacks(timeout);pulse.cancel();progress.setVisibility(View.GONE);
+    private void showError(){failed=true;panel.removeCallbacks(timeout);if(reveal!=null)reveal.cancel();loading.animate().cancel();loading.setAlpha(1f);brandMark.setAlpha(1f);brandMark.setScaleX(1f);brandMark.setScaleY(1f);brandTitle.setAlpha(1f);brandTitle.setTranslationY(0);progress.setVisibility(View.GONE);
         status.setText("Не удалось загрузить сайт. Проверьте интернет и повторите.");
         retry.setVisibility(View.VISIBLE);loading.setVisibility(View.VISIBLE);}
     private void reload(){web.stopLoading();beginLoading();web.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);web.loadUrl(HOME);}
@@ -187,5 +206,5 @@ public final class MainActivity extends Activity {
     @Override public void onBackPressed(){if(web.canGoBack())web.goBack();else super.onBackPressed();}
     @Override protected void onSaveInstanceState(Bundle out){web.saveState(out);super.onSaveInstanceState(out);}
     @Override protected void onPause(){CookieManager.getInstance().flush();super.onPause();}
-    @Override protected void onDestroy(){if(chooser!=null)chooser.onReceiveValue(null);panel.removeCallbacks(timeout);pulse.cancel();web.stopLoading();panel.removeView(web);web.destroy();super.onDestroy();}
+    @Override protected void onDestroy(){if(chooser!=null)chooser.onReceiveValue(null);panel.removeCallbacks(timeout);if(reveal!=null)reveal.cancel();loading.animate().cancel();web.stopLoading();panel.removeView(web);web.destroy();super.onDestroy();}
 }
