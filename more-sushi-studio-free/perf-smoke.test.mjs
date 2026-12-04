@@ -236,3 +236,13 @@ test('visual assets merge independently, verify payload hash and retain conflict
  assert.equal(pull.pulled,1);assert.deepEqual(local.get('photo/category:1'),b);
  assert.match(html,/Фото и оформление: подключить/);assert.match(html,/mss-ingredients-hidden-v29/);
 });
+
+test('home panorama has no duplicated decorative photo strips behind navigation',()=>{
+ const css=html.slice(0,html.indexOf('</style></head>'));
+ const nav='body[data-skin=arctic]:has(#home.active):not(.focus28) .bottom';
+ const panorama='body[data-skin=arctic]:has(#home.active):not(.focus28) #home .iceWater29.landscapeLoaded37::after';
+ assert.ok(css.includes(panorama+'{content:none;display:none;background:none}'));
+ assert.ok(css.includes(nav+'::before{content:none;display:none;background:none}'));
+ assert.ok(!css.includes('background:var(--aurora-foot53) center top'));
+ assert.ok(css.includes(nav+'{isolation:isolate;border:1px solid #b9efff90;background:linear-gradient'));
+});
