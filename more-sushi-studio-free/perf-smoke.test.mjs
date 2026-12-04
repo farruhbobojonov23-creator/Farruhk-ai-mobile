@@ -180,7 +180,9 @@ test('Workspace opens canonical studio and keeps legacy data access',()=>{
  assert.match(hub,/p\.id==='more'/);
  assert.match(mobile,/https:\/\/moresushi\.onrender\.com\/\?ocean=1&amp;view=editor/);
  assert.match(mobile,/href="https:\/\/more-sushi-studio\.onrender\.com\/\?ocean=1" data-hub-open data-title="Старая база MORE SUSHI"/);
- assert.match(mobile,/workspace-hub\.js\?v=1\.10\.5/);
+ assert.match(mobile,/workspace-hub\.js\?v=1\.10\.[56]/);
+ assert.match(hub,/if\(p\.id==='more'\)merged\.url=p\.url/);
+ assert.match(hub,/Number\(b\.id==='more'\)-Number\(a\.id==='more'\)/);
 });
 test('compact home reserves panorama and identifies sync scope',()=>{
  const css=html.slice(html.indexOf('/* Mobile home: full-width hero'),html.indexOf('</style></head>'));
