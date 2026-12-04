@@ -186,7 +186,10 @@ test('Workspace opens only canonical More Sushi',()=>{
  assert.match(hub,/Number\(b\.id==='more'\)-Number\(a\.id==='more'\)/);
 });
 test('compact home reserves panorama and identifies sync scope',()=>{
- const css=html.slice(html.indexOf('/* Mobile home: full-width hero'),html.indexOf('</style></head>'));
+ const styles=[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map(m=>m[1]).join('\n');
+ const compact=styles.match(/@media screen and \(min-width:361px\) and \(max-width:1049px\) and \(min-height:560px\)\s*\{([\s\S]*?)\n\}/g)||[];
+ const css=compact.at(-1);
+ assert.ok(css,'final compact home media rules must exist in the actual stylesheet');
  assert.match(css,/iceWater29\{flex:1 0 clamp\(48px,9cqh,70px\);min-height:48px;overflow:hidden\}/);
  assert.match(css,/chef-image363\{[^}]*width:100%;aspect-ratio:3\/1;object-fit:cover!important/);
  assert.match(css,/main\{padding-bottom:0;scroll-padding-bottom:0\}/);
