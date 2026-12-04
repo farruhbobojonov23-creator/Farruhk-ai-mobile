@@ -1,0 +1,30 @@
+name: More Sushi TTK intelligence QA
+on:
+  push:
+    branches:
+      - feature/moresushi-ttk-intelligence-20261204
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test dependencies
+        run: npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright-core@1.56.1 @sparticuz/chromium@141.0.0
+      - name: Smoke tests
+        run: node --test more-sushi-studio-free/perf-smoke.test.mjs
+      - name: Browser regression tests
+        run: node more-sushi-studio-free/browser-qa.mjs
+      - name: Upload QA results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: moresushi-browser-qa
+          path: more-sushi-studio-free/qa-browser/
+          if-no-files-found: ignore
