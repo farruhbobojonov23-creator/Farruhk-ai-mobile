@@ -21,10 +21,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
-      - name: Verify approved icon
+      - name: Verify adaptive icon and native branding
         run: |
-          base64 -d more-sushi-android/brand/launcher.jpg.b64 > /tmp/launcher.jpg
-          echo 'c3811d7ef81d0d35bbefdfa072e9730dcd9ac8d5899ed9116f9a10623b77ac37  /tmp/launcher.jpg' | sha256sum -c -
+          python3 - <<'PY'
+          import xml.etree.ElementTree as E
+          from pathlib import Path
+          root=Path('more-sushi-android/app/src/main')
+          ns='{http://schemas.android.com/apk/res/android}'
+          assert E.parse(root/'AndroidManifest.xml').find('application').get(ns+'icon')=='@mipmap/mss_launcher'
+          icon=E.parse(root/'res/mipmap-anydpi-v26/mss_launcher.xml').getroot()
+          assert icon.tag=='adaptive-icon'
+          assert icon.find('foreground').get(ns+'drawable')=='@drawable/mss_whale_mark'
+          assert len(E.parse(root/'res/drawable/mss_whale_mark.xml').findall('path'))==2
+          print('Native branding resources verified')
+          PY
       - uses: android-actions/setup-android@v4
         with:
           packages: 'platform-tools'
@@ -40,9 +50,9 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" > output-badging.txt
           sed -n '1,20p' output-badging.txt
           mkdir -p output
-          cp "$APK" output/More-Sushi-1.1-test.apk
+          cp "$APK" output/More-Sushi-1.2-test.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: More-Sushi-1.1-test
-          path: output/More-Sushi-1.1-test.apk
+          name: More-Sushi-1.2-test
+          path: output/More-Sushi-1.2-test.apk
           if-no-files-found: error
