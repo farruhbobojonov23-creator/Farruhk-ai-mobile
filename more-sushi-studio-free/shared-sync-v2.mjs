@@ -12,13 +12,16 @@ export async function reconcileV2(remote,local,base={}){
  const deleted=new Set([...strings(state.deletedDocs||[]),...strings(local.deletedDocs||[])]);
  const conflicts=new Map((state.conflicts||[]).map(c=>[c.id,c]));
  const addConflict=(kind,key,record,hash)=>{const id=JSON.stringify([kind,key,hash]);if(!conflicts.has(id))conflicts.set(id,{id,kind,key,record})};
+ // On migration, use one existing visibility list, never union historic deletions from unrelated caches.
+ const hasCloudVisibility=state.initialized===true||state.legacyVisibility===true;
+ if(base.version!==2&&hasCloudVisibility){const cloudHidden=Object.keys(vis).filter(k=>vis[k]).sort();if(!same([...hidden].sort(),cloudHidden)&&hidden.size)addConflict('Прежняя локальная видимость','raw-visibility',[...hidden].sort(),JSON.stringify([...hidden].sort()))}
  for(const k of new Set([...hidden,...oldHidden,...Object.keys(local.ingredients)])){
   const h=hidden.has(k);
   if(base.version===2){
    if(h!==oldHidden.has(k))vis[k]=h;
    else if(!own(vis,k)&&h)vis[k]=true;
    else if(!h&&own(local.ingredients,k)&&!own(base.ingredients,k)&&!own(rh.ingredients,k)&&!own(vis,k))vis[k]=false;
-  }else if(h&&!own(vis,k))vis[k]=true;
+  }else if(!hasCloudVisibility&&h&&!own(vis,k))vis[k]=true;
  }
  const merge=(r,l,rb,lb,old,kind,blocked)=>{
   const out=new Map(r);
@@ -40,8 +43,9 @@ export async function reconcileV2(remote,local,base={}){
   if(used&&allDocs.has(k)){deleted.delete(k);addConflict('Удаление заблокировано: есть связанные ТТК',k,allDocs.get(k),rh.docs[k]||lh.docs[k]||'blocked')}
  }
  for(const k of deleted)allDocs.delete(k);
+ if(base.version!==2)for(const [k,v] of Object.entries(local.ingredients))if(vis[k]===true)addConflict('Скрытое сырьё до перехода',k,v,lh.ingredients[k]);
  const raw=merge(new Map(Object.entries(remote.ingredients)),new Map(Object.entries(local.ingredients)),rh.ingredients,lh.ingredients,base.ingredients,'Сырьё',k=>vis[k]===true);
- const merged={docs:[...allDocs.values()].sort((a,b)=>a.id.localeCompare(b.id)),ingredients:Object.fromEntries(raw),state:{visibility:Object.fromEntries(Object.entries(vis).sort(([a],[b])=>a.localeCompare(b))),deletedDocs:unique([...deleted]),conflicts:[...conflicts.values()]}};
+ const merged={docs:[...allDocs.values()].sort((a,b)=>a.id.localeCompare(b.id)),ingredients:Object.fromEntries(raw),state:{initialized:true,visibility:Object.fromEntries(Object.entries(vis).sort(([a],[b])=>a.localeCompare(b))),deletedDocs:unique([...deleted]),conflicts:[...conflicts.values()]}};
  const nextHidden=Object.keys(vis).filter(k=>vis[k]).sort();
  const baseline={...await makeBaseline(merged),hidden:nextHidden,version:2};
  const view={docs:merged.docs,ingredients:merged.ingredients,hidden:nextHidden,deletedDocs:merged.state.deletedDocs};
