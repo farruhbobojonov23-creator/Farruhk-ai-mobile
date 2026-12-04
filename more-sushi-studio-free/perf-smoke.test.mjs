@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
 const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]);
-const js=scripts.at(-1);
+const js=scripts.find(s=>s.includes('function lossMath21(')&&s.includes('function syncLabel83('));
+assert.ok(js,'main application script exists');
 test('application parses',()=>{for(const source of scripts)assert.doesNotThrow(()=>new Script(source))});
 test('legacy storage keys retained and backup includes photographs and panorama',()=>{
  for(const key of ['mss-demo-v2','mss-demo-brand','mss-drive-client-id','mss-ingredients-v28','mss-drafts-v28','mss-ingredients-hidden-v29','mss-ttk-designer-v1'])assert.ok(js.includes(key));
@@ -309,3 +310,13 @@ test('independent sync indicator never marks mere login or pending changes as sa
  assert.match(js,/trackSync83\('base',priorBaseSync83\)/);
  assert.match(js,/trackSync83\('photo',priorPhotoSync83\)/);
 });
+
+ test('local Qwen PF response validates and numbers the four sections',()=>{
+ const pf=scripts.find(s=>s.includes('function parsePfAI('));assert.ok(pf);
+ const code=pf.slice(pf.indexOf(' function parsePfAI('),pf.indexOf(' localFallback.onclick='));
+ const parse=new Function(code+';return parsePfAI;')();
+ const out=parse(JSON.stringify({groups:[[],['Варить 10 минут.'],['Промыть.'],['Промаркировать.']],missing:['Срок хранения']}));
+ assert.deepEqual(out.values,['','1. Варить 10 минут.','2. Промыть.','3. Промаркировать.']);assert.deepEqual(out.missing,['Срок хранения']);
+ for(const invalid of ['invalid','{}','{"groups":[[],[],[],[]]}','{"groups":[[],[],[],[2]]}'])assert.throws(()=>parse(invalid));
+ assert.match(pf,/CreateWebWorkerMLCEngine/);assert.match(pf,/Qwen2\.5-1\.5B-Instruct/);
+ });
