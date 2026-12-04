@@ -3282,7 +3282,7 @@ let readyFrame31=0;const immediateReady31=updateReady28;updateReady28=function()
 updateDatalist28();renderCatalog29();render();refreshLinks31();
 
 
-const settings32=document.createElement('dialog');settings32.id='settingsDialog32';settings32.className='data-dialog';settings32.innerHTML='<h2>Arctic Glass X</h2><p class="muted">Версия 3.6.116 · Arctic Horizon Ultra 3D</p><p class="muted">Единый фирменный стиль студии. Дизайн документа и печать А4 не зависят от оформления приложения.</p><div class="row"><button id="showTemplates33" class="secondary">4 шаблона ТТК</button><button id="closeSettings32" class="primary">Закрыть</button></div>';document.body.append(settings32);
+const settings32=document.createElement('dialog');settings32.id='settingsDialog32';settings32.className='data-dialog';settings32.innerHTML='<h2>Arctic Glass X</h2><p class="muted">Версия 3.6.117 · Arctic Horizon Ultra 3D</p><p class="muted">Единый фирменный стиль студии. Дизайн документа и печать А4 не зависят от оформления приложения.</p><div class="row"><button id="showTemplates33" class="secondary">4 шаблона ТТК</button><button id="closeSettings32" class="primary">Закрыть</button></div>';document.body.append(settings32);
 skin('arctic');$('uiSettings32').onclick=()=>settings32.showModal();$('closeSettings32').onclick=()=>settings32.close();$('showTemplates33').onclick=()=>{settings32.close();templateAccess33()};
 function editorTitle32(){const title=field('title').value.trim();$('editorName32').textContent=title||'Редактор ТТК';$('editorCode32').textContent=(type30.value==='pf'?'Полуфабрикат':'Готовое блюдо')+' · '+(field('code').value||'Новый документ')}
 function dashboard32(){const memo=new Map(),metrics=[['Сырьё',catalogEntries28().length,()=>{go('ingredients');setBasePane30('raw')}],['Полуфабрикаты',pfCatalog30().length,()=>{go('ingredients');setBasePane30('pf')}],['Готовые блюда',docs.filter(d=>typeOf30(d)==='dish').length,()=>{go('library');$('libraryTabs30').querySelector('[data-filter=dish]').click()}],['Связи на проверку',docs.filter(d=>linkIssues31(d,docs,memo).length).length,()=>{go('library');$('libraryTabs30').querySelector('[data-filter=all]').click()}]];
@@ -5204,9 +5204,12 @@ function hordeFormat114(source){
  return {source:match?source.slice(0,match.index).trim():source,numbered:!!match};
 }
 function hordeStripSteps114(value){
- const lines=value.split(/\r?\n/).filter(x=>x.trim());
- if(lines.length<2||!lines.every((x,i)=>new RegExp('^\\s*'+(i+1)+'[.)]\\s+').test(x)))throw Error('AI Horde не оформила последовательные шаги. Повторите запрос.');
- return lines.map(x=>x.replace(/^\s*\d+[.)]\s+/,'')).join('\n');
+ return value.split(/\r?\n/).map(x=>x.replace(/^\s*(?:\*\*)?\d+[.)](?:\*\*)?\s+|^\s*[-•*]\s+/,'').trim()).filter(Boolean).join('\n');
+}
+function hordeNumber117(value){
+ const plain=hordeStripSteps114(value);
+ const lines=plain.split('\n').flatMap(x=>x.split(/(?<=[.!?])\s+(?=[А-ЯЁ][а-яё])/u)).filter(Boolean);
+ return lines.map((x,i)=>(i+1)+'. '+x).join('\n');
 }
 function hordeCheck112(source,value,numbered=false){
  if(numbered)value=hordeStripSteps114(value);
@@ -5219,7 +5222,7 @@ function hordeCheck112(source,value,numbered=false){
  for(const [term,name] of [[/дуршлаг/,'дуршлаг'],[/(?:^|[^а-яё])сит[оаеу](?![а-яё])/iu,'сито'],[/шпажк/,'шпажки'],[/кишечн\S* вен/,'кишечная вена']])if(term.test(out)&&!term.test(src))throw Error('Ответ AI Horde добавил оборудование или операцию, которых нет в исходнике: '+name+'.');
 }
 function hordeStyle115(mode,numbered){
- const format=numbered?'Нумеруй каждый шаг с новой строки.':'Без нумерации.';
+ const format=numbered?'Каждую операцию с новой строки; программа нумерует шаги.':'Без нумерации.';
  if(mode==='standard')return format;
  return format+' Назови этапы кратко перед описанием: Подготовка сырья, Тепловая обработка, Маркировка — только если такие этапы названы. Детализируй формулировки, не добавляя действий. '+(mode==='expert'?'После основной технологии напиши отдельной строкой ===КОНТРОЛЬ===, затем вопросы для уточнения отсутствующих параметров и контроля качества. Только вопросы, без выдуманных норм и указаний. Не смешивай их с технологией. Если уточнений нет, напиши «Нет».':'');
 }
@@ -5240,7 +5243,7 @@ async function requestHorde111(source,signal,send=fetch,progress=()=>{},steps=fa
  const parts=v.split(/^===КОНТРОЛЬ===\s*$/m),main=parts[0].trim();
  if(mode==='expert'&&(parts.length!==2||!parts[1].trim()))throw Error('AI Horde не отделила рекомендации. Повторите запрос.');
  hordeCheck112(source,main,numbered);
- const result={text:main,model:d.model||m.id};
+ const result={text:numbered?hordeNumber117(main):main,model:d.model||m.id};
  if(mode==='expert')result.control=parts[1].trim();return result;
  }catch(e){if(attempt||signal?.aborted)throw e;correction='\nИсправь нарушение проверки: '+e.message+' Перепиши заново строго по исходнику. Дополнительные операции не включай в технологию.';}
  }
