@@ -47,7 +47,12 @@ function normalizeUrl(raw){
  }catch{return null}
 }
 function allProjects(){
- const modified=defaults.map(p=>Object.assign({},p,custom.find(x=>x.id===p.id&&x.override) || {}));
+ const modified=defaults.map(p=>{
+  const merged=Object.assign({},p,custom.find(x=>x.id===p.id&&x.override) || {});
+  // The built-in MORE SUSHI card always uses the production origin, including old cloud overrides.
+  if(p.id==='more')merged.url=p.url;
+  return merged;
+ });
  const own=custom.filter(p=>!p.override);
  return [...modified,...own].filter(p=>!!normalizeUrl(p.url));
 }
@@ -75,7 +80,7 @@ function directIcon(p){
  const url=normalizeUrl(p.url);
  return url&&!insideNative&&!canEmbed(p,url)?'wc-external':'wc-arrow';
 }
-function byFavorite(list){return [...list].sort((a,b)=>Number(favorites.includes(b.id))-Number(favorites.includes(a.id)))}
+function byFavorite(list){return [...list].sort((a,b)=>Number(b.id==='more')-Number(a.id==='more')||Number(favorites.includes(b.id))-Number(favorites.includes(a.id)))}
 function renderCard(p,{wide=false,edit=false}={}){
  const card=document.createElement('article');
  card.className='project-card p-'+(safeColors.has(p.color)?p.color:'ruby')+(wide?' wide-project':'');
@@ -199,7 +204,7 @@ form?.addEventListener('submit',async event=>{
  const existing=allProjects().find(x=>x.id===id);
  let logo=existing?.logo||'';
  try{const image=await readLogo($('#hubEditLogo').files[0]);if(image)logo=image}catch(error){toast(error.message);return}
- const replacement={id,name,url,desc,color,logo};
+ const replacement={id,name,url:id==='more'?defaults.find(x=>x.id==='more').url:url,desc,color,logo};
  if(defaults.some(p=>p.id===id))replacement.override=true;
  custom=custom.filter(p=>p.id!==id);
  custom.push(replacement);save();renderProjects();dialog.close();toast('Проект сохранён на этом устройстве ✓');
@@ -210,7 +215,7 @@ let viewing=null;
 function openProject(p){
  let url=normalizeUrl(p.url);if(!url){toast('Ссылка проекта некорректна');return}
  // Upgrade only the built-in studio's old addresses, never other custom projects.
- if(p.id==='more'){const u=new URL(url);if(['more-sushi-studio.onrender.com','more-sushi-perf-test-20261203.onrender.com'].includes(u.hostname)&&['/','/index.html'].includes(u.pathname)){u.hostname='moresushi.onrender.com';url=u.href}}
+ if(p.id==='more')url=defaults.find(x=>x.id==='more').url;
  // The Chromium iframe error "ERR_BLOCKED_BY_RESPONSE" is not a site outage.
  // Open non-frameable destinations as real pages, not in a frame. Android
  // users can return using the hardware/system Back button; browser history
