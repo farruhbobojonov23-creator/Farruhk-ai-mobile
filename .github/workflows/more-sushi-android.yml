@@ -3,6 +3,9 @@ on:
   push:
     branches: [feature/moresushi-android-apk-20261204]
   workflow_dispatch:
+concurrency:
+  group: moresushi-android-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -37,9 +40,9 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" > output-badging.txt
           sed -n '1,20p' output-badging.txt
           mkdir -p output
-          cp "$APK" output/More-Sushi-1.0-test.apk
+          cp "$APK" output/More-Sushi-1.1-test.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: More-Sushi-1.0-test
-          path: output/More-Sushi-1.0-test.apk
+          name: More-Sushi-1.1-test
+          path: output/More-Sushi-1.1-test.apk
           if-no-files-found: error
