@@ -22,7 +22,10 @@ jobs:
         run: |
           base64 -d more-sushi-android/brand/launcher.jpg.b64 > /tmp/launcher.jpg
           echo 'c3811d7ef81d0d35bbefdfa072e9730dcd9ac8d5899ed9116f9a10623b77ac37  /tmp/launcher.jpg' | sha256sum -c -
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+          log-accepted-android-sdk-licenses: false
       - name: Android SDK
         run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - name: Build test APK
