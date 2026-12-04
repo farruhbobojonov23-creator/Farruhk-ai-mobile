@@ -6,6 +6,11 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
+import android.view.animation.AccelerateDecelerateInterpolator;
 import android.print.PrintManager;
 import android.webkit.*;
 import android.widget.*;
@@ -25,6 +30,10 @@ public final class MainActivity extends Activity {
     private FrameLayout panel;
     private LinearLayout loading;
     private TextView status;
+    private Button retry;
+    private ProgressBar progress;
+    private ObjectAnimator pulse;
+    private final Runnable timeout=()->{if(loading!=null && loading.getVisibility()==View.VISIBLE && !failed) showError();};
     private ValueCallback<Uri[]> chooser;
     private byte[] pendingFile;
     private boolean failed;
@@ -35,38 +44,40 @@ public final class MainActivity extends Activity {
     private int dp(int n) { return Math.round(n*getResources().getDisplayMetrics().density); }
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(Color.rgb(7,35,61));
-        getWindow().setNavigationBarColor(Color.rgb(7,35,61));
-        LinearLayout root=new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.rgb(7,35,61));
-        LinearLayout tools=new LinearLayout(this);
-        tools.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
-        TextView title=new TextView(this);
-        title.setText("Море Суши"); title.setTextSize(16); title.setTextColor(Color.WHITE);
-        title.setPadding(dp(12),0,0,0);
-        tools.addView(title,new LinearLayout.LayoutParams(0,dp(40),1));
-        title.setGravity(Gravity.CENTER_VERTICAL);
-        Button update=new Button(this); update.setText("Обновить"); update.setAllCaps(false);
-        update.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("Обновить сайт?")
-            .setMessage("Сохрани незавершённые изменения перед обновлением. Облачные данные и авторизация не очищаются.")
-            .setPositiveButton("Обновить",(d,w)->reload()).setNegativeButton("Отмена",null).show());
-        tools.addView(update,new LinearLayout.LayoutParams(-2,dp(40)));
-        root.addView(tools,new LinearLayout.LayoutParams(-1,dp(40)));
+        getWindow().setStatusBarColor(Color.rgb(211,237,249));
+        getWindow().setNavigationBarColor(Color.rgb(180,219,239));
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         panel=new FrameLayout(this);
+        panel.setBackgroundColor(Color.rgb(211,237,249));
         web=new WebView(this);
+        web.setBackgroundColor(Color.rgb(211,237,249));
         panel.addView(web,new FrameLayout.LayoutParams(-1,-1));
         loading=new LinearLayout(this); loading.setOrientation(LinearLayout.VERTICAL);
-        loading.setGravity(Gravity.CENTER); loading.setBackgroundColor(Color.rgb(7,35,61));
+        loading.setGravity(Gravity.CENTER);
+        loading.setPadding(dp(28),dp(28),dp(28),dp(28));
+        loading.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff041b35,0xff0d527c,0xff09263e}));
         ImageView logo=new ImageView(this); logo.setImageResource(R.drawable.launcher);
-        loading.addView(logo,new LinearLayout.LayoutParams(dp(144),dp(144)));
-        status=new TextView(this); status.setTextColor(Color.WHITE); status.setText("Загрузка Море Суши…");
-        status.setPadding(dp(16),dp(16),dp(16),dp(12)); status.setGravity(Gravity.CENTER);
-        loading.addView(status);
-        Button retry=new Button(this); retry.setText("Повторить"); retry.setOnClickListener(v->reload()); loading.addView(retry);
+        logo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        logo.setBackground(glass(0xffe1f8ff,0xff267dad,30));
+        logo.setClipToOutline(true);
+        logo.setElevation(dp(12));
+        loading.addView(logo,new LinearLayout.LayoutParams(dp(164),dp(164)));
+        pulse=ObjectAnimator.ofFloat(logo,"alpha",0.72f,1f);
+        pulse.setDuration(1000);pulse.setRepeatMode(ValueAnimator.REVERSE);pulse.setRepeatCount(ValueAnimator.INFINITE);
+        pulse.setInterpolator(new AccelerateDecelerateInterpolator());
+        TextView title=new TextView(this);
+        title.setText("МОРЕ СУШИ");title.setTextSize(26);title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);title.setLetterSpacing(.08f);title.setTextColor(0xffeffcff);title.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams titleLp=new LinearLayout.LayoutParams(-1,-2);titleLp.topMargin=dp(24);loading.addView(title,titleLp);
+        status=new TextView(this);status.setTextColor(0xffc5eaff);status.setTextSize(14);status.setGravity(Gravity.CENTER);status.setPadding(0,dp(12),0,dp(18));loading.addView(status);
+        progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progress.setIndeterminate(true);
+        progress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(0xff91eaff));
+        loading.addView(progress,new LinearLayout.LayoutParams(dp(180),dp(6)));
+        retry=new Button(this);retry.setText("Повторить");retry.setAllCaps(false);retry.setTextColor(0xff123b5c);retry.setTextSize(15);retry.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        retry.setBackground(glass(0xfff5fdff,0xffa2d6f0,18));retry.setOnClickListener(v->reload());
+        LinearLayout.LayoutParams retryLp=new LinearLayout.LayoutParams(dp(190),dp(48));retryLp.topMargin=dp(12);loading.addView(retry,retryLp);
         panel.addView(loading,new FrameLayout.LayoutParams(-1,-1));
-        root.addView(panel,new LinearLayout.LayoutParams(-1,0,1));
-        setContentView(root);
+        setContentView(panel);
+        beginLoading();
         WebSettings s=web.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false); s.setAllowContentAccess(true);
@@ -88,7 +99,7 @@ public final class MainActivity extends Activity {
                 if(!trusted(Uri.parse(url))) v.stopLoading();
             }
             @Override public void onPageFinished(WebView v,String url){
-                if(trusted(Uri.parse(url)) && !failed){loading.setVisibility(View.GONE); CookieManager.getInstance().flush();}
+                if(trusted(Uri.parse(url)) && !failed){finishLoading();installSettings(); CookieManager.getInstance().flush();}
             }
             @Override public void onReceivedError(WebView v,WebResourceRequest req,WebResourceError error){
                 if(req.isForMainFrame()) showError();
@@ -97,7 +108,7 @@ public final class MainActivity extends Activity {
                 if(req.isForMainFrame() && error.getStatusCode()>=400) showError();
             }
             @Override public void onReceivedSslError(WebView v,SslErrorHandler handler,android.net.http.SslError error){
-                handler.cancel(); showError();
+                handler.cancel(); if(error.getUrl().equals(v.getUrl()) || HOME.equals(error.getUrl())) showError();
             }
         });
         web.setWebChromeClient(new WebChromeClient(){
@@ -119,7 +130,8 @@ public final class MainActivity extends Activity {
                 try {
                     String raw=msg.getData(); if(raw==null || raw.length()>MAX_BYTES*2) return;
                     JSONObject j=new JSONObject(raw);
-                    if("print".equals(j.optString("type"))) {
+                    if("update".equals(j.optString("type"))) { confirmUpdate(); }
+                    else if("print".equals(j.optString("type"))) {
                         PrintManager pm=(PrintManager)getSystemService(PRINT_SERVICE);
                         if(pm!=null) pm.print("Море Суши — ТТК",web.createPrintDocumentAdapter("Море Суши — ТТК"),null);
                     } else if("download".equals(j.optString("type")) && pendingFile==null){
@@ -142,11 +154,25 @@ public final class MainActivity extends Activity {
                 "document.addEventListener('click',e=>{let a=e.target.closest&&e.target.closest('a[download]');if(save(a))e.preventDefault()},true);}",
                 Collections.singleton(ORIGIN));
         }
-        if(state==null || web.restoreState(state)==null) web.loadUrl(HOME);
+        web.loadUrl(HOME);
     }
-    private void showError(){failed=true;status.setText("Не удалось загрузить основной сайт. Проверь интернет и повтори.");loading.setVisibility(View.VISIBLE);}
-    private void reload(){status.setText("Загрузка Море Суши…");loading.setVisibility(View.VISIBLE);failed=false;
-        web.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT); web.loadUrl(HOME);}
+    private GradientDrawable glass(int top,int bottom,int radius){
+        GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{top,bottom});
+        g.setCornerRadius(dp(radius));g.setStroke(dp(1),0xffe2f8ff);return g;
+    }
+    private void installSettings(){web.evaluateJavascript("(()=>{const d=document.getElementById('settingsDialog32');if(!d||document.getElementById('mssNativeUpdate11'))return;const b=document.createElement('button');b.id='mssNativeUpdate11';b.type='button';b.className='primary';b.textContent='↻ Обновить приложение';b.style.cssText='width:100%;margin:10px 0 4px;min-height:44px;border-radius:14px;background:linear-gradient(125deg,#0ab9e8,#075299);color:white;border:1px solid #d7f5ff;font-weight:700';b.onclick=()=>{if(window.MoreSushiNative){window.MoreSushiNative.postMessage(JSON.stringify({type:'update'}))}else if(confirm('Сохраните изменения перед обновлением. Продолжить?'))location.reload()};const row=d.querySelector('.row');if(row)d.insertBefore(b,row);else d.append(b);})()",null);}
+    private void confirmUpdate(){new AlertDialog.Builder(this).setTitle("Обновить приложение?")
+        .setMessage("Сохраните незавершённые изменения. Авторизация и локальные данные не очищаются.")
+        .setPositiveButton("Обновить",(d,w)->reload()).setNegativeButton("Отмена",null).show();}
+    private void beginLoading(){failed=false;status.setText("Подключение к рабочему сайту…");
+        loading.setVisibility(View.VISIBLE);retry.setVisibility(View.GONE);progress.setVisibility(View.VISIBLE);
+        if(!pulse.isStarted())pulse.start();panel.removeCallbacks(timeout);panel.postDelayed(timeout,35000);}
+    private void finishLoading(){panel.removeCallbacks(timeout);pulse.cancel();loading.setVisibility(View.GONE);
+        web.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);}
+    private void showError(){failed=true;panel.removeCallbacks(timeout);pulse.cancel();progress.setVisibility(View.GONE);
+        status.setText("Не удалось загрузить сайт. Проверьте интернет и повторите.");
+        retry.setVisibility(View.VISIBLE);loading.setVisibility(View.VISIBLE);}
+    private void reload(){web.stopLoading();beginLoading();web.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);web.loadUrl(HOME);}
     @Override protected void onActivityResult(int code,int result,Intent data){
         super.onActivityResult(code,result,data);
         if(code==CHOOSE && chooser!=null){chooser.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result,data));chooser=null;}
@@ -161,5 +187,5 @@ public final class MainActivity extends Activity {
     @Override public void onBackPressed(){if(web.canGoBack())web.goBack();else super.onBackPressed();}
     @Override protected void onSaveInstanceState(Bundle out){web.saveState(out);super.onSaveInstanceState(out);}
     @Override protected void onPause(){CookieManager.getInstance().flush();super.onPause();}
-    @Override protected void onDestroy(){if(chooser!=null)chooser.onReceiveValue(null);web.stopLoading();panel.removeView(web);web.destroy();super.onDestroy();}
+    @Override protected void onDestroy(){if(chooser!=null)chooser.onReceiveValue(null);panel.removeCallbacks(timeout);pulse.cancel();web.stopLoading();panel.removeView(web);web.destroy();super.onDestroy();}
 }
