@@ -337,19 +337,21 @@ test('AI Horde is sole cloud editor, chooses online models and preserves final t
  const code=pf.slice(pf.indexOf('function hordePrompt111('),pf.indexOf(' const ed=',pf.indexOf('function hordePrompt111(')));
  const request=new Function(code+';return requestHorde111;')();
  const calls=[];
- const models={data:[{id:'offline',x_horde:{workers:0}},{id:'other',x_horde:{workers:4}},{id:'qwen-test',x_horde:{workers:2},top_provider:{max_completion_tokens:256}}]};
+ const models={data:[{id:'Qwen3-32B',x_horde:{workers:0},context_length:8192,top_provider:{max_completion_tokens:512}},{id:'Qwen3-0.6B',x_horde:{workers:40},context_length:8192,top_provider:{max_completion_tokens:512}},{id:'Qwen3-14B',x_horde:{workers:2},context_length:8192,top_provider:{max_completion_tokens:256}}]};
  const reply=await request('Варим 10 минут',undefined,async(url,opts)=>{
-  calls.push({url,opts});return {ok:true,json:async()=>url.endsWith('/models')?models:{model:'qwen-test',choices:[{finish_reason:'stop',message:{content:'Варить 10 минут.',reasoning_content:'private'}}]}};
+  calls.push({url,opts});return {ok:true,json:async()=>url.endsWith('/models')?models:{model:'Qwen3-14B',choices:[{finish_reason:'stop',message:{content:'Варить 10 минут.',reasoning_content:'private'}}]}};
  });
- assert.deepEqual(reply,{text:'Варить 10 минут.',model:'qwen-test'});
+ assert.deepEqual(reply,{text:'Варить 10 минут.',model:'Qwen3-14B'});
  assert.equal(calls[0].url,'https://oai.aihorde.net/v1/models');
  assert.equal(calls[1].url,'https://oai.aihorde.net/v1/chat/completions');
  assert.equal(calls[1].opts.credentials,'omit');
  assert.equal(calls[1].opts.headers.Authorization,'Bearer 0000000000');
- const payload=JSON.parse(calls[1].opts.body);assert.equal(payload.model,'qwen-test');assert.equal(payload.max_tokens,256);assert.equal(payload.messages[1].content,'Варим 10 минут');
+ const payload=JSON.parse(calls[1].opts.body);assert.equal(payload.model,'Qwen3-14B');assert.equal(payload.max_tokens,256);assert.equal(payload.messages[1].content,'Варим 10 минут');
  await assert.rejects(request('test',undefined,async()=>({ok:false,status:429})),/HTTP 429/);
- await assert.rejects(request('test',undefined,async()=>({ok:true,json:async()=>({data:[]})})),/Нет доступных моделей/);
+ await assert.rejects(request('test',undefined,async()=>({ok:true,json:async()=>({data:[]})})),/Нет доступных подходящих моделей/);
  await assert.rejects(request('test',undefined,async url=>({ok:true,json:async()=>url.endsWith('/models')?models:{choices:[{finish_reason:'length',message:{content:'partial'}}]}})),/полный текст/);
+ await assert.rejects(request('Варить 10 минут',undefined,async url=>({ok:true,json:async()=>url.endsWith('/models')?models:{choices:[{finish_reason:'stop',message:{content:'Варить 20 минут.'}}]}})),/числовые параметры/);
+ await assert.rejects(request('Промаркировать',undefined,async url=>({ok:true,json:async()=>url.endsWith('/models')?models:{choices:[{finish_reason:'stop',message:{content:'Переложить в контейнер.'}}]}})),/пропустил маркировку/);
  assert.doesNotMatch(pf,/Olala|kepler\.ai|show\(formatTech102\(source\.value\)\)/i);
  assert.match(pf,/pending103!==controller/);
 });
