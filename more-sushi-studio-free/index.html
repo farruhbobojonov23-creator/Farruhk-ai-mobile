@@ -3282,7 +3282,7 @@ let readyFrame31=0;const immediateReady31=updateReady28;updateReady28=function()
 updateDatalist28();renderCatalog29();render();refreshLinks31();
 
 
-const settings32=document.createElement('dialog');settings32.id='settingsDialog32';settings32.className='data-dialog';settings32.innerHTML='<h2>Arctic Glass X</h2><p class="muted">Версия 3.6.113 · Arctic Horizon Ultra 3D</p><p class="muted">Единый фирменный стиль студии. Дизайн документа и печать А4 не зависят от оформления приложения.</p><div class="row"><button id="showTemplates33" class="secondary">4 шаблона ТТК</button><button id="closeSettings32" class="primary">Закрыть</button></div>';document.body.append(settings32);
+const settings32=document.createElement('dialog');settings32.id='settingsDialog32';settings32.className='data-dialog';settings32.innerHTML='<h2>Arctic Glass X</h2><p class="muted">Версия 3.6.114 · Arctic Horizon Ultra 3D</p><p class="muted">Единый фирменный стиль студии. Дизайн документа и печать А4 не зависят от оформления приложения.</p><div class="row"><button id="showTemplates33" class="secondary">4 шаблона ТТК</button><button id="closeSettings32" class="primary">Закрыть</button></div>';document.body.append(settings32);
 skin('arctic');$('uiSettings32').onclick=()=>settings32.showModal();$('closeSettings32').onclick=()=>settings32.close();$('showTemplates33').onclick=()=>{settings32.close();templateAccess33()};
 function editorTitle32(){const title=field('title').value.trim();$('editorName32').textContent=title||'Редактор ТТК';$('editorCode32').textContent=(type30.value==='pf'?'Полуфабрикат':'Готовое блюдо')+' · '+(field('code').value||'Новый документ')}
 function dashboard32(){const memo=new Map(),metrics=[['Сырьё',catalogEntries28().length,()=>{go('ingredients');setBasePane30('raw')}],['Полуфабрикаты',pfCatalog30().length,()=>{go('ingredients');setBasePane30('pf')}],['Готовые блюда',docs.filter(d=>typeOf30(d)==='dish').length,()=>{go('library');$('libraryTabs30').querySelector('[data-filter=dish]').click()}],['Связи на проверку',docs.filter(d=>linkIssues31(d,docs,memo).length).length,()=>{go('library');$('libraryTabs30').querySelector('[data-filter=all]').click()}]];
@@ -5198,28 +5198,42 @@ function hordeModels111(data){
  const score=m=>(m.id.toLowerCase()==='qwen/qwen4-35b-a3b'?1000:0)+Math.min(70,size(m))+(/qwen/i.test(m.id)?25:0)-(/heretic|uncensored/i.test(m.id)?10:0);
  return (data.data||[]).filter(m=>typeof m.id==='string'&&/qwen|mistral|gemma|llama/i.test(m.id)&&size(m)>=7&&(m.x_horde?.workers??0)>0&&(m.top_provider?.max_completion_tokens??0)>=256&&(m.context_length??m.top_provider?.context_length??0)>=4096).sort((a,b)=>score(b)-score(a)||((a.x_horde?.queued||0)/a.x_horde.workers)-((b.x_horde?.queued||0)/b.x_horde.workers));
 }
-function hordeCheck112(source,value){
+function hordeFormat114(source){
+ const tail=/(?:^|\n|[.!?]\s+)(?:напиши|оформи|распиши)\s+(?:мне\s+)?(?:по\s+шагам|по\s+этапам|с\s+нумерацией)[^\n]*$/iu;
+ const match=source.match(tail);
+ return {source:match?source.slice(0,match.index).trim():source,numbered:!!match};
+}
+function hordeStripSteps114(value){
+ const lines=value.split(/\r?\n/).filter(x=>x.trim());
+ if(lines.length<2||!lines.every((x,i)=>new RegExp('^\\s*'+(i+1)+'[.)]\\s+').test(x)))throw Error('AI Horde не оформила последовательные шаги. Повторите запрос.');
+ return lines.map(x=>x.replace(/^\s*\d+[.)]\s+/,'')).join('\n');
+}
+function hordeCheck112(source,value,numbered=false){
+ if(numbered)value=hordeStripSteps114(value);
  const src=source.toLowerCase().replace(/,/g,'.'),out=value.toLowerCase().replace(/,/g,'.');
  const nums=x=>new Set(x.match(/\d+(?:\.\d+)?/g)||[]);
  const before=nums(src),after=nums(out);
  if([...before].some(n=>!after.has(n))||[...after].some(n=>!before.has(n)))throw Error('Ответ AI Horde изменил числовые параметры. Исходный текст сохранён.');
  if(/маркиров|маркиру|маркировать/.test(src)&&!/маркиров|маркиру|маркировать/.test(out))throw Error('Ответ AI Horde пропустил маркировку. Исходный текст сохранён.');
  if(/холодн\S* вод/.test(src)&&!/холодн\S* вод/.test(out))throw Error('Ответ AI Horde пропустил холодную воду. Исходный текст сохранён.');
+ for(const term of [/дуршлаг/,/\bсито/iu,/шпажк/,/кишечн\S* вен/])if(term.test(out)&&!term.test(src))throw Error('Ответ AI Horde добавил оборудование или операцию, которых нет в исходнике.');
 }
-async function requestHorde111(source,signal,send=fetch,progress=()=>{}){
+async function requestHorde111(source,signal,send=fetch,progress=()=>{},steps=false){
+ const format=hordeFormat114(source);source=format.source;const numbered=steps||format.numbered;
+ if(!source.trim())throw Error('Введите саму технологию приготовления.');
  progress('Поиск доступной модели AI Horde…');
  const models=hordeModels111(await hordeJson111('/models',{signal},send));
  if(!models.length)throw Error('Нет доступных подходящих моделей AI Horde (от 7 млрд параметров). Попробуйте позже.');
  const m=models[0],max=Math.min(512,m.top_provider?.max_completion_tokens??512);
  progress('AI Horde: '+m.id+' — ожидание ответа…');
- const d=await hordeJson111('/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer 0000000000'},signal,body:JSON.stringify({model:m.id,messages:[{role:'system',content:hordePrompt111('')},{role:'user',content:source}],max_tokens:max,temperature:0.2})},send);
+ const d=await hordeJson111('/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer 0000000000'},signal,body:JSON.stringify({model:m.id,messages:[{role:'system',content:hordePrompt111('').replace('без заголовков, пояснений, нумерации и распределения по разделам',numbered?'без заголовков и пояснений, отдельными пронумерованными шагами (1. ... каждый с новой строки)':'без заголовков, пояснений, нумерации и распределения по разделам')},{role:'user',content:source}],max_tokens:max,temperature:0.2})},send);
  const c=d.choices?.[0],v=c?.message?.content;
  if(c?.finish_reason!=='stop'||typeof v!=='string'||!v.trim())throw Error('AI Horde не вернула полный текст. Сократите описание или повторите позже.');
- hordeCheck112(source,v);return {text:v.trim(),model:d.model||m.id};
+ hordeCheck112(source,v,numbered);return {text:v.trim(),model:d.model||m.id};
 }
  const ed=$('editor'),anchor=ed.querySelector('.sheetwrap');if(!anchor)return;
  const box=document.createElement('details');box.className='work-panel47 screen-only pf-tech87';box.dataset.work47='technology';
- box.innerHTML='<summary>✦ Помощник — профессиональная технология</summary><p class="muted">Продиктуйте процесс своими словами. По кнопке текст отправляется добровольческим серверам AI Horde. Бесплатный анонимный доступ; скорость зависит от очереди. Не отправляйте конфиденциальные данные. Проверьте результат.</p><textarea class="pf-source87" rows="5" aria-label="Описание технологии" placeholder="Расскажите, как готовите…"></textarea><div class="work-actions47"><button type="button" class="secondary pf-voice87">🎙 Рассказать голосом</button><button type="button" class="primary pf-generate87">✦ Профессионально оформить</button><button type="button" class="secondary pf-edit87">Редактировать текущую</button><button type="button" class="secondary pf-stop107" hidden>Отменить запрос</button></div><div class="pf-review87" hidden><label>Готовый текст технологии<textarea class="pf-output102" rows="7" aria-label="Готовый текст технологии" style="width:100%;box-sizing:border-box"></textarea></label><p class="muted">Проверьте формулировки, скопируйте текст или его часть и самостоятельно распределите по полям ТТК.</p><div class="work-actions47"><button type="button" class="primary pf-copy102">Скопировать текст</button><button type="button" class="secondary pf-cancel87">Закрыть результат</button></div></div><p class="muted pf-status87" role="status" aria-live="polite"></p>';
+ box.innerHTML='<summary>✦ Помощник — профессиональная технология</summary><p class="muted">Продиктуйте процесс своими словами. По кнопке текст отправляется добровольческим серверам AI Horde. Бесплатный анонимный доступ; скорость зависит от очереди. Не отправляйте конфиденциальные данные. Проверьте результат.</p><textarea class="pf-source87" rows="5" aria-label="Описание технологии" placeholder="Расскажите, как готовите…"></textarea><label class="muted"><input type="checkbox" class="pf-steps114"> Нумеровать шаги</label><div class="work-actions47"><button type="button" class="secondary pf-voice87">🎙 Рассказать голосом</button><button type="button" class="primary pf-generate87">✦ Профессионально оформить</button><button type="button" class="secondary pf-edit87">Редактировать текущую</button><button type="button" class="secondary pf-stop107" hidden>Отменить запрос</button></div><div class="pf-review87" hidden><label>Готовый текст технологии<textarea class="pf-output102" rows="7" aria-label="Готовый текст технологии" style="width:100%;box-sizing:border-box"></textarea></label><p class="muted">Проверьте формулировки, скопируйте текст или его часть и самостоятельно распределите по полям ТТК.</p><div class="work-actions47"><button type="button" class="primary pf-copy102">Скопировать текст</button><button type="button" class="secondary pf-cancel87">Закрыть результат</button></div></div><p class="muted pf-status87" role="status" aria-live="polite"></p>';
  anchor.before(box);
  const source=box.querySelector('.pf-source87'),review=box.querySelector('.pf-review87'),output=box.querySelector('.pf-output102'),status=box.querySelector('.pf-status87'),voice=box.querySelector('.pf-voice87');
  const keys=['step0','step1','step2','step3'];
@@ -5234,7 +5248,8 @@ async function requestHorde111(source,signal,send=fetch,progress=()=>{}){
   if(message)status.textContent=message;
  }
  cancel107.onclick=()=>cancelRequest107('Запрос отменён. Исходный текст сохранён.');
- source.addEventListener('input',()=>cancelRequest107('Текст изменён. Запрос отменён.'));
+ source.addEventListener('input',()=>{cancelRequest107('Текст изменён. Запрос отменён.');review.hidden=true;status.textContent='Исходный текст изменён. Оформите заново.'});
+ const steps114=box.querySelector('.pf-steps114');steps114.addEventListener('change',()=>{cancelRequest107('Формат изменён. Запрос отменён.');review.hidden=true;status.textContent='Формат изменён. Оформите заново.'});
  output.addEventListener('input',()=>cancelRequest107('Результат редактируется. Запрос отменён.'));
  let recognition=null,docKey='',epoch=0;
  const currentKey=()=>String(active||draftId28||'');
@@ -5262,16 +5277,16 @@ async function requestHorde111(source,signal,send=fetch,progress=()=>{}){
   if(input.length>8000){status.textContent='Разделите длинную технологию на части (до 8000 символов).';return}
   if(!review.hidden&&output.value.trim()&&!confirm('Заменить текущий текст новым вариантом?'))return;
   const controller=new AbortController();pending103=controller;
-  paint107();
+  review.hidden=true;paint107();
   const timeout=setTimeout(()=>controller.abort(),90000);
   try{
-   const value=await requestHorde111(input,controller.signal,fetch,msg=>{if(pending103===controller)status.textContent=msg});
+   const value=await requestHorde111(input,controller.signal,fetch,msg=>{if(pending103===controller)status.textContent=msg},steps114.checked);
    if(pending103!==controller)return;
    if(source.value.trim()!==input){status.textContent='Исходный текст изменился. Повторите обработку.';return}
    show(value.text,'Ответ AI Horde ('+value.model+'). Проверьте смысл, количества и режимы. Поля ТТК не изменены.');
   }catch(e){
    if(pending103!==controller)return;
-   status.textContent=(controller.signal.aborted?'AI Horde не ответила за 90 секунд.':e instanceof TypeError?'Не удалось соединиться с AI Horde. Проверьте сеть.':e.message)+' Исходный текст сохранён.';
+   review.hidden=true;status.textContent='Новый ответ не принят. '+(controller.signal.aborted?'AI Horde не ответила за 90 секунд.':e instanceof TypeError?'Не удалось соединиться с AI Horde. Проверьте сеть.':e.message.replace(/ Исходный текст сохранён\.$/,''))+' Исходный текст сохранён.';
   }finally{
    clearTimeout(timeout);if(pending103===controller){pending103=null;paint107()}
   }
