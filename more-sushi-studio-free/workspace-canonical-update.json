@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "packageName": "ai.farukh.workspace",
+  "versionCode": 9,
+  "versionName": "1.3.5",
+  "apkUrl": "https://moresushi.onrender.com/android-updates/workspace-v9.apk",
+  "sha256": "5c426b10c3fc3b6a9dbe4b61f2800b2bd626cf47f78e723b557920402fee5c11",
+  "notes": "Панель скрывается на заставке и принимает цвет проекта. Слева — «К проектам», в меню «Ещё» — PDF и обновление."
+}
