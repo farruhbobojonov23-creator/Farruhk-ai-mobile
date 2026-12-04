@@ -99,13 +99,15 @@ try{
  console.log('REAL AI CUTOUT QA:',JSON.stringify(cutout));await writeFile(resolve(out,'ai-cutout.json'),JSON.stringify(cutout,null,2));
  if(cutout.ok)results.push('real AI worker cutout returned transparent and opaque regions');
  // End-to-end cloud UI test with synthetic HTTP responses, never contact the real user's account.
- let remote=null,cloudWrites=0,authCalls=0;
+ let remote=null,sharedRemote=null,cloudWrites=0,authCalls=0;
  await page.route('https://mhsmmssipligbmvfzkce.supabase.co/**',async route=>{
   const req=route.request(),u=new URL(req.url()),method=req.method();
   const fulfill=(data,status=200)=>route.fulfill({status,contentType:'application/json',headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,PATCH,OPTIONS'},body:JSON.stringify(data)});
   if(method==='OPTIONS')return fulfill({});
   if(u.pathname==='/auth/v1/token'){authCalls++;return fulfill({access_token:'synthetic-test-token',user:{id:'qa-user'},expires_in:3600})}
   if(u.pathname==='/rest/v1/mss_studio_backup_v1'){if(method==='GET')return fulfill(remote?[remote]:[]);if(method==='PATCH'&&u.searchParams.get('revision')!=='eq.'+remote?.revision)return fulfill([]);if(method==='POST'&&remote)return fulfill({},409);if(method==='POST'||method==='PATCH'){cloudWrites++;remote=req.postDataJSON();return fulfill([remote])}}
+  if(u.pathname==='/rest/v1/mss_studio_assets_v1')return fulfill([]);
+  if(u.pathname==='/rest/v1/mss_studio_shared_v2'){if(method==='GET')return fulfill(sharedRemote?[sharedRemote]:[]);if(method==='PATCH'&&u.searchParams.get('revision')!=='eq.'+sharedRemote?.revision)return fulfill([]);if(method==='POST'&&sharedRemote)return fulfill({},409);if(method==='POST'||method==='PATCH'){sharedRemote=req.postDataJSON();return fulfill([sharedRemote])}}
   return fulfill({},404)
  });
  await page.locator('.bottom [data-nav="home"]').click();
@@ -113,7 +115,7 @@ try{
  await page.locator('.iceConnect29').evaluate(b=>b.click());
  await page.locator('#cloudLogin66 input[type=email]').fill('qa@example.invalid');await page.locator('#cloudLogin66 input[type=password]').fill('synthetic-password');await page.locator('#cloudLogin66 button[type=submit]').click();
  await page.waitForFunction(()=>document.getElementById('cloudAuto68').offsetWidth>0);assert.equal(authCalls,1);
- await page.locator('#cloudAuto68').click();await page.locator('#cloudClose66').click();
+ assert.equal(await page.locator('#sharedAuto69').getAttribute('aria-pressed'),'true');await page.locator('#sharedAuto69').click();await page.locator('#cloudAuto68').click();await page.locator('#cloudClose66').click();
  await page.evaluate(()=>{fresh('gold');document.querySelector('[data-f=title]').value='QA Cloud';dirtyMark28();save()});
  for(let i=0;i<50&&cloudWrites<1;i++)await page.waitForTimeout(100);assert.equal(cloudWrites,1);assert.equal(remote.docs[0].fields.title,'QA Cloud');
  await page.evaluate(()=>{document.querySelector('[data-f=title]').value='QA Cloud edited';dirtyMark28();save()});
@@ -122,6 +124,14 @@ try{
  await page.evaluate(()=>{document.querySelector('[data-f=title]').value='Local conflict';dirtyMark28();save()});
  await page.waitForFunction(()=>document.getElementById('cloudStatus66').textContent.includes('Конфликт'));
  assert.equal(cloudWrites,2);assert.equal(remote.docs[0].fields.title,'Other device');assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('mss-demo-v2'))[0].fields.title),'Local conflict');
+ await page.locator('.iceConnect29').evaluate(b=>b.click());await page.locator('#sharedAuto69').click();await page.locator('#cloudClose66').click();
+ await page.evaluate(()=>go('home'));
+ for(let i=0;i<80&&!sharedRemote;i++)await page.waitForTimeout(100);assert.ok(sharedRemote?.state?.initialized);
+ await page.evaluate(()=>{const name='qa shared raw';const k=key28(name),next={...catalog28,[k]:{name,data:{name}}};if(!storeCatalog29(next,new Set(hiddenSet29)))throw Error('raw save');});
+ for(let i=0;i<80&&!sharedRemote?.ingredients?.['qa shared raw'];i++)await page.waitForTimeout(100);assert.ok(sharedRemote.ingredients['qa shared raw']);
+ await page.evaluate(()=>{const k=key28('qa shared raw'),next={...catalog28},hidden=new Set(hiddenSet29);delete next[k];hidden.add(k);if(!storeCatalog29(next,hidden))throw Error('raw delete');});
+ for(let i=0;i<80&&!sharedRemote?.state?.visibility?.['qa shared raw'];i++)await page.waitForTimeout(100);assert.equal(sharedRemote.state.visibility['qa shared raw'],true);assert.equal(sharedRemote.ingredients['qa shared raw'],undefined);
+ results.push('shared v2 automatic raw addition and deletion with revision-guarded transport');
  await page.locator('.iceConnect29').evaluate(b=>b.click());await page.locator('#cloudLogout66').click();await page.locator('#cloudClose66').click();
  results.push('opt-in automatic cloud backup, edited revision and concurrent conflict with mocked authenticated API');
  assert.deepEqual(errors,[]);results.push('no uncaught browser errors');
