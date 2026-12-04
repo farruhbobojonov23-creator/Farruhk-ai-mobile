@@ -4626,6 +4626,33 @@ async function syncVisual73(){
  if(result.conflicts.length){sharedError72='Конфликты оформления: '+result.conflicts.length}
 }
 visualUi73();
+/* Web update: same origin, no APK download, no storage reset. */
+const webUpdate75=document.createElement('button');
+webUpdate75.id='mssNativeUpdate11';webUpdate75.type='button';webUpdate75.className='primary';
+webUpdate75.textContent='↻ Обновить приложение';
+webUpdate75.style.cssText='width:100%;margin:10px 0 4px;min-height:44px;border-radius:14px;background:linear-gradient(125deg,#0ab9e8,#075299);color:white;border:1px solid #d7f5ff;font-weight:700';
+const updateStatus75=document.createElement('small');updateStatus75.className='muted';updateStatus75.setAttribute('role','status');
+const updateBlock75=document.createElement('div');updateBlock75.append(webUpdate75,updateStatus75);settings32.prepend(updateBlock75);
+function updateBusy75(){return cloudBusy66||switching28||backupButton64.disabled||restore65.disabled||choose45.disabled||reset45.disabled}
+webUpdate75.onclick=async()=>{
+ if(webUpdate75.disabled)return;
+ if(updateBusy75()){updateStatus75.textContent='Дождитесь завершения сохранения или синхронизации.';return}
+ webUpdate75.disabled=true;updateStatus75.textContent='Проверяем подключение…';
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+ let navigating=false;
+ try{
+  flushDraft28();if(dirty28)throw Error('Черновик не сохранён. Сначала сохраните ТТК.');
+  const url=new URL(location.href);url.searchParams.set('_mss_update',String(Date.now()));
+  const response=await fetch(url.href,{cache:'no-store',credentials:'same-origin',signal:controller.signal});
+  if(!response.ok||new URL(response.url).origin!==location.origin)throw Error('Рабочий сайт недоступен');
+  const source=await response.text();if(!source.includes('mssNativeUpdate11'))throw Error('Новая версия ещё не опубликована');
+  if(updateBusy75())throw Error('Дождитесь завершения синхронизации и повторите');
+  flushDraft28();if(dirty28)throw Error('Черновик не сохранён');
+  updateStatus75.textContent='Загружаем актуальную версию…';
+  location.replace(url.href);navigating=true;
+ }catch(e){updateStatus75.textContent='Обновление не выполнено: '+(e.name==='AbortError'?'нет ответа от сайта':e.message)+'. Данные не очищены.'}
+ finally{clearTimeout(timer);if(!navigating)webUpdate75.disabled=false}
+};
 function refreshHome29(states=window.homeState29()){const errors=states.filter(x=>x==='error').length,warnings=states.filter(x=>x==='warn').length;const mode=errors?'error':warnings||!states.length?'warn':'ok';status.dataset.state=mode;status.querySelector('.iceIcon29').textContent=mode==='ok'?'✓':mode==='error'?'×':'!';status.querySelector('small').textContent=errors?'Ошибки: '+errors+(warnings?' · Требуют заполнения: '+warnings:''):warnings?'Требуют заполнения: '+warnings:states.length?'Контрольные поля заполнены':'Пока нет сохранённых ТТК'}
 function refreshDashboard64(){const states=window.homeState29();refreshHome29(states);refreshCards32(states)}
 const previousDashboard=dashboard32;dashboard32=function(){const items=[...$('metrics32').children];if(items.length!==4||items.some(b=>!b.querySelector('b')||!b.querySelector('.metric-icon33'))){previousDashboard();refreshDashboard64();return}const memo=new Map(),counts=[catalogEntries28().length,pfCatalog30().length,docs.filter(d=>typeOf30(d)==='dish').length,docs.filter(d=>linkIssues31(d,docs,memo).length).length];items.forEach((b,i)=>{const n=b.querySelector('b'),value=String(counts[i]);if(n.textContent!==value)n.textContent=value;if(i===3){b.classList.toggle('attention',!!counts[i]);const badge=b.querySelector('.metric-flag33');if(badge)badge.textContent=counts[i]?'!':'✓'}});refreshDashboard64()};
