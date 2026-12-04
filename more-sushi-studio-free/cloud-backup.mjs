@@ -63,7 +63,7 @@ export async function readLegacySharedV2(){
  const assets=await api('?select=payload&asset_id=eq.raw-visibility&limit=1','GET',undefined,assetTable);
  const p=assets[0]?.payload;
  const keys=p?.kind==='visibility'&&Array.isArray(p.keys)?p.keys:[];
- return {docs:legacy?.docs||[],ingredients:legacy?.ingredients||{},state:{visibility:Object.fromEntries(keys.filter(k=>typeof k==='string'&&!['__proto__','constructor','prototype'].includes(k)).map(k=>[k,true])),deletedDocs:[],conflicts:[]}};
+ return {docs:legacy?.docs||[],ingredients:legacy?.ingredients||{},state:{legacyVisibility:p?.kind==='visibility'&&Array.isArray(p.keys),visibility:Object.fromEntries(keys.filter(k=>typeof k==='string'&&!['__proto__','constructor','prototype'].includes(k)).map(k=>[k,true])),deletedDocs:[],conflicts:[]}};
 }
 export async function saveSharedV2(data,priorRevision){
  const record={revision:crypto.randomUUID(),docs:data.docs,ingredients:data.ingredients,state:data.state,saved_at:new Date().toISOString()};
