@@ -3947,12 +3947,41 @@ readyPremium48.append(readyText48,readyBar48,readyNote48);$('check28').before(re
 function refreshPremium48(){const a=readiness28(),n=a.filter(x=>x[1]==='ok').length;readyBar48.max=a.length;readyBar48.value=n;readyText48.textContent='Проверено: '+n+' из '+a.length+' разделов'}
 const readyPrev48=updateReady28;let readyTick48=0;updateReady28=function(){readyPrev48();if(!readyTick48)readyTick48=requestAnimationFrame(()=>{readyTick48=0;if($('editor').classList.contains('active'))refreshPremium48()})};
 refreshPremium48();
-// Manual nutrition; retain allergen review.
-const verifiedPremium48=recomputeVerified;recomputeVerified=function(){
- const keys=['kcal','p','f','c'],values=keys.map(k=>field(k).value);
- lastNutritionAuto={};verifiedPremium48();
- keys.forEach((k,i)=>{field(k).value=values[i]});lastNutritionAuto={};
- if($('autoStatus').textContent.startsWith('КБЖУ рассчитаны'))$('autoStatus').textContent='КБЖУ вводятся вручную. Сверьте состав и аллергены.';
+// Pilot: verified nutrition only; no changes to markup or storage schema.
+function verifiedNutritionPilot(rows,yieldGrams){
+ const keys=['kcal','p','f','c'],sums={kcal:0,p:0,f:0,c:0},allergens=new Set(),missing=[];
+ let count=0;
+ for(const row of rows){
+  const name=String(row.name??'').trim(),net=row.net,d=row.data;
+  if(!name&&String(net??'').trim()===''&&String(row.gross??'').trim()==='')continue;
+  count++;
+  const confirmed=!!name&&d?.name===row.name&&d.verified===true&&!!String(d.source??'').trim();
+  if(confirmed&&Array.isArray(d.allergens))for(const a of d.allergens)allergens.add(a);
+  const valid=confirmed&&String(net??'').trim()!==''&&Number.isFinite(+net)&&+net>0&&keys.every(k=>d[k]!=null&&String(d[k]).trim()!==''&&Number.isFinite(+d[k])&&+d[k]>=0);
+  if(!valid){missing.push(name||'Строка без названия');continue}
+  for(const k of keys)sums[k]+=Number(d[k])*Number(net)/100;
+ }
+ const y=Number(yieldGrams),complete=count>0&&missing.length===0&&Number.isFinite(y)&&y>0;
+ return {complete,missing,allergens:[...allergens],per100:complete?Object.fromEntries(keys.map(k=>[k,Math.round(sums[k]*100/y*100)/100])):null};
+}
+recomputeVerified=function(){
+ if(switching28||resetting27)return;
+ const rows=[...$('rows').rows].map(r=>{const [name,gross,net]=r.querySelectorAll('input');return {name:name.value,gross:gross.value,net:net.value,data:source28(r)}});
+ const result=verifiedNutritionPilot(rows,(!autoY.checked&&!multi30())?field('yield').value:0);
+ for(const k of ['kcal','p','f','c']){
+  const e=field(k),owned=Object.hasOwn(lastNutritionAuto,k)&&e.value===lastNutritionAuto[k];
+  if(result.complete){if(!e.value||owned){e.value=String(result.per100[k]);lastNutritionAuto[k]=e.value}}
+  else if(owned){e.value='';delete lastNutritionAuto[k]}
+ }
+ const a=new Set(result.allergens);
+ for(const e of $('allergy').querySelectorAll('input')){
+  if(a.has(e.value)&&!e.checked){e.checked=true;lastAllergyAuto.add(e.value)}
+  else if(!a.has(e.value)&&lastAllergyAuto.has(e.value)){e.checked=false;lastAllergyAuto.delete(e.value)}
+ }
+ const st=$('autoStatus');
+ if(result.complete)st.textContent='КБЖУ рассчитаны по подтверждённым данным и фактическому выходу. Проверьте потери питательных веществ и аллергены.';
+ else if(result.missing.length)st.textContent='КБЖУ: проверьте данные и массу сырья: '+result.missing.slice(0,3).join(', ')+(result.missing.length>3?'…':'')+'.';
+ else if(rows.some(r=>r.name.trim()))st.textContent='КБЖУ: подтвердите фактический выход.';
 };
 
 
