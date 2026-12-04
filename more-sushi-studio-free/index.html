@@ -10,7 +10,6 @@
 .paper .compactpair{align-items:start}.paper .allergy-summary{padding:5px 6px;border:1px solid var(--pale);border-radius:5px;overflow-wrap:anywhere}.paper .allergy-editor{padding:4px 6px;margin:4px 0;background:#fff;border:1px solid var(--pale)}.paper .allergy-editor summary{cursor:pointer;font-weight:650}.paper .allergy-editor .allergy{margin-top:6px}.paper .trace-label{display:block;margin-top:4px;font-size:11px;color:var(--ink);font-weight:600}.paper .trace-label textarea{display:block;font-weight:400}.paper .quality-table th{width:33%;vertical-align:top;overflow-wrap:anywhere}.paper .quality-table td{padding:2px}.paper .quality-table textarea{min-height:20px;padding:2px}.paper .approval-block{margin-top:0}.paper .approval-table th:nth-child(1){width:24%}.paper .approval-table th:nth-child(2){width:40%}.paper .approval-table th:nth-child(3){width:17%}.paper .approval-table th:nth-child(4){width:19%}.paper .approval-table tbody th{color:var(--ink);font-size:11px}.paper .approval-table td{padding:3px 4px}.paper .signature-line{display:block;min-height:18px;border-bottom:1px solid #aaa}.paper .approval-table input{padding:3px;font-size:inherit}.paper .approval-table th{overflow-wrap:anywhere}.paper .allergy-editor .screen-note{margin:3px 0}.paper .allergy-editor #allergyReview{margin:3px 0}.paper .approval-table .printvalue{min-height:18px}.paper .draftmark{margin-top:3px}
 @media(max-width:750px){.paper .approval-table th,.paper .approval-table tbody th{font-size:10px}.paper .approval-table input{font-size:12px}.sheetwrap.fit .paper .approval-table input{font-size:12px;padding:3px}.paper .approval-table th:nth-child(1){width:23%}.paper .approval-table th:nth-child(2){width:38%}.paper .approval-table th:nth-child(3){width:17%}.paper .approval-table th:nth-child(4){width:22%}}
 @media print{.paper .allergy-editor{display:none!important}.paper .approval-block{margin-top:0}.paper .approval-table th{font-size:10px}.paper .approval-table td{padding:2px 4px}.paper .allergy-summary{padding:3px 5px}.paper .quality-table th{font-size:10px}}
-/* 2.6: four coordinated A4 themes, matching screen and print geometry. */
 .paper{--ink:#86601c;--band:#a77a21;--pale:#f5ead4;--metal:#c5a052;--header:#fffaf0;--headertext:#86601c;--edgepaper:#d5ba82;color:#171717;border-top:3px solid var(--metal);border-bottom:4px solid var(--metal)}
 .paper[data-theme=emerald]{--ink:#00503e;--band:#00533f;--pale:#f4e9d2;--metal:#c8a657;--header:#064535;--headertext:#f7e2a5;--edgepaper:#c5ae7e}
 .paper[data-theme=navy]{--ink:#173957;--band:#15385d;--pale:#e8edf2;--metal:#a5b3c1;--header:#153453;--headertext:#fff;--edgepaper:#a9b7c7}
@@ -123,7 +122,6 @@
 .sheetwrap .paper.tight .paperfoot{min-height:76px}
 .sheetwrap .paper.tight .allergy{gap:2px 3px}
 html,body{margin:0!important;padding:0!important}.sheetwrap{overflow:visible!important;padding:0!important}.paper{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
-/* 2.7 premium document: shared geometry, individual header art and vector icons */
 .paper{font-size:13px;line-height:1.32;gap:8px;--header:#fffaf0;--metal:#b68a36;border-top:0;border-bottom:7px solid var(--metal)}
 .paper .paperhead{min-height:108px;padding:12px 10px;grid-template-columns:1fr 1.48fr 1fr;gap:9px;border-radius:6px;isolation:isolate}
 .paper .paperhead:before,.paper .paperhead:after{content:"";position:absolute;pointer-events:none;z-index:-1;width:110px;height:100%;top:0;opacity:.32;background:repeating-radial-gradient(ellipse at top left,transparent 0 11px,var(--metal) 12px 13px,transparent 14px 20px)}
@@ -241,7 +239,6 @@ html,body{margin:0!important;padding:0!important}.sheetwrap{overflow:visible!imp
 .sheetwrap .paper.tight .paperfoot{min-height:72px!important}
 .sheetwrap .paper.tight .signature-card .inner{padding:4px!important}
 }.paper .recipe th{font-size:11px}.paper .recipe td{padding:3px}.paper .recipe td:first-child{padding-left:3px}.paper .recipe td input{padding:2px;font-size:inherit}.paper .recipe th:first-child{width:25px}.paper .recipe th:nth-child(3),.paper .recipe th:nth-child(4){width:58px}.mass-settings{font-size:12px;margin:6px 0;color:var(--muted)}.mass-settings summary{cursor:pointer}.mass-settings .yield-tools{color:var(--text);background:var(--panel);border-radius:8px}.mass-settings input{border:1px solid var(--edge);border-radius:5px;background:var(--panel);color:var(--text)}.paper.print-check .recipe td{padding:3px}@media print{.mass-settings{display:none!important}.sheetwrap .paper .recipe td{padding:3px}.sheetwrap .paper.tight .recipe td{padding:2px}}@media screen and (max-width:820px){.paper .recipe td input{font-size:14px;padding:5px 2px}.sheetwrap.fit .paper .recipe td input{font-size:12px;padding:2px}}
-/* 2.7.2: restore compact recipe controls; independent block heights while editing. */
 .mass-actions{display:flex;gap:6px;flex-wrap:wrap;padding:5px 0}.mass-actions button{border:1px solid var(--edge);background:var(--panel);color:var(--text);padding:7px 10px;border-radius:7px}
 .paper .recipe-add{align-self:flex-start;display:inline-block;padding:3px 9px;margin:4px 6px}
 .paper .recipe-block .recipe th,.paper .recipe-block .recipe td{padding:2px 3px}
@@ -260,7 +257,6 @@ html,body{margin:0!important;padding:0!important}.sheetwrap{overflow:visible!imp
 .paper.print-check #steps{justify-content:flex-start}
 .paper.print-check .recipe-add{display:none!important}
 @media print{.sheetwrap .paper>.recipe-pair{align-items:start!important;flex:0 0 auto!important}.sheetwrap .paper>.recipe-pair>.block{align-self:start}.sheetwrap .paper #steps{justify-content:flex-start}.mass-actions,.paper .recipe-add{display:none!important}}
-/* 2.7.3: compact recipe actions, no change to document grid. */
 .paper .recipe-actions{display:flex;align-items:center;justify-content:flex-start;gap:5px;flex-wrap:wrap;padding:4px 6px;margin:0;background:none}
 .paper .recipe-actions button{display:inline-flex;align-items:center;justify-content:center;min-height:25px;margin:0;padding:4px 9px;border:1px solid transparent;border-radius:5px;font-size:11px;font-weight:700;line-height:1.15;white-space:nowrap}
 .paper .recipe-actions .recipe-add{color:#166534;background:#e9f7ed;border-color:#b8dfc5}
@@ -269,7 +265,6 @@ html,body{margin:0!important;padding:0!important}.sheetwrap{overflow:visible!imp
 .paper .recipe-actions button:focus-visible{outline:2px solid var(--ink)}
 .paper.print-check .recipe-actions{display:none!important}
 @media print{.paper .recipe-actions{display:none!important}}
-/* 2.8: auxiliary functions remain outside the recipe and the printed sheet */
 .studio-tools28{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}.studio-tools28 button{padding:7px 10px;font-size:12px}.studio-tools28 #autosave28{font-size:11px;color:var(--muted);margin-left:auto}
 #check28[data-state=ok]{color:#166534;border-color:#9ed4ac;background:#e9f7ed}#check28[data-state=warn]{color:#956400;border-color:#e7c76b;background:#fff6da}#check28[data-state=error]{color:#a6192e;border-color:#e7acb5;background:#fcebed}
 body.focus28>header,body.focus28>.bottom{display:none!important}body.focus28 main{max-width:1200px;padding-top:8px;padding-bottom:14px}body.focus28 #focus28{position:sticky;top:0;background:var(--soft);color:var(--accent)}
@@ -320,16 +315,13 @@ body.focus28>header,body.focus28>.bottom{display:none!important}body.focus28 mai
 .sheetwrap .paper.dense28 .signature-card .signature-grid{margin-top:3px}
 .sheetwrap .paper.dense28 .signature-card .signature-line{min-height:14px}
 .studio-tools28,.preview-dialog28,#focusExit28,.recover28{display:none!important}body.focus28 main{padding:0!important;max-width:none!important}} 
-/* 2.9: standalone local ingredient directory */
 .ingredient-toolbar29{display:flex;align-items:center;gap:8px;margin:16px 0 8px}.ingredient-toolbar29 .search{min-width:0;flex:1}.ingredient-toolbar29 .primary{flex-shrink:0}
 .ingredient-meta29{display:flex;justify-content:space-between;gap:8px;align-items:center;color:var(--muted);font-size:12px;margin-bottom:10px}.ingredient-card29{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:12px;margin:8px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}.ingredient-card29 h3{font-size:15px;margin:0 0 5px;overflow-wrap:anywhere}.ingredient-card29 p{font-size:12px;color:var(--muted);margin:4px 0;overflow-wrap:anywhere}.ingredient-card29 .actions29{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}.ingredient-card29 button{padding:7px 9px;font-size:12px}.ingredient-card29 .delete29{color:#a61b30;background:#fcebed;border:1px solid #eac1c7;border-radius:8px}
 .ingredient-chip29{display:inline-block;border-radius:20px;padding:3px 7px;font-size:10px;background:#fff3d2;color:#865900}.ingredient-chip29.ok{background:#e5f5e9;color:#166534}.catalog-editor29 .data-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.catalog-editor29 #catalogAllergy29{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.catalog-editor29 #catalogAllergy29 label{display:flex;align-items:center;gap:5px;margin:2px 0}.catalog-editor29 #catalogAllergy29 input,.catalog-editor29 #catalogVerified29{width:auto;flex-shrink:0}.catalog-editor29 .verified29{display:flex;align-items:center;gap:6px}.catalog-editor29 .formerror29{color:#b32237;font-size:12px;min-height:16px}
 @media(max-width:750px){.bottom{gap:2px}.bottom .nav{min-width:0;padding:8px 2px;font-size:10px;white-space:nowrap}.ingredient-card29{grid-template-columns:minmax(0,1fr) auto;gap:7px;padding:10px}.ingredient-card29 .actions29{flex-direction:column}.ingredient-toolbar29 .primary{font-size:12px;padding:10px}.catalog-editor29 #catalogAllergy29{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media print{#ingredients,.catalog-editor29{display:none!important}}
-/* 3.0 — production types, independent output block, no change to four themes */
 .production-tools30,.production-tabs30{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:8px 0}.production-tools30 label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}.production-tools30 select{background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:8px;padding:8px;max-width:100%}.production-tools30 [hidden],#rawPane30[hidden],#pfPane30[hidden],#pfOutputs30[hidden]{display:none!important}.production-tabs30 button[aria-pressed=true]{background:var(--soft);color:var(--accent);border-color:var(--accent);font-weight:750}.pf-table30 th:first-child{width:72%}.pf-table30 td{padding:2px 4px}.pf-table30 input{padding:3px;background:transparent}.pf-output30 .sum{font-size:11px;display:block;overflow-wrap:anywhere}.pf-output30 .recipe-actions{padding:4px 0}.pf-data-card30{border:1px solid var(--edge);border-radius:9px;padding:10px;margin:8px 0}.pf-data-card30 h3{margin:0 0 7px;font-size:14px}.pf-data-card30 .data-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.pf-data-card30 label.inline30{display:flex;align-items:center;gap:5px}.pf-data-card30 label.inline30 input{width:auto}.pf-source30{color:var(--muted);font-size:11px}.pf-output30 .printvalue{min-height:10px}.paper .pf-output30{align-self:stretch}
 @media print{.production-tools30,.production-tabs30,.pf-data-dialog30{display:none!important}.paper .pf-output30 .recipe-actions{display:none!important}}
-/* 3.1: production starters, reviewable dependency changes, responsive lists */
 .starter31{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 18px}.starter-card31{display:flex;flex-direction:column;gap:5px;align-items:flex-start;text-align:left;padding:12px;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:12px;min-width:0}.starter-card31 b{font-size:14px}.starter-card31 span{color:var(--muted);font-size:11px}.starter-card31:focus-visible{outline:2px solid var(--accent)}.link-status31{display:flex;gap:8px;align-items:center;justify-content:space-between;background:#fff4d5;color:#855600;border:1px solid #e8cb80;border-radius:9px;padding:8px;margin:7px 0;font-size:12px}.link-status31[hidden]{display:none!important}.link-status31[data-error=true]{background:#fcebed;border-color:#e7b0bb;color:#9b1930}.link-status31 button{flex-shrink:0}.link-row31{border:1px solid var(--edge);padding:10px;border-radius:9px;margin:6px 0;font-size:13px}.link-row31 p{margin:4px 0}.link-row31 button{margin-top:6px}.ingredient-card29{content-visibility:auto;contain-intrinsic-size:auto 135px}.paper .pf-output30[hidden]{display:none!important}.paper.print-check .pf-output30[hidden]{display:none!important}
 @media(max-width:750px){.starter31{grid-template-columns:repeat(2,minmax(0,1fr))}.starter-card31{padding:10px}.link-status31{flex-wrap:wrap}.link-status31 button{font-size:11px}}
 @media print{.link-status31,.link-dialog31{display:none!important}}
@@ -569,7 +561,6 @@ body[data-skin=arctic] .nav.active{box-shadow:inset 0 0 9px #b7f7ffb0,0 0 8px #1
 #recent .table-status35{grid-column:auto;grid-row:auto}
 #recent .table-actions35{grid-column:auto}
 }
-/* 3.6.0 — Arctic Glass screen layout; A4 print rules untouched. */
 @media screen{
 body[data-skin=arctic] #home .thumb{aspect-ratio:210/297;height:auto;padding:4px;background:#e5f1fa;min-width:0}
 body[data-skin=arctic] #home .thumb img{display:block;width:100%;height:100%;object-fit:contain;box-shadow:0 1px 4px #153e6329}
@@ -634,7 +625,6 @@ body[data-skin=arctic] .editor-hero35 .editor-symbol35 img{width:100%;height:100
 @media(max-width:380px){.photo-panel40{grid-template-columns:70px minmax(0,1fr);gap:7px;padding:7px}.photo-preview40{width:70px;height:70px}.photo-buttons40 button{padding:5px 7px}}
 }
 @media print{.photo-panel40,.photo-dialog40,.photo-editor-button40{display:none!important}}
-/* 3.6.0: screen editor only. A4 preflight, original paper and PDF print rules remain intact. */
 .editor-scroll41{display:contents}
 @media screen{
 body[data-skin=arctic] #editor .editor-bar32{position:relative;top:auto;z-index:2;flex:none;margin:0 0 7px;padding:7px;gap:6px;background:#edf7fd;box-shadow:0 2px 7px #12548820}
@@ -692,7 +682,6 @@ body[data-skin=arctic] #editor .editor-title32 small{font-size:9px}
 body[data-skin=arctic] #editor .editor-actions32 button{padding:6px 7px;font-size:11px}
 body[data-skin=arctic] #editor .editor-tabs34 button{font-size:10px}
 }
-/* 3.6.0 — recipe builder; screen-only, no A4 changes. */
 @media screen{
 body #ingredientDialog42{width:min(94vw,620px);max-height:85vh;max-height:85dvh;padding:13px;border-radius:16px;overflow:auto;box-sizing:border-box;background:linear-gradient(155deg,#f6fbff,#dceff9);color:#10324e}
 #ingredientDialog42 h2{font-size:19px;margin:0 0 5px}
@@ -726,7 +715,6 @@ body[data-skin=arctic] #editor .sheetwrap:not(.fit) .paper:not(.print-check) .re
 #editor .sheetwrap.fit .row-delete42,#editor .paper.print-check .row-delete42{display:none!important}
 }
 @media print{.row-delete42,#ingredientDialog42{display:none!important}}
-/* 3.6.0 — stable editor navigation and compact working form. Screen only. */
 @media screen{
 #editor.active>.editor-tabs34{display:grid!important;flex:none;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 0 7px;position:relative;z-index:2}
 #editor.active>.editor-tabs34 button{min-height:40px;padding:5px 2px}
@@ -759,13 +747,11 @@ body[data-skin=arctic] #editor .sheetwrap:not(.fit) .paper:not(.print-check) .re
 #editor .sheetwrap.fit .recipe-launch43,#editor .paper.print-check .recipe-launch43{display:none!important}
 }
 @media print{.editor-notes43,.recipe-launch43{display:none!important}}
-/* 3.6.0 — use the same product picker for every ingredient field. */
 @media screen{
 #editor .sheetwrap:not(.fit) .paper:not(.print-check) #rows td:nth-child(2) input[readonly]{cursor:pointer;background:#f8fcff!important;color:#0c3658;opacity:1;-webkit-text-fill-color:#0c3658;border:1px solid #c0dcec;border-radius:5px;text-align:left}
 #editor .sheetwrap:not(.fit) .paper:not(.print-check) #rows td:nth-child(2) input[readonly]::placeholder{color:#397099;-webkit-text-fill-color:#397099;font-size:12px}
 #ingredientDialog42 .picker-target44{font-size:12px;color:#345b7d;margin:4px 0}
 }
-/* 3.6.0 — compact recipe table, editor only. */
 @media screen{
 body[data-skin=arctic] #editor .sheetwrap:not(.fit) .paper:not(.print-check) .recipe th:first-child{width:42px;text-align:center}
 body[data-skin=arctic] #editor .sheetwrap:not(.fit) .paper:not(.print-check) .recipe th:nth-child(3),
@@ -783,7 +769,6 @@ body[data-skin=arctic] #editor .sheetwrap:not(.fit) .paper:not(.print-check) .re
 #editor .sheetwrap.fit .recipe-total45,#editor .paper.print-check .recipe-total45{display:none!important}
 }
 @media print{.recipe-total45{display:none!important}}
-/* 3.6.0: ingredient names receive the majority of the usable table width. */
 @media screen{
 body[data-skin=arctic] #editor .sheetwrap:not(.fit) .paper:not(.print-check) .recipe th:nth-child(2){width:auto}
 body[data-skin=arctic] #editor .sheetwrap:not(.fit) .paper:not(.print-check) .recipe td:nth-child(2){position:relative}
@@ -795,7 +780,6 @@ body[data-skin=arctic] #editor .sheetwrap:not(.fit) .paper:not(.print-check) .re
 body[data-skin=arctic] #editor .sheetwrap:not(.fit) .paper:not(.print-check) .recipe-total45{color:#103c61}
 }
 @media print{.recipe-name46{display:none!important}}
-/* 3.6.0: isolated working tabs. These selectors never participate in printing or A4 preflight. */
 @media screen{
 #editor[data-work-tab47=recipe] [data-work47]:not([data-work47=recipe]),
 #editor[data-work-tab47=technology] [data-work47]:not([data-work47=technology]),
@@ -833,7 +817,6 @@ body[data-skin=arctic] #editor .sheetwrap:not(.fit) .paper:not(.print-check) .re
 @media(max-width:1049px){#editor[data-work-tab47] .sheetwrap:not(.fit) .paper:not(.print-check) .nutrition{grid-template-columns:repeat(2,minmax(0,1fr))}}
 }
 @media print{.work-panel47{display:none!important}}
-/* 3.6.1 — ARCTIC GLASS X: home only. */
 @media screen{
 body[data-skin=arctic] #home{--home-shadow:0 2px 6px #173e6020;--cat-raw:#1766b3;--cat-pf:#a94a08;--cat-dish:#13754b}
 body[data-skin=arctic] #home .glass-section34{background:linear-gradient(145deg,#f8fcfff5,#dcecf7ef);border-color:#d0e3ef;box-shadow:var(--home-shadow);padding:7px;margin:7px 0}
@@ -880,7 +863,6 @@ body[data-skin=arctic] #home #starters32 .starter-card31:last-child{grid-column:
 body[data-skin=arctic] #home .tile{grid-template-columns:minmax(0,51%) minmax(0,1fr)}
 body[data-skin=arctic] #home #starters32 .starter-card31 .starter-photo48{width:43px;flex-basis:43px;height:42px}
 }
-/* 3.6.2 — ARCTIC GLASS X / Diamond: compact home, no document changes. */
 @media screen{
 body[data-skin=arctic]:has(#home.active){--header35:65px}
 body[data-skin=arctic]:has(#home.active)>header{box-shadow:0 2px 5px #092e5233;background-image:linear-gradient(90deg,#02173560,#032d5652),var(--panorama35)}
@@ -923,7 +905,6 @@ body[data-skin=arctic] #home .pro-hero32 h1{font-size:15px}
 body[data-skin=arctic] #home .hero-action32{padding:8px}
 body[data-skin=arctic] #home #starters32 .starter-card31 .starter-photo48{width:46px;flex-basis:46px;height:43px}
 }
-/* 3.6.3 — approved Chef Aka photo banner, separate controls and full 3:1 image. */
 @media screen{
 body[data-skin=arctic] #home .pro-hero32.chef-banner363{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:0;gap:0;min-height:0;background:#f1f8fd;color:#092847;border:1px solid #c4dce9;border-radius:14px;overflow:hidden;box-shadow:0 2px 6px #173e6020}
 body[data-skin=arctic] #home .chef-banner363 .chef-image363{display:block;width:100%;height:auto;aspect-ratio:3/1;object-fit:contain;background:#f4f2f1}
@@ -936,7 +917,6 @@ body[data-skin=arctic] #home .chef-banner363 .chef-actions363{padding:7px 8px}
 body[data-skin=arctic] #home .chef-banner363 h1{font-size:15px}
 body[data-skin=arctic] #home .chef-banner363 p{font-size:10px}
 }
-/* 3.6.4 — ARCTIC GLASS X Signature Edition. Home only; preserve A4 and data. */
 @media screen{
 body[data-skin=arctic]:has(#home.active)>header .brand strong{font-weight:850;letter-spacing:1.5px}
 body[data-skin=arctic] #home .chef-banner363 .chef-actions363{background:linear-gradient(145deg,#fff,#d8eefc);padding:8px 10px;gap:6px}
@@ -981,7 +961,6 @@ body[data-skin=arctic] #home .chef-banner363 .chef-actions363{padding:6px 8px}
 body[data-skin=arctic] #home .chef-banner363 h1{font-size:16px}
 }
 @media (prefers-reduced-motion:reduce){body[data-skin=arctic] #home #tiles .tile{transition:none}}
-/* 3.6.5: isolate image bounds from metric counts on Android WebView. */
 @media screen{
 body[data-skin=arctic] #home #metrics32 .metric32{
 display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:36px 26px minmax(22px,auto);
@@ -1004,7 +983,6 @@ grid-row:3;grid-column:1;align-self:center;display:block;max-width:100%;font-siz
 }
 body[data-skin=arctic] #home #metrics32 .metric32 .metric-flag33{z-index:2}
 }
-/* 3.6.6 — Pearl Silver Premium, approved option 3. Crisp CSS, no scaled panoramic image. */
 @media screen{
 body[data-skin=arctic],body[data-skin=arctic]:has(#home.active){--header35:72px}
 body[data-skin=arctic]>header,body[data-skin=arctic]:has(#home.active)>header{
@@ -1042,7 +1020,6 @@ body[data-skin=arctic]>header .brand,body[data-skin=arctic]:has(#home.active)>he
 body[data-skin=arctic]>header .brand .mark,body[data-skin=arctic]:has(#home.active)>header .brand .mark{width:46px;height:46px;flex-basis:46px}
 body[data-skin=arctic]>header .brand strong,body[data-skin=arctic]:has(#home.active)>header .brand strong{font-size:19px}
 }
-/* 3.6.7 — Pearl Silver final polish; scope to screen only. */
 @media screen{
 body[data-skin=arctic],body[data-skin=arctic]:has(#home.active){--header35:82px}
 body[data-skin=arctic]>header,body[data-skin=arctic]:has(#home.active)>header{
@@ -1077,7 +1054,6 @@ body[data-skin=arctic]>header .brand,body[data-skin=arctic]:has(#home.active)>he
 body[data-skin=arctic]>header .brand .mark,body[data-skin=arctic]:has(#home.active)>header .brand .mark{width:55.2px;height:55.2px;flex-basis:55.2px}
 body[data-skin=arctic]>header .brand strong,body[data-skin=arctic]:has(#home.active)>header .brand strong{font-size:17px}
 }
-/* 3.6.8 — Sapphire & Ruby. Single clean lettering silhouette, larger whale medallion. */
 @media screen{
 body[data-skin=arctic],body[data-skin=arctic]:has(#home.active){--header35:94px}
 body[data-skin=arctic]>header,body[data-skin=arctic]:has(#home.active)>header{
@@ -1122,7 +1098,6 @@ body[data-skin=arctic]>header .brand .mark,body[data-skin=arctic]:has(#home.acti
 body[data-skin=arctic]>header .brand strong,body[data-skin=arctic]:has(#home.active)>header .brand strong{font-size:16px}
 body[data-skin=arctic]>header .brand .muted,body[data-skin=arctic]:has(#home.active)>header .brand .muted{letter-spacing:.7px;padding:2px 4px}
 }
-/* 3.6.9 — Approved Sapphire & Ruby engraved full-width header */
 .brand-art369{display:none}
 @media screen{
 body[data-skin=arctic],body[data-skin=arctic]:has(#home.active){--header35:clamp(92px,calc((100vw - 48px) / 3),156px)}
@@ -1144,7 +1119,6 @@ body[data-skin=arctic] .header-actions32 .icon-btn32,body[data-skin=arctic]:has(
 width:43px;height:43px;flex:none;color:#123f68;border:1px solid #fff;background:linear-gradient(150deg,#fff,#d1e8fb 55%,#a7cce9);
 }
 }
-/* 3.6.11 — Original tail medallion; no generated whale. Live sapphire/ruby lettering. */
 @media screen{
 body[data-skin=arctic]>header,body[data-skin=arctic]:has(#home.active)>header{
 background:radial-gradient(ellipse at 40% -20%,#fff 0%,transparent 75%),linear-gradient(155deg,#a8c6e0 0%,#f9fdff 27%,#c9dfef 54%,#f7fbff 76%,#a9c9e4 100%);
@@ -1165,7 +1139,6 @@ body[data-skin=arctic]>header .brand .muted,body[data-skin=arctic]:has(#home.act
 body[data-skin=arctic] .header-actions32{z-index:3}
 }
 @media screen and (max-width:350px){body[data-skin=arctic]>header .brand strong,body[data-skin=arctic]:has(#home.active)>header .brand strong{font-size:clamp(18px,7vw,25px)}}
-/* 3.6.11: Arctic silk kinetic header */
 @keyframes mssFloat3611{0%,100%{transform:translateY(8px) rotate(-1deg)}50%{transform:translateY(4px) rotate(1deg)}}
 @keyframes mssSilk3611{0%,100%{background-position:0% 40%,100% 55%}50%{background-position:100% 55%,0% 40%}}
 @keyframes mssShine3611{0%,100%{background-position:150% 0,0 0}45%{background-position:-50% 0,0 0}}
@@ -1183,7 +1156,6 @@ body[data-skin=arctic]:not(.focus28) main,body[data-skin=arctic]:has(#home.activ
 body[data-skin=arctic]>header.mssReset3611:before,body[data-skin=arctic]>header.mssReset3611 .mark,body[data-skin=arctic]>header.mssReset3611 .brand strong :is(.sea366,.sushi366){animation:none!important}
 }
 @media(prefers-reduced-motion:reduce){body[data-skin=arctic]>header:before,body[data-skin=arctic]>header .brand .mark,body[data-skin=arctic]>header .brand strong :is(.sea366,.sushi366){animation:none!important}}
-/* 3.6.12 — slow pearl satin and living ocean header. */
 @keyframes mssLine3612{0%{background-position:150% 0,0 0;opacity:.85}100%{background-position:-50% 0,0 0;opacity:.85}}
 @keyframes mssOcean3612{0%,100%{transform:translate(0,0);opacity:.55}50%{transform:translate(1px,-1px);opacity:.86}}
 @keyframes mssTail3612{0%,100%{transform:rotate(-.8deg)}50%{transform:rotate(.8deg)}}
@@ -1204,7 +1176,6 @@ body[data-skin=arctic]:not(.focus28) main,body[data-skin=arctic]:has(#home.activ
 body[data-skin=arctic]>header.mssReset3611:after,body[data-skin=arctic]>header.mssReset3611 .mssOcean3612,body[data-skin=arctic]>header.mssReset3611 .mssTail3612,body[data-skin=arctic]>header.mssReset3611 .mssSun3612{animation:none!important}
 }
 @media(prefers-reduced-motion:reduce){body[data-skin=arctic]>header:after,body[data-skin=arctic]>header .mssOcean3612,body[data-skin=arctic]>header .mssTail3612,body[data-skin=arctic]>header .mssSun3612{animation:none!important}}
-/* 3.6.13 — approved Ocean Cinema artwork; only the common header is changed. */
 body[data-skin=arctic],body[data-skin=arctic]:has(#home.active){--header35:clamp(78px,24.125vw,310px)}
 body[data-skin=arctic]>header,body[data-skin=arctic]:has(#home.active)>header{
 --ocean3613:url('photos/header-ocean-cinema-3613.svg');
@@ -1227,7 +1198,6 @@ body[data-skin=arctic]>header .header-actions32 .icon-btn32:focus-visible{outlin
 body[data-skin=arctic]>header.mssReset3611:after,body[data-skin=arctic]>header.mssReset3611 .ocean-layer3613{animation:none!important}
 @media(prefers-reduced-motion:reduce){body[data-skin=arctic]>header:after,body[data-skin=arctic]>header .ocean-layer3613{animation:none!important}}
 @media print{body[data-skin=arctic]>header{display:none!important}}
-/* 3.6.14 — Arctic Glass X Premium Pro. Home only; original artwork and A4 unaffected. */
 @media screen {
 body[data-skin=arctic]:has(#home.active):not(.focus28) main{padding-top:8px;scroll-padding-top:8px}
 body[data-skin=arctic] #home .pro-hero32.chef-banner363{border-radius:15px;box-shadow:0 2px 7px #173e6010}
@@ -1290,7 +1260,6 @@ body[data-skin=arctic] #home .hero-action32{font-size:10px;padding:7px}
 }
 @media(prefers-reduced-motion:reduce){body[data-skin=arctic] #home .tile{transition:none}}
 @media print{.template-preview3614{display:none!important}}
-/* 3.6.16 — Home polish: original artwork, templates and navigation kept. */
 @media screen {
 body[data-skin=arctic] #home .pro-hero32.chef-banner363{background:#f4f9fc;box-shadow:0 1px 4px #173e6010}
 body[data-skin=arctic] #home .chef-banner363 .chef-image363{aspect-ratio:3.43/1;height:auto;object-fit:cover;object-position:center top}
@@ -1329,7 +1298,6 @@ body[data-skin=arctic] #home .chef-banner363 .chef-image363{height:clamp(74px,24
 body[data-skin=arctic] #home #tiles .tile .thumb{height:clamp(145px,46vw,270px)}
 body[data-skin=arctic] #home #starters32 .starter-card31 .starter-photo48{width:56px;flex-basis:56px;height:49px}
 }
-/* 3.6.16 — TTK clarity: high-contrast vector text and table rules, same A4 geometry. */
 .sheetwrap .paper {
 color:#151515;
 --document-rule3616:#8a8a8a;
@@ -1678,7 +1646,6 @@ body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30) .table-row35{g
 body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30) .table-icon35{width:62px!important;height:62px!important}
 }
 }
-/* 3.6.17 — Base reference layout: independent compact columns. */
 @media screen{
 body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30) .table-row35.agxCompact17{
 display:grid!important;grid-template-columns:clamp(64px,17vw,88px) minmax(0,1fr) 104px!important;grid-template-rows:auto auto!important;grid-auto-rows:auto!important;align-items:start!important;align-content:start!important;gap:3px 8px!important;min-height:0!important;height:auto!important;padding:7px!important;
@@ -1724,7 +1691,6 @@ body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30) .table-row35.a
 body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30) .agxCompact17 .agxRight17 .table-actions35{width:74px!important;max-width:74px!important;grid-template-columns:repeat(2,35px)!important;grid-auto-rows:35px!important}
 body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30) .agxCompact17 .table-actions35 button{width:35px!important;min-width:35px!important;max-width:35px!important}
 }
-/* 3.6.19 — ARCTIC GLASS X PRO / TTK COLLECTION, screen only */
 @media screen {
 body[data-skin=arctic] #library .library-hero33{background:none!important;border:0!important;box-shadow:none!important;min-height:0!important;padding:4px 0 7px!important;margin:0 0 5px!important;color:#102e4b!important;border-radius:0!important}
 body[data-skin=arctic] #library .library-hero33 .eyebrow{display:none!important}
@@ -1782,7 +1748,6 @@ body[data-skin=arctic]:has(#library.active):not(.focus28) main{padding-top:7px!i
 @media screen and (max-width:480px){
 body[data-skin=arctic] #library #saved .ttkCard19 .table-actions35 button{flex-direction:column;gap:2px!important;font-size:9px!important;min-height:42px!important}
 }
-/* 3.6.22 — loss calculation column (editor only; PDF remains four columns). */
 @media screen{
 #editor .sheetwrap:not(.fit) .paper:not(.print-check) .recipe th.loss21{width:58px!important;text-align:center;white-space:normal;font-size:11px}
 #editor .sheetwrap:not(.fit) .paper:not(.print-check) .recipe th:nth-child(3),#editor .sheetwrap:not(.fit) .paper:not(.print-check) .recipe th:nth-child(5){width:66px!important;text-align:center}
@@ -1795,7 +1760,6 @@ body[data-skin=arctic] #library #saved .ttkCard19 .table-actions35 button{flex-d
 @media(max-width:420px){#editor .sheetwrap:not(.fit) .paper:not(.print-check) .recipe th.loss21{width:47px!important}#editor .sheetwrap:not(.fit) .paper:not(.print-check) .recipe th:nth-child(3),#editor .sheetwrap:not(.fit) .paper:not(.print-check) .recipe th:nth-child(5){width:57px!important}}
 }
 @media print{.loss21,.lossHelp21{display:none!important}}
-/* 3.6.27 — Arctic home refinement, screen only. Existing banner and assets unchanged. */
 @media screen {
 body[data-skin=arctic] #home .glass-section34{border:1px solid #cbdfea;border-radius:14px;padding:7px;margin:7px 0;box-shadow:0 2px 5px #173e6010}
 body[data-skin=arctic] #home #metrics32{gap:6px;margin:8px 0}
@@ -1827,7 +1791,6 @@ body[data-skin=arctic] #home .ttkDrafts27 .recover28{margin:0 0 6px;padding:8px;
 body[data-skin=arctic]:has(#home.active):not(.focus28) .bottom .nav.active{background:linear-gradient(155deg,#2487c4,#115c96 70%,#0c497d);border-color:#91d4fa;box-shadow:inset 0 1px 3px #d4f1ff88,0 2px 5px #115c9630}
 @media(max-width:430px){body[data-skin=arctic] #home #recent .table-row35{grid-template-columns:minmax(0,1fr) auto}body[data-skin=arctic] #home #recent .table-name35{grid-column:1}body[data-skin=arctic] #home #recent .table-status35{grid-column:2;grid-row:1}body[data-skin=arctic] #home #recent .table-actions35{grid-column:1/-1;justify-content:flex-end}}
 }
-/* 3.6.29 — Arctic Neon Premium. Application screen only, no A4 styling changes. */
 @media screen{
 body[data-skin=arctic] #home :is(#templates32,#starters32,.ttkDrafts27)>summary{display:flex;align-items:center;gap:8px;min-height:46px;padding:7px 10px;list-style:none;border-radius:10px;background:linear-gradient(135deg,#f9fdff,#e6f4fd);border:1px solid #b5d9ef;color:#163f61;box-shadow:inset 0 0 0 1px #fff,0 0 7px #36baff26;font-size:13px;font-weight:750}
 body[data-skin=arctic] #home :is(#templates32,#starters32,.ttkDrafts27)>summary::-webkit-details-marker{display:none}
@@ -1853,7 +1816,6 @@ body[data-skin=arctic] #home #recent .status35{white-space:normal;line-height:1.
 body[data-skin=arctic] .bottom .nav.active{box-shadow:inset 0 1px 2px #d4f1ff80,0 0 9px #23a9ff55!important}
 @media(max-width:420px){body[data-skin=arctic] #home #recent .table-status35{grid-column:1/-1!important;grid-row:2!important}body[data-skin=arctic] #home #recent .table-actions35{grid-column:1/-1!important;grid-row:3!important;justify-content:stretch}body[data-skin=arctic] #home #recent .table-actions35 button{flex:1;min-width:0}}
 }
-/* 3.6.31 — Arctic Ice Premium X, seamless home */
 @media screen{
 body[data-skin=arctic]:has(#home.active):not(.focus28){background:linear-gradient(165deg,#e9faff 10%,#c3e7fa 53%,#e8f9ff 75%,#abdff4)}
 body[data-skin=arctic]:has(#home.active):not(.focus28) main{padding:6px 7px 8px;background:radial-gradient(ellipse at 15% 90%,#ffffffd9 0%,transparent 58%),radial-gradient(ellipse at 92% 74%,#86c9e65c 0%,transparent 65%),radial-gradient(ellipse at 38% 55%,#b3e1f24d 0%,transparent 58%),linear-gradient(165deg,#f2fbff 0%,#e0f3fa 48%,#c4e7f5 100%);background-size:115% 108%,120% 115%,115% 110%,100% 100%;animation:iceWater29 22s ease-in-out infinite alternate}
@@ -1880,7 +1842,6 @@ body[data-skin=arctic] #home .chef-actions363 p{font-size:10px;line-height:1.25;
 #home .iceText29 small{font-size:11px;line-height:1.25;color:#365972}
 #home .iceCloud29 .iceIcon29{background:#e5eef3;color:#5d758b}
 #home .iceCloud29 .iceConnect29{border:1px solid #8fbad4;background:#f6fcff;color:#285877;border-radius:9px;font-size:11px;padding:7px 8px;min-height:34px}
-/* 3.6.41 — Apple Arctic PRO MAX, selected photo-first cards. */
 #home .iceMetrics29{min-width:0;padding:8px 6px 7px;background:linear-gradient(150deg,#f6fcffe8,#d2ecf9c9);border:1px solid #f6fdff;border-radius:16px;box-shadow:inset 0 1px 1px #fff,0 3px 10px #2e6f951c}
 #home .iceMetricsHead39{display:flex;align-items:center;justify-content:space-between;gap:7px;margin:0 3px 7px}
 #home .iceMetrics29 h2{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:760;margin:0;color:#143c5a;line-height:1.2}
@@ -1927,7 +1888,6 @@ body[data-skin=arctic]:has(#home.active):not(.focus28) .bottom{background:#edf8f
 #library #saved .ttkCard19:has(.status35.error){border-left-color:#cc4757!important}
 #library #saved .ttkCard19:has(.status35.ok){border-left-color:#219c62!important}
 }
-/* 3.6.36 — isolated icon rows and consistent category labels */
 @media screen{
 body[data-skin=arctic] #home .icePanel32{min-width:0;padding:7px 6px;background:linear-gradient(150deg,#ffffffdb,#ccebf9c9);border:1px solid #d8f5ff;border-radius:14px;box-shadow:inset 0 1px 1px white,0 2px 7px #2179a32b}
 #home .icePanelHead32{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 3px 6px}
@@ -1953,7 +1913,6 @@ body[data-skin=arctic] #home.active>.iceWater29{flex-shrink:0}
 @media(max-width:360px){#home .iceCategories32{grid-template-columns:repeat(3,minmax(0,1fr))}#home .iceCategories32 button{font-size:11px}#home .iceFooter32{grid-template-columns:1fr}}
 @media(min-width:650px){#home .iceCategories32 button{font-size:13px;min-height:90px}#home .iceCategories32 button{grid-template-rows:66px minmax(18px,auto)}#home .iceCatArt32{height:66px;max-width:80px}}
 }
-/* 3.6.37 – editable product pictures and photographic Arctic horizon. */
 @media screen{
 #home .icePanelHead32 .icePhotoToggle37{margin-left:auto;border:1px solid #9fcfe8;border-radius:7px;padding:4px 7px;color:#14547b;background:#f7fcff}
 #home .icePhotoToggle37[aria-pressed=true]{background:#116e9f;color:white}
@@ -1968,7 +1927,6 @@ body[data-skin=arctic] #home.active>.iceWater29{flex-shrink:0}
 .photo-preview40 img{object-fit:contain}
 .photo-buttons40 [hidden]{display:none!important}
 }
-/* 3.6.42 — compact, viewport-fitted home dashboard. */
 @media screen and (min-width:361px) and (max-width:1049px) and (min-height:560px){
 body[data-skin=arctic]:has(#home.active):not(.focus28) main{overflow:hidden;overscroll-behavior:none;padding:5px 6px 3px;container-type:size}
 body[data-skin=arctic] #home.active{height:100%;min-height:0;max-height:100%;gap:4px;overflow:hidden}
@@ -2005,7 +1963,6 @@ body[data-skin=arctic] #home.active>.iceWater29{flex:0 0 clamp(34px,7cqh,52px);m
 @media screen and (max-width:360px),screen and (max-height:559px){
 body[data-skin=arctic]:has(#home.active):not(.focus28) main{overflow-y:auto}
 }
-/* 3.6.45 — Arctic Horizon Ultra: refined metallic depth and continuous ice background. */
 @media screen{
 body[data-skin=arctic]:has(#home.active):not(.focus28) main{background:radial-gradient(ellipse at 0% 0%,#e9faff 0%,transparent 43%),radial-gradient(ellipse at 100% 66%,#4d9fc05c,transparent 64%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 720' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='a'%3E%3Cstop stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='.5' stop-color='%23fff' stop-opacity='.85'/%3E%3Cstop offset='1' stop-color='%2359d8ff' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill='none' stroke='url(%23a)'%3E%3Cpath d='M-70 120 Q100 30 240 100 T470 40 M-40 130 Q130 42 260 108 T460 50 M-80 425 Q60 310 225 390 T460 310 M-60 438 Q70 325 230 400 T470 325 M-50 645 Q110 520 270 620 T470 555' stroke-width='2'/%3E%3Cpath d='M-70 120 Q100 30 240 100 T470 40 M-80 425 Q60 310 225 390 T460 310 M-50 645 Q110 520 270 620 T470 555' stroke-width='14' opacity='.14'/%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat,linear-gradient(155deg,#a7d9ef,#c7e7f6 40%,#8ac7e3 83%,#3b91bd);animation:none}
 body[data-skin=arctic] #home .chef-banner363{background:linear-gradient(135deg,#e4f7ff,#9ed0e8)!important;border-color:#f5fdff!important;box-shadow:inset 0 1px 2px #fff,0 3px 9px #21628b40!important;border-radius:15px!important}
@@ -2046,7 +2003,6 @@ body[data-skin=arctic] #home.active>.iceWater29{min-height:48px}
 #home .iceActions29 button{min-height:51px}
 #home .iceActions29 svg{width:31px;height:27px}
 }
-/* 3.6.47 — higher-resolution original artwork, transparent and locally embedded. */
 @media screen{
 .realArt46{display:block;flex:none;aspect-ratio:100/80;width:50px;background-repeat:no-repeat;background-size:700% 100%;filter:drop-shadow(0 1px 1px #163f6540);image-rendering:auto;pointer-events:none}
 #home .iceActions29 button{grid-template-rows:auto auto;gap:1px}
@@ -2056,7 +2012,6 @@ body[data-skin=arctic] .bottom .nav b{display:block;line-height:0}
 }
 @media screen and (max-height:690px){#home .iceActions29 .realArt46{width:49px}body[data-skin=arctic] .bottom .nav .realArt46{width:36px}}
 @media screen and (min-width:1050px){body[data-skin=arctic] .bottom .nav .realArt46{width:30px}}
-/* 3.6.48 — independent template chooser, without changing the editor or A4 templates. */
 @media screen{
 body[data-skin=arctic] .template-picker48{box-sizing:border-box;width:min(100%,720px);max-width:100%;height:100dvh;max-height:100dvh;padding:0;margin:auto;border:0;border-radius:0;background:linear-gradient(155deg,#eefaff,#b4dcef);color:#153b59;overflow:hidden}
 .template-picker48::backdrop{background:#092e4f9c}
@@ -2081,7 +2036,6 @@ body[data-skin=arctic]:not(.focus28)>header,body[data-skin=arctic]:not(.focus28)
 body[data-skin=arctic]:not(.focus28)>main{min-height:0;overscroll-behavior-y:contain}
 }
 @media print{.template-picker48{display:none!important}}
-/* 3.6.53 — continuous Arctic Aurora glass composition, based on approved live-dashboard reference. */
 @media screen{
 body[data-skin=arctic]:has(#home.active):not(.focus28){--aurora-line53:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201000%2090%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22body%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23d8f7ff%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%22.48%22%20stop-color%3D%22%2360c8f5%22%20stop-opacity%3D%22.64%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2382cbe9%22%20stop-opacity%3D%22.95%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22beam%22%3E%3Cstop%20stop-color%3D%22%2394eaff%22%2F%3E%3Cstop%20offset%3D%22.18%22%20stop-color%3D%22%23fff%22%2F%3E%3Cstop%20offset%3D%22.39%22%20stop-color%3D%22%2374e6ff%22%2F%3E%3Cstop%20offset%3D%22.62%22%20stop-color%3D%22%23fff%22%2F%3E%3Cstop%20offset%3D%22.82%22%20stop-color%3D%22%2345d9ff%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e9ffff%22%2F%3E%3C%2FlinearGradient%3E%3Cfilter%20id%3D%22blur%22%20x%3D%22-.1%22%20y%3D%22-.5%22%20width%3D%221.2%22%20height%3D%222%22%3E%3CfeGaussianBlur%20stdDeviation%3D%225%22%2F%3E%3C%2Ffilter%3E%3C%2Fdefs%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22url(%23beam)%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M0%2035C135%205%20185%2012%20310%2044S520%2069%20660%2036%20870%205%201000%2032%22%20stroke-width%3D%2213%22%20filter%3D%22url(%23blur)%22%20opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M0%2035C135%205%20185%2012%20310%2044S520%2069%20660%2036%20870%205%201000%2032%22%20stroke-width%3D%222.4%22%2F%3E%3Cpath%20d%3D%22M0%2058C150%2014%20205%2038%20335%2064S560%2070%20690%2045%20900%2017%201000%2050%22%20stroke-width%3D%221.6%22%20opacity%3D%22.9%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");--aurora-glass53:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201000%2090%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22body%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23d8f7ff%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%22.48%22%20stop-color%3D%22%2360c8f5%22%20stop-opacity%3D%22.64%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2382cbe9%22%20stop-opacity%3D%22.95%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22beam%22%3E%3Cstop%20stop-color%3D%22%2394eaff%22%2F%3E%3Cstop%20offset%3D%22.18%22%20stop-color%3D%22%23fff%22%2F%3E%3Cstop%20offset%3D%22.39%22%20stop-color%3D%22%2374e6ff%22%2F%3E%3Cstop%20offset%3D%22.62%22%20stop-color%3D%22%23fff%22%2F%3E%3Cstop%20offset%3D%22.82%22%20stop-color%3D%22%2345d9ff%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e9ffff%22%2F%3E%3C%2FlinearGradient%3E%3Cfilter%20id%3D%22blur%22%20x%3D%22-.1%22%20y%3D%22-.5%22%20width%3D%221.2%22%20height%3D%222%22%3E%3CfeGaussianBlur%20stdDeviation%3D%225%22%2F%3E%3C%2Ffilter%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M0%2035C135%205%20185%2012%20310%2044S520%2069%20660%2036%20870%205%201000%2032V90H0Z%22%20fill%3D%22url(%23body)%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22url(%23beam)%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M0%2035C135%205%20185%2012%20310%2044S520%2069%20660%2036%20870%205%201000%2032%22%20stroke-width%3D%2213%22%20filter%3D%22url(%23blur)%22%20opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M0%2035C135%205%20185%2012%20310%2044S520%2069%20660%2036%20870%205%201000%2032%22%20stroke-width%3D%222.4%22%2F%3E%3Cpath%20d%3D%22M0%2058C150%2014%20205%2038%20335%2064S560%2070%20690%2045%20900%2017%201000%2050%22%20stroke-width%3D%221.6%22%20opacity%3D%22.9%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");--aurora-foot53:url("data:image/webp;base64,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");--aurora-surface53:linear-gradient(155deg,#eefaffb8,#a4d7eed4 52%,#79bbdfce);background:#9fd2ea}
 body[data-skin=arctic]:has(#home.active):not(.focus28)>header{border-bottom:0!important;box-shadow:none!important;overflow:visible!important}
@@ -2122,7 +2076,6 @@ body[data-skin=arctic] #home .iceCatArt32 img{filter:contrast(1.04) saturate(1.0
 body[data-skin=arctic] #home .iceActions29 .realArt46,body[data-skin=arctic] .bottom .nav .realArt46{filter:drop-shadow(0 1px 0 #e7faff85) drop-shadow(0 2px 1px #163f6540)}
 body[data-skin=arctic] #home .iceActions29 button::before,body[data-skin=arctic] .bottom .nav::before{background:linear-gradient(150deg,#ffffff50,transparent 28%,transparent 71%,#ffffff40 76%,transparent 85%)}
 }
-/* 3.6.55 — identical full-width brand artwork on every mobile tab. SVG ratio 2172:524. */
 @media screen and (max-width:1049px){
 body[data-skin=arctic]:not(.focus28):not(:has(#home.active)){
 --header35:24.1252302vw;
@@ -2143,8 +2096,6 @@ body[data-skin=arctic]:not(.focus28):not(:has(#home.active))>header .header-acti
 width:max(44px,9.3vw);height:max(44px,8.3vw);
 }
 }
-/* 3.6.55 — shared Minimal Pro metadata, all four paper themes.
-Preserve hidden unit input for calculation and saved documents. */
 .paper .facts>.ttk-unit-hidden{display:none!important}
 .paper .ttk-meta-caption{display:inline-flex;align-items:center;gap:4px;min-width:0}
 .paper .ttk-meta-caption svg{width:17px;height:17px;flex:0 0 17px;color:var(--metal,var(--ink))}
@@ -2179,7 +2130,6 @@ margin:0!important;padding:0!important;line-height:1.2;overflow-wrap:anywhere
 #editor .sheetwrap:not(.fit) .paper:not(.print-check) > :is(.fields,.facts){border:0;background:transparent;gap:7px!important}
 #editor .sheetwrap:not(.fit) .paper:not(.print-check) > :is(.fields,.facts)>label:not(.ttk-unit-hidden){display:block!important;padding:7px!important}
 }
-/* 3.6.64 — Imperial Gold Reference PRO, sculpted emblems and document identity. Replaces Gold Minimal; document-only. */
 .sheetwrap .paper[data-theme]{
 --gm-accent:#986413;--gm-rule:#b79852;--gm-dark:#1d1609;--gm-wash:#faecc5;--gm-light:#fffdf6;
 --gm-band:linear-gradient(170deg,#fff1b0 0%,#e9bd55 17%,#c7942e 48%,#f5da83 56%,#d6a537 90%,#a66d15 100%);
@@ -2365,7 +2315,6 @@ font-size:14px!important;font-weight:800!important;line-height:1.15;text-align:c
 @media screen and (max-width:820px){
 #editor .sheetwrap:not(.fit) .paper:not(.print-check)[data-theme] > :is(.fields,.facts)>label:not(.ttk-unit-hidden){display:block!important;padding:7px!important}
 }
-/* Royal brand plaque — 3.6.64: same metallic identity as the TTK title, all four themes. */
 .sheetwrap .paper[data-theme] .paperhead>div:first-child{
 position:relative;min-width:0;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
 background:var(--royal-plaque)!important;border:1px solid var(--royal-edge)!important;border-radius:6px!important;
@@ -2385,7 +2334,6 @@ content:"";position:absolute;top:5px;width:4px;height:4px;transform:rotate(45deg
 .sheetwrap .paper[data-theme]:is(.tight,.dense28) .paperhead>div:first-child :is(#brandname,#brandname + .printvalue){font-size:17px!important}
 .sheetwrap .paper[data-theme]:is(.tight,.dense28) .paperhead>div:first-child :is([data-f="legal"],[data-f="legal"] + .printvalue){font-size:13px!important}
 @media print{.sheetwrap .paper[data-theme]{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
-/* Royal Gold six-plaque reference — 3.6.64. Same title ornament for all six frames, A4 only; mobile form stays editable. */
 .sheetwrap .paper[data-theme]{--royal63-face:var(--gm-title)}
 .sheetwrap .paper[data-theme=gold]{--royal63-face:linear-gradient(145deg,#fff9e5 0%,#f3d481 29%,#fff3bd 49%,#e7be61 73%,#fff4c7 100%)}
 @media screen{
@@ -2591,7 +2539,6 @@ body #settingsDialog32.mss-settings-glass76 #closeSettings32{width:min(100%,190p
 .pf-tech87 .pf-groups87{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:8px}
 .pf-tech87 .pf-groups87 label{font-weight:650;font-size:13px}
 @media print{.pf-tech87{display:none!important}}
-/* 3.6.98 — Approved Arctic Glass Premium landscape composition: open food gallery, red accents, unified ocean. Landscape screen only. */
 @media screen and (orientation:landscape){
 body[data-skin=arctic]:not(.focus28),body[data-skin=arctic]:has(#home.active):not(.focus28){
 --rail91:clamp(126px,17.5vw,258px);--header35:clamp(48px,7.5vh,72px)!important;
@@ -2678,7 +2625,6 @@ body[data-skin=arctic] dialog[open]:not(.template-picker48){max-height:calc(100v
 body #settingsDialog32.mss-settings-glass76{width:min(calc(100vw - 24px),760px)!important;padding:12px!important}
 body #settingsDialog32.mss-settings-glass76 .settings-section76{margin-top:6px;padding:8px}
 body #settingsDialog32.mss-settings-glass76 .settings-grid76{grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr))}
-/* Desktop header uses the existing whale logo and live title: no distortion or clipping. */
 body[data-skin=arctic]:not(.focus28)>header .brand,
 body[data-skin=arctic]:has(#home.active):not(.focus28)>header .brand{visibility:visible!important;pointer-events:none;display:grid!important;position:relative;grid-template-columns:calc(var(--header35) - 8px) minmax(0,1fr) calc(var(--header35) - 8px);align-items:center;justify-content:stretch!important;margin:0!important;max-width:none!important;width:100%!important;height:100%;padding:0 clamp(8px,2vw,24px);gap:6px!important}
 body[data-skin=arctic]:not(.focus28)>header .brand .mark,
@@ -2697,7 +2643,6 @@ body[data-skin=arctic] #home .icePanelHead32 h2,body[data-skin=arctic] #home .ic
 body[data-skin=arctic] #home #metrics32 .metric32{background:transparent!important;border:0!important;box-shadow:none!important}
 body[data-skin=arctic] #home .iceCategories32 button:hover{border-color:#ffffffa0!important;background:#ffffff45!important}
 body[data-skin=arctic] #home .iceCategories32 button:focus-visible,body[data-skin=arctic] .bottom .nav:focus-visible{outline:2px solid #159bd2!important;outline-offset:-2px}
-/* Only replace generic empty-category SVGs; custom and original photos take priority. */
 body[data-skin=arctic] #home .iceCategories32{--reference-art96:url("data:image/webp;base64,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")}
 body[data-skin=arctic] #home .iceCategories32 button:is(:nth-child(7),:nth-child(8),:nth-child(10),:nth-child(11),:nth-child(12)) .iceCatArt32:has(>svg){background:var(--reference-art96) var(--reference-x96) center/500% 100% no-repeat!important;width:auto!important;max-width:100%!important;aspect-ratio:72/52;filter:drop-shadow(0 3px 2px #17395435)}
 body[data-skin=arctic] #home .iceCategories32 button:nth-child(7){--reference-x96:0%}
@@ -2751,7 +2696,6 @@ body[data-skin=arctic] #home .iceActions29 button{min-height:46px!important}
 body[data-skin=arctic] #home .iceActions29 .realArt46{width:31px}
 body[data-skin=arctic] #home.active>.chef-banner363{--chef-h93:76px}
 }
-/* Home desktop refinement: one continuous banner; fixed shell with accessible inner overflow. */
 @media screen and (orientation:landscape){
 body[data-skin=arctic]:has(#home.active):not(.focus28){--header35:clamp(48px,7.8vh,76px)!important}
 body[data-skin=arctic]:has(#home.active):not(.focus28)>header{overflow:visible!important;z-index:6;background:linear-gradient(180deg,#e5f4fc,#f0f8fd)!important}
@@ -2797,10 +2741,7 @@ body[data-skin=arctic]:not(.focus28)>.bottom .nav[data-pane36=pf] b{background:u
 body[data-skin=arctic]:not(.focus28)>.bottom .nav[data-pane36=dish] b{background:url('photos/starter-roll.webp') center/contain no-repeat}
 body[data-skin=arctic]:not(.focus28)>.bottom .nav:is([data-pane36=raw],[data-pane36=pf],[data-pane36=dish]) b svg{opacity:0}
 body[data-skin=arctic]:not(.focus28)>.bottom .nav[data-pane36=settings] b svg{fill:#8dc8e8;stroke:#ecfaff;stroke-width:1.4}
-
 }
-
-/* 3.6.106: landscape typography, continuous hero and editable shortcuts */
 @media screen and (orientation:landscape){
 body[data-skin=arctic]:has(#home.active):not(.focus28)>header .brand strong{font-family:"Trebuchet MS",system-ui,sans-serif!important;font-weight:850!important;letter-spacing:.045em!important;text-transform:none!important;font-size:clamp(21px,3.2vw,42px)!important}
 body[data-skin=arctic] #home .chef-banner363 .chef-image363{mask-image:linear-gradient(to right,transparent,#000 18%,#000 91%,transparent),linear-gradient(to bottom,transparent,#000 10%,#000 86%,transparent);mask-composite:intersect;-webkit-mask-image:linear-gradient(to right,transparent,#000 18%,#000 91%,transparent),linear-gradient(to bottom,transparent,#000 10%,#000 86%,transparent);-webkit-mask-composite:source-in}
@@ -2840,33 +2781,26 @@ function resizeText(target){const nodes=target?.tagName==='TEXTAREA'?[target]:[.
 function scopeText(){return `Изготовление и реализация ${field("title").value.trim()?"блюда «"+field("title").value.trim()+"»":"продукции категории «"+category.value+"»"} ${field("legal").value.trim()||field("brand").value.trim()?"на предприятии "+(field("legal").value.trim()||field("brand").value.trim()):"на предприятии общественного питания"}.`}
 function applyCategory(){const c=category.value,p=presetGroups[c];if(!p)return;let vals={scope:scopeText(),raw:commonRaw,step0:p[0],step1:p[1],step2:p[2],step3:p[3],organ0:p[4],organ1:details[c][5],organ2:p[5],organ3:'Свойственные составу блюда, без постороннего вкуса и запаха.',quality:details[c][7],safety:commonSafety,sale:p[6],qty:p[7]??'',...storagePreset(c)};let filled=0;for(const [k,v] of Object.entries(vals)){let e=field(k);if(!e)continue;if(!e.value||e.value===String(autoValues[k]??'')&&Object.hasOwn(autoValues,k)){e.value=v;e.classList.toggle('autofilled',v!=='');autoValues[k]=String(v);filled++}else delete autoValues[k]};lastCategory=c;field('temp').placeholder='Указать подтверждённую температуру';field('life').placeholder='Указать обоснованный срок';storageConfirmed=false;updateStorage();$('autoStatus').textContent=`${c}: предложены типовые поля (${filled}). Проверьте технологию, срок и температуру.`;resizeText();calc();}
 category.addEventListener('change',applyCategory);
-// Responsive editing defaults to readable fields. A4 view remains available.
 const wrap=document.querySelector('.sheetwrap');function fit(){wrap.style.setProperty('--fit',Math.min(1,wrap.clientWidth/794))};new ResizeObserver(fit).observe(wrap);$('fitToggle').onclick=()=>{wrap.classList.toggle('fit');$('fitToggle').textContent=wrap.classList.contains('fit')?'Удобный ввод':'Лист А4';fit();resizeText()};
-// Keep existing local archive, do not overwrite a recipe on category selection.
 const originalFresh=fresh,originalOpen=openDoc,originalSave=save,originalGet=get,originalCalc=calc,originalPrint=printDoc;
 fresh=function(t='gold'){autoValues={};lastCategory='';originalFresh(t);for(const k of ['brand','legal','author','approver'])if(lastBrand[k])field(k).value=lastBrand[k];if(lastBrand.logo){logo=lastBrand.logo;$('logoimg').src=logo}document.querySelectorAll('.autofilled').forEach(e=>e.classList.remove('autofilled'));$('autoStatus').textContent='Выберите категорию для автозаполнения';resizeText();fit()};
-// Original template buttons call fresh at click time. Reopening uses saved data, not current defaults.
 openDoc=function(d){originalOpen(d);if(!d.logo){logo='';$('logoimg').removeAttribute('src')}autoValues=d.autoValues||{};lastCategory=d.fields.category||'';[...$('rows').rows].forEach((r,i)=>{if(d.rows[i]?.sourceData)r.dataset.sourceData=JSON.stringify(d.rows[i].sourceData)});$('autoStatus').textContent='Сохранённый черновик · поля доступны для редактирования';resizeText();calc();fit()};
 get=function(){let d=originalGet();d.autoValues={...autoValues};d.rows.forEach((r,i)=>{try{r.sourceData=JSON.parse($('rows').rows[i].dataset.sourceData||'null')}catch{}});return d};
 save=function(){let old=active;originalSave();if(active&&$('status').textContent.includes('сохранён локально')){lastBrand={logo};for(const k of ['brand','legal','author','approver'])lastBrand[k]=field(k).value;try{localStorage.setItem('mss-demo-brand',JSON.stringify(lastBrand))}catch{}}};
-// Calculation is based only on confirmed data entered by the user; no fake nutrition or allergen defaults.
 const allergyNames=[...$('allergy').querySelectorAll('input')].map(e=>e.value);const dialog=document.createElement('dialog');dialog.className='data-dialog';dialog.innerHTML='<h2>Подтверждённые данные сырья</h2><p class="muted">На 100 г используемого ингредиента. Источник — этикетка, спецификация поставщика или проверенная база. Отметьте подтверждение, включая отсутствие аллергенов.</p><div id="dataRows"></div><div class="row"><button class="primary" id="applyData">Применить</button><button class="secondary" id="cancelData">Отмена</button></div>';document.body.append(dialog);let dataTargets=[];let lastNutritionAuto={};let lastAllergyAuto=new Set();
 $('ingredientData').onclick=()=>{let root=$('dataRows');root.replaceChildren();dataTargets=[...$('rows').rows].filter(r=>r.querySelector('input').value.trim());if(!dataTargets.length){$('autoStatus').textContent='Сначала внесите названия ингредиентов';return}for(let r of dataTargets){let name=r.querySelector('input').value;let d={};try{d=JSON.parse(r.dataset.sourceData||'{}')||{}}catch{};if(d.name!==name)d={};let div=document.createElement('div');div.className='data-row';let h=document.createElement('b');h.textContent=name;div.append(h);let grid=document.createElement('div');grid.className='data-grid';for(let [k,label] of [['kcal','Ккал'],['p','Белки'],['f','Жиры'],['c','Углеводы']]){let l=document.createElement('label');l.textContent=label;let i=document.createElement('input');i.type='number';i.min='0';i.step='0.01';i.dataset.k=k;i.value=d[k]??'';l.append(i);grid.append(l)}div.append(grid);let l=document.createElement('label');l.textContent='Источник';let i=document.createElement('input');i.dataset.k='source';i.placeholder='Этикетка / спецификация';i.value=d.source||'';l.append(i);div.append(l);let checks=document.createElement('div');checks.className='data-check';for(let a of allergyNames){let l=document.createElement('label');let cb=document.createElement('input');cb.type='checkbox';cb.value=a;cb.dataset.a='1';cb.checked=(d.allergens||[]).includes(a);l.append(cb,document.createTextNode(a));checks.append(l)}div.append(checks);let ok=document.createElement('label');ok.className='data-check';let cb=document.createElement('input');cb.type='checkbox';cb.dataset.k='verified';cb.checked=!!d.verified;ok.append(cb,document.createTextNode('Данные и состав проверены'));div.append(ok);root.append(div)}dialog.showModal()};
 $('cancelData').onclick=()=>dialog.close();$('applyData').onclick=()=>{[...$('dataRows').children].forEach((div,i)=>{let d={name:dataTargets[i].querySelector('input').value,allergens:[...div.querySelectorAll('[data-a]:checked')].map(e=>e.value)};for(let e of div.querySelectorAll('[data-k]'))d[e.dataset.k]=e.type==='checkbox'?e.checked:e.value;dataTargets[i].dataset.sourceData=JSON.stringify(d)});dialog.close();calc();};
 function recomputeVerified(){let rows=[...$('rows').rows].filter(r=>[...r.querySelectorAll('input')].some(e=>e.value.trim()));let valid=rows.length>0;let sums={kcal:0,p:0,f:0,c:0}, a=new Set();for(let r of rows){let [name,gross,net]=[...r.querySelectorAll('input')].map(e=>e.value);let d;try{d=JSON.parse(r.dataset.sourceData||'null')}catch{};if(!d||d.name!==name||!d.verified||!String(d.source||'').trim()||!net||!Number.isFinite(+net)||+net<=0||Object.keys(sums).some(k=>d[k]===''||d[k]==null||!Number.isFinite(+d[k])||+d[k]<0)){valid=false;continue}for(let k in sums)sums[k]+=Number(d[k])*Number(net)/100;for(let x of d.allergens||[])a.add(x)}let y=Number(field('yield').value);for(let k in sums){let e=field(k);if(valid&&y>0){if(!e.value||e.value===lastNutritionAuto[k]){e.value=String(Math.round(sums[k]*100/y*100)/100);lastNutritionAuto[k]=e.value}}else if(Object.hasOwn(lastNutritionAuto,k)&&e.value===lastNutritionAuto[k]){e.value='';delete lastNutritionAuto[k]}}for(let e of $('allergy').querySelectorAll('input')){if(valid&&a.has(e.value)){if(!e.checked){e.checked=true;lastAllergyAuto.add(e.value)}}else if(lastAllergyAuto.has(e.value)){e.checked=false;lastAllergyAuto.delete(e.value)}}const st=$('autoStatus');if(valid&&y>0)st.textContent='КБЖУ рассчитаны по введённым данным. Проверьте потери питательных веществ и аллергены.';else if(st.textContent.startsWith('КБЖУ рассчитаны'))st.textContent='КБЖУ и аллергены: не хватает подтверждённых данных сырья или выхода.';const note=$('allergyReview');if(note)note.textContent=valid?'Состав сырья указан пользователем; требуется итоговая проверка.':'Сведения об аллергенах требуют проверки; пустые отметки не означают их отсутствие.';}
 calc=function(){originalCalc();recomputeVerified()};
 $('useNet').onclick=()=>{let n=[...$('rows').rows].reduce((a,r)=>a+(Number(r.querySelectorAll('input')[2].value)||0),0);if(n>0&&confirm('Использовать сумму нетто как фактический выход? Подтвердите, что нет изменения массы при обработке.')){field('yield').value=n;calc()}};
-// Do not leave stale auto provenance when starting/reopening another document.
 const fresh2=fresh;fresh=function(t){lastNutritionAuto={};lastAllergyAuto=new Set();fresh2(t)};
 const get2=get;get=function(){let d=get2();d.nutritionAuto={...lastNutritionAuto};d.allergyAuto=[...lastAllergyAuto];return d};
 const open2=openDoc;openDoc=function(d){open2(d);lastNutritionAuto={...(d.nutritionAuto||{})};lastAllergyAuto=new Set(d.allergyAuto||[]);calc()};
 $('paper').addEventListener('input',e=>{let k=e.target.dataset.f;if(k&&Object.hasOwn(autoValues,k)&&e.target.value!==autoValues[k]){delete autoValues[k];e.target.classList.remove('autofilled')}if(k&&Object.hasOwn(lastNutritionAuto,k)&&e.target.value!==lastNutritionAuto[k])delete lastNutritionAuto[k];if(e.target.type==='checkbox')lastAllergyAuto.delete(e.target.value);if(e.target.tagName==='TEXTAREA')resizeText(e.target)});
 preparePrint=function(){document.querySelectorAll('.printvalue').forEach(e=>e.remove());document.querySelectorAll('#paper input:not([type=checkbox]):not([type=file]),#paper textarea,#paper select').forEach(e=>{let v=document.createElement('span');v.className='printvalue';v.textContent=e.type==='date'&&e.value?e.value.split('-').reverse().join('.'):e.value;e.after(v)});[...$('rows').rows].forEach(r=>r.classList.toggle('empty-print',[...r.querySelectorAll('input')].every(e=>!e.value)));};
 printDoc=function(){preparePrint();let p=$('paper');p.classList.add('print-check');let h=p.offsetHeight;p.classList.remove('print-check');if(h>1124){$('status').textContent='Лист переполнен — сократите текст или число строк';return}window.print()};
-// Older Android file viewers may lack crypto.randomUUID.
 if(!crypto.randomUUID){try{crypto.randomUUID=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)}catch{}}
 const note=document.createElement('div');note.id='allergyReview';note.className='screen-only';note.style.cssText='font-size:10px;margin-top:3px;color:#555';$('allergy').after(note);calc();
-// Original addrow handler captured old calc before patch on first init; bind again.
 document.querySelectorAll('#rows input').forEach(e=>e.oninput=calc);
 const addrow2=addrow;addrow=function(d){addrow2(d);let r=$('rows').lastElementChild;if(d?.sourceData)r.dataset.sourceData=JSON.stringify(d.sourceData);r.querySelectorAll('input').forEach(e=>e.oninput=calc)};
 
@@ -2878,16 +2812,13 @@ const f22=fresh;fresh=function(t){storageConfirmed=false;f22(t);updateStorage()}
 const o22=openDoc;openDoc=function(d){o22(d);storageConfirmed=!!d.storageConfirmed && !!d.fields.storage && !!d.fields.transport;updateStorage()};
 const g22=get;get=function(){const d=g22();d.storageConfirmed=storageConfirmed;return d};
 $('paper').addEventListener('input',e=>{if(['temp','life','storage','sale','transport','step0','step1','step2','step3','title','yield'].includes(e.target.dataset.f)||e.target.closest('#rows')){if(storageConfirmed){storageConfirmed=false;updateStorage()}}});
-// Ingredient-name hints are separate from verified checkboxes. Never infer absence.
 const suggest=document.createElement('div');suggest.className='screen-note';suggest.id='allergySuggest';$('allergyReview').after(suggest);
 const patterns=[["Рыба",/лосос|форел|тун[её]ц|угор|с[её]мг|рыб[аы]|сурими|масаг[оа]|тобик[оа]|икр[аы]/iu],["Ракообразные",/кревет|краб|лангуст|омар|ракообразн/iu],["Моллюски",/кальмар|миди|осьминог|гребеш|устриц|моллюск/iu],["Молоко",/сыр(?!ь[еёя])|сливки|молок|маскарпоне|творог|казеин|сыворотк|сливочн[а-я]+ масл/iu],["Яйцо",/яйц|омлет|майонез|меланж|яичн/iu],["Соя",/соев|со[яиюе](?:\s|$)|тофу|мисо|эдамам/iu],["Кунжут",/кунжут|тахин/iu],["Глютен",/пшенич|сухар|панировк|мука|ячмен|ржан|ов[её]с|овсян|кляр|темпур|солод|сейтан/iu],["Арахис",/арахис/iu],["Горчица",/горчиц/iu],["Орехи",/миндал|фундук|кешью|фисташ|грецк|пекан|макадами|бразильск[а-я]+ орех/iu],["Сельдерей",/сельдере/iu],["Люпин",/люпин/iu],["Сульфиты",/сульфит|диоксид серы|(?:^|\W)[EЕ]\s*22[0-8](?!\d)/iu],["Аспартам",/аспартам|(?:^|\W)[EЕ]\s*951(?!\d)/iu]];
 const c22=calc;calc=function(){c22();const names=[...$('rows').rows].map(r=>r.querySelector('input').value).join(' ');const candidates=patterns.filter(([n,re])=>re.test(names)).map(x=>x[0]);suggest.textContent=candidates.length?'Проверить по составу: '+candidates.join(', ')+'.':'Аллергены будут уточнены по ингредиентам.';};
 
 $('paper').addEventListener('input',e=>{if(['title','brand','legal'].includes(e.target.dataset.f)&&category.value){const f=field('scope');if(!f.value||f.value===autoValues.scope){f.value=scopeText();autoValues.scope=f.value;resizeText()}}});
-// Confirmed nutrition is a calculation, not laboratory verification. Draft marking remains until external approval.
 updateStorage();calc();
 
-// 2.5: compact presentation, preserving the full allergy inventory and saved fields.
 function refreshAllergySummary(){const chosen=[...$('allergy').querySelectorAll('input:checked')].map(e=>e.value);$('allergySummary').textContent=chosen.length?'Указаны: '+chosen.join(', ')+'.':'Сведения об аллергенах не указаны.';}
 const compactCalc=calc;calc=function(){compactCalc();refreshAllergySummary()};
 const compactFresh=fresh;fresh=function(t){compactFresh(t);$('allergyEditor').open=false;refreshAllergySummary()};
@@ -2895,7 +2826,6 @@ const compactOpen=openDoc;openDoc=function(d){compactOpen(d);$('allergyEditor').
 $('paper').addEventListener('change',e=>{if(e.target.closest('#allergy'))refreshAllergySummary()});
 $('paper').addEventListener('input',e=>{if(e.target.closest('#rows')||e.target.dataset.f==='yield')refreshAllergySummary()});
 const compactPrint=preparePrint;preparePrint=function(){refreshAllergySummary();compactPrint()};
-// Move the previous hints outside the closed editor on screen, but never into printed output.
 $('allergyEditor').after($('allergySuggest'));$('allergySuggest').after($('allergyReview'));
 refreshAllergySummary();
 
@@ -2909,7 +2839,6 @@ field('date').readOnly=true;fillResponsible();
 const rd=document.createElement('dialog');rd.className='data-dialog';rd.innerHTML='<h2>Ответственные лица</h2><p class="muted">Укажите один раз. Имена автоматически подставляются в новые ТТК. Подпись остаётся для фактического утверждения.</p><label>Разработал<input id="defaultAuthor"></label><label>Утвердил<input id="defaultApprover"></label><div class="row"><button id="saveResponsible" class="primary">Сохранить</button><button id="cancelResponsible" class="secondary">Отмена</button></div>';document.body.append(rd);
 $('responsibleSettings').onclick=()=>{$('defaultAuthor').value=lastBrand.author||responsibleDefaults.author;$('defaultApprover').value=lastBrand.approver||responsibleDefaults.approver;rd.showModal()};
 $('cancelResponsible').onclick=()=>rd.close();$('saveResponsible').onclick=()=>{const a=$('defaultAuthor').value.trim(),b=$('defaultApprover').value.trim();if(!a||!b)return;lastBrand={...lastBrand,author:a,approver:b};try{localStorage.setItem('mss-demo-brand',JSON.stringify(lastBrand))}catch{ $('status').textContent='Не удалось сохранить настройки на устройстве';return}field('author').value=a;field('approver').value=b;fillResponsible();rd.close();$('status').textContent='✓ Ответственные лица сохранены для новых ТТК'};
-// Retain the four original reference images in the template cards; no synthetic miniature.
 
 function fitsA4(p=$('paper')){const footer=p.querySelector('.paperfoot');return !!footer&&p.clientHeight>0&&p.scrollHeight<=p.clientHeight+1&&footer.getBoundingClientRect().bottom<=p.getBoundingClientRect().bottom-12}
 function fitA4Modes65(p){p.classList.remove('tight','dense28');p.classList.add('print-check');let mode='Стандартный';let ok=fitsA4(p);if(!ok){p.classList.add('tight');mode='Компактный';ok=fitsA4(p)}if(!ok){p.classList.add('dense28');mode='Плотный';ok=fitsA4(p)}return {ok,mode}}
@@ -2951,7 +2880,6 @@ $('driveDownload').onclick=()=>{const {filename,data}=backup27();const url=URL.c
 let gisPromise;function loadGIS27(){if(window.google?.accounts?.oauth2)return Promise.resolve();if(!gisPromise)gisPromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';script.onload=resolve;script.onerror=()=>{gisPromise=null;reject(Error('Google недоступен'))};document.head.append(script)});return gisPromise}
 $('driveConnect').onclick=async()=>{const st=$('driveStatus'),id=$('driveClientInput').value.trim();if(!/^[\w.-]+\.apps\.googleusercontent\.com$/.test(id)){st.textContent='Укажите действительный OAuth Client ID';return}driveClientId=id;try{localStorage.setItem('mss-drive-client-id',id);await loadGIS27();const client=google.accounts.oauth2.initTokenClient({client_id:id,scope:'https://www.googleapis.com/auth/drive.file',error_callback:e=>{st.textContent='Вход не завершён: '+e.type},callback:async token=>{if(token.error){st.textContent='Google: '+token.error;return}try{const {filename,data}=backup27();const boundary='mss_'+crypto.randomUUID();const body=new Blob(['--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name:filename,mimeType:'application/json'})+'\r\n--'+boundary+'\r\nContent-Type: application/json\r\n\r\n',data,'\r\n--'+boundary+'--\r\n']);const r=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name',{method:'POST',headers:{Authorization:'Bearer '+token.access_token,'Content-Type':'multipart/related; boundary='+boundary},body});if(!r.ok)throw Error('HTTP '+r.status);const result=await r.json();st.textContent='✓ Загружено: '+result.name;$('status').textContent='✓ Резервная копия на Google Диске'}catch(e){st.textContent='Ошибка загрузки: '+e.message}}});client.requestAccessToken({prompt:'consent'})}catch(e){st.textContent=e.message}};
 
-// 2.7.3: remove the last row, protect populated rows, keep the saved row count.
 function updateRecipeActions(){const b=$('recipeMinus');if(b)b.disabled=$('rows').rows.length<=1}
 function removeRecipeRow(){
  const rows=$('rows');if(rows.rows.length<=1)return;
@@ -3092,7 +3020,6 @@ function storeCatalog29(next,hidden,explicitVisibleKey=null){
 }
 const previousRemember29=rememberIngredients28;
 rememberIngredients28=function(){
- // Saving a recipe cannot silently overwrite a separately edited catalog entry or restore a deleted item.
  const next=Object.assign(Object.create(null),catalog28);
  for(const row of $('rows').rows){
   const n=row.querySelector('input').value.trim(),k=key28(n),d=source28(row);
@@ -3295,7 +3222,6 @@ function allergyEvidence85(name,data){
  return {confirmed:!!confirmed,values:[...new Set([...declared,...(confirmed?[]:patterns.filter(([n,re])=>re.test(name)).map(([n])=>n))])]};
 }
 candidateAllergies27=function(){const a=new Set(),checked=new Set([...$('allergy').querySelectorAll('input:checked')].map(e=>e.value));for(const row of $('rows').rows){const name=row.querySelector('input').value.trim();if(!name)continue;const ev=allergyEvidence85(name,source28(row));for(const n of ev.values)if(!checked.has(n)&&(ev.confirmed||!allergyReviewed28))a.add(n)}return [...a]};
-// Readiness is already refreshed by finalCalc28; no second calculation wrapper is needed.
 document.querySelectorAll('#rows input').forEach(e=>e.oninput=calc);refreshProduction30();updateReady28();render();
 
 /* 3.1: keep old archive; starter recipes are explicitly incomplete until measured. */
@@ -3320,7 +3246,6 @@ function openStarter31(t){fresh($('theme').value);type30.value=t.dish?'dish':'pf
  for(let i=0;i<t.steps.length;i++){field('step'+i).value=t.steps[i];delete autoValues['step'+i]}for(const k of ['temp','life','storage','sale','transport','kcal','p','f','c']){field(k).value='';delete autoValues[k]}
  storageConfirmed=false;allergyReviewed28=false;resetOutputConfirmation30();refreshProduction30();updateStorage();resizeText();calc();dirtyMark28();$('status').textContent='Заготовка · внесите реальные массы, состав, режимы и подтверждения';}
 for(const t of starters31){const b=document.createElement('button');b.type='button';b.className='starter-card31';const h=document.createElement('b');h.textContent=t.name;const desc=document.createElement('span');desc.textContent=t.sub;b.append(h,desc);b.onclick=()=>openStarter31(t);$('starter31').append(b)}
-// Compare meaningful source data, not UI settings, timestamps, or signatures. Recursively include upstream sources.
 function stable31(v){if(v===undefined||v===null)return null;if(Array.isArray(v))return v.map(stable31);if(typeof v==='object')return Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable31(v[k])]));return v}
 function hash31(value){const str=JSON.stringify(stable31(value));let a=2166136261,b=5381;for(let i=0;i<str.length;i++){a=Math.imul(a^str.charCodeAt(i),16777619);b=Math.imul(b,33)^str.charCodeAt(i)}return (a>>>0).toString(16)+'-'+(b>>>0).toString(16)}
 function stamp31(ref,all,seen=new Set(),memo=new Map()){
@@ -3350,7 +3275,6 @@ $('paper').addEventListener('input',e=>{if(e.target.closest('#rows'))refreshLink
 const minus31=$('recipeMinus').onclick;$('recipeMinus').onclick=()=>{minus31();refreshLinks31()};
 
 const print31=printDoc;printDoc=function(){if(refreshLinks31().length){$('status').textContent='Проверьте связанные ПФ перед печатью.';renderLinks31();linkDialog31.showModal();return}print31()};
-// Debounce searches and cache ingredient suggestions until the actual name set changes.
 let datalistStamp31='';const datalistFn31=updateDatalist28;updateDatalist28=function(){const sig=JSON.stringify(catalogEntries28().map(i=>i.name));if(sig===datalistStamp31)return;datalistStamp31=sig;datalistFn31()};
 function debounce31(fn,ms=110){let timer;return function(){clearTimeout(timer);timer=setTimeout(fn,ms)}}
 $('catalogSearch29').oninput=debounce31(renderCatalog29);$('pfSearch30').oninput=debounce31(renderPf30);$('ingredientSearch28').oninput=debounce31(renderIngredients28);$('search').oninput=debounce31(render);
@@ -3405,7 +3329,6 @@ function tab34(v){if(!['recipe','technology','nutrition','control','all'].includ
 tabs34.onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;if($('paper').closest('.sheetwrap').classList.contains('fit')&&b.dataset.tab!=='all')$('fitToggle').click();tab34(b.dataset.tab)};
 const beforeFresh34=fresh;fresh=function(t){beforeFresh34(t);resetFit37();tab34('recipe')};
 const beforeOpen34=openDoc;openDoc=function(d){beforeOpen34(d);resetFit37();tab34('recipe')};
-// Brand controls must reveal the original paper header before focus.
 for(const b of $('tools32').querySelectorAll('button'))if(b.textContent==='Бренд'||b.textContent==='Логотип')b.addEventListener('click',()=>tab34('all'),true);
 const fitToggle34=$('fitToggle').onclick;$('fitToggle').onclick=()=>{if(!$('paper').closest('.sheetwrap').classList.contains('fit'))tab34('all');fitToggle34()};
 for(const [i,b] of [...$('starter31').children].entries()){const el=document.createElement('span');el.className='starter-icon34';el.innerHTML=icon33(i===6?'dish':'pf');b.prepend(el)}
@@ -3567,7 +3490,6 @@ name35=function(name,sub,key){
 };
 $('catalogSearch29').oninput=debounce31(renderCatalog29);
 $('pfSearch30').oninput=debounce31(renderPf30);
-// Additional safe checks: no changes to saved recipes or ingredient data.
 const qa38=qa36.onclick;
 qa36.onclick=async()=>{
  await qa38();
@@ -3747,7 +3669,6 @@ const go41=go;go=function(id){go41(id);if(id==='editor'){editorScroll41.scrollTo
 const open41=openDoc;openDoc=function(d){open41(d);editorScroll41.scrollTop=0};
 const fresh41=fresh;fresh=function(t){fresh41(t);editorScroll41.scrollTop=0};
 const tab41=tab34;tab34=function(v){tab41(v);if($('editor').classList.contains('active'))editorScroll41.scrollTop=0};
-// Hide the duplicate draft note only when empty; keep errors and save confirmations visible.
 $('editor').querySelector('.editor-bar32').setAttribute('aria-label','Управление технологической картой');
 
 /* 3.6.0: select raw ingredients and linked PF in one session, then enter grams. */
@@ -3853,7 +3774,6 @@ function addSelection42(){
  tab34('recipe');$('status').textContent='✓ Добавлено: '+entries.length+' · заполните брутто и нетто';
  if(first)requestAnimationFrame(()=>{first.scrollIntoView({block:'center',behavior:'auto'})});
 }
-// Delete a selected recipe row without changing printed columns or numbers.
 function refreshDelete42(){
  const rows=$('rows');[...rows.rows].forEach((row,i)=>{
   const cell=row.cells[0];if(!cell)return;
@@ -3905,7 +3825,6 @@ function openRecipePicker44(row){
  pickerHint42.textContent=current?'Замена: '+current+'. Первый выбранный продукт заменит строку, остальные добавятся. Вес заменённой строки нужно заполнить заново.':'Отметьте сырьё и полуфабрикаты. Граммовки заполните после добавления.';
  picker30('raw');$('pickRaw30').setAttribute('autofocus','');ingredientDialog28.showModal();$('pickRaw30').focus({preventScroll:true});pickerRoot42.scrollTop=0;
 }
-// Existing rows, including restored documents, are configured by enhanceRow28.
 [...$('rows').rows].forEach(enhanceRow28);
 
 /* The original printed net total is retained; the editor gets two live totals. */
@@ -3967,8 +3886,6 @@ notes43.hidden=true;notes43.style.display='none';
 const studio47=scroll47.querySelector('.studio-tools28');studio47.hidden=true;studio47.style.display='none';
 const help47=scroll47.querySelector('.document-help')?.parentElement;if(help47)assign47(help47,'control');
 assign47($('linkStatus31'),'recipe');
-// Only the dedicated A4 dialog is available; the old inline fit control is kept
-// for compatibility with existing code and no longer toggles an editing mode.
 $('fitToggle').onclick=()=>$('preview28').click();
 const priorTab47=tab34;
 tab34=function(v){
@@ -4080,7 +3997,6 @@ readyPremium48.append(readyText48,readyBar48,readyNote48);$('check28').before(re
 function refreshPremium48(){const a=readiness28(),n=a.filter(x=>x[1]==='ok').length;readyBar48.max=a.length;readyBar48.value=n;readyText48.textContent='Проверено: '+n+' из '+a.length+' разделов'}
 const readyPrev48=updateReady28;let readyTick48=0;updateReady28=function(){readyPrev48();if(!readyTick48)readyTick48=requestAnimationFrame(()=>{readyTick48=0;if($('editor').classList.contains('active'))refreshPremium48()})};
 refreshPremium48();
-// Pilot: verified nutrition only; no changes to markup or storage schema.
 function verifiedNutritionPilot(rows,yieldGrams){
  const keys=['kcal','p','f','c'],sums={kcal:0,p:0,f:0,c:0},allergens=new Set(),missing=[];
  let count=0;
@@ -4097,7 +4013,6 @@ function verifiedNutritionPilot(rows,yieldGrams){
  const y=Number(yieldGrams),complete=count>0&&missing.length===0&&Number.isFinite(y)&&y>0;
  return {complete,missing,allergens:[...allergens],per100:complete?Object.fromEntries(keys.map(k=>[k,Math.round(sums[k]*100/y*100)/100])):null};
 }
-// Nutrition uses the live raw catalog only for its four values; allergen snapshots and PF links remain independent.
 function estimateNutrition86(rows,yieldGrams,estimated,lookup){
  const keys=['kcal','p','f','c'],sums={kcal:0,p:0,f:0,c:0},missing=[],unverified=[];
  let count=0;
@@ -4176,7 +4091,6 @@ recomputeVerified=function(){
  const rowKeys=rows.map((n,i)=>'r'+i);
  const rowNames=rows.map(n=>n.querySelectorAll('h3').length?[...n.querySelectorAll('h3')].map(h=>h.textContent.trim()).join(' / '):n.matches('.fields')?'Название и категория':n.matches('.facts')?'Выход и количество':'Раздел');
  rows.forEach((n,i)=>n.dataset.d50Row=rowKeys[i]);
- // Remember baseline text in attributes; restore on every application without changing input fields.
  for(const h of original.querySelectorAll('h3,h2')){h.dataset.d50OriginalTitle=[...h.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('')}
  function clone(x){return JSON.parse(JSON.stringify(x))}
  function read(){try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch{return {}}}
@@ -4266,7 +4180,6 @@ recomputeVerified=function(){
    const n=document.createElement('div');n.className='d50-added d50-draft';n.textContent='ПРОЕКТ · Часть разделов скрыта в настройках оформления. Проверьте полноту ТТК перед утверждением.';footer.before(n);if(c.order.length)mark(n,'order',950)
   }
  }
- // Existing A4 preview and native PDF path use exactly the same design application.
  const prevPrep=preparePrint;preparePrint=function(){prevPrep();apply(original,cfg(saved,original.dataset.theme))};
  const prevClone=paperClone36;paperClone36=function(){const p=prevClone();apply(p,cfg(saved,p.dataset.theme));return p};
  const dlg=document.createElement('dialog');dlg.id='ttkDesigner50';
@@ -4362,7 +4275,6 @@ recomputeVerified=function(){
  $('d50Line').onclick=()=>{if(current().extras.length>=6)return;current().extras.push({kind:'line',title:'',text:''});renderExtras();queuePreview()};
  $('d50Save').onclick=()=>{if(!ok)return;const next={};for(const t of themes)next[t]=normalize(cfg(draft,t));try{localStorage.setItem(KEY,JSON.stringify(next));saved=next;restore(original);dlg.close();$('status').textContent='✓ Оформление ТТК сохранено локально'}catch(e){$('d50Status').textContent='Не удалось сохранить оформление';}};
  $('d50Close').onclick=()=>dlg.close();dlg.addEventListener('close',()=>{clearTimeout(timer);sequence++;const frame=$('d50Frame');frame.onload=null;frame.removeAttribute('srcdoc')});new ResizeObserver(scale).observe($('d50FrameBox'));
- // Revert temporary document title changes after system print / normal preview.
  const prevPreview=$('preview28').onclick;$('preview28').onclick=function(){try{prevPreview()}finally{restore(original)}};
  const prevPrintDesign=printDoc;printDoc=function(){prevPrintDesign();if($('status').textContent.includes('не помещается'))restore(original)};
  window.addEventListener('afterprint',()=>restore(original));
@@ -4384,7 +4296,6 @@ function deleteTtk51(id){
  }
  if(!confirm('Удалить ТТК «'+name+'» ('+(doc.fields?.code||'без номера')+')?\nТТК и её локальный черновик будут удалены. При включённой синхронизации удаление распространится на все входы. Если это ТТК с несколькими выходами ПФ, будут удалены все её выходы. Отменить действие нельзя.'))return;
  const nextDocs=docs.filter(d=>d.id!==id),nextRecovery={...recovery28};delete nextRecovery[id];
- // Commit both stores before mutating live state; roll back on storage failure.
  if(!writeLocal28('mss-drafts-v28',nextRecovery)){alert('Не удалось удалить ТТК: ошибка сохранения черновиков.');return}
  if(!writeLocal28('mss-deleted-docs-v77',[...new Set([...oldDeleted77,id])])){writeLocal28('mss-drafts-v28',recovery28);alert('Не удалось записать удаление.');return}
  if(!writeLocal28('mss-demo-v2',nextDocs)){writeLocal28('mss-deleted-docs-v77',oldDeleted77);writeLocal28('mss-drafts-v28',recovery28);alert('Не удалось удалить ТТК: ошибка локального хранения.');return}
@@ -4433,7 +4344,6 @@ function decorate(root,items,kind){
   box.removeAttribute('aria-hidden');box.setAttribute('role','button');box.setAttribute('tabindex','0');box.setAttribute('aria-label','Изменить фото: '+item.name);box.onclick=open;box.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}};
   row.querySelectorAll('.table-actions35 button').forEach(b=>{
    const label=b.textContent.trim();b.title=label;b.setAttribute('aria-label',label+': '+item.name);
-   // All existing actions remain accessible through icon, title and aria-label.
    if(b.querySelector('svg'))for(const node of [...b.childNodes])if(node.nodeType===3){const s=el35('span','agxActionText',node.textContent);node.replaceWith(s)}
   });
   if(kind==='raw'&&!present(d.loss)){row.querySelector('.table-cell35:nth-child(3) span').textContent=d.rawUse30==='direct'?'Не указано':'Не указано'}
@@ -4549,7 +4459,6 @@ function lossMath21(g,n,p,side){
  const priorCalc=calc;calc=function(){priorCalc();refresh()};
  const priorAdd=addrow;addrow=function(d){priorAdd(d);const row=$('rows').lastElementChild;resetIfChanged(row);if(d&&Object.hasOwn(d,'lossOverride21'))row.dataset.lossOverride21=String(d.lossOverride21??'');if(d?.lossAnchor21)row.dataset.lossAnchor21=d.lossAnchor21;if(d?.lossLast21)row.dataset.lossLast21=d.lossLast21;decorate(row)};
  const priorGet=get;get=function(){const d=priorGet();d.rows.forEach((r,i)=>{const row=$('rows').rows[i];if(Object.hasOwn(row.dataset,'lossOverride21'))r.lossOverride21=row.dataset.lossOverride21;if(row.dataset.lossAnchor21)r.lossAnchor21=row.dataset.lossAnchor21;if(row.dataset.lossLast21)r.lossLast21=row.dataset.lossLast21});return d};
- // Process user edits before older event handlers. The older forward calculator must not overwrite the result.
  const handled=new WeakSet();
  applyRowLoss28=function(row){if(handled.has(row))return;const [,g,n]=row.querySelectorAll('input'),p=actualLoss(row);if(!has(n.value)&&has(g.value)){write(row,lossMath21(g.value,n.value,p??0,'gross'));if(p===null)row.dataset.lossOverride21='';row.dataset.lossAnchor21='gross';row.dataset.lossLast21='gross'}};
  document.addEventListener('input',e=>{
@@ -4566,7 +4475,6 @@ function lossMath21(g,n,p,side){
  },true);
  const priorReady=readiness28;readiness28=function(){const a=priorReady();const missing=[...$('rows').rows].some(r=>r.querySelector('input').value.trim()&&actualLoss(r)===null);if(missing)a.push(['Потери сырья','warn','Укажите процент потерь или фактические брутто и нетто.']);return a};
  refresh();
- // Recipe inputs are already handled in the capturing paper input listener; remove duplicate target handlers.
  for(const row of $('rows').rows)for(const input of row.querySelectorAll('input'))input.oninput=null;
  const finalAdd66=addrow;addrow=function(d){finalAdd66(d);for(const input of $('rows').lastElementChild.querySelectorAll('input'))input.oninput=null};
 })();
@@ -4587,7 +4495,6 @@ function loadTemplatePreviews67(){
 function applyTemplatePreviews67(){for(const img of document.querySelectorAll('[data-template-preview67]')){const src=templatePreviews67[Number(img.dataset.templatePreview67)];if(src&&img.getAttribute('src')!==src)img.src=src}}
 templates.addEventListener('toggle',()=>{if(templates.open)loadTemplatePreviews67().catch(()=>{})});
 base.querySelector('.hero').after(templates,starters);
-// 3.6.48: separate template picker; never scroll the outer application into the ingredient base.
 const picker48=document.createElement('dialog');
 picker48.className='template-picker48';picker48.setAttribute('aria-labelledby','pickerTitle48');
 picker48.innerHTML='<div class="picker-head48"><div><h2 id="pickerTitle48">Создать ТТК</h2><small>Выберите шаблон · 4 дизайна · А4</small></div><button type="button" class="secondary">Закрыть</button></div><div class="picker-scroll48"><div class="grid picker-grid48"></div></div>';
@@ -4615,7 +4522,6 @@ hero.after(controls);
 controls.children[0].onclick=()=>templateAccess33();
 controls.children[1].onclick=()=>{go('ingredients');setBasePane30('raw');openCatalog29()};
 controls.children[2].onclick=()=>$('newPf30').click();
-// 3.6.46: transparent raster illustrations extracted from approved mockup.
 const iconAtlas46='data:image/webp;base64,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';
 const iconProbe46=new Image();let finishAtlas74;const atlasReady74=new Promise(resolve=>{finishAtlas74=resolve});iconProbe46.onerror=()=>finishAtlas74();
 iconProbe46.onload=()=>{try{
@@ -4687,7 +4593,6 @@ async function syncShared69(){
  if(plan.remoteChanged||!remote)await cloudModule66.saveSharedV2(plan.merged,remote?.revision);
  ensureUnchanged();
  const v=plan.view,memoryStale=docsRaw65!==raw['mss-demo-v2']||JSON.stringify(catalog28)!==JSON.stringify(local.ingredients)||JSON.stringify([...hiddenSet29].sort())!==JSON.stringify([...local.hidden].sort());
- // Refresh same-origin tab caches before applying the canonical cloud snapshot.
  docsRaw65=raw['mss-demo-v2'];docs=local.docs;catalog28=local.ingredients;hiddenSet29=new Set(local.hidden);
  if(plan.localChanged){
   try{
@@ -4749,7 +4654,6 @@ function refreshHomePhotos37(){
  for(const [i,key] of ['raw','pf','dish'].entries()){const b=$('metrics32').children[i];if(!b)continue;const art=b.querySelector('.metric-icon33');if(!art)continue;drawHomePhoto37(art,'metric',key,key,key);if(!b.dataset.photoAction37){b.dataset.photoAction37='1';const old=b.onclick;b.onclick=()=>homePhotoEdit37?openProductPhoto40('metric',key,key):old?.call(b)}}
 }
 
-// Isolate the six original category illustrations, without rectangular backgrounds.
 const catArt32=new Image();let finishCats74;const catsReady74=new Promise(resolve=>{finishCats74=resolve});catArt32.onerror=()=>finishCats74();
 catArt32.onload=()=>{try{
  const w=Math.floor(catArt32.naturalWidth/6),h=catArt32.naturalHeight;if(!w||!h)return;
@@ -4758,8 +4662,6 @@ catArt32.onload=()=>{try{
   const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)continue;
   ctx.drawImage(catArt32,i*w,0,w,h,0,0,w,h);
   const im=ctx.getImageData(0,0,w,h),p=im.data,visited=new Uint8Array(w*h),q=[];
-  // The source uses a pale cyan backdrop. Flood only the connected backdrop from tile edges,
-  // retaining the lighter rice and other colors inside each food illustration.
   function eligible(j){const k=j*4,R=p[k],G=p[k+1],B=p[k+2];return R>=130&&G>=170&&B>=185&&B-R>=9&&G-R>=3&&B>=G-5}
   function add(j){if(j<0||j>=w*h||visited[j]||!eligible(j))return;visited[j]=1;q.push(j)}
   for(let x=0;x<w;x++){add(x);add((h-1)*w+x)}
@@ -4767,12 +4669,10 @@ catArt32.onload=()=>{try{
   for(let z=0;z<q.length;z++){const j=q[z],x=j%w,y=Math.floor(j/w);p[j*4+3]=0;if(x>0)add(j-1);if(x<w-1)add(j+1);if(y>0)add(j-w);if(y<h-1)add(j+w)}
   const src=p.slice();for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const k=(y*w+x)*4;if(src[k+3]<240||src[k-1]<240||src[k+7]<240||src[k-w*4+3]<240||src[k+w*4+3]<240)continue;for(let t=0;t<3;t++){const a=k+t;p[a]=Math.max(0,Math.min(255,src[a]*1.48-.12*(src[a-4]+src[a+4]+src[a-w*4]+src[a+w*4])))}}
   ctx.putImageData(im,0,0);
-  // Trim transparent padding while preserving the original illustration and aspect ratio.
   let x0=w,y0=h,x1=-1,y1=-1;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(p[(y*w+x)*4+3]>128){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}}
   let result=canvas;
   if(x1>=x0&&y1>=y0){const crop=document.createElement('canvas'),cw=x1-x0+1,ch=y1-y0+1;crop.width=cw+4;crop.height=ch+4;const cc=crop.getContext('2d');if(cc){cc.drawImage(canvas,x0,y0,cw,ch,2,2,cw,ch);result=crop}}
-  // Standard transparent 512px canvas, preserving the source proportions.
   const icon=document.createElement('canvas');icon.width=512;icon.height=512;const ic=icon.getContext('2d');if(ic){const scale=Math.min(470/result.width,470/result.height);const iw=Math.round(result.width*scale),ih=Math.round(result.height*scale);ic.imageSmoothingEnabled=true;ic.imageSmoothingQuality='high';ic.drawImage(result,Math.round((512-iw)/2),Math.round((512-ih)/2),iw,ih);result=icon}
   categoryDefaults37.set(categoryItems32[i][1],result.toDataURL('image/png'));drawHomePhoto37(b.querySelector('.iceCatArt32'),'category',categoryItems32[i][1],categoryItems32[i][1],'dish');
  }
@@ -4808,7 +4708,6 @@ function refreshCards32(states=window.homeState29()){
 const water=document.createElement('div');water.className='iceWater29';water.setAttribute('aria-hidden','true');footer32.after(status);status.after(water);
 const arcticPhoto37=document.createElement('img');arcticPhoto37.className='arcticPhoto37';arcticPhoto37.alt='';arcticPhoto37.decoding='async';arcticPhoto37.onload=()=>water.classList.add('landscapeLoaded37');arcticPhoto37.src='data:image/webp;base64,UklGRjoaAABXRUJQVlA4IC4aAAAQwwCdASqoApYAP3Gkxlw0q7o+K5gMq8AuCWZtfu87BfW6Kx0M6lEjGCx9yFSE5rRNcoeyA4TJL1m0Wdf/Wl0PfadTv9rvZ///b1bey+GeMygf/39jOweys/xn/Gy2M50GfPUf8+Hf0JJGejvu/+f22R/fZpU/2jv/mt73WJjGkyXq5tMhhP0WVy0POonU9kZuBiTsb9N/T4nbhHn9sVFnZhHsQC6rFEboGC/yXJt1FiEglWHxDrD+gnrLEMxspR5cH38+qGvoysPAtlbjDtHKiKREjL31LHjyNElOCz8E9tNFk29Cn8P0EKa9W7JUgneq0vycXWsi85cpdZVrPQUv7uE/g+AVYk58iWiqeiAQsnO8xtvqWkK9ggjdHFaOTB8MhPCTxRn7FDOcAvdJLdds0MTVwrWqrZNu5dl8gELi76n0K8nE2Tv0bDC3X3hwVd9IyylgVCL2sUqVGa4IdnJyLRSvcSzJ3H5iKY3pXkFcaSXVdMiHowVCtScFJcMclMJQo5lCI1s5uEmk+HPscyghNUlp13bhN4GDq0lTH+hD0DmigkLi2aX6cEoEJuNBdn/DbGztoxV1vK9uyTExIW0Y6BhW99FrXeixq4vNxupBMgmkl8pycVBrjazog5cLglOSFMkYDRp3hebkMjV9Lb3UcYemuSm+ADyKCbXTVYfaXIT9LcZis2/yzfy4lRMLv8NZSkss5TS/w/IJnnIj9gcUM68AfkbkOlE2B1XJDg0HaMvwALYVgKLBIw733XwVsxurCDPZ1W/cz6plq3ABHdZllq/lTPsQJdH7ffeCfx0D123RVRVYtrPLpa0geZrSqKgmS1GIjVw7bMzDCO271iEvMwUnhVM+hqWbwdc7SS1SER936vgAgg3i0eY38AWHkmUtRslVinW2TStGAAg2+qM0/NRQwGdTV7wxfnx9ri/d3I12MTa0KmyFUQxsdQ/eKiBMthU+5JzbzOAY62RFDejSO64aZBr7xJt9DHn9p4rIJ7+cEoHP0aqq3kAYRYWQdJD4X5WSofw/ZH7vCh6w+wqYc8JoAzjyaeNoKLnSNFescqx9pTjHflHMeFgbpJXFa2ZvgjzOn7qCJ0VPR+vuH4P5HcE4jzjrJ6/gFTUBP7iUv2BqALZ3KksIEw95239fbaJL5Y4saRagWxUbVVytvglWm0QdiQ/DmCk8SUSMhN5KN09YH19yO4ZVpWk1NsNKdyhgi6bcscxZLap/Xy6WSrn+44xm8vJnxj2DBQm4t3qz1YzDBh/uSdS7ReiC8tECKs4eViUuROY3hdWP//ZeO+WKoFa+ba+LL6HwS2bCtzLZggdIjovIec3KsRYFn0ICvpW3A1AlO/hYLvsXKVJ80b4C1jktYKbQzI7iukU1pcEpfqLk1DlpPgSkYUgDmztV0mXbpKa7GK+wvw4RHpxRwv6LP2z+R/O9pUWcQArs/dCUo1cQh4ulhNf8NCYuaFpoilfpzONpx2fNamrQqYMUsE2sCVMnYhOWHAPgWh2zThxlnsSqIycUROGpmS+bQ9s+Qzl+x/81NFWfFd7NSCiI1cZxWIdb5/xGUnNgPQMLGr67Ff0gPRSUL14+AcBpr4jTO749zSjUOFbo2yTIvEG82QjWkfQPNOcrMacSeQS9Yy5RioaqGjoXMra5TwWt14GwX/Uri8KpXBZJ6mHYwQPGjgjjHnZTck2E/2WkVv6WhfuDkOlC3hYBdCPvXCshMw+ChHqyJwcf5T4bBP/a1tDGvvznVGoLqa8TZWi6tB2dG8uK66z11TQQFOn93hKPzorpJQK2/EBx0r94cmhJ7BVN8e3LRoKa3tOS5JK0w8nAqsUHfULhDL7heJ6b81JABPCn0N9OeC6wqjuu6m58UUCebMlVw8SFS951gngWdT0SfBkOcvEq3W24oVb+hh3Xq5EBAHDiOCwLjdad5GUkGt7hxaAKmWyeFRcxdfEuOzguxXyt1+xii/nakPqHh1LHz6QGfbYKMNvNJdlchY02jV1cWWW09TIZtABAl6jx+kExrgSJwjBaIuURqj7OMMslbJSPcDDEU9UEaDisI+5PxCs7T8O5rYs5FnG744iJ3o7p23mnl4AA/fo9iCP0qt+kkGJcLM5ywLeUGxojfuwww94usVUrkW91Dwz1zecl3qiAlnwTedAHgFkJ0U5S1xCjXub1YuzRG16JnApfxc2yhhoei9U/KitSmn4nAATolJcMFKc90dTAqt/SrSvqh1w2lBITr2jW/+KYYVti/6ValB8zaDUoE3POSwFkjUV8beoIhewdOZwZe9FKfBSJ5jeZ6tAxhxXBUdVpBhZAAsrUI7Qzf0ro0Aa4vrMhaoXEWIqcakNg2qLI8ynvFbqFzH5N6RG7hRgYlGexC2bte3+8hpmL0+gYY1GoJFp/nX/YUKx1Qgy52vPOWhL09h3X/2EYjz/Gr4yDcxB0ZyLGfEDFV/WQYvMuvcbcnPJspzYpvBo22RnIwjqbG1Zn0FHGGAu+3xoQ03E2udsG18dmNyXaKJUmmEyaH8lnejCozjrk9Ts0S/+sqO3XvjMDeLct31QBZuMBwWkIu6L97whA0xfQiFtM6+r/PNWyuF1cynT/TQ4uJkerFi4qO8cNSt9whnB+pUo8m4rvFbegpulv8VBzAtYcPEx7UYIiQQ/mMErgaTbdmBNglxyK0cUOuA0lJEOQaWXxANKA/Nm3H/0jDKm3XtNizANPyKb1G6p/5N8wE+wSH93+ioPtOMFgXdAD/HAODsM48cp9bXQGl6x1QJKje0pmdapbKLMBWow89f/awVodQxt/5eVAehI2rlORL3aY0wSYUrOYZWv3Ny1WujLfcMdVsD9S0Dp1bymHxbg8ZviiPY1iZraXOw8r1pBpwXz0vObwglg+UGFbLUbBsOtIe+E953AFd8lT6ck37jpZ/qz9sA5hLGT1kLP5qSkOKLTSMoxUVZvKv26hZHgCY72RQ1SEpWAmL9hIDXKuwOWougcsOiE0ZxXpIoa0e7sihpCGpkQQhLPGAAr/6lSpq0HD57jyIISlQx0kklhMAdikqVy6wxP7gGd7PB1oPA4hkLGTQ6YfUhXR6woV0UQgtyVs61iujjixUFOPdUquDsP2uQBXehfHzyu9WmjeqxKhVyc6FeHZRQMDdzHuuSKyhlEdGBdPrQV/nLcpeDuGbTRZAS0G7zekdojjAXBtQnuAqI1ApewHk9a0mSRgUM8AqltUeENeTlHAEBBWZ+HGLSsdATEcvoDaDZwtVobJV2+uv5CHnlrqt0lAqTGZccCm9jYTv0Yw+N+CvxNRRxk7s3aGotKd+Vs602jRkHqqCy/ZSLPRqGx+qEALeeUmE9QSgHWT34+nle4WshWIza/f0e5xZTIsAxk1lvRGxV6VwMUil84BmXsXwvDSphDObYPdSxWirTrI8lalRrvsZN03IUwDIkjrsZEJPpdLIIkgZT6zvm74ldLM8dLq/iQhhvVCaFMyEWkInpd+bQnRrOSUPoQL40FL+3cCxaO55GzHMrqlUYTzKnwjyLijqFiOpOoD0wUvIRac3WbilCRB0gyLVYJeOgjUp6HOjpaf3Lre8l5CI9LM8MsTCTkTbEpschvNU7Xchp2A4DDCMp94pZVAWrosx44Bz30JlkHALuSqRcpplNTE4fop3nLhfGlWYHtlTxiD+P6axHkzos4BlV9jHxkGcSeNQZ2auo/Q3EBDvGYjGrHUghuyKmb5ovgmOM1dsvqEqn+UbPS5JOPP8vyHr0XHf06P8AkVT7y3bE2vBGLsD1Ot/4v5guNF1GMx8uPvZEAdeLmQpMKjty3ngiUtg6fUMih5JJCjFHjXqI6iFtK23WOww6brd+9ZPHiOlEJC85SW59N+J44jIguzA+wOz479lfSbPVfGeseCoxpaQJmoAS9MVxxXxjs7qG8/q/H1yfrXCJ60jSBmaxAUat5r1azDKrplJysQ7E/edeFZXYkl/m2Gay3bPqi7plPa7FrmTmL0ASs6wG4K2SlzHC9ttznjN0AFyTDsIHkwoxIGD5eaxZSb2WwISOJQfEcm8XA2DMk31KDR5O885tUgTb2U66D9GAP77LRLoQ74nnJ1L26Yhsw99hetn++19+vScgVIZbMJT5RvGFpLDOkK/diZ05gZYHunKLxi5WQAXZeGN6/h4+vM+7UFnv9Nmaoce5krPglvDtznqRNcHEiI8lQo4M944nzRccAkFoyiTSP42TqpQdeD7O03RQ3PpIGJqSo0Wgo6z4BWaDRJXDTiRNzsez7ur9qjc1LEEpCcCfFVZpksrdf2EqkEVuTRXKxSLJxb2loQrWRC6gD5RjvlHY/7zMvhN3MRpx26FYe5lk/PPOeygIphCcnGg9vw1L5T+pe5FZ60UoAO7E9k/44RK38oKkn4v6Lzrj2pJdcdBkkf44YN+e/8piaTTanWgAQK5u0rc8BcKnYV+J+Yd1VS+lNTtftT7C4h0vn/vvkMFh7veLf1QVo9mJde9hOscb4pQgJ64Hqs+vZrPRUiKGaa4Ce32+AADxjqblFGI6wns2aVWkTpx+wKGfpawMoQ0m4nwg5ER2aD10qyqu9wZv0I2ppIRbMtBbwr8/3QDuhqWLPsyYb2ZcYqzAA+nL08HUvhvsVxoSwn6eWLhOUhTTJUbcNOH+qdKwW6fk7zBorttQjGq+eOP6YksOe1H1yuWsLp9vS5u/QdGkdQURTDlKfFIBoTPy0s/dWKvvtBY/fCogT6AMbk75uONSbEbRkljMabHUj2kxBEJnh1MFS7Gt2wtfIY+59m4RMFn8j4nJdSqqZOvH1XoXjZXZL0ZzSk6Huv0eD+uwELR7GMy2qWLiyg1dsONVkzxHcuAGl4JmUBaAgbuodkmR1hlOYmBKb5Gfx6E56Cu9J5uiDrg8LJR75desAwepPogBuRe218FOue8fr6xFcJ3k5YGIhxiQdJa8Ep8QenQCKeL1lZ0PexNVfHGiyv51JHo0hunMGg8U4vXox5KKLK73amfjO65Blm11caryANEJsTzM/i5+8PLG/1NA/dEqh2q3CqQoeJ8/Rb8CfZ7iyMk/Axb29yM7PbucXxRrko1O1jQ/edhnRsmsK4Xvy+bejakt0We6fteuXUeroohyEsvjl/JdEpfgZV009vrLMnKowF3x5DNg8MRBfmtKSsefZEVWO9m/K9gjRNhZL6JOFNQoZY03V1ZjWpBcu8bOVyFiNqUOk0PI9BMVYkv6y/R3VOSgsW8B6M9w/pWJhibZ9U2gH5srJXo5MHEKmuVJjmHp3IH2Ygk3Tvmn7E7an0EEtThR8XcZmNR43NYNzuOleuoe3HuTkgVdYSLR4b0V3GA6f476tCIakS9ECxLCgS3rOtyeIgxhpGeai0Lospf7U8buc7bcb4SMnUuM09OcEYf9mvMgQkdf7hNb/T57dSAgwEEa8V28sM8Z5GPRcQbjpOMo2ZJwDyh5vecbPIxPDLRaVCTOwOBlz1dLV0F+TugmWKAHIuPdDcC0a/ENvoejB4/8E9LqgkC6cQR8/wkcwnSKlTpkZTUm5kj/suDsNDAkMwY3EKfIAjVWz4IgInD/XZmxNPJSGF/NxBuyNZyR+PbDUfqGUW+lRUpCg/2fPq33+mQqPu5l2qR2ZRLcI/X0Km4y1b20/eis0Bhc4hZFL5pMjYMijAJXqXLqlKDwm7bYHJ8YU0K/phZooX9XRLh/vJ2h5btKjMZcxxTS1zJqsReTj4XkyDt9HRho0uDCv0odqhEZFzI6KmD6CIDjSC8+TR+s0xv51eLV95CMkctcjmZknykuDDdSStoGuhP+Lqrtv91sXCvHKY9V8ZyVvaZpBnES8XWMAxAVlRE1ddfaZwiYvpoLeMI2XgPGWBI8Hb8tEGyBKg+U0SCHlMTP0VdIGSZ0bMxAZaW3szGi7cHl/UT+jCNKCgfppLSCz2hNR5hc1NdV632VJHhvYWd+V+PmWxuV3JpJrnZXs7kQqGZxcxlMN1p0nuKsaUPHYt+IWdwWzCzuo2kUP8kjTteNojygRv8pDsnt6V9VwJMJKz+74rWMnVuY4rMiPdrT9xA68F8IX/vfyiTMtif1Ugct2V3jjmzsxcbw4RE3Gb7CZ7ovDqDoLXJdJaVTK2hGm/gBmradfmap+5/WDgSCt80pq4I8sz0oDa6ciiLge02uGWWQ2QRTIiDeRs+k4s5+tex/AAKIvji/4805aStAgchBIizCSovbJcgqZ6b2q1llKA2AoDMVaRNptA35ck+m7SUmkbzkbMHJ+JeIcaUqyJpzMa0829X/w2/eDemj0w7xK1OdOFLSfi2E2MUkMLVnpVEuRF+zwAXhrhm+QNo/msVwNcBKvJ9rJ6Ta7LayDg2otvW6x+3qCTzbWuqA01wYinu2TiSeDTIWjw2JqmQ+L72S9qOQ4ttPMfvjP2cozWfQWYNTpm2dNP1XnNm3oEjLiyJ8Rt71kjLY1NZGXg8u5JZJyn61DZ1xsiexv+V6u+Llo+wlabg5ngEx8AyrvV+xHLcU+gwjh6B8fmFg1+fEQrrUEuKwx4evUJlo/JjkzgyqJMp9Qfuoh6ZQSJ39KlNqtFbKL0uk+NHnpnKDUfY38xkYsvgB5kxi8QPMaGv/x/H5jET3bo7a2saoX87CcSr57MFg+49iKv+WOxYWjQzV6VvmHpUZBbnOYPPp+Ta9EQFGxQr5+W9FTqssiVIotPSkaNZHDzXXtpPFy/KOhZq+FvoCWOcnziogP0t3HNnmZKqfoT0k/+WoVkwNu5sa7hvjNaQX92wCqBdK91LAcnnKcOteLmoSUpTluk0pL1tTkhS63NloPJTsUVkZD5r9iWdmoMpSB9+Udtrtqrd6q6tCvN739hkjACNi4Uc8w5b62YxSznLfgmSgaE4cqE/XS9TFplLE6Q8TKpN3M4rsL9u+fBthZzx9sgrhQ433QJdS7PGCyaZHr5A/nLZQEj2ts7LREwldUV6PoouFb8Ovb3a6utOmd5FN9QJd3xG/d3doH9dlJ5cNVI2aNDIjdU1UPJCifCAejk0m0HTEPPQRgtGXDwHnRpyAm/H8LGRP1ak8vyeY8rseRaIDuTcFN1CXvRLRC15sJPNZDACPo+KNaXZgNh7ozV8ujYWXImLVTKUd/LANHNJO30PGo1R91E9vI3A9K7jP/d65/C6vxIe+hopMEqbIVK4FZbCdxQjpF8Jd4HzcUyQFnAoOnpYxNP6NgeOss9Nn4Lur6LGf4MF9LUHedjT/oL1/YCvikV690TidEmpJRwovUYEZ0LOxMQN8GU7pPw83pPPty9hDS42rWNUCzxG3OxUtDYWjoZ+P7KvWzthvezajTp0TFdtYmOGIID5Q+FmQ7Lwt4BWvGHSEnerNk3CMN+GuBTFawaf5BOWc1OBygHtM04QTzS0r8Gj6ptCFjD44IuB7dxDRN63pe6YCnRNgrNTegAMwhUkxsaII1j2GNG8Yw36mpLXftnrHmCSeua7UOQcxFvx9Oe6Pyc9TslnOpvmySryAEwl1xJ+s/ejc7h3yCPjgxvnztY3TEIcVolS/9Cn13bZPK2yZDO7LrujKpwnZztJW7Kth3Fb/ZUPIvHARLXoJeBoDpBIhi5WEdCCYLNfUxuvY34bG1w+YAwYFe1435KoTBmyWNkAGDvUYiwATlIyKqJNAYFzwb8Jo18Znv+ck/iEosvKB39qAFhOnN0285S84TGw067JhahL3a1DoqavRw3jFm+RvTCMyDZcussc7RzPL9SIeosQb1ATYbJICNwW8ZT4mC0HhA5j+gXUaLMDIXdEcoON3NvYcwfrsjpdsbo/FJzIt1UOKaZXYIpnpIifWFjUabq1Wb5dfeayBekmUU8XM6qL3iorlugtsCLoSCtbq5a3CMzNPLYX/Ss1T8nijXZ6jdmFZ1CyDHC8ls2sK2iYTFXjKwhYcvpNKbl4vGHFKIuh6yQwPvcDmNX3DMyGuzElKIj9r0KjCCC1N+jRHwhaHwuJ5Wl8sZWnLKFOrYCvxJJQMHtjJPnQJYp0Al9hZ+ZQrB94faFTuB0J7Mmt2d3luPV7XPzIidsJxwjHr+dL7rR+RLAJRTelTNlV38eV+1eTzUV6zlCMdRmVUsVKjXVBDUsELbTiyWWuYFagVoeY/iGtgEcyjHVr/NEZBo2SsiAzF7TX6/Zv1ho9dTIA14mKq1wDkH8FxTHFCiWX7C1pISVExLREs42tYYB9CpcF4Bx/nd/OIEuDB7H7vu8R5nFRo0m3hywC0bB1sAjJ3sYdGGvWCBi3CZ9fpNx78RBqVJ1ap+va+4oni9o0bK/8dq/r8Cb6j6u3GLrEek3s3buFaHiHGx0qBNQ1rzvjpz2qxaSrFYnFtJlAB0Jg/k1Qp6/kvM5YW8IBDgViWF76Oa1WRR8RQctnGZ1nkK5FiZech+s/7tf/kdPzRGeZ4psYRwVPXKp6r4rMSV+oekdVJ3rOB0EH/DcOcGIw2qetwkNBh1JJuj1/qpIdl9x4uWJLM2Gc25ZLZkyLPPlye6ATu14db5GuLwqmLlvdkMXg1BfYfFWIHfDPOSSRNm6D28kJmtS/9WqDBWkiAVph0e91NBl/U5sHp194H8ayc9O6q6RIxa4JRfu2ApGSTCmJKEv9Uv2M+I6jj+Y8a6RKVXrNOPRoGYMqBxYPNzxZGpBoqN3CIc6ABIC40N2TQHuNOUV9ZFQQrNS0ncPIgxX0PFv2JUixKFo0flJtLyir1xeQpHt3WaKpALa5OYE2g7oKCVxc8UG+ITK3kw+8WnVPEmdsz8vCgcdTOtS3Mh0FCgwkpvFgMV4Kv05eASvcOUZ/cDySyqqCEnsYRsh8r5Ov9uF3xOi/gOIbNqYyas6XkmnSTV3HWaxxr7Kk/B5+c6CveG+a0flUccHXJjgls6YAfeyXa06oQhYo2/SYpB6RcmrrciOB0UEz9XX77CA8zFlaThZM+FHUCNqNYm2d7zrNtyxrapx+GQAAAA=';water.append(arcticPhoto37);
 const horizonDefault45=arcticPhoto37.src;
-// Local HD panorama replacement, deliberately separate from product background removal.
 const horizonKey45='arctic-horizon45';
 let horizonDb45=null;
 function openHorizon45(){if(horizonDb45)return horizonDb45;horizonDb45=new Promise((resolve,reject)=>{const q=indexedDB.open('more-sushi-horizon45',1);q.onupgradeneeded=()=>q.result.createObjectStore('art');q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)}).catch(e=>{horizonDb45=null;throw e});return horizonDb45}
@@ -4836,7 +4735,6 @@ choose45.onclick=()=>file45.click();
 async function persistHorizon45(blob){const db=await openHorizon45();await new Promise((resolve,reject)=>{const tx=db.transaction('art','readwrite'),s=tx.objectStore('art');if(blob)s.put(blob,horizonKey45);else s.delete(horizonKey45);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Сохранение отменено'))});setHorizon45(blob);try{scheduleShared72()}catch{}}
 file45.onchange=async()=>{const f=file45.files?.[0];file45.value='';if(!f)return;choose45.disabled=reset45.disabled=true;let u='';try{if(!/^image\/(png|jpeg|webp)$/.test(f.type)||f.size>20*1024*1024)throw Error('PNG, JPG или WebP до 20 МБ');u=URL.createObjectURL(f);const im=new Image();im.src=u;await im.decode();if(!im.naturalWidth||im.naturalWidth*im.naturalHeight>60000000)throw Error('Недопустимый размер изображения');await persistHorizon45(f);notice45.textContent='Пейзаж сохранён · '+im.naturalWidth+' × '+im.naturalHeight}catch(e){notice45.textContent='Ошибка: '+e.message}finally{if(u)URL.revokeObjectURL(u);choose45.disabled=reset45.disabled=false}};
 reset45.onclick=async()=>{choose45.disabled=reset45.disabled=true;try{await persistHorizon45(null);notice45.textContent='Стандартный пейзаж восстановлен'}catch(e){notice45.textContent='Ошибка: '+e.message}finally{choose45.disabled=reset45.disabled=false}};
-// Cloud assets are opt-in and independent of recipe revision. No absent record is treated as deletion.
 const visualKey73=()=>{const id=cloudModule66?.accountId();return id?'mss-visual-auto-v1:'+id:null};
 function visualEnabled73(){try{const k=visualKey73();if(!k)return false;const pref=localStorage.getItem(k);return pref==='1'||(pref===null&&sharedEnabled69)}catch{return false}}
 const visualButton73=document.createElement('button');visualButton73.type='button';visualButton73.className='secondary';visualButton73.id='visualToggle75';visualButton73.textContent='Фото и оформление: подключить';cloudActions66.append(visualButton73);
@@ -5002,7 +4900,6 @@ Promise.allSettled([initialPhotos74,atlasReady74,catsReady74,horizonReady74]).th
 
 /* TTK intelligence pilot: text only, no changes to styles, storage or approved archives. */
 (()=>{
-// Draft-only technology helper. Never establishes safety parameters or approval.
 function draftTechnology({category,title,ingredients=[]}={}){
  const clean=v=>String(v??"").replace(/\s+/g," ").trim();
  const names=[...new Set(ingredients.map(x=>clean(typeof x==="string"?x:x?.name)).filter(Boolean))];
@@ -5348,7 +5245,7 @@ async function requestOlala103(source,signal,send=fetch){
   p.textContent='';type(h,greeting,()=>later(next,500));
  }
  wide.addEventListener('change',start);reduce.addEventListener('change',start);document.addEventListener('visibilitychange',start);
- new MutationObserver(start).observe(home,{attributes:true,attributeFilter:['class']});
+ let wasActive=home.classList.contains('active');new MutationObserver(()=>{const active=home.classList.contains('active');if(active!==wasActive){wasActive=active;start()}}).observe(home,{attributes:true,attributeFilter:['class']});
  start();
  const defaults=new Map([['nav:raw','photos/premium/fresh_salmon_fillet.webp'],['nav:pf','photos/premium/peeled_shrimp.webp'],['nav:dish','photos/starter-roll.webp']]);
  const previousDefault=defaultPhoto40;
