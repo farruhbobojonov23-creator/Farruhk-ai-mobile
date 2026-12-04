@@ -52,6 +52,33 @@ try{
  assert.equal(await page.locator('#mssCinema78 .chrono-cursor').count(),1);
  await page.locator('#mssCinema78').waitFor({state:'detached',timeout:8000});
  results.push('CHRONOS AI clock, diagrams, progressive greeting, cursor, skip and bounded dismissal');
+
+ // Exercise every category with a real browser click (including the off-screen rail).
+ for(let i=0;i<12;i++){
+  const expected=await page.evaluate(i=>categoryItems32[i][1],i);
+  await page.locator('.iceCategories32 button').nth(i).click();
+  assert.equal(await page.locator('#library').evaluate(e=>e.classList.contains('active')),true,'Category '+expected);
+  assert.equal(await page.evaluate(()=>selectedCategory37),expected);
+  assert.equal(await page.locator('#libraryTabs30 [data-filter="dish"]').getAttribute('aria-pressed'),'true');
+  await page.locator('.bottom [data-nav="home"]').click();
+ }
+ results.push('all twelve quick category buttons navigate and select the correct filter');
+ // CSP should reject a foreign base URL without disabling ordinary scripts or images.
+ const security=await page.evaluate(async()=>{
+  const before=document.baseURI;
+  const violations=[];
+  const handler=e=>violations.push(e.effectiveDirective);
+  document.addEventListener('securitypolicyviolation',handler);
+  const base=document.createElement('base');base.href='https://example.invalid/';
+  document.head.append(base);
+  const after=document.baseURI;
+  const obj=document.createElement('object');obj.data='data:text/html,blocked';document.body.append(obj);
+  await new Promise(r=>setTimeout(r,200));
+  obj.remove();base.remove();document.removeEventListener('securitypolicyviolation',handler);
+  return {before,after,violations};
+ });
+ assert.equal(security.before,security.after);assert.ok(security.violations.includes('base-uri'));assert.ok(security.violations.includes('object-src'));
+ results.push('document policy rejects foreign base URL and embedded object');
  assert.equal(templateRequests.length,0);
  await page.locator('.iceActions29 button').first().click();
  await page.waitForFunction(()=>{const imgs=[...document.querySelectorAll('.picker-grid48 img')];return imgs.length===4&&imgs.every(i=>i.complete&&i.naturalWidth>0)});
