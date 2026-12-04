@@ -3282,7 +3282,7 @@ let readyFrame31=0;const immediateReady31=updateReady28;updateReady28=function()
 updateDatalist28();renderCatalog29();render();refreshLinks31();
 
 
-const settings32=document.createElement('dialog');settings32.id='settingsDialog32';settings32.className='data-dialog';settings32.innerHTML='<h2>Arctic Glass X</h2><p class="muted">Версия 3.6.111 · Arctic Horizon Ultra 3D</p><p class="muted">Единый фирменный стиль студии. Дизайн документа и печать А4 не зависят от оформления приложения.</p><div class="row"><button id="showTemplates33" class="secondary">4 шаблона ТТК</button><button id="closeSettings32" class="primary">Закрыть</button></div>';document.body.append(settings32);
+const settings32=document.createElement('dialog');settings32.id='settingsDialog32';settings32.className='data-dialog';settings32.innerHTML='<h2>Arctic Glass X</h2><p class="muted">Версия 3.6.112 · Arctic Horizon Ultra 3D</p><p class="muted">Единый фирменный стиль студии. Дизайн документа и печать А4 не зависят от оформления приложения.</p><div class="row"><button id="showTemplates33" class="secondary">4 шаблона ТТК</button><button id="closeSettings32" class="primary">Закрыть</button></div>';document.body.append(settings32);
 skin('arctic');$('uiSettings32').onclick=()=>settings32.showModal();$('closeSettings32').onclick=()=>settings32.close();$('showTemplates33').onclick=()=>{settings32.close();templateAccess33()};
 function editorTitle32(){const title=field('title').value.trim();$('editorName32').textContent=title||'Редактор ТТК';$('editorCode32').textContent=(type30.value==='pf'?'Полуфабрикат':'Готовое блюдо')+' · '+(field('code').value||'Новый документ')}
 function dashboard32(){const memo=new Map(),metrics=[['Сырьё',catalogEntries28().length,()=>{go('ingredients');setBasePane30('raw')}],['Полуфабрикаты',pfCatalog30().length,()=>{go('ingredients');setBasePane30('pf')}],['Готовые блюда',docs.filter(d=>typeOf30(d)==='dish').length,()=>{go('library');$('libraryTabs30').querySelector('[data-filter=dish]').click()}],['Связи на проверку',docs.filter(d=>linkIssues31(d,docs,memo).length).length,()=>{go('library');$('libraryTabs30').querySelector('[data-filter=all]').click()}]];
@@ -5194,19 +5194,28 @@ async function hordeJson111(path,opts,send){
  return r.json();
 }
 function hordeModels111(data){
- const rank=m=>/qwen|mistral|gemma/i.test(m.id)?1:0;
- return (data.data||[]).filter(m=>m.id&&(m.x_horde?.workers??1)>0&&(m.top_provider?.max_completion_tokens??512)>=128).sort((a,b)=>rank(b)-rank(a)||(b.x_horde?.workers||0)-(a.x_horde?.workers||0));
+ const size=m=>Number(m.id.match(/(?:^|[-_/])(\d+(?:\.\d+)?)b(?:[-_/]|$)/i)?.[1]||0);
+ const score=m=>Math.min(70,size(m))+( /qwen/i.test(m.id)?25:0)-(/heretic|uncensored/i.test(m.id)?10:0);
+ return (data.data||[]).filter(m=>typeof m.id==='string'&&/qwen|mistral|gemma|llama/i.test(m.id)&&size(m)>=7&&(m.x_horde?.workers??0)>0&&(m.top_provider?.max_completion_tokens??0)>=256&&(m.context_length??m.top_provider?.context_length??0)>=4096).sort((a,b)=>score(b)-score(a)||((a.x_horde?.queued||0)/a.x_horde.workers)-((b.x_horde?.queued||0)/b.x_horde.workers));
+}
+function hordeCheck112(source,value){
+ const src=source.toLowerCase().replace(/,/g,'.'),out=value.toLowerCase().replace(/,/g,'.');
+ const nums=x=>new Set(x.match(/\d+(?:\.\d+)?/g)||[]);
+ const before=nums(src),after=nums(out);
+ if([...before].some(n=>!after.has(n))||[...after].some(n=>!before.has(n)))throw Error('Ответ AI Horde изменил числовые параметры. Исходный текст сохранён.');
+ if(/маркиров|маркиру|маркировать/.test(src)&&!/маркиров|маркиру|маркировать/.test(out))throw Error('Ответ AI Horde пропустил маркировку. Исходный текст сохранён.');
+ if(/холодн\S* вод/.test(src)&&!/холодн\S* вод/.test(out))throw Error('Ответ AI Horde пропустил холодную воду. Исходный текст сохранён.');
 }
 async function requestHorde111(source,signal,send=fetch,progress=()=>{}){
  progress('Поиск доступной модели AI Horde…');
  const models=hordeModels111(await hordeJson111('/models',{signal},send));
- if(!models.length)throw Error('Нет доступных моделей AI Horde. Попробуйте позже.');
+ if(!models.length)throw Error('Нет доступных подходящих моделей AI Horde (от 7 млрд параметров). Попробуйте позже.');
  const m=models[0],max=Math.min(512,m.top_provider?.max_completion_tokens??512);
  progress('AI Horde: '+m.id+' — ожидание ответа…');
  const d=await hordeJson111('/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer 0000000000'},signal,body:JSON.stringify({model:m.id,messages:[{role:'system',content:hordePrompt111('')},{role:'user',content:source}],max_tokens:max,temperature:0.2})},send);
  const c=d.choices?.[0],v=c?.message?.content;
  if(c?.finish_reason!=='stop'||typeof v!=='string'||!v.trim())throw Error('AI Horde не вернула полный текст. Сократите описание или повторите позже.');
- return {text:v.trim(),model:d.model||m.id};
+ hordeCheck112(source,v);return {text:v.trim(),model:d.model||m.id};
 }
  const ed=$('editor'),anchor=ed.querySelector('.sheetwrap');if(!anchor)return;
  const box=document.createElement('details');box.className='work-panel47 screen-only pf-tech87';box.dataset.work47='technology';
