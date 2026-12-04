@@ -64,14 +64,14 @@ import java.util.Set;
  * No JS bridges, proxying or circumventing the sites' iframe restrictions.
  */
 public final class MainActivity extends Activity {
-    private static final String HOME = "https://more-sushi-studio.onrender.com/mobile.html";
+    private static final String HOME = "https://moresushi.onrender.com/mobile.html";
     private static final String UA = "FarruhWorkspaceNative/1.0 FarruhWorkspaceUpdate/1.0 FarruhLocalIntro/1";
-    private static final String UPDATE_JSON = "https://more-sushi-studio.onrender.com/workspace-stable-update.json";
-    private static final String TRUSTED_APK_PREFIX = "https://more-sushi-studio.onrender.com/android-updates/";
+    private static final String UPDATE_JSON = "https://moresushi.onrender.com/workspace-stable-update.json";
+    private static final String TRUSTED_APK_PREFIX = "https://moresushi.onrender.com/android-updates/";
     private static final String APK_MIME = "application/vnd.android.package-archive";
     private static final int PICK_FILE = 801, MEDIA_REQUEST = 802;
     private static final Set<String> MEDIA_HOSTS = new HashSet<>(Arrays.asList(
-      "more-sushi-studio.onrender.com","farruhk-ai-mobile.onrender.com",
+      "moresushi.onrender.com","farruhk-ai-mobile.onrender.com",
       "chefaka.onrender.com","shef51.onrender.com","sushi-beri.ru","www.sushi-beri.ru"
     ));
     private static final int IVORY = Color.rgb(246,236,221);
@@ -196,7 +196,7 @@ public final class MainActivity extends Activity {
     private boolean isHome(String url){
         if(url==null)return false;
         Uri u=Uri.parse(url);
-        return safeHttps(u)&&"more-sushi-studio.onrender.com".equalsIgnoreCase(u.getHost())
+        return safeHttps(u)&&"moresushi.onrender.com".equalsIgnoreCase(u.getHost())
             &&"/mobile.html".equals(u.getPath());
     }
     private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
