@@ -2937,13 +2937,18 @@ if(!Array.isArray(hiddenIngredients29))hiddenIngredients29=[];
 let hiddenSet29=new Set(hiddenIngredients29);
 const oldEntries29=catalogEntries28;
 catalogEntries28=function(){return oldEntries29().filter(i=>!hiddenSet29.has(key28(i.name)))};
-function storeCatalog29(next,hidden){
+function storeCatalog29(next,hidden,explicitVisibleKey=null){
  const before=JSON.stringify(catalog28),beforeHidden=JSON.stringify([...hiddenSet29]);
+ let oldPending=null,pending={};
  try{
+  oldPending=localStorage.getItem('mss-raw-visibility-pending-v77');pending=Object.assign(Object.create(null),JSON.parse(oldPending||'{}'));
+  for(const k of new Set([...hiddenSet29,...hidden]))if(hiddenSet29.has(k)!==hidden.has(k))pending[k]=hidden.has(k);
+  if(explicitVisibleKey&&!hidden.has(explicitVisibleKey))pending[explicitVisibleKey]=false;
+  localStorage.setItem('mss-raw-visibility-pending-v77',JSON.stringify(pending));
   localStorage.setItem('mss-ingredients-v28',JSON.stringify(next));
   localStorage.setItem('mss-ingredients-hidden-v29',JSON.stringify([...hidden]));
  }catch(e){
-  try{localStorage.setItem('mss-ingredients-v28',before);localStorage.setItem('mss-ingredients-hidden-v29',beforeHidden)}catch{}
+  try{localStorage.setItem('mss-ingredients-v28',before);localStorage.setItem('mss-ingredients-hidden-v29',beforeHidden);if(oldPending===null)localStorage.removeItem('mss-raw-visibility-pending-v77');else localStorage.setItem('mss-raw-visibility-pending-v77',oldPending)}catch{}
   return false;
  }
  catalog28=next;hiddenSet29=hidden;updateDatalist28();try{scheduleShared72()}catch{}return true;
@@ -3004,7 +3009,7 @@ $('catalogSave29').onclick=()=>{
  const err=validateCatalog29(name,data);if(err){$('catalogError29').textContent=err;return}
  if(key!==editingKey29&&catalogEntries28().some(i=>key28(i.name)===key)){$('catalogError29').textContent='Ингредиент с таким названием уже есть. Откройте его для редактирования.';return}
  const {next,tombs}=changedCatalog29(catalog28,hiddenSet29,editingKey29,name,data);
- if(!storeCatalog29(next,tombs)){$('catalogError29').textContent='Не удалось сохранить на устройстве. Проверьте свободное место.';return}
+ if(!storeCatalog29(next,tombs,key!==editingKey29?key:null)){$('catalogError29').textContent='Не удалось сохранить на устройстве. Проверьте свободное место.';return}
  catDialog29.close();$('catalogStatus29').textContent='✓ Ингредиент сохранён';renderCatalog29();
 };
 $('catalogCancel29').onclick=()=>catDialog29.close();
@@ -4441,7 +4446,7 @@ window.addEventListener('focus',()=>{if(!cloudBusy66&&!cloudModule66?.signedIn()
 window.addEventListener('storage',e=>{if(e.key==='sb-mss-cloud-auth-v1'||e.key===null)cloudUi66()});
 $('cloudClose66').onclick=()=>cloudDialog66.close();cloudDialog66.addEventListener('cancel',e=>{if(cloudBusy66)e.preventDefault()});
 cloudLogin66.onsubmit=e=>{e.preventDefault();const email=cloudLogin66.querySelector('input[type=email]').value.trim(),pw=cloudLogin66.querySelector('input[type=password]');const password=pw.value;pw.value='';cloudRun66(async()=>{cloudModule66??=await import('./cloud-backup.mjs?v=77');await cloudModule66.signIn(email,password);restoreShared72();cloudBase68=[];cloudStatus66.textContent=cloudModule66.sessionSaved()?'✓ Вход выполнен и сохранён. Выберите действие.':'⚠ Вход выполнен, но устройство не сохранило сессию. Повторный вход может потребоваться.'})};
-$('cloudLogout66').onclick=()=>{setShared72(false);cloudModule66?.signOut();cloudUi66();cloudStatus66.textContent='Вы вышли из облака'};
+$('cloudLogout66').onclick=()=>{sharedEnabled69=false;clearTimeout(sharedTimer72);stopLegacyAuto69();cloudModule66?.signOut();cloudUi66();cloudStatus66.textContent='Вы вышли из облака'};
 async function uploadCloud68(ask=false){
  if(docsReadError65)throw Error('Сначала восстановите локальные данные');
  if(localStorage.getItem('mss-demo-v2')!==docsRaw65)throw Error('Обновите страницу: локальная база изменена');
@@ -4455,12 +4460,12 @@ function scheduleCloud68(){if(!cloudAuto68||!cloudModule66?.signedIn()||cloudFai
 onDocsSaved68=()=>{if(sharedEnabled69)scheduleShared72();else scheduleCloud68()};
 $('cloudAuto68').onclick=()=>{if(sharedEnabled69){cloudStatus66.textContent='Сначала отключите синхронизацию';return}if(cloudAuto68){cloudAuto68=false;cloudPending68=false;clearTimeout(cloudTimer68);cloudStatus66.textContent='Автокопирование отключено';cloudUi66();return}if(!confirm('Автоматически сохранять новые и изменённые ТТК в личное облако после локального сохранения до выхода или закрытия страницы? Фотографии, черновики и удаления не синхронизируются.'))return;cloudFailed68=false;cloudAuto68=true;cloudUi66();scheduleCloud68()};
 $('cloudUpload66').onclick=()=>cloudRun66(()=>uploadCloud68(true));
-const SHARED_KEYS69=['mss-demo-v2','mss-ingredients-v28','mss-ingredients-hidden-v29','mss-deleted-docs-v77'];
+const SHARED_KEYS69=['mss-demo-v2','mss-ingredients-v28','mss-ingredients-hidden-v29','mss-deleted-docs-v77','mss-raw-visibility-pending-v77'];
 const snapshot69=()=>Object.fromEntries(SHARED_KEYS69.map(k=>[k,localStorage.getItem(k)]));
 function readDocDeletes77(){const list=JSON.parse(localStorage.getItem('mss-deleted-docs-v77')||'[]');if(!Array.isArray(list)||list.some(k=>typeof k!=='string'))throw Error('Некорректный журнал удалений');return list}
 function sharedLocal69(raw){
  if(docsReadError65)throw Error('Сначала восстановите локальные данные');
- const data={docs:JSON.parse(raw['mss-demo-v2']||'[]'),ingredients:JSON.parse(raw['mss-ingredients-v28']||'{}'),hidden:JSON.parse(raw['mss-ingredients-hidden-v29']||'[]'),deletedDocs:JSON.parse(raw['mss-deleted-docs-v77']||'[]')};
+ const data={docs:JSON.parse(raw['mss-demo-v2']||'[]'),ingredients:JSON.parse(raw['mss-ingredients-v28']||'{}'),hidden:JSON.parse(raw['mss-ingredients-hidden-v29']||'[]'),deletedDocs:JSON.parse(raw['mss-deleted-docs-v77']||'[]'),pendingVisibility:JSON.parse(raw['mss-raw-visibility-pending-v77']||'{}')};
  if(!validDocs65(data.docs))throw Error('Неверный формат ТТК');
  return data;
 }
@@ -4492,7 +4497,7 @@ async function syncShared69(){
   docs=v.docs;catalog28=v.ingredients;hiddenSet29=new Set(v.hidden);
  }
  if(plan.localChanged||memoryStale){render();renderPf30();updateDatalist28();renderCatalog29();dashboard32();refreshLinks31()}
- localStorage.setItem(baseKey,JSON.stringify(plan.baseline));cloudBase68=JSON.parse(JSON.stringify(docs));
+ localStorage.setItem(baseKey,JSON.stringify(plan.baseline));if(raw['mss-raw-visibility-pending-v77']!==null)localStorage.removeItem('mss-raw-visibility-pending-v77');cloudBase68=JSON.parse(JSON.stringify(docs));
  sharedConflictCount77=plan.conflicts;conflictButton77.style.display=plan.conflicts?'':'none';conflictButton77.textContent='Архив конфликтных версий: '+plan.conflicts;
  sharedError72='';sharedLast72=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});cloudStatus66.textContent='✓ Общая база: '+docs.length+' ТТК · '+catalogEntries28().length+' сырья'+(plan.conflicts?' · архив: '+plan.conflicts:'');
 }
