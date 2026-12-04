@@ -3,8 +3,9 @@ import {Script} from 'node:vm';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
-const js=html.match(/<script\b[^>]*>([\s\S]*?)<\/script>/i)[1];
-test('application parses',()=>assert.doesNotThrow(()=>new Script(js)));
+const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]);
+const js=scripts.at(-1);
+test('application parses',()=>{for(const source of scripts)assert.doesNotThrow(()=>new Script(source))});
 test('legacy storage keys retained and backup includes photographs and panorama',()=>{
  for(const key of ['mss-demo-v2','mss-demo-brand','mss-drive-client-id','mss-ingredients-v28','mss-drafts-v28','mss-ingredients-hidden-v29','mss-ttk-designer-v1'])assert.ok(js.includes(key));
  const backup=js.slice(js.indexOf('backupButton64.onclick='),js.indexOf('choose45.onclick='));
@@ -245,4 +246,23 @@ test('home panorama has no duplicated decorative photo strips behind navigation'
  assert.ok(css.includes(nav+'::before{content:none;display:none;background:none}'));
  assert.ok(!css.includes('background:var(--aurora-foot53) center top'));
  assert.ok(css.includes(nav+'{isolation:isolate;border:1px solid #b9efff90;background:linear-gradient'));
+});
+
+test('home artwork retains existing image until the replacement decodes',async()=>{
+ const code=js.slice(js.indexOf('function drawHomePhoto37('),js.indexOf('function refreshHomePhotos37('));
+ let url='old',pending=[];
+ class Img{decode(){return new Promise((ok,fail)=>pending.push({ok,fail}))}}
+ const draw=new Function('Image','resolvedPhoto40','icon33',code+';return drawHomePhoto37;')(Img,()=>url,()=>'<svg/>');
+ const art={firstChild:{src:'old'},_mssPhotoKey64:'old',replaceChildren(x){this.firstChild=x}};
+ url='new';const a=draw(art,'metric','raw','raw','raw');assert.equal(art.firstChild.src,'old');
+ const duplicate=draw(art,'metric','raw','raw','raw');assert.equal(a,duplicate);
+ pending.shift().ok();await a;assert.equal(art.firstChild.src,'new');
+ url='third';const b=draw(art,'metric','raw','raw','raw');url='new';await draw(art,'metric','raw','raw','raw');pending.shift().ok();await b;assert.equal(art.firstChild.src,'new');
+ url='bad';const c=draw(art,'metric','raw','raw','raw');pending.shift().fail();await c;assert.equal(art.firstChild.src,'new');
+});
+test('initial art hydration is bounded and unchanged cloud poll skips DOM refresh',()=>{
+ assert.match(html,/mss-art-loading74/);
+ assert.match(js,/Promise\.allSettled\(\[initialPhotos74,atlasReady74,catsReady74,horizonReady74\]\)/);
+ assert.match(js,/if\(result\.pulled\)\{await loadPhotos40\(\);refreshProductPhotos40\(\)/);
+ assert.match(js,/if\(baseline\[k\]!==v\)/);
 });
