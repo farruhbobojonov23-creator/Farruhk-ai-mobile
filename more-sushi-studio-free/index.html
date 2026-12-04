@@ -3282,7 +3282,7 @@ let readyFrame31=0;const immediateReady31=updateReady28;updateReady28=function()
 updateDatalist28();renderCatalog29();render();refreshLinks31();
 
 
-const settings32=document.createElement('dialog');settings32.id='settingsDialog32';settings32.className='data-dialog';settings32.innerHTML='<h2>Arctic Glass X</h2><p class="muted">Версия 3.6.109 · Arctic Horizon Ultra 3D</p><p class="muted">Единый фирменный стиль студии. Дизайн документа и печать А4 не зависят от оформления приложения.</p><div class="row"><button id="showTemplates33" class="secondary">4 шаблона ТТК</button><button id="closeSettings32" class="primary">Закрыть</button></div>';document.body.append(settings32);
+const settings32=document.createElement('dialog');settings32.id='settingsDialog32';settings32.className='data-dialog';settings32.innerHTML='<h2>Arctic Glass X</h2><p class="muted">Версия 3.6.110 · Arctic Horizon Ultra 3D</p><p class="muted">Единый фирменный стиль студии. Дизайн документа и печать А4 не зависят от оформления приложения.</p><div class="row"><button id="showTemplates33" class="secondary">4 шаблона ТТК</button><button id="closeSettings32" class="primary">Закрыть</button></div>';document.body.append(settings32);
 skin('arctic');$('uiSettings32').onclick=()=>settings32.showModal();$('closeSettings32').onclick=()=>settings32.close();$('showTemplates33').onclick=()=>{settings32.close();templateAccess33()};
 function editorTitle32(){const title=field('title').value.trim();$('editorName32').textContent=title||'Редактор ТТК';$('editorCode32').textContent=(type30.value==='pf'?'Полуфабрикат':'Готовое блюдо')+' · '+(field('code').value||'Новый документ')}
 function dashboard32(){const memo=new Map(),metrics=[['Сырьё',catalogEntries28().length,()=>{go('ingredients');setBasePane30('raw')}],['Полуфабрикаты',pfCatalog30().length,()=>{go('ingredients');setBasePane30('pf')}],['Готовые блюда',docs.filter(d=>typeOf30(d)==='dish').length,()=>{go('library');$('libraryTabs30').querySelector('[data-filter=dish]').click()}],['Связи на проверку',docs.filter(d=>linkIssues31(d,docs,memo).length).length,()=>{go('library');$('libraryTabs30').querySelector('[data-filter=all]').click()}]];
@@ -5198,6 +5198,10 @@ async function requestOlala103(source,signal,send=fetch){
  if(choice?.finish_reason==='length'||typeof value!=='string'||!value.trim())throw new Error('Olala не вернула полный текст. Попробуйте более короткий запрос.');
  return value.trim();
 }
+function olalaDate110(until){return new Date(until).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}
+function olalaButton110(seconds,until,pending){
+ return seconds>300?'Лимит до '+olalaDate110(until):seconds>0?(pending?'Повтор через ':'Доступ через ')+seconds+' с':pending?'Olala оформляет…':'✦ Профессионально оформить';
+}
 async function retryOlala107(call,wait,onLimit){
  for(let attempt=0;attempt<2;attempt++){
   try{return await call()}catch(e){if(e.status!==429)throw e;onLimit(e.retrySeconds,attempt===0);if(attempt===1||e.retrySeconds>300)throw e;await wait(e.retrySeconds);}
@@ -5221,13 +5225,13 @@ function waitOlala107(seconds,signal){
  function paint107(){
   const sec=Math.max(0,Math.ceil((cooldown107-Date.now())/1000));
   generate.disabled=!!pending103||sec>0;cancel107.hidden=!pending103;
-  generate.textContent=sec>0?'Повтор через '+sec+' с':pending103?'Olala оформляет…':'✦ Профессионально оформить';
+  generate.textContent=olalaButton110(sec,cooldown107,!!pending103);
   if(!sec&&tick107){clearInterval(tick107);tick107=0}
  }
  function limit107(seconds,retry){
   cooldown107=Math.max(cooldown107,Date.now()+seconds*1000);
-  status.textContent=retry&&seconds<=300?'Лимит Olala. Один автоматический повтор после отсчёта. Исходный текст сохранён.':'Лимит Olala. Автоматических повторов больше не будет. Исходный текст сохранён.';
-  if(!tick107)tick107=setInterval(paint107,250);paint107();
+  status.textContent=seconds>300?'Olala указала длительное ограничение до '+olalaDate110(cooldown107)+'. Автоповтор отключён. Исходный текст сохранён.':retry?'Лимит Olala. Один автоматический повтор после отсчёта. Исходный текст сохранён.':'Лимит Olala. Автоматических повторов больше не будет. Исходный текст сохранён.';
+  if(tick107)clearInterval(tick107);tick107=setInterval(paint107,seconds>300?1000:250);paint107();
  }
  function cancelRequest107(message){
   if(!pending103)return;
@@ -5276,7 +5280,7 @@ function waitOlala107(seconds,signal){
    show(value,'Ответ Olala. Проверьте смысл, количества и режимы. Поля ТТК не изменены.');
   }catch(e){
    if(pending103!==controller)return;
-   status.textContent=(e.name==='AbortError'?'Olala не ответила за 90 секунд.':e instanceof TypeError?'Не удалось соединиться с Olala. Возможно, браузер или сеть блокирует запрос.':e.message)+' Исходный текст сохранён. Можно скопировать запрос для olala.ovh.com.';
+   status.textContent=(e.status===429&&e.retrySeconds>300?'Olala указала ограничение до '+olalaDate110(cooldown107)+'. Автоповтор отключён.':e.name==='AbortError'?'Olala не ответила за 90 секунд.':e instanceof TypeError?'Не удалось соединиться с Olala. Возможно, браузер или сеть блокирует запрос.':e.message)+' Исходный текст сохранён. Можно скопировать запрос для olala.ovh.com.';
   }finally{
    if(pending103===controller){pending103=null;paint107()}
   }
