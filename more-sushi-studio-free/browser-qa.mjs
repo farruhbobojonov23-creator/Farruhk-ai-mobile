@@ -132,6 +132,17 @@ try{
  await page.evaluate(()=>{const k=key28('qa shared raw'),next={...catalog28},hidden=new Set(hiddenSet29);delete next[k];hidden.add(k);if(!storeCatalog29(next,hidden))throw Error('raw delete');});
  for(let i=0;i<80&&!sharedRemote?.state?.visibility?.['qa shared raw'];i++)await page.waitForTimeout(100);assert.equal(sharedRemote.state.visibility['qa shared raw'],true);assert.equal(sharedRemote.ingredients['qa shared raw'],undefined);
  results.push('shared v2 automatic raw addition and deletion with revision-guarded transport');
+ // Seed a synthetic PF and exercise the actual compact card delete action.
+ const pfId=await page.evaluate(()=>{const d=JSON.parse(JSON.stringify(docs[0]));d.id=crypto.randomUUID();d.fields.title='QA PF delete';d.fields.category='Полуфабрикаты';d.fields.yield='100';d.docType30='pf';d.outputMode30='single';const next=[...docs,d];writeDocs65(next);docs=next;render();renderPf30();go('ingredients');setBasePane30('pf');return d.id});
+ for(let i=0;i<100&&!sharedRemote?.docs?.some(d=>d.id===pfId);i++)await page.waitForTimeout(100);assert.ok(sharedRemote.docs.some(d=>d.id===pfId));
+ const pfCard=page.locator('#pfList30 .pf-row35').filter({hasText:'QA PF delete'});await pfCard.locator('button.delete29').click();
+ assert.equal(await page.evaluate(id=>JSON.parse(localStorage.getItem('mss-demo-v2')).some(d=>d.id===id),pfId),false);
+ for(let i=0;i<100&&!sharedRemote?.state?.deletedDocs?.includes(pfId);i++)await page.waitForTimeout(100);
+ assert.ok(sharedRemote.state.deletedDocs.includes(pfId));assert.ok(!sharedRemote.docs.some(d=>d.id===pfId));
+ await page.reload({waitUntil:'load'});await page.waitForFunction(()=>document.querySelector('.iceCategories32'));await page.evaluate(()=>{go('ingredients');setBasePane30('pf')});
+ assert.equal(await page.locator('#pfList30 .pf-row35').filter({hasText:'QA PF delete'}).count(),0);
+ results.push('PF card deletion persists in cloud and after reload');
+
  await page.locator('.iceConnect29').evaluate(b=>b.click());await page.locator('#cloudLogout66').click();await page.locator('#cloudClose66').click();
  results.push('opt-in automatic cloud backup, edited revision and concurrent conflict with mocked authenticated API');
  assert.deepEqual(errors,[]);results.push('no uncaught browser errors');
