@@ -3282,7 +3282,7 @@ let readyFrame31=0;const immediateReady31=updateReady28;updateReady28=function()
 updateDatalist28();renderCatalog29();render();refreshLinks31();
 
 
-const settings32=document.createElement('dialog');settings32.id='settingsDialog32';settings32.className='data-dialog';settings32.innerHTML='<h2>Arctic Glass X</h2><p class="muted">Версия 3.6.108 · Arctic Horizon Ultra 3D</p><p class="muted">Единый фирменный стиль студии. Дизайн документа и печать А4 не зависят от оформления приложения.</p><div class="row"><button id="showTemplates33" class="secondary">4 шаблона ТТК</button><button id="closeSettings32" class="primary">Закрыть</button></div>';document.body.append(settings32);
+const settings32=document.createElement('dialog');settings32.id='settingsDialog32';settings32.className='data-dialog';settings32.innerHTML='<h2>Arctic Glass X</h2><p class="muted">Версия 3.6.109 · Arctic Horizon Ultra 3D</p><p class="muted">Единый фирменный стиль студии. Дизайн документа и печать А4 не зависят от оформления приложения.</p><div class="row"><button id="showTemplates33" class="secondary">4 шаблона ТТК</button><button id="closeSettings32" class="primary">Закрыть</button></div>';document.body.append(settings32);
 skin('arctic');$('uiSettings32').onclick=()=>settings32.showModal();$('closeSettings32').onclick=()=>settings32.close();$('showTemplates33').onclick=()=>{settings32.close();templateAccess33()};
 function editorTitle32(){const title=field('title').value.trim();$('editorName32').textContent=title||'Редактор ТТК';$('editorCode32').textContent=(type30.value==='pf'?'Полуфабрикат':'Готовое блюдо')+' · '+(field('code').value||'Новый документ')}
 function dashboard32(){const memo=new Map(),metrics=[['Сырьё',catalogEntries28().length,()=>{go('ingredients');setBasePane30('raw')}],['Полуфабрикаты',pfCatalog30().length,()=>{go('ingredients');setBasePane30('pf')}],['Готовые блюда',docs.filter(d=>typeOf30(d)==='dish').length,()=>{go('library');$('libraryTabs30').querySelector('[data-filter=dish]').click()}],['Связи на проверку',docs.filter(d=>linkIssues31(d,docs,memo).length).length,()=>{go('library');$('libraryTabs30').querySelector('[data-filter=all]').click()}]];
@@ -4895,6 +4895,53 @@ const previousDashboard=dashboard32;dashboard32=function(){const items=[...$('me
 const previousRender=render;render=function(){previousRender();refreshDashboard64()};
 refreshDashboard64();
 Promise.allSettled([initialPhotos74,atlasReady74,catsReady74,horizonReady74]).then(async()=>{refreshHomePhotos37();const arts=[...home.querySelectorAll('.metric-icon33,.iceCatArt32')];await Promise.allSettled(arts.map(a=>a._mssPending74));document.documentElement.classList.remove('mss-art-loading74')});
+/* 3.6.106: use the same photo dialog and persistent photo store for menu/actions. */
+(function(){
+ const wide=matchMedia('(orientation:landscape)'),reduce=matchMedia('(prefers-reduced-motion:reduce)');
+ const h=hero.querySelector('.chef-actions363 h1'),p=hero.querySelector('.chef-actions363 p');
+ const greeting=h.textContent,subtitle=p.textContent;
+ const phrases=[[subtitle,'#345977'],['Создаёт и сохраняет технологические карты.','#ad1730'],['Рассчитывает КБЖУ по данным сырья.','#075d92'],['Рассчитывает брутто, нетто и потери.','#08766e'],['Ведёт базу сырья и полуфабрикатов.','#ad1730'],['Проверяет связи рецептур и аллергены.','#075d92'],['Готовит технологические карты к печати А4.','#08766e']];
+ let timer=0,epoch=0;
+ function stop(){epoch++;clearTimeout(timer);h.classList.remove('mssTyping106');p.classList.remove('mssTyping106')}
+ function start(){
+  stop();h.textContent=greeting;p.textContent=subtitle;p.style.removeProperty('--mss-type-color');
+  if(!wide.matches||reduce.matches||document.hidden||!home.classList.contains('active'))return;
+  const id=epoch;const later=(fn,ms)=>{timer=setTimeout(()=>{if(id===epoch)fn()},ms)};
+  function type(el,txt,done){let i=0;el.textContent='';el.classList.add('mssTyping106');const tick=()=>{el.textContent=txt.slice(0,++i);if(i<txt.length)later(tick,48);else{el.classList.remove('mssTyping106');done()}};tick()}
+  let index=0;function next(){const [txt,color]=phrases[index++%phrases.length];p.style.setProperty('--mss-type-color',color);type(p,txt,()=>later(next,3500))}
+  p.textContent='';type(h,greeting,()=>later(next,500));
+ }
+ wide.addEventListener('change',start);reduce.addEventListener('change',start);document.addEventListener('visibilitychange',start);
+ let wasActive=home.classList.contains('active');new MutationObserver(()=>{const active=home.classList.contains('active');if(active!==wasActive){wasActive=active;start()}}).observe(home,{attributes:true,attributeFilter:['class']});
+ start();
+ const defaults=new Map([['nav:raw','photos/premium/fresh_salmon_fillet.webp'],['nav:pf','photos/premium/peeled_shrimp.webp'],['nav:dish','photos/starter-roll.webp']]);
+ const previousDefault=defaultPhoto40;
+ defaultPhoto40=function(kind,name){return kind==='shortcut'?defaults.get(name)||'':previousDefault(kind,name)};
+ function targets(){
+  const out=[];
+  for(const b of sidebar36.querySelectorAll('.nav')){const key=b.dataset.pane36||b.dataset.nav;if(!key)continue;out.push({button:b,host:b.querySelector('b'),id:'nav:'+key,label:b.textContent.trim()})}
+  for(const [i,b] of [...controls.children].entries())out.push({button:b,host:b,id:'action:'+i,label:b.textContent.trim()});
+  return out;
+ }
+ function refresh(){
+  for(const {host,id} of targets()){
+   if(!host)continue;const r=photoCache40.get(photoId40('shortcut',id,id)),custom=!!r;
+   host.classList.toggle('mssCustom106',custom);host.classList.toggle('mssHidden106',r?.mode==='hidden');
+   let img=host.querySelector(':scope > .mssIcon106');
+   if(r?.mode==='custom'){if(!img){img=document.createElement('img');img.className='mssIcon106';img.alt='';host.prepend(img)}if(img.getAttribute('src')!==r.data)img.src=r.data}
+   else img?.remove();
+  }
+ }
+ const priorRefresh=refreshHomePhotos37;refreshHomePhotos37=function(){priorRefresh();refresh()};
+ const priorProduct=refreshProductPhotos40;refreshProductPhotos40=function(){priorProduct();refresh()};
+ atlasReady74.then(()=>{try{if(iconProbe46.naturalWidth===700){for(const [i,id] of ['action:0','action:1','action:2','nav:home','nav:editor','nav:library','nav:ingredients'].entries()){const c=document.createElement('canvas');c.width=100;c.height=80;c.getContext('2d').drawImage(iconProbe46,i*100,0,100,80,0,0,100,80);defaults.set(id,c.toDataURL('image/png'))}}}catch{}refresh()});
+ document.addEventListener('click',e=>{
+  if(!wide.matches||!homePhotoEdit37||!home.classList.contains('active'))return;
+  const target=targets().find(t=>t.button.contains(e.target));if(!target)return;
+  e.preventDefault();e.stopImmediatePropagation();openProductPhoto40('shortcut',target.id,target.id);$('photoTitle40').textContent=target.label;
+ },true);
+ refresh();
+})();
 })();
 
 
@@ -5261,51 +5308,4 @@ function waitOlala107(seconds,signal){
  sync();
 })();
 
-/* 3.6.106: use the same photo dialog and persistent photo store for menu/actions. */
-(function(){
- const wide=matchMedia('(orientation:landscape)'),reduce=matchMedia('(prefers-reduced-motion:reduce)');
- const h=hero.querySelector('.chef-actions363 h1'),p=hero.querySelector('.chef-actions363 p');
- const greeting=h.textContent,subtitle=p.textContent;
- const phrases=[[subtitle,'#345977'],['Создаёт и сохраняет технологические карты.','#ad1730'],['Рассчитывает КБЖУ по данным сырья.','#075d92'],['Рассчитывает брутто, нетто и потери.','#08766e'],['Ведёт базу сырья и полуфабрикатов.','#ad1730'],['Проверяет связи рецептур и аллергены.','#075d92'],['Готовит технологические карты к печати А4.','#08766e']];
- let timer=0,epoch=0;
- function stop(){epoch++;clearTimeout(timer);h.classList.remove('mssTyping106');p.classList.remove('mssTyping106')}
- function start(){
-  stop();h.textContent=greeting;p.textContent=subtitle;p.style.removeProperty('--mss-type-color');
-  if(!wide.matches||reduce.matches||document.hidden||!home.classList.contains('active'))return;
-  const id=epoch;const later=(fn,ms)=>{timer=setTimeout(()=>{if(id===epoch)fn()},ms)};
-  function type(el,txt,done){let i=0;el.textContent='';el.classList.add('mssTyping106');const tick=()=>{el.textContent=txt.slice(0,++i);if(i<txt.length)later(tick,48);else{el.classList.remove('mssTyping106');done()}};tick()}
-  let index=0;function next(){const [txt,color]=phrases[index++%phrases.length];p.style.setProperty('--mss-type-color',color);type(p,txt,()=>later(next,3500))}
-  p.textContent='';type(h,greeting,()=>later(next,500));
- }
- wide.addEventListener('change',start);reduce.addEventListener('change',start);document.addEventListener('visibilitychange',start);
- let wasActive=home.classList.contains('active');new MutationObserver(()=>{const active=home.classList.contains('active');if(active!==wasActive){wasActive=active;start()}}).observe(home,{attributes:true,attributeFilter:['class']});
- start();
- const defaults=new Map([['nav:raw','photos/premium/fresh_salmon_fillet.webp'],['nav:pf','photos/premium/peeled_shrimp.webp'],['nav:dish','photos/starter-roll.webp']]);
- const previousDefault=defaultPhoto40;
- defaultPhoto40=function(kind,name){return kind==='shortcut'?defaults.get(name)||'':previousDefault(kind,name)};
- function targets(){
-  const out=[];
-  for(const b of sidebar36.querySelectorAll('.nav')){const key=b.dataset.pane36||b.dataset.nav;if(!key)continue;out.push({button:b,host:b.querySelector('b'),id:'nav:'+key,label:b.textContent.trim()})}
-  for(const [i,b] of [...controls.children].entries())out.push({button:b,host:b,id:'action:'+i,label:b.textContent.trim()});
-  return out;
- }
- function refresh(){
-  for(const {host,id} of targets()){
-   if(!host)continue;const r=photoCache40.get(photoId40('shortcut',id,id)),custom=!!r;
-   host.classList.toggle('mssCustom106',custom);host.classList.toggle('mssHidden106',r?.mode==='hidden');
-   let img=host.querySelector(':scope > .mssIcon106');
-   if(r?.mode==='custom'){if(!img){img=document.createElement('img');img.className='mssIcon106';img.alt='';host.prepend(img)}if(img.getAttribute('src')!==r.data)img.src=r.data}
-   else img?.remove();
-  }
- }
- const priorRefresh=refreshHomePhotos37;refreshHomePhotos37=function(){priorRefresh();refresh()};
- const priorProduct=refreshProductPhotos40;refreshProductPhotos40=function(){priorProduct();refresh()};
- atlasReady74.then(()=>{try{if(iconProbe46.naturalWidth===700){for(const [i,id] of ['action:0','action:1','action:2','nav:home','nav:editor','nav:library','nav:ingredients'].entries()){const c=document.createElement('canvas');c.width=100;c.height=80;c.getContext('2d').drawImage(iconProbe46,i*100,0,100,80,0,0,100,80);defaults.set(id,c.toDataURL('image/png'))}}}catch{}refresh()});
- document.addEventListener('click',e=>{
-  if(!wide.matches||!homePhotoEdit37||!home.classList.contains('active'))return;
-  const target=targets().find(t=>t.button.contains(e.target));if(!target)return;
-  e.preventDefault();e.stopImmediatePropagation();openProductPhoto40('shortcut',target.id,target.id);$('photoTitle40').textContent=target.label;
- },true);
- refresh();
-})();
 </script></body></html>
