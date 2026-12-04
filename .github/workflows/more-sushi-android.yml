@@ -1,0 +1,40 @@
+name: More Sushi Android APK
+on:
+  push:
+    branches: [feature/moresushi-android-apk-20261204]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Verify approved icon
+        run: |
+          base64 -d more-sushi-android/brand/launcher.jpg.b64 > /tmp/launcher.jpg
+          echo 'c3811d7ef81d0d35bbefdfa072e9730dcd9ac8d5899ed9116f9a10623b77ac37  /tmp/launcher.jpg' | sha256sum -c -
+      - name: Android SDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Build test APK
+        run: gradle -p more-sushi-android :app:assembleDebug --no-daemon
+      - name: Verify APK
+        run: |
+          APK=more-sushi-android/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | head -20
+          mkdir -p output
+          cp "$APK" output/More-Sushi-1.0-test.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: More-Sushi-1.0-test
+          path: output/More-Sushi-1.0-test.apk
+          if-no-files-found: error
