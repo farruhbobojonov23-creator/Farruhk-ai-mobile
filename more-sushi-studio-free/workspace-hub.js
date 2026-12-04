@@ -14,7 +14,7 @@ const insideNative=/\bFarruhWorkspaceNative\/1\.\d+\b/.test(navigator.userAgent)
 root.classList.toggle('workspace-webview',insideNative);
 
 const defaults=[
- {id:'more',name:'MORE SUSHI STUDIO',desc:'ТТК · Рецептуры · Каталог · PDF',url:'https://moresushi.onrender.com/?ocean=1',color:'ruby',symbol:'wc-fish'},
+ {id:'more',name:'MORE SUSHI',desc:'ТТК · Рецептуры · Каталог · PDF',url:'https://moresushi.onrender.com/?ocean=1',color:'ruby',symbol:'wc-fish'},
  {id:'ai',name:'FARRUH AI',desc:'ИИ-помощник шеф-повара',url:'https://farruhk-ai-mobile.onrender.com/',color:'charcoal',symbol:'wc-a'},
  {id:'revision',name:'FARUKH REVISION',desc:'Ревизия · Склад · Остатки',url:'./revision.html?rev=045',color:'green',symbol:'wc-chart'},
  {id:'print',name:'FARUKH PRINT',desc:'Этикетки · QR · Печать',url:'https://farruhk-ai-mobile.onrender.com/farukh-print/staff/',color:'blue',symbol:'wc-print'},
