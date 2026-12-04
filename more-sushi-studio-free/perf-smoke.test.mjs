@@ -314,37 +314,20 @@ test('independent sync indicator never marks mere login or pending changes as sa
  assert.match(js,/trackSync83\('photo',priorPhotoSync83\)/);
 });
 
- test('local Qwen PF response validates and numbers the four sections',()=>{
- const pf=scripts.find(s=>s.includes('function parsePfAI('));assert.ok(pf);
- const code=pf.slice(pf.indexOf(' function parsePfAI('),pf.indexOf(' localFallback.onclick='));
- const parse=new Function(code+';return parsePfAI;')();
- const out=parse(JSON.stringify({groups:[[],['Варить 10 минут.'],['Промыть.'],['Промаркировать.']],missing:['Срок хранения']}));
- assert.deepEqual(out.values,['','1. Варить 10 минут.','2. Промыть.','3. Промаркировать.']);assert.deepEqual(out.missing,['Срок хранения']);
- for(const invalid of ['invalid','{}','{"groups":[[],[],[],[]]}','{"groups":[[],[],[],[2]]}'])assert.throws(()=>parse(invalid));
- assert.match(pf,/CreateWebWorkerMLCEngine/);assert.match(pf,/Qwen2\.5-0\.5B-Instruct/);
- });
 
-test('mobile PF fallback parses dictated noodle workflow immediately without fabricating parameters',()=>{
- const pf=scripts.find(s=>s.includes('function pfSteps87('));assert.ok(pf);
- const src=pf.slice(pf.indexOf('function pfSteps87('),pf.indexOf('const ed=',pf.indexOf('function pfSteps87(')));
- const {pfSteps87,pfGroups87}=new Function(src+';return {pfSteps87,pfGroups87}')();
- const spoken='Что ты можешь делать надо оформить так чтобы было чётко красиво Ясно описание как мы варим лапша лапша для лапшоу дома сначала ставим воду когда закипит туда бросаем лапшу варим 10 минут отсеиваем промываем холодной водой убираем контейнер';
- assert.deepEqual(pfGroups87(pfSteps87(spoken)),['','1. Поставить воду на нагрев.\n2. После закипания поместить лапшу.\n3. Варить 10 минут.','4. Откинуть на сито.\n5. Промыть холодной водой.','6. Уточнить операцию: убрать контейнер или переложить продукт в контейнер.']);
- assert.ok(pf.indexOf('show(fallback)')<pf.indexOf("confirm('Черновик уже готов"));
- assert.match(pf,/edits\.every\(\(e,i\)=>e\.value===fallback\[i\]\)/);
- assert.match(pf,/arm\(45000/);
- assert.match(pf,/arm\(60000/);
- assert.match(pf,/if\(!isCurrent\(\)\)throw/);
-});
-
-test('professional PF fallback distinguishes initial preparation and post-cooking handling',()=>{
- const pf=scripts.find(s=>s.includes('function pfSteps87('));assert.ok(pf);
- const src=pf.slice(pf.indexOf('function pfSteps87('),pf.indexOf('const ed=',pf.indexOf('function pfSteps87(')));
- const {pfSteps87,pfGroups87}=new Function(src+';return {pfSteps87,pfGroups87}')();
- const run=s=>pfGroups87(pfSteps87(s));
- assert.deepEqual(run('Взвешиваем 2 кг креветок промываем креветки наливаем 4 л воды доводим до кипения бросаем креветки варим до готовности охлаждаем промываем холодной водой чистим перекладываем в гастроёмкость маркируем храним при +2…+6 °C'),['1. Взвесить 2 кг креветок.\n2. Промыть креветки.\n3. Налить 4 л воды.','4. Довести до кипения.\n5. Поместить креветки.\n6. Варить до готовности.','7. Охладить.\n8. Промыть холодной водой.\n9. Очистить.','10. Переложить в гастроёмкость.\n11. Промаркировать.\n12. Хранить при +2…+6 °C.']);
- assert.deepEqual(run('Взвешиваем кунжут 0,5 кг промываем кунжут откидываем на сито жарим до золотистого цвета охлаждаем перекладываем в контейнер маркируем'),['1. Взвесить кунжут 0,5 кг.\n2. Промыть кунжут.\n3. Откинуть на сито.','4. Жарить до золотистого цвета.','5. Охладить.','6. Переложить в контейнер.\n7. Промаркировать.']);
- assert.deepEqual(run('Берём огурцы моем нарезаем соломкой перекладываем в контейнер маркируем'),['1. Взять огурцы.\n2. Промыть.\n3. Нарезать соломкой.','','','4. Переложить в контейнер.\n5. Промаркировать.']);
- assert.deepEqual(run('Взвешиваем майонез добавляем соус смешиваем перекладываем в контейнер маркируем'),['1. Взвесить майонез.','2. Добавить соус.\n3. Смешать.','','4. Переложить в контейнер.\n5. Промаркировать.']);
- assert.deepEqual(run(''),['','','','']);
+test('technology editor formats continuous speech in one editable text without writing TTK fields',()=>{
+ const pf=scripts.find(s=>s.includes('function formatTech102('));assert.ok(pf);
+ const code=pf.slice(pf.indexOf('function formatTech102('),pf.indexOf(' const ed=',pf.indexOf('function formatTech102(')));
+ const run=new Function(code+';return formatTech102;')();
+ assert.equal(run('Взвешиваем 2 кг креветок промываем креветки наливаем 4 л воды доводим до кипения бросаем креветки варим до готовности охлаждаем промываем холодной водой чистим перекладываем в гастроёмкость маркируем храним при +2…+6 °C'),'Взвесить 2 кг креветок. Промыть креветки. Налить 4 л воды. Довести до кипения. Поместить креветки. Варить до готовности. Охладить. Промыть холодной водой. Очистить. Переложить в гастроёмкость. Промаркировать. Хранить при +2…+6 °C.');
+ assert.equal(run('Берём огурцы моем нарезаем соломкой перекладываем в контейнер маркируем'),'Взять огурцы. Промыть. Нарезать соломкой. Переложить в контейнер. Промаркировать.');
+ assert.equal(run('Взвешиваем майонез добавляем соус смешиваем перекладываем в контейнер маркируем'),'Взвесить майонез. Добавить соус. Смешать. Переложить в контейнер. Промаркировать.');
+ assert.equal(run(''),'');
+ const noodles=run('сначала кастрюля Набрать 4 л воды вскипятить как только закипел вода закидывать туда лапшу на одну или две пачки вот зачем ставить таймер на 10 минут после 10 минут достать отсииживать промывать холодной водой образ затем убрать контейнер промаркировать всё готово');
+ assert.match(noodles,/В кастрюлю налить 4 л воды\. Довести до кипения/);
+ assert.match(noodles,/одну или две пачки/);assert.match(noodles,/10 минут/);assert.match(noodles,/Промыть холодной водой/);
+ assert.match(noodles,/Уточнить: переложить продукт в контейнер или убрать контейнер/);
+ assert.match(run('Добавляем соус не перемешиваем до готовности'),/не перемеш/);
+ assert.match(pf,/class="pf-output102"/);assert.match(pf,/navigator\.clipboard\.writeText/);assert.match(pf,/SpeechRecognition/);
+ assert.doesNotMatch(pf,/pfGroups87|CreateWebWorkerMLCEngine|pf-apply87|field\(keys\[i\]\)\.value\s*=/);
 });
