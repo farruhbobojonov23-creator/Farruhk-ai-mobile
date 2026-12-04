@@ -23,6 +23,8 @@ export async function reconcileV2(remote,local,base={}){
    else if(!h&&own(local.ingredients,k)&&!own(base.ingredients,k)&&!own(rh.ingredients,k)&&!own(vis,k))vis[k]=false;
   }else if(!hasCloudVisibility&&h&&!own(vis,k))vis[k]=true;
  }
+ // Explicit changes made after upgrade take priority, even before the first network sync.
+ for(const [k,v] of Object.entries(visibility(local.pendingVisibility||{})))vis[k]=v;
  const merge=(r,l,rb,lb,old,kind,blocked)=>{
   const out=new Map(r);
   for(const [k,v] of l){
