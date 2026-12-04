@@ -37,10 +37,10 @@ public final class MainActivity extends Activity {
     private AnimatorSet reveal;
     private ImageView brandMark;
     private View brandTitle;
+    private boolean failed;
     private final Runnable timeout=()->{if(loading!=null && loading.getVisibility()==View.VISIBLE && !failed) showError();};
     private ValueCallback<Uri[]> chooser;
     private byte[] pendingFile;
-    private boolean failed;
     private boolean trusted(Uri uri) {
         return uri!=null && "https".equalsIgnoreCase(uri.getScheme()) &&
             HOST.equalsIgnoreCase(uri.getHost()) && (uri.getPort()==-1 || uri.getPort()==443);
@@ -65,9 +65,9 @@ public final class MainActivity extends Activity {
         brandMark.setContentDescription("Логотип Море Суши");
         loading.addView(brandMark,new LinearLayout.LayoutParams(dp(156),dp(156)));
         TextView title=new TextView(this);
-        SpannableString name=new SpannableString("МОРЕ СУШИ");
-        name.setSpan(new ForegroundColorSpan(0xffff7777),5,9,0);
-        title.setText(name);title.setTextSize(30);title.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));title.setLetterSpacing(.13f);title.setTextColor(0xffeffcff);title.setGravity(Gravity.CENTER);
+        SpannableString brandName=new SpannableString("МОРЕ СУШИ");
+        brandName.setSpan(new ForegroundColorSpan(0xffff7777),5,9,0);
+        title.setText(brandName);title.setTextSize(30);title.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));title.setLetterSpacing(.13f);title.setTextColor(0xffeffcff);title.setGravity(Gravity.CENTER);
         brandTitle=title;
         LinearLayout.LayoutParams titleLp=new LinearLayout.LayoutParams(-1,-2);titleLp.topMargin=dp(0);loading.addView(title,titleLp);
         status=new TextView(this);status.setTextColor(0xffc5eaff);status.setTextSize(14);status.setGravity(Gravity.CENTER);status.setPadding(0,dp(12),0,dp(18));loading.addView(status);
