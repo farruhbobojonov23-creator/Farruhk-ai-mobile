@@ -33,6 +33,29 @@ try{
  };
  const before=await sample(url+'/?baseline=1','baseline'),after=await sample(url+'/','optimized');
  const compareContext=await browser.newContext();try{const p=await compareContext.newPage();const delta=await p.evaluate(async({a,b})=>{async function pixels(base64){const img=await createImageBitmap(await (await fetch('data:image/png;base64,'+base64)).blob());const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const ctx=c.getContext('2d');ctx.drawImage(img,0,0);return {w:img.width,h:img.height,data:ctx.getImageData(0,0,c.width,c.height).data}}const x=await pixels(a),y=await pixels(b);if(x.w!==y.w||x.h!==y.h)throw Error('Screenshot size mismatch');let changed=0,total=0;for(let i=0;i<x.data.length;i+=4){const d=Math.max(Math.abs(x.data[i]-y.data[i]),Math.abs(x.data[i+1]-y.data[i+1]),Math.abs(x.data[i+2]-y.data[i+2]));if(d>12)changed++;total+=d}return {width:x.w,height:x.h,changedPercent:Math.round(10000*changed/(x.w*x.h))/100,meanMaxChannelDelta:Math.round(100*total/(x.w*x.h))/100}},{a:before.screenshot.toString('base64'),b:after.screenshot.toString('base64')});comparison={baseline:before.metrics,optimized:after.metrics,homeScreenshot:delta,conditions:'Chromium 390x844, isolated fresh contexts, 4x simulated CPU slowdown; single run, not physical phone'};console.log('VISUAL PERFORMANCE QA:',JSON.stringify(comparison));await writeFile(resolve(out,'comparison.json'),JSON.stringify(comparison,null,2));assert.ok(after.metrics.htmlDecodedBytes<before.metrics.htmlDecodedBytes*.75,'HTML payload regression');assert.equal(after.metrics.input.calcCalls,12,'One calculation per input');}finally{await compareContext.close()}
+
+ // Isolated TTK intelligence regression scenario; no live account or real product data.
+ const aiContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ try{
+  const p=await aiContext.newPage(),pilotErrors=[];p.on('pageerror',e=>pilotErrors.push(String(e)));
+  await p.goto(url,{waitUntil:'load'});
+  await p.waitForFunction(()=>typeof window.homeState29==='function');
+  const report=await p.evaluate(()=>{
+   fresh('gold');go('editor');
+   field('title').value='QA Форель';category.value='Холодные роллы';category.dispatchEvent(new Event('change',{bubbles:true}));
+   const r=$('rows').rows[0],inputs=r.querySelectorAll('input');
+   inputs[0].value='Форель';inputs[1].value='100';inputs[2].value='100';
+   r.dataset.sourceData=JSON.stringify({name:'Форель',source:'Synthetic QA only',verified:true,kcal:150,p:20,f:7,c:0,allergens:['Рыба']});
+   autoY.checked=false;field('yield').value='100';calc();
+   const first=field('step0').value,kcal=field('kcal').value,fish=[...$('allergy').querySelectorAll('input')].find(e=>e.value==='Рыба')?.checked;
+   field('step0').value='Ручная проверка';field('step0').dispatchEvent(new Event('input',{bubbles:true}));
+   inputs[0].value='Креветка';delete r.dataset.sourceData;calc();
+   const manual=field('step0').value,missing=field('kcal').value,organ=field('organ3').value;
+   return {first,kcal,fish,manual,missing,organ};
+  });
+  assert.match(report.first,/Форель/);assert.equal(report.kcal,'150');assert.equal(report.fish,true);assert.equal(report.manual,'Ручная проверка');assert.equal(report.missing,'');assert.match(report.organ,/Креветка/);
+  assert.deepEqual(pilotErrors,[]);results.push('TTK intelligence: recipe text, manual edit, verified nutrition, missing source and allergens in isolated browser');
+ }finally{await aiContext.close()}
  const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,acceptDownloads:true});
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('dialog',d=>d.accept());
  const templateRequests=[];page.on('request',r=>{if(r.url().endsWith('/template-previews.mjs'))templateRequests.push(r.url())});
