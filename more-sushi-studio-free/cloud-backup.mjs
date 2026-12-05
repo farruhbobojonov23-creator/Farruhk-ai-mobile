@@ -121,3 +121,32 @@ export async function saveSharedV2(data,priorRevision){
   })();
   return {close,active:()=>!stopped};
  }
+
+ // Initialize once per page after session restore. A queued invalidation survives an editor or busy sync.
+ let realtimeController=null;
+ export function enableRealtime(state,sync){
+  if(realtimeController){realtimeController();return}
+  let channel=null,owner=null,pending=false,photo=false,timer=0,retryAt=0;
+  function flush(){
+   clearTimeout(timer);timer=0;
+   const [baseOn,photoOn,busy]=state();
+   if(!pending||(!baseOn&&!photoOn)||document.hidden||navigator.onLine===false)return;
+   if(busy){timer=setTimeout(flush,250);return}
+   const withPhoto=photo;pending=false;photo=false;sync(withPhoto);
+  }
+  function queue(table){pending=true;photo||=table!=='mss_studio_shared_v2';if(!timer)timer=setTimeout(flush,100)}
+  function maintain(){
+   const id=accountId(),[baseOn,photoOn]=state();
+   if(id!==owner){channel?.close();channel=null;owner=id;pending=false;photo=false;retryAt=0}
+   if(!id||(!baseOn&&!photoOn)||navigator.onLine===false||document.hidden){channel?.close();channel=null;return}
+   if((!channel||!channel.active())&&Date.now()>=retryAt){channel=watchSharedChanges(queue);retryAt=Date.now()+5000}
+   if(!timer)flush();
+  }
+  realtimeController=maintain;
+  setInterval(maintain,1000);
+  window.addEventListener('online',maintain);
+  window.addEventListener('focus',maintain);
+  document.addEventListener('visibilitychange',maintain);
+  window.addEventListener('pagehide',()=>{channel?.close();channel=null;retryAt=0});
+  maintain();
+ }
