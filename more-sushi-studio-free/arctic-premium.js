@@ -101,4 +101,90 @@ function readCache(){try{return JSON.parse(localStorage.getItem(cacheKey)||'null
 function paint(w){if(!w||!Number.isFinite(w.temp)||typeof w.code!=='string'||!Number.isFinite(w.fetched)||Date.now()-w.fetched>6*hour){weather.dataset.kind='unknown';$('.ap-temp').textContent='— °C';$('.ap-condition').textContent='Нет данных';return}const c=w.code;const kind=c.includes('sleet')?'sleet':c.includes('snow')?'snow':c.includes('rain')?'rain':c.includes('clearsky')?'clear':c.includes('fair')||c.includes('partlycloudy')?'part':c.includes('cloudy')||c.includes('fog')?'cloud':'unknown';weather.dataset.kind=kind;panel.dataset.day=String(!c.endsWith('_night')&&!c.endsWith('_polartwilight'));$('.ap-temp').textContent=Math.round(w.temp)+' °C';$('.ap-condition').textContent=({snow:'Снег',rain:'Дождь',sleet:'Мокрый снег',clear:'Ясно',part:'Переменная',cloud:c.includes('fog')?'Туман':'Облачно',unknown:'Нет данных'})[kind];weather.title='Прогноз MET Norway · '+new Date(w.fetched).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})}
 async function getWeather(){if(document.hidden||busy||!navigator.onLine||Date.now()<next||!home.classList.contains('active'))return;if(!location.hostname.endsWith('.onrender.com'))return;busy=true;next=Date.now()+3*hour;const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),9000);try{const response=await fetch('https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=68.9707&lon=33.0749',{signal:controller.signal,credentials:'omit'});if(!response.ok)throw Error('weather');const data=await response.json(),series=data?.properties?.timeseries||[],now=Date.now(),entry=series.find(e=>Date.parse(e.time)>=now)||series[0],d=entry?.data,code=d?.next_1_hours?.summary?.symbol_code||d?.next_6_hours?.summary?.symbol_code;if(!Number.isFinite(d?.instant?.details?.air_temperature)||typeof code!=='string')throw Error('weather format');last={temp:d.instant.details.air_temperature,code,fetched:Date.now()};try{localStorage.setItem(cacheKey,JSON.stringify(last))}catch{}paint(last)}catch{paint(last);next=Date.now()+3*hour}finally{clearTimeout(timer);busy=false}}
 last=readCache();paint(last);if(last?.fetched)next=last.fetched+3*hour;setTimeout(getWeather,1800);setInterval(()=>{if(home.classList.contains('active')&&!document.hidden){paint(last);getWeather()}},60000);window.addEventListener('online',getWeather);
+
+/* Arctic Reference: one active home presentation, with the production dashboard available on demand. */
+const refStyle=document.createElement('style');
+refStyle.textContent=`
+body[data-skin=arctic]:has(#home.arcticReference.active):not(.focus28){--nav35:0px!important}
+body[data-skin=arctic]:has(#home.arcticReference.active):not(.focus28)>main{inset-inline:0!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;overflow:auto!important;background:#071c35!important;scrollbar-width:none}
+body[data-skin=arctic]:has(#home.arcticReference.active):not(.focus28)>.bottom{display:none!important}
+body[data-skin=arctic] #home.arcticReference.active{display:block!important;position:relative!important;width:100%!important;max-width:none!important;height:auto!important;min-height:100%!important;max-height:none!important;padding:0!important;margin:0!important;overflow:visible!important;background:none!important}
+#home.arcticReference.active>:not(.ref-shell){display:none!important}
+#home .ref-shell{display:none}
+#home.arcticReference.active>.ref-shell{display:grid!important;position:relative;isolation:isolate;min-height:100%;width:100%;max-width:1000px;margin:auto;padding:clamp(10px,2.5vw,24px);gap:clamp(10px,1.7vh,20px);color:#ecf9ff;background:radial-gradient(ellipse at 75% 30%,#cf956744,transparent 30%),linear-gradient(165deg,#0b2345,#164a72 43%,#0a304f 55%,#17618c 100%);overflow:hidden}
+.ref-landscape{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.ref-landscape img{position:absolute;left:0;top:20%;width:100%;height:48%;object-fit:cover;object-position:center;opacity:.9;mask-image:linear-gradient(transparent,#000 20%,#000 67%,transparent);filter:brightness(.84) saturate(1.15)}
+.ref-landscape:after{content:'';position:absolute;inset:46% 0 0;background:repeating-linear-gradient(178deg,transparent 0 16px,#91d7f517 17px 18px,transparent 20px 37px),radial-gradient(ellipse at 64% 0%,#d4a77545,transparent 49%)}
+#home.arcticReference .arctic124{display:grid!important;position:relative;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)!important;grid-template-rows:minmax(108px,1fr) auto!important;align-items:center;gap:12px!important;padding:0!important;margin:0!important;background:none!important;border:0!important;box-shadow:none!important;overflow:visible!important;border-radius:0!important}
+#home.arcticReference .arctic124:before,#home.arcticReference .ap-brand{display:none!important}
+#home.arcticReference .ap-clock{text-align:left;padding:4px}
+#home.arcticReference .ap-clock time{font-size:clamp(45px,13vw,108px)!important;letter-spacing:-.075em;line-height:1.05;color:#d6f4ff;background:linear-gradient(180deg,#fff 0%,#c8e5f7 22%,#5681a7 44%,#f4fdff 51%,#a4dbf8 72%,#418cbd 100%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;-webkit-text-stroke:1px #d2eeff;text-shadow:none;filter:drop-shadow(0 2px 0 #457baf) drop-shadow(0 5px 0 #163959) drop-shadow(0 8px 8px #00192c) drop-shadow(0 0 9px #55d9ff70)}
+#home.arcticReference .ap-date,#home.arcticReference .ap-condition{background:#092e4d88;border:1px solid #a8e1ff80;padding:3px 8px;font-size:clamp(10px,2.5vw,14px)}
+#home.arcticReference .ap-weather{border:0!important;padding:0!important;display:flex!important;flex-direction:column;gap:0;text-align:center;min-height:0!important}
+#home.arcticReference .ap-scene{width:min(100%,160px);height:clamp(64px,15vw,120px)!important;overflow:visible}
+#home.arcticReference .ap-cloud{filter:drop-shadow(0 6px 5px #07152e99) drop-shadow(0 -2px 3px #deefff70)}
+#home.arcticReference .ap-particles{inset:40% 0 -15px}
+#home.arcticReference .ap-particles i{width:4px;height:4px}
+#home.arcticReference .ap-weather[data-kind=rain] .ap-particles i{width:1px;height:14px}
+#home.arcticReference .ap-temp{font-size:clamp(25px,7vw,56px)!important;line-height:1.05}
+#home.arcticReference .ap-city{font-size:clamp(11px,2.4vw,16px)}
+#home.arcticReference .ap-source{font-size:9px}
+#home.arcticReference .ap-controls{grid-column:1/-1;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:0!important;border:1px solid #b8e8ff;border-radius:22px;padding:10px 5px;background:linear-gradient(170deg,#c4edff55,#16486f9e 25%,#0b3054d9 76%,#55bdf47a);box-shadow:inset 0 2px 2px #f2fcff99,inset 0 -3px 4px #49bded8a,0 5px 15px #00172788}
+#home.arcticReference .ap-pair{display:contents!important}
+#home.arcticReference .ap-controls button{position:relative;display:grid!important;justify-items:center;text-align:center;align-content:center;gap:3px;background:none!important;border:0!important;border-right:1px solid #b7e7ff38!important;border-radius:0!important;box-shadow:none!important;min-height:68px!important;padding:3px!important;font-size:clamp(8px,2vw,12px)!important;line-height:1.15}
+#home.arcticReference .ap-controls button:last-child{grid-column:auto!important;border-right:0!important}
+#home.arcticReference .ap-controls button>span:first-child{grid-row:2;min-width:0;width:100%;overflow-wrap:anywhere}
+#home.arcticReference .ap-controls .ap-sub{display:none}
+#home.arcticReference .ap-controls .ap-ind{position:absolute;right:8%;top:35%;width:16px;height:16px}
+#home.arcticReference .ap-controls .ap-ring{position:absolute;right:1%;top:25%;width:26px;height:26px}
+#home.arcticReference .ap-controls .ap-percent{font-size:9px}
+.ref-status-icon{grid-row:1;width:clamp(36px,11vw,68px);height:clamp(30px,9vw,55px);filter:drop-shadow(0 3px 3px #00152d) drop-shadow(0 0 4px #73cfff77)}
+.ref-nav-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,2.2vw,18px);min-width:0}
+.ref-nav{position:relative;isolation:isolate;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:5px;padding:clamp(8px,2vw,14px);min-height:clamp(108px,21vh,200px);color:#eefaff;border:1px solid #bee9ff;border-radius:clamp(19px,4vw,32px);background:linear-gradient(150deg,#c8efff55,#397fae66 29%,#103d65b8 76%,#6cb8dc70);box-shadow:inset 0 2px 3px #eafaffbb,inset 0 -3px 5px #80d6ff90,0 5px 12px #001b38aa}
+.ref-nav[aria-current=page]{border:2px solid #a4efff;box-shadow:inset 0 0 15px #43c6ff99,0 0 12px #27c8ff99}
+.ref-nav:focus-visible,.ref-production:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.ref-nav-art{display:grid;place-items:center;width:100%;min-height:0;height:clamp(65px,13vh,128px)}
+.ref-nav-art b{display:grid;place-items:center;width:100%;height:100%;background:none!important}
+.ref-nav-art .realArt46{width:clamp(86px,25vw,155px)!important;height:auto!important;aspect-ratio:100/80;filter:drop-shadow(0 6px 6px #031c3b99)}
+.ref-nav-art svg{width:65%;height:85%;max-height:105px;fill:#a7d9f4;stroke:#e7f8ff;stroke-width:1.2;filter:drop-shadow(0 3px 4px #042b50)}
+.ref-nav-art .mssIcon106{width:100%;height:100%;object-fit:contain}
+.ref-nav-art .mssCustom106>:not(.mssIcon106),.ref-nav-art .mssHidden106>*{display:none!important}
+.ref-nav-label{display:block;width:100%;text-align:center;border:1px solid #b5e7ff70;border-radius:999px;padding:6px 2px;background:linear-gradient(#82bed846,#07355d99);font:750 clamp(13px,3.8vw,24px)/1.15 system-ui;text-shadow:0 2px 2px #08263d}
+.ref-tools{display:flex;justify-content:center;gap:8px}
+.ref-production,.ref-return{padding:9px 16px;border:1px solid #b4dcf8;border-radius:999px;background:#0d395de6;color:white;font:650 13px system-ui;cursor:pointer}
+#home .ref-return{display:none}
+#home.arctic124-ready.active>.ref-return{display:block!important;position:absolute;right:10px;top:5px;z-index:4}
+@media(min-width:760px){#home.arcticReference.active>.ref-shell{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;min-height:calc(100dvh - 95px)}#home.arcticReference .arctic124{grid-column:1} .ref-nav-grid{grid-column:2;grid-row:1}.ref-tools{grid-column:1/-1}.ref-landscape img{top:10%;height:80%}}
+@media(max-height:650px) and (orientation:portrait){#home.arcticReference.active>.ref-shell{gap:8px;padding:8px} .ref-nav{min-height:100px}.ref-nav-art{height:62px}#home.arcticReference .ap-scene{height:60px!important}}
+@media(prefers-reduced-motion:reduce){.ref-shell *{animation:none!important;transition:none!important}}
+`;
+document.head.append(refStyle);
+const shell=document.createElement('div');shell.className='ref-shell';
+const land=document.createElement('div');land.className='ref-landscape';land.setAttribute('aria-hidden','true');const scenic=document.createElement('img');scenic.alt='';land.append(scenic);shell.append(land);
+const grid=document.createElement('div');grid.className='ref-nav-grid';grid.setAttribute('aria-label','Разделы Море Суши');
+const originalNav=document.querySelector('.bottom');
+const labels={home:'Главная',editor:'Редактор',library:'Мои ТТК',ingredients:'База'};
+const navButtons=[];
+for(const [key,label] of Object.entries(labels)){
+ const original=originalNav?.querySelector('[data-nav="'+key+'"]');if(!original)continue;
+ const button=document.createElement('button');button.type='button';button.className='ref-nav';button.setAttribute('aria-label',label);
+ const art=document.createElement('span');art.className='ref-nav-art';art.setAttribute('aria-hidden','true');
+ const title=document.createElement('span');title.className='ref-nav-label';title.textContent=label;button.append(art,title);grid.append(button);
+ if(key==='home')button.setAttribute('aria-current','page');
+ button.onclick=()=>original.click();navButtons.push({original,art});
+}
+function syncRefArt(){for(const {original,art} of navButtons){const icon=original.querySelector('b');if(icon)art.replaceChildren(icon.cloneNode(true))}}
+syncRefArt();if(originalNav)new MutationObserver(syncRefArt).observe(originalNav,{subtree:true,childList:true,attributes:true,attributeFilter:['class','src','style']});
+const panorama=home.querySelector('.arcticPhoto37');function syncRefLandscape(){if(panorama?.src&&scenic.src!==panorama.src)scenic.src=panorama.src}syncRefLandscape();if(panorama)new MutationObserver(syncRefLandscape).observe(panorama,{attributes:true,attributeFilter:['src']});
+const statusShapes={cloud:'<path d="M15 49a14 14 0 0 1-2-28 21 21 0 0 1 38-4 16 16 0 0 1 10 32Z"/><path d="M25 31a12 12 0 0 1 20-3m-2-8 4 10-10-1M46 37a12 12 0 0 1-20 3m2 8-4-10 10 1" fill="none"/>',base:'<ellipse cx="36" cy="15" rx="24" ry="10"/><path d="M12 15v36c0 14 48 14 48 0V15M12 27c0 14 48 14 48 0M12 39c0 14 48 14 48 0"/>',photo:'<rect x="8" y="8" width="56" height="49" rx="6"/><circle cx="49" cy="20" r="5"/><path d="m11 49 18-20 12 12 8-9 12 17Z"/>',ready:'<rect x="13" y="5" width="46" height="56" rx="5"/><path d="m21 19 4 4 7-9m-11 19 4 4 7-9m-11 19 4 4 7-9M37 20h15M37 34h15M37 48h15" fill="none"/>'};
+for(const [key,shape] of Object.entries(statusShapes)){const b=panel.querySelector('[data-ap="'+key+'"]');const id='ref-metal-'+key;b.insertAdjacentHTML('afterbegin','<svg class="ref-status-icon" viewBox="0 0 72 66" aria-hidden="true"><defs><linearGradient id="'+id+'" x2=".35" y2="1"><stop stop-color="#fff"/><stop offset=".32" stop-color="#a8d6ed"/><stop offset=".56" stop-color="#3b7ba9"/><stop offset=".8" stop-color="#d9f4ff"/><stop offset="1" stop-color="#4788b9"/></linearGradient></defs><g fill="url(#'+id+')" stroke="#d8f5ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'+shape+'</g></svg>')}
+const tools=document.createElement('div');tools.className='ref-tools';const production=document.createElement('button');production.type='button';production.className='ref-production';production.textContent='Производство · показатели и действия';tools.append(production);shell.append(grid,tools);home.append(shell);
+const back=document.createElement('button');back.type='button';back.className='ref-return';back.textContent='Главный экран';home.append(back);
+function setReference(on){
+ home.classList.toggle('arcticReference',on);home.classList.toggle('arctic124-ready',!on);
+ if(on){shell.insertBefore(panel,grid);syncRefArt();syncRefLandscape()}else footer.before(panel);
+}
+production.onclick=()=>setReference(false);back.onclick=()=>setReference(true);
+setReference(true);
+
 })();
