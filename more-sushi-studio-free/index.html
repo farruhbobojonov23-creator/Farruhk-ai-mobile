@@ -3025,7 +3025,7 @@ const catDialog29=document.createElement('dialog');catDialog29.className='data-d
 catDialog29.innerHTML='<h2 id="catalogDialogTitle29">Ингредиент</h2><label>Использование<select id="rawUse30"><option value="direct">Без обработки</option><option value="process">Требуется проработка</option><option value="unknown">Не определено</option></select></label><label>Название<input id="catalogName29" maxlength="150" autocomplete="off" placeholder="Например, лосось филе"></label><label>Потери при подготовке, %<input id="catalogLoss29" type="number" min="0" max="100" step="0.1" placeholder="Не задано"></label><h3>КБЖУ на 100 г</h3><div class="data-grid"><label>Ккал<input id="catalogKcal29" type="number" min="0" step="0.01"></label><label>Белки, г<input id="catalogP29" type="number" min="0" step="0.01"></label><label>Жиры, г<input id="catalogF29" type="number" min="0" step="0.01"></label><label>Углеводы, г<input id="catalogC29" type="number" min="0" step="0.01"></label></div><h3>Аллергены</h3><div id="catalogAllergy29"></div><label>Источник данных<input id="catalogSource29" placeholder="Этикетка / спецификация поставщика"></label><label class="verified29"><input type="checkbox" id="catalogVerified29"> КБЖУ и состав проверены по источнику</label><div class="formerror29" id="catalogError29" role="alert"></div><div class="row"><button class="primary" id="catalogSave29">Сохранить</button><button class="secondary" id="catalogCancel29">Отмена</button></div>';
 document.body.append(catDialog29);
 for(const name of allergyNames){const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.value=name;l.append(i,document.createTextNode(name));$('catalogAllergy29').append(l)}
-let editingKey29=null;
+let editingKey29=null,rawOffEvidence84=null;
 const fields29={loss:'catalogLoss29',kcal:'catalogKcal29',p:'catalogP29',f:'catalogF29',c:'catalogC29',source:'catalogSource29'};
 function openCatalog29(item=null){
  editingKey29=item?key28(item.name):null;$('catalogDialogTitle29').textContent=item?'Редактировать ингредиент':'Новый ингредиент';
@@ -3051,7 +3051,7 @@ function changedCatalog29(current,hidden,oldKey,name,data){
 $('catalogSave29').onclick=()=>{
  const name=$('catalogName29').value.trim(),key=key28(name),data={};
  for(const [k,id] of Object.entries(fields29))data[k]=$(id).value.trim();
- data.allergens=[...$('catalogAllergy29').querySelectorAll('input:checked')].map(e=>e.value);data.verified=$('catalogVerified29').checked;data.allergyReviewed=!!$('rawAllergyReviewed85')?.checked||data.verified;data.rawUse30=$('rawUse30').value;
+ data.allergens=[...$('catalogAllergy29').querySelectorAll('input:checked')].map(e=>e.value);data.verified=$('catalogVerified29').checked;data.allergyReviewed=!!$('rawAllergyReviewed85')?.checked||data.verified;data.rawUse30=$('rawUse30').value;if(rawOffEvidence84)data.offAllergyEvidence84=rawOffEvidence84;
  const err=validateCatalog29(name,data);if(err){$('catalogError29').textContent=err;return}
  if(key!==editingKey29&&catalogEntries28().some(i=>key28(i.name)===key)){$('catalogError29').textContent='Ингредиент с таким названием уже есть. Откройте его для редактирования.';return}
  const {next,tombs}=changedCatalog29(catalog28,hiddenSet29,editingKey29,name,data);
@@ -5105,19 +5105,30 @@ function draftTechnology({category,title,ingredients=[]}={}){
 
 /* Optional external product search; results are suggestions, never confirmed automatically. */
 (()=>{
+function offAllergyEvidence84(item,patterns){
+ const groups={'Рыба':['fish'],'Ракообразные':['crustaceans'],'Моллюски':['molluscs','mollusks'],'Молоко':['milk'],'Яйцо':['eggs','egg'],'Соя':['soybeans','soybean','soya','soy'],'Кунжут':['sesame-seeds','sesame'],'Глютен':['gluten','wheat','barley','rye','oats','spelt','kamut'],'Арахис':['peanuts','peanut'],'Горчица':['mustard'],'Орехи':['nuts','tree-nuts','almonds','hazelnuts','walnuts','cashews','pecan-nuts','brazil-nuts','pistachio-nuts','macadamia-nuts'],'Сельдерей':['celery'],'Люпин':['lupin','lupine'],'Сульфиты':['sulphur-dioxide-and-sulphites','sulfur-dioxide-and-sulfites','sulphites','sulfites'],'Аспартам':['aspartame','e951']};
+ const map=new Map(Object.entries(groups).flatMap(([name,tags])=>tags.map(t=>[t,name])));
+ const decode=tags=>{const values=new Set(),unknown=new Set();for(const raw of Array.isArray(tags)?tags:[]){if(typeof raw!=='string')continue;const tag=raw.toLowerCase().trim().replace(/^en:/,'');const name=map.get(tag);if(name)values.add(name);else if(tag)unknown.add(raw.slice(0,100))}return {values:[...values],unknown:[...unknown]}};
+ const declared=decode(item.allergens),traces=decode(item.traces);
+ const value=[item.name,item.ingredients].filter(Boolean).join(' ');
+ const possible=patterns.filter(([name,re])=>re.test(value)&&!declared.values.includes(name)&&!traces.values.includes(name)).map(([name])=>name);
+ return {code:item.code,declared:declared.values,traces:traces.values,possible:[...new Set(possible)],unknownDeclared:declared.unknown,unknownTraces:traces.unknown};
+}
 function normalizeOffPilot(p){
  const n=p?.nutriments||{},pairs={kcal:'energy-kcal_100g',p:'proteins_100g',f:'fat_100g',c:'carbohydrates_100g'};
  if(!/^\d{8,14}$/.test(String(p?.code??''))||!String(p.product_name_ru||p.product_name||'').trim()||keysMissing())return null;
  function keysMissing(){return p?.nutrition_data_per==='serving'||/^(ml|cl|dl|l|мл|л)$/i.test(String(p?.product_quantity_unit||'').trim())||/\d\s*(?:ml|cl|dl|l|мл|л)(?:\s|$)/iu.test(String(p?.quantity||''))||Object.values(pairs).some(k=>n[k]==null||String(n[k]).trim()===''||!Number.isFinite(+n[k])||+n[k]<0)}
- return {name:String(p.product_name_ru||p.product_name),brand:String(p.brands||''),pack:String(p.quantity||'').slice(0,100),code:String(p.code),data:Object.fromEntries(Object.entries(pairs).map(([k,v])=>[k,Number(n[v])])),allergens:Array.isArray(p.allergens_tags)?p.allergens_tags:[],traces:Array.isArray(p.traces_tags)?p.traces_tags:[]};
+ return {name:String(p.product_name_ru||p.product_name),brand:String(p.brands||''),pack:String(p.quantity||'').slice(0,100),code:String(p.code),data:Object.fromEntries(Object.entries(pairs).map(([k,v])=>[k,Number(n[v])])),allergens:Array.isArray(p.allergens_tags)?p.allergens_tags:[],traces:Array.isArray(p.traces_tags)?p.traces_tags:[],ingredients:String(p.ingredients_text_ru||p.ingredients_text_en||p.ingredients_text||'').slice(0,12000)};
 }
- const button=document.createElement('button');button.type='button';button.className='secondary mss-ai-search84';button.textContent='✦ Найти КБЖУ в открытой базе';
+ const button=document.createElement('button');button.type='button';button.className='secondary mss-ai-search84';button.textContent='✦ Анализ КБЖУ и аллергенов';
  const results=document.createElement('div');results.className='mss-ai-results84';results.setAttribute('role','status');
  const nameInput=$('catalogName29');nameInput.after(button,results);
  let generation=0,lastRequest=0,controller=null;
  const clear=()=>{generation++;controller?.abort();results.replaceChildren();button.disabled=false};
  nameInput.addEventListener('input',clear);catDialog29.addEventListener('close',clear);
-  const allergyHint=document.createElement('div');allergyHint.className='mss-ai-allergy84';allergyHint.hidden=true;$('catalogAllergy29').before(allergyHint);
+  const sourceHint=document.createElement('div');sourceHint.className='mss-ai-allergy84';sourceHint.hidden=true;sourceHint.setAttribute('role','status');$('catalogAllergy29').before(sourceHint);
+ function showOffEvidence84(){sourceHint.replaceChildren();const ev=rawOffEvidence84;sourceHint.hidden=!ev;if(!ev)return;const line=(label,values,color)=>{const p=document.createElement('p');p.style.color=color;p.textContent=label+values.join(', ');sourceHint.append(p)};line('По данным Open Food Facts: ',ev.declared.length?ev.declared:['нет сведений, отсутствие аллергенов не подтверждено'],ev.declared.length?'#176b45':'#946000');if(ev.traces.length)line('Возможные следы (не состав): ',ev.traces,'#946000');if(ev.possible.length)line('По тексту состава или названию, проверить: ',ev.possible,'#946000');if(ev.unknownDeclared.length||ev.unknownTraces.length)line('Нераспознанные отметки источника, проверить: ',[...ev.unknownDeclared,...ev.unknownTraces],'#946000');line('', ['Сверьте этикетку и следы; поиск не заменяет проверку.'],'#946000')}
+ const allergyHint=document.createElement('div');allergyHint.className='mss-ai-allergy84';allergyHint.hidden=true;$('catalogAllergy29').before(allergyHint);
   const rawReviewLabel=document.createElement('label'),rawReview=document.createElement('input');rawReview.type='checkbox';rawReview.id='rawAllergyReviewed85';rawReviewLabel.append(rawReview,document.createTextNode(' Состав и аллергены сверены с этикеткой'));$('catalogAllergy29').after(rawReviewLabel);
   let rawSig85='',rawChoices85=new Set();
   function rawAllergyHint84(){
@@ -5128,8 +5139,8 @@ function normalizeOffPilot(p){
    for(const n of list){const label=document.createElement('label'),box=document.createElement('input');box.type='checkbox';box.checked=rawChoices85.has(n);box.onchange=()=>{if(box.checked)rawChoices85.add(n);else rawChoices85.delete(n)};label.append(box,document.createTextNode(' '+n));allergyHint.append(label)}
    const apply=document.createElement('button');apply.type='button';apply.className='secondary';apply.textContent='Применить выбранные';apply.onclick=()=>{if($('catalogVerified29').checked||!confirm('Сверили выбранные аллергены с этикеткой?'))return;for(const e of $('catalogAllergy29').querySelectorAll('input'))if(rawChoices85.has(e.value))e.checked=true;rawAllergyHint84()};allergyHint.append(apply);
   }
-  nameInput.addEventListener('input',()=>{rawReview.checked=false;$('catalogVerified29').checked=false;rawAllergyHint84()});$('catalogAllergy29').addEventListener('change',()=>{rawReview.checked=false;$('catalogVerified29').checked=false;rawAllergyHint84()});$('catalogVerified29').addEventListener('change',rawAllergyHint84);rawReview.addEventListener('change',()=>{if(rawReview.checked&&!confirm('Подтверждаете сверку полного состава, аллергенов и возможных следов по этикетке или спецификации?'))rawReview.checked=false;rawAllergyHint84()});
-  const oldCatalogOpen84=openCatalog29;openCatalog29=function(item){oldCatalogOpen84(item);rawReview.checked=!!(item?.data?.allergyReviewed||item?.data?.verified);rawSig85='';rawAllergyHint84()};
+  nameInput.addEventListener('input',()=>{rawOffEvidence84=null;showOffEvidence84();rawReview.checked=false;$('catalogVerified29').checked=false;rawAllergyHint84()});$('catalogAllergy29').addEventListener('change',()=>{rawReview.checked=false;$('catalogVerified29').checked=false;rawAllergyHint84()});$('catalogVerified29').addEventListener('change',rawAllergyHint84);rawReview.addEventListener('change',()=>{if(rawReview.checked&&!confirm('Подтверждаете сверку полного состава, аллергенов и возможных следов по этикетке или спецификации?'))rawReview.checked=false;rawAllergyHint84()});
+  const oldCatalogOpen84=openCatalog29;openCatalog29=function(item){oldCatalogOpen84(item);rawOffEvidence84=item?.data?.offAllergyEvidence84||null;showOffEvidence84();rawReview.checked=!!(item?.data?.allergyReviewed||item?.data?.verified);rawSig85='';rawAllergyHint84()};
  button.onclick=async()=>{
   const q=nameInput.value.trim();if(q.length<3){results.textContent='Введите название и при возможности марку продукта.';return}
   if(Date.now()-lastRequest<7000){results.textContent='Повторите поиск позже.';return}
@@ -5138,29 +5149,31 @@ function normalizeOffPilot(p){
   try{
    const url=new URL('https://search.openfoodfacts.org/search');
    const barcode=/^\d{8,14}$/.test(q);
-   const fields='code,product_name,product_name_ru,brands,nutriments,allergens_tags,traces_tags,nutrition_data_per,product_quantity_unit,quantity';
+   const fields='code,product_name,product_name_ru,brands,nutriments,allergens_tags,traces_tags,ingredients_text,ingredients_text_ru,ingredients_text_en,nutrition_data_per,product_quantity_unit,quantity';
    let products;
    if(barcode){const u=new URL('https://world.openfoodfacts.org/api/v2/product/'+q+'.json');u.searchParams.set('fields',fields);const res=await fetch(u,{signal:controller.signal,credentials:'omit'});if(!res.ok)throw Error('HTTP '+res.status);const j=await res.json();products=j.product?[j.product]:[];}
    else{url.search=new URLSearchParams({q:q.replace(/[^\p{L}\p{N}\s-]/gu,' ').trim(),langs:'ru,en',page_size:'8',fields});const res=await fetch(url,{signal:controller.signal,credentials:'omit'});if(!res.ok)throw Error('HTTP '+res.status);const j=await res.json();products=j.hits||[];}
    if(mine!==generation||!catDialog29.open)return;
    const items=products.map(normalizeOffPilot).filter(Boolean);results.replaceChildren();
    if(!items.length){results.textContent='Нет подходящих данных на 100 г. Используйте этикетку или ручной ввод.';return}
-   const head=document.createElement('div');head.className='mss-ai-head84';head.textContent='Варианты КБЖУ · '+items.length;const badge=document.createElement('span');badge.textContent='✦ ПОМОЩНИК';head.append(badge);results.append(head);
+   const head=document.createElement('div');head.className='mss-ai-head84';head.textContent='КБЖУ и аллергены · '+items.length;const badge=document.createElement('span');badge.textContent='✦ ПОМОЩНИК';head.append(badge);results.append(head);
     const note=document.createElement('p');note.className='mss-ai-note84';note.textContent='На 100 г · Open Food Facts. Сверьте марку, состав, единицы и аллергены с этикеткой.';results.append(note);
    for(const item of items){
     const row=document.createElement('article'),title=document.createElement('h4');row.className='mss-ai-card84';title.textContent=item.name;row.append(title);
      const meta=document.createElement('p');meta.className='mss-ai-meta84';meta.textContent=(item.brand||'Производитель не указан')+' · '+(item.pack||'Фасовка не указана')+' · '+item.code;row.append(meta);
      const grid=document.createElement('div');grid.className='mss-ai-nutri84';for(const [key,label] of [['kcal','ккал'],['p','Белки, г'],['f','Жиры, г'],['c','Угл., г']]){const cell=document.createElement('div'),value=document.createElement('b'),unit=document.createElement('small');value.textContent=String(item.data[key]);unit.textContent=label;cell.append(value,unit);grid.append(cell)}row.append(grid);
-     const actions=document.createElement('div');actions.className='mss-ai-actions84';
+     const evidence=offAllergyEvidence84(item,patterns);const allergySummary=document.createElement('p');allergySummary.className='mss-ai-note84';allergySummary.textContent='Аллергены по базе: '+(evidence.declared.join(', ')||'нет сведений')+(evidence.traces.length?' · Возможные следы: '+evidence.traces.join(', '):'')+(evidence.possible.length?' · Проверить: '+evidence.possible.join(', '):'');row.append(allergySummary);
+    const actions=document.createElement('div');actions.className='mss-ai-actions84';
     const link=document.createElement('a');link.href='https://world.openfoodfacts.org/product/'+item.code;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Источник и состав';actions.append(link);
-    const pick=document.createElement('button');pick.type='button';pick.className='secondary';pick.textContent='Предложить КБЖУ';pick.onclick=()=>{
+    const pick=document.createElement('button');pick.type='button';pick.className='secondary';pick.textContent='Применить КБЖУ и аллергены';pick.onclick=()=>{
      if(mine!==generation||nameInput.value.trim()!==q)return;
-     if($('catalogVerified29').checked){results.textContent='Подтверждённые данные защищены. Снимите подтверждение только при намерении заменить данные.';return}
+     if($('catalogVerified29').checked||rawReview.checked){results.textContent='Подтверждённые данные защищены. Снимите подтверждение только при намерении заменить данные.';return}
      const entries=Object.entries(item.data);const existing=entries.some(([k])=>$(fields29[k]).value.trim()!=='')||$('catalogSource29').value.trim()!=='';
-     if(existing&&!confirm('Заменить все четыре неподтверждённых показателя КБЖУ данными одного выбранного продукта? Текущий источник будет заменён.'))return;
+     if(existing&&!confirm('Заменить четыре неподтверждённых показателя КБЖУ данными выбранного продукта и добавить заявленные аллергены? Ранее отмеченные аллергены сохранятся. Текущий источник будет заменён.'))return;
      for(const [k,v] of entries)$(fields29[k]).value=String(v);
      $('catalogSource29').value='Open Food Facts '+item.code+' (сверить с этикеткой)';
-     $('catalogVerified29').checked=false;rawReview.checked=false;rawAllergyHint84();results.textContent='Предложены четыре показателя из одного источника. Сверьте марку, фасовку, единицы и аллергены с этикеткой.';
+     rawOffEvidence84=evidence;for(const e of $('catalogAllergy29').querySelectorAll('input'))if(evidence.declared.includes(e.value))e.checked=true;
+     $('catalogVerified29').checked=false;rawReview.checked=false;showOffEvidence84();rawAllergyHint84();results.textContent='КБЖУ заполнены, заявленные аллергены отмечены. Возможные следы и предположения показаны отдельно. Сверьте этикетку.';
     };actions.append(pick);row.append(actions);results.append(row);
    }
   }catch(e){if(mine===generation)results.textContent='Внешняя база недоступна. Локальные данные не изменены.'}
