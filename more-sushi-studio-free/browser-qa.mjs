@@ -67,20 +67,22 @@ try{
 
  // CHRONOS unified: preview, actual readiness, accessible skip and cleanup.
  await page.locator('#mssCinema78').waitFor({state:'detached'});
+ const originalTheme=await page.evaluate(()=>document.querySelector('meta[name="theme-color"]')?.getAttribute('content')??null);
  const introSnapshot=await page.evaluate(()=>{window.MoreSushiIntro.play();const e=document.getElementById('mssCinema78');return {version:e.dataset.version,clock:e.querySelector('time').textContent,title:e.querySelector('.word').textContent,logo:e.querySelectorAll('.mark svg path').length,status:e.querySelector('.status').textContent,theme:document.querySelector('meta[name="theme-color"]').content}});
  assert.equal(introSnapshot.version,'chronos-unified-2');assert.match(introSnapshot.clock,/^\d{2}:\d{2}:\d{2}$/);assert.equal(introSnapshot.title,'МОРЕ СУШИ');assert.equal(introSnapshot.logo,2);assert.equal(introSnapshot.status,'Предпросмотр заставки');assert.equal(introSnapshot.theme,'#08090b');
  await page.getByRole('button',{name:'Пропустить',exact:true}).click({timeout:1800});await page.locator('#mssCinema78').waitFor({state:'detached'});
- const originalTheme=await page.locator('meta[name="theme-color"]').getAttribute('content');
+
+ assert.equal(await page.evaluate(()=>document.querySelector('meta[name="theme-color"]')?.getAttribute('content')??null),originalTheme);
  await page.evaluate(()=>window.MoreSushiIntro.play());await page.locator('#mssCinema78').waitFor({state:'visible'});
  await page.locator('#mssCinema78').waitFor({state:'detached',timeout:5000});
- assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'),originalTheme);
+ assert.equal(await page.evaluate(()=>document.querySelector('meta[name="theme-color"]')?.getAttribute('content')??null),originalTheme);
  // Hold the actual art-readiness flag, then release it; no fixed-duration progress is expected.
  const readiness=await page.evaluate(()=>{const html=document.documentElement;html.classList.add('mss-art-loading74');let called=0;window.MoreSushiIntro.play({preview:false,onClose:()=>{window.__qaIntroClosed=++called}});const e=document.getElementById('mssCinema78');return {status:e?.querySelector('.status').textContent,indeterminate:!e?.querySelector('[role="progressbar"]').hasAttribute('aria-valuenow')}});
  assert.equal(readiness.status,'Подготовка оформления…');assert.equal(readiness.indeterminate,true);
  await page.evaluate(()=>document.documentElement.classList.remove('mss-art-loading74'));
  await page.locator('#mssCinema78').waitFor({state:'detached',timeout:1500});
  assert.equal(await page.evaluate(()=>window.__qaIntroClosed),1);
- assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'),originalTheme);
+ assert.equal(await page.evaluate(()=>document.querySelector('meta[name="theme-color"]')?.getAttribute('content')??null),originalTheme);
  results.push('CHRONOS unified clock, whale mark, preview, skip, real readiness and theme restoration');
  assert.equal(templateRequests.length,0);
  await page.locator('.iceActions29 button').first().click();
