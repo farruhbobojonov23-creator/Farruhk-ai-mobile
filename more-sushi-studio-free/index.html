@@ -4816,7 +4816,7 @@ function syncLabel83(connected,enabled,online,state){
  if(state.phase==='busy')return {mode:'busy',text:'Синхронизация…'};
  if(state.phase==='error')return {mode:'error',text:'Ошибка'};
  if(state.phase==='archive')return {mode:'warn',text:'Архив · '+state.count};
- if(state.phase==='conflict')return {mode:'error',text:'Конфликт · '+state.count};
+ if(state.phase==='conflict')return {mode:'warn',text:'Конфликт · '+state.count};
  if(!enabled)return {mode:'warn',text:'Авто выкл.'};
  if(state.phase==='ok')return {mode:'ok',text:'✓ '+state.time};
  return {mode:'warn',text:'Ожидает'};
@@ -5320,4 +5320,4 @@ async function requestHorde111(source,signal,send=fetch,progress=()=>{},steps=fa
  sync();
 })();
 
-</script><script src="./arctic-premium.js?v=127"></script></body></html>
+</script><script src="./arctic-premium.js?v=128"></script></body></html>
