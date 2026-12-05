@@ -69,7 +69,8 @@ try{
  assert.equal(await page.locator('.ap-percent').textContent(),'—');
  assert.equal(await page.locator('.ap-ring').getAttribute('data-tone'),'neutral');
  assert.equal(await page.locator('.ap-landscape').count(),0,'No duplicate panorama');
- assert.equal(await page.locator('.chef-image363').evaluate(e=>getComputedStyle(e).objectFit),'contain');
+ assert.equal(await page.locator('.chef-image363').evaluate(e=>getComputedStyle(e).objectFit),'cover');
+ assert.ok(await page.locator('.chef-image363').evaluate(e=>Math.abs(e.getBoundingClientRect().width-e.closest('.chef-banner363').clientWidth)<=2),'Chef artwork fills full width');
  assert.ok(await page.locator('.chef-image363').evaluate(e=>e.getBoundingClientRect().height>=65),'Portrait chef image must not collapse');
  assert.equal(await page.locator('.ap-weather svg').count(),1);
  assert.equal(await page.locator('.ap-ind[data-tone="ok"]').count(),0);
@@ -152,6 +153,20 @@ try{
  await page.locator('.bottom [data-nav="ingredients"]').click();assert.equal(await page.locator('#ingredients').evaluate(e=>e.classList.contains('active')),true);results.push('ingredient base navigation');
  await page.locator('.bottom [data-nav="home"]').click();await page.screenshot({path:resolve(out,'mobile-home.png')});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);results.push('mobile viewport');
+ // Verify the actual usable viewport including the fixed navigation, not just CSS visibility.
+ for(const height of [844,720]){
+  await page.setViewportSize({width:390,height});
+  await page.waitForTimeout(200);
+  const fit=await page.evaluate(()=>{const main=document.querySelector('main'),nav=document.querySelector('.bottom'),panel=document.querySelector('.arctic124'),ring=document.querySelector('.ap-ring'),water=document.querySelector('.iceWater29');const rect=e=>{const r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height,width:r.width}};return {main:rect(main),nav:rect(nav),panel:rect(panel),ring:rect(ring),water:rect(water),scrollHeight:main.scrollHeight,clientHeight:main.clientHeight}});
+  console.log('HOME FIT QA:',height,JSON.stringify(fit));
+  assert.ok(fit.ring.height>=25&&fit.ring.bottom<=Math.min(fit.nav.top,fit.main.bottom)+2,'Readiness ring fully above navigation: '+JSON.stringify(fit));
+  assert.ok(fit.panel.bottom<=Math.min(fit.nav.top,fit.main.bottom)+2,'Dashboard fits: '+JSON.stringify(fit));
+  assert.ok(fit.scrollHeight<=fit.clientHeight+3,'No vertical home scroll at '+height+': '+JSON.stringify(fit));
+  assert.ok(fit.water.height>=25,'Panorama retains visible height');
+  await page.screenshot({path:resolve(out,'arctic-fit-'+height+'.png')});
+ }
+ await page.setViewportSize({width:390,height:844});
+ results.push('Full-width portrait hero, all dashboard controls above navigation and no scroll at 390x720 and 390x844');
  const weatherTest=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
  try{await weatherTest.addInitScript(()=>localStorage.setItem('mss-arctic-weather-v1',JSON.stringify({temp:-4,code:'snow',fetched:Date.now()})));const wp=await weatherTest.newPage();await wp.goto(url,{waitUntil:'load'});await wp.waitForFunction(()=>document.querySelector('.ap-weather')?.dataset.kind==='snow');assert.equal(await wp.locator('.ap-temp').textContent(),'-4 °C');assert.equal(await wp.locator('.ap-condition').textContent(),'Снег');assert.equal(await wp.locator('.ap-particles i').first().evaluate(e=>getComputedStyle(e).display),'block');}finally{await weatherTest.close()}
  results.push('Cached synthetic snow forecast drives temperature and weather particles');
