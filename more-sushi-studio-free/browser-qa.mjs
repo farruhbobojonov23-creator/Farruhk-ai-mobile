@@ -68,10 +68,12 @@ try{
  assert.equal(await page.locator('.ref-shell').isVisible(),true);
  await nav(page,'editor').click();assert.equal(await page.locator('#editor').evaluate(e=>e.classList.contains('active')),true);
  await nav(page,'home').click();assert.equal(await page.locator('.ref-shell').isVisible(),true);
- await nav(page,'library').click();assert.equal(await page.locator('#saved').evaluate(e=>e.classList.contains('active')),true);
+ await nav(page,'library').click();assert.equal(await page.locator('#library').evaluate(e=>e.classList.contains('active')),true);
  await nav(page,'home').click();await nav(page,'ingredients').click();assert.equal(await page.locator('#ingredients').evaluate(e=>e.classList.contains('active')),true);
  await nav(page,'home').click();assert.equal(await page.locator('.ref-nav:visible').count(),4);
- results.push('New reference cards route to editor, library and base without duplicate home navigation');
+ for(const [width,height] of [[390,720],[390,844],[844,390],[1024,768]]){await page.setViewportSize({width,height});assert.equal(await page.locator('.ref-nav:visible').count(),4);assert.equal(await page.locator('.bottom').isVisible(),false);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);await page.screenshot({path:resolve(out,'reference-'+width+'x'+height+'.png')});}
+ await page.setViewportSize({width:390,height:844});
+ results.push('New reference cards route to editor, library and base without duplicate home navigation on phone and tablet sizes');
  await production(page);
  assert.equal(await page.locator('.iceCategories32 button').count(),12);
  assert.equal(await page.locator('.iceCloud29 .mssSyncLine83').count(),2);
