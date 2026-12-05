@@ -1,0 +1,20 @@
+name: More Sushi full regression
+on:
+  push:
+    branches: [moresushi-production]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  full-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      MSS_FULL_QA: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Full application and Chromium PDF regression
+        run: node --test more-sushi-studio-free/perf-smoke.test.mjs
