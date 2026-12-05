@@ -1,7 +1,7 @@
 {
-  "build": "farruh-workspace-1.10.5-20261205",
-  "display": "FARRUH WORKSPACE PRO · CHRONOS 1.10.5",
+  "build": "farruh-workspace-1.10.6-20261205",
+  "display": "FARRUH WORKSPACE PRO · CHRONOS 1.10.6",
   "released": "2026-12-05",
   "kind": "web-ui",
-  "details": "CHRONOS uses separate entry state for Workspace and MORE SUSHI, including legacy native shells."
+  "details": "Five-second CHRONOS cinematic sequence, parallel interface loading and immediate skip."
 }

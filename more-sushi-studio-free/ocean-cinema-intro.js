@@ -1,7 +1,8 @@
 /* Shared CHRONOS start screen. UI only; never reads or modifies kitchen data. */
 (function(){
 'use strict';
-const VERSION='chronos-unified-3', KEY='mss-intro-seen';
+const VERSION='chronos-unified-4', KEY='mss-intro-seen';
+const HOLD_MS=4000, FADE_MS=1000, MAX_WAIT_MS=7000;
 const CSS=`
 #mssCinema78{position:fixed;inset:0;z-index:2147483000;isolation:isolate;overflow:hidden;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 43%,#24282f 0%,#101216 50%,#08090b 100%);color:#f0f4f8;font-family:system-ui,sans-serif;transition:opacity .24s ease}
 #mssCinema78 *{box-sizing:border-box}
@@ -11,16 +12,16 @@ const CSS=`
 #mssCinema78 .core{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;width:min(86vw,420px);gap:12px}
 #mssCinema78 .dial{position:relative;display:grid;place-items:center;width:min(64vw,268px,45vh);aspect-ratio:1}
 #mssCinema78 .dial>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-#mssCinema78 .arc{transform-origin:150px 150px;animation:mssChronosSpin 1.4s linear infinite}
-#mssCinema78 .orbit{transform-origin:150px 150px;animation:mssChronosSpin 15s linear infinite reverse}
-#mssCinema78 .mark{position:relative;width:48%;height:auto;aspect-ratio:1;display:grid;place-items:center;background:transparent;border-radius:0;animation:mssChronosReveal .35s ease-out both}
+#mssCinema78 .arc{transform-origin:150px 150px;animation:mssChronosSpin 1.4s linear 2s infinite}
+#mssCinema78 .orbit{transform-origin:150px 150px;animation:mssChronosSpin 15s linear 2s infinite reverse}
+#mssCinema78 .mark{position:relative;width:48%;height:auto;aspect-ratio:1;display:grid;place-items:center;background:transparent;border-radius:0;animation:mssChronosReveal 1s ease-out both}
 #mssCinema78 .mark svg{width:100%;height:100%;filter:drop-shadow(0 0 15px #a6d9ed35)}
-#mssCinema78 .word{font:650 clamp(24px,7vw,38px)/1.08 system-ui,sans-serif;letter-spacing:.1em;white-space:nowrap;margin:0;color:#f5f7fa}
+#mssCinema78 .word{font:650 clamp(24px,7vw,38px)/1.08 system-ui,sans-serif;letter-spacing:.1em;white-space:nowrap;margin:0;color:#f5f7fa;animation:mssChronosReveal 1s ease-out 1s both}
 #mssCinema78 .word span{color:#f04650}
-#mssCinema78 .sub{font:500 10px/1.5 system-ui;letter-spacing:.21em;color:#a6b5c4;margin:0}
+#mssCinema78 .sub{font:500 10px/1.5 system-ui;letter-spacing:.21em;color:#a6b5c4;margin:0;animation:mssChronosReveal .65s ease-out 1.35s both}
 #mssCinema78 .status{font:12px/1.3 system-ui;color:#d4e2ec;margin:8px 0 0}
 #mssCinema78 .track{height:2px;width:78%;background:#a8c8e424;overflow:hidden}
-#mssCinema78 .track i{display:block;height:100%;width:42%;background:#d9f0ff;animation:mssChronosTravel 1.4s ease-in-out infinite}
+#mssCinema78 .track i{display:block;height:100%;width:42%;background:#d9f0ff;animation:mssChronosTravel 1.4s ease-in-out 2s infinite}
 #mssCinema78 .elapsed{font:10px ui-monospace,monospace;letter-spacing:.12em;color:#91a3b4}
 #mssCinema78 .footer{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));left:7%;right:7%;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
 #mssCinema78 button{min-height:44px;border:1px solid #b2c9df45;border-radius:24px;background:#13191f;color:#e1e8ef;padding:8px 17px;font:12px system-ui;cursor:pointer}
@@ -44,27 +45,33 @@ function play(options={}){
  document.body.append(root);
  root.querySelector('time').textContent=new Date().toLocaleTimeString('ru-RU',{hour12:false});
  const start=performance.now(),elapsed=root.querySelector('.elapsed'),status=root.querySelector('.status'),dial=root.querySelector('.dial');
- let frame=0,timer=0,observer=null,finished=false;
+ let frame=0,timer=0,holdTimer=0,observer=null,finished=false;
  function tick(now){if(finished)return;elapsed.textContent=((now-start)/1000).toFixed(2).padStart(5,'0')+' S';frame=requestAnimationFrame(tick)}
  function cleanup(){root.remove();style.remove();if(theme&&previous!==null)theme.setAttribute('content',previous);else if(theme)theme.removeAttribute('content');addedTheme?.remove();closeCurrent=null;options.onClose?.()}
- function finish(ready=false){if(finished)return;finished=true;clearTimeout(timer);cancelAnimationFrame(frame);observer?.disconnect();document.removeEventListener('DOMContentLoaded',check);document.removeEventListener('keydown',onKey);document.removeEventListener('visibilitychange',onVisibility);
+ function finish(ready=false,cinematic=false){if(finished)return;finished=true;clearTimeout(timer);clearTimeout(holdTimer);cancelAnimationFrame(frame);observer?.disconnect();document.removeEventListener('DOMContentLoaded',check);document.removeEventListener('keydown',onKey);document.removeEventListener('visibilitychange',onVisibility);
  if(ready){root.classList.add('is-ready');dial.setAttribute('aria-valuenow','100');status.textContent='Интерфейс готов'}
  root.style.pointerEvents='none';
- // Allow a paint of the completed state, without blocking the ready interface.
- const fade=()=>{root.style.opacity='0';setTimeout(cleanup,reduced?0:250)};
- if(ready&&!reduced&&!document.hidden){requestAnimationFrame(()=>requestAnimationFrame(fade));}else fade();}
+ // The planned four-second animation is followed by a one-second fade; skip remains immediate.
+ const fadeMs=reduced?0:cinematic?FADE_MS:240;
+ root.style.transitionDuration=fadeMs+'ms';
+ root.style.opacity='0';
+ setTimeout(cleanup,fadeMs);}
  function onKey(e){if(e.key==='Escape')finish()}
  function onVisibility(){if(document.hidden)finish()}
  function check(){
   if(finished||document.readyState==='loading')return;
   if(document.documentElement.classList.contains('mss-art-loading74')){status.textContent='Подготовка оформления…';return}
-  finish(true);
+  if(performance.now()-start<HOLD_MS){status.textContent='Интерфейс готов';return}
+  finish(true,true);
  }
  closeCurrent=finish;root.querySelector('button').addEventListener('click',()=>finish(),{once:true});document.addEventListener('keydown',onKey);document.addEventListener('visibilitychange',onVisibility);
  frame=requestAnimationFrame(tick);
- if(preview){timer=setTimeout(()=>finish(),2200);return}
+ if(preview){timer=setTimeout(()=>finish(false,true),HOLD_MS);return}
  observer=new MutationObserver(check);observer.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
- document.addEventListener('DOMContentLoaded',check,{once:true});timer=setTimeout(()=>finish(),3000);check();
+ document.addEventListener('DOMContentLoaded',check,{once:true});
+ holdTimer=setTimeout(check,HOLD_MS+10);
+ timer=setTimeout(()=>finish(false,true),MAX_WAIT_MS);
+ check();
 }
 function startup(options={}){
  let q=new URLSearchParams(location.search);

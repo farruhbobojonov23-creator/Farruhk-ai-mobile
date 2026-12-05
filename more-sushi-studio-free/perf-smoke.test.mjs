@@ -386,8 +386,8 @@ test('shared Chronos splash is valid and uses readiness rather than a timed perc
  const hub=readFileSync(new URL('./workspace-hub.js',import.meta.url),'utf8');
  assert.doesNotThrow(()=>new Script(intro));
  assert.doesNotThrow(()=>new Script(hub));
- assert.ok(html.includes('ocean-cinema-intro.js?v=7'));
- assert.ok(mobile.includes('ocean-cinema-intro.js?v=7'));
+ assert.ok(html.includes('ocean-cinema-intro.js?v=8'));
+ assert.ok(mobile.includes('ocean-cinema-intro.js?v=8'));
  assert.ok(hub.includes('MoreSushiIntro.startup'));
  assert.ok(intro.includes('mss-art-loading74'));
  assert.ok(intro.includes('DOMContentLoaded'));
@@ -395,4 +395,5 @@ test('shared Chronos splash is valid and uses readiness rather than a timed perc
  assert.ok(intro.includes("KEY+':'+surface"));
  assert.ok(!intro.includes("window.top!==window.self"));
  assert.ok(!intro.includes('dt/duration'));
+ assert.match(intro,/HOLD_MS=4000, FADE_MS=1000/);
 });

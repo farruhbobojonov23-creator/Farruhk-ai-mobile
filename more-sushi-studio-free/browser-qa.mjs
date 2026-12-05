@@ -69,26 +69,28 @@ try{
  await page.locator('#mssCinema78').waitFor({state:'detached'});
  const originalTheme=await page.evaluate(()=>document.querySelector('meta[name="theme-color"]')?.getAttribute('content')??null);
  const introSnapshot=await page.evaluate(()=>{window.MoreSushiIntro.play();const e=document.getElementById('mssCinema78');return {version:e.dataset.version,clock:e.querySelector('time').textContent,title:e.querySelector('.word').textContent,logo:e.querySelectorAll('.mark svg path').length,status:e.querySelector('.status').textContent,theme:document.querySelector('meta[name="theme-color"]').content}});
- assert.equal(introSnapshot.version,'chronos-unified-3');assert.match(introSnapshot.clock,/^\d{2}:\d{2}:\d{2}$/);assert.equal(introSnapshot.title,'МОРЕ СУШИ');assert.equal(introSnapshot.logo,2);assert.equal(introSnapshot.status,'Предпросмотр заставки');assert.equal(introSnapshot.theme,'#08090b');
+ assert.equal(introSnapshot.version,'chronos-unified-4');assert.match(introSnapshot.clock,/^\d{2}:\d{2}:\d{2}$/);assert.equal(introSnapshot.title,'МОРЕ СУШИ');assert.equal(introSnapshot.logo,2);assert.equal(introSnapshot.status,'Предпросмотр заставки');assert.equal(introSnapshot.theme,'#08090b');
  await page.getByRole('button',{name:'Пропустить',exact:true}).click({timeout:1800});await page.locator('#mssCinema78').waitFor({state:'detached'});
 
  assert.equal(await page.evaluate(()=>document.querySelector('meta[name="theme-color"]')?.getAttribute('content')??null),originalTheme);
- await page.evaluate(()=>window.MoreSushiIntro.play());await page.locator('#mssCinema78').waitFor({state:'visible'});
- await page.locator('#mssCinema78').waitFor({state:'detached',timeout:5000});
+ const previewStart=Date.now();await page.evaluate(()=>window.MoreSushiIntro.play());await page.locator('#mssCinema78').waitFor({state:'visible'});
+ await page.waitForTimeout(1100);assert.equal(await page.locator('#mssCinema78').count(),1,'Preview must not disappear after one second');
+ await page.locator('#mssCinema78').waitFor({state:'detached',timeout:7500});assert.ok(Date.now()-previewStart>=4900,'Preview holds for the five-second sequence');
  assert.equal(await page.evaluate(()=>document.querySelector('meta[name="theme-color"]')?.getAttribute('content')??null),originalTheme);
  // Hold the actual art-readiness flag, then release it; no fixed-duration progress is expected.
  const readiness=await page.evaluate(()=>{const html=document.documentElement;html.classList.add('mss-art-loading74');let called=0;window.MoreSushiIntro.play({preview:false,onClose:()=>{window.__qaIntroClosed=++called}});const e=document.getElementById('mssCinema78');return {status:e?.querySelector('.status').textContent,indeterminate:!e?.querySelector('[role="progressbar"]').hasAttribute('aria-valuenow')}});
  assert.equal(readiness.status,'Подготовка оформления…');assert.equal(readiness.indeterminate,true);
- await page.evaluate(()=>document.documentElement.classList.remove('mss-art-loading74'));
- await page.locator('#mssCinema78').waitFor({state:'detached',timeout:1500});
+ const readyStart=Date.now();await page.evaluate(()=>document.documentElement.classList.remove('mss-art-loading74'));
+ await page.waitForTimeout(1100);assert.equal(await page.locator('#mssCinema78').count(),1,'Fast startup must still play the animation');
+ await page.locator('#mssCinema78').waitFor({state:'detached',timeout:7500});assert.ok(Date.now()-readyStart>=4750,'Ready startup must not end prematurely');
  assert.equal(await page.evaluate(()=>window.__qaIntroClosed),1);
  assert.equal(await page.evaluate(()=>document.querySelector('meta[name="theme-color"]')?.getAttribute('content')??null),originalTheme);
  // Legacy Android user agent must not silently suppress the current studio intro.
  const nativeStartup=await page.evaluate(()=>{const original=Object.getOwnPropertyDescriptor(navigator,'userAgent');const ua=navigator.userAgent;try{Object.defineProperty(navigator,'userAgent',{configurable:true,value:ua+' FarruhLocalIntro/1'});sessionStorage.setItem('mss-intro-seen:workspace',window.MoreSushiIntro.version);sessionStorage.removeItem('mss-intro-seen:studio');document.documentElement.classList.add('mss-art-loading74');window.MoreSushiIntro.startup();return {visible:!!document.getElementById('mssCinema78'),seen:sessionStorage.getItem('mss-intro-seen:studio')};}finally{if(original)Object.defineProperty(navigator,'userAgent',original);else delete navigator.userAgent;document.documentElement.classList.remove('mss-art-loading74')}});
- assert.equal(nativeStartup.visible,true);assert.equal(nativeStartup.seen,'chronos-unified-3');
- await page.locator('#mssCinema78').waitFor({state:'detached',timeout:1500});
+ assert.equal(nativeStartup.visible,true);assert.equal(nativeStartup.seen,'chronos-unified-4');
+ await page.locator('#mssCinema78').waitFor({state:'detached',timeout:7500});
  await page.evaluate(()=>window.MoreSushiIntro.startup());assert.equal(await page.locator('#mssCinema78').count(),0);
- results.push('CHRONOS unified clock, whale mark, preview, skip, real readiness and theme restoration');
+ results.push('CHRONOS five-second preview and startup, skip, real readiness and theme restoration');
  assert.equal(templateRequests.length,0);
  await page.locator('.iceActions29 button').first().click();
  await page.waitForFunction(()=>{const imgs=[...document.querySelectorAll('.picker-grid48 img')];return imgs.length===4&&imgs.every(i=>i.complete&&i.naturalWidth>0)});
