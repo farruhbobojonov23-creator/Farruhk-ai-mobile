@@ -65,16 +65,23 @@ try{
  assert.equal(await page.locator('.iceCloud29 .mssSyncLine83[data-sync="ok"]').count(),0);
  results.push('all 12 dish categories and separate local cloud indicators');
 
- // CHRONOS: actual playback, clock and diagram structure, skip and automatic dismissal.
- const introSnapshot=await page.evaluate(()=>{window.MoreSushiIntro.play();const e=document.getElementById('mssCinema78');return {version:e.dataset.version,clock:e.querySelector('.chrono-clock').textContent,bars:e.querySelectorAll('.chrono-bars i').length,title:e.querySelector('.chrono-title').textContent}});
- assert.equal(introSnapshot.version,'chronos-ai-premium-1');assert.match(introSnapshot.clock,/^\d{2}:\d{2}:\d{2}$/);assert.equal(introSnapshot.bars,15);assert.equal(introSnapshot.title,'MORE SUSHI');
- await page.locator('#mssCinema78 .mss-skip').click({timeout:2500});await page.locator('#mssCinema78').waitFor({state:'detached'});
+ // CHRONOS unified: preview, actual readiness, accessible skip and cleanup.
+ await page.locator('#mssCinema78').waitFor({state:'detached'});
+ const introSnapshot=await page.evaluate(()=>{window.MoreSushiIntro.play();const e=document.getElementById('mssCinema78');return {version:e.dataset.version,clock:e.querySelector('time').textContent,title:e.querySelector('.word').textContent,logo:e.querySelectorAll('.mark svg path').length,status:e.querySelector('.status').textContent,theme:document.querySelector('meta[name="theme-color"]').content}});
+ assert.equal(introSnapshot.version,'chronos-unified-2');assert.match(introSnapshot.clock,/^\d{2}:\d{2}:\d{2}$/);assert.equal(introSnapshot.title,'МОРЕ СУШИ');assert.equal(introSnapshot.logo,2);assert.equal(introSnapshot.status,'Предпросмотр заставки');assert.equal(introSnapshot.theme,'#08090b');
+ await page.getByRole('button',{name:'Пропустить',exact:true}).click({timeout:1800});await page.locator('#mssCinema78').waitFor({state:'detached'});
+ const originalTheme=await page.locator('meta[name="theme-color"]').getAttribute('content');
  await page.evaluate(()=>window.MoreSushiIntro.play());await page.locator('#mssCinema78').waitFor({state:'visible'});
- await page.waitForFunction(()=>{const s=document.querySelector('#mssCinema78 .chrono-greeting')?.textContent||'';return s.length>0&&s.length<'Добро пожаловать, Шеф'.length},{},{timeout:3000});
- await page.waitForFunction(()=>document.querySelector('#mssCinema78 .chrono-greeting')?.textContent==='Добро пожаловать, Шеф'&&document.querySelector('#mssCinema78 .chrono-footer')?.classList.contains('is-complete'),{},{timeout:3500});
- assert.equal(await page.locator('#mssCinema78 .chrono-cursor').count(),1);
- await page.locator('#mssCinema78').waitFor({state:'detached',timeout:8000});
- results.push('CHRONOS AI clock, diagrams, progressive greeting, cursor, skip and bounded dismissal');
+ await page.locator('#mssCinema78').waitFor({state:'detached',timeout:5000});
+ assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'),originalTheme);
+ // Hold the actual art-readiness flag, then release it; no fixed-duration progress is expected.
+ const readiness=await page.evaluate(()=>{const html=document.documentElement;html.classList.add('mss-art-loading74');let called=0;window.MoreSushiIntro.play({preview:false,onClose:()=>{window.__qaIntroClosed=++called}});const e=document.getElementById('mssCinema78');return {status:e?.querySelector('.status').textContent,indeterminate:!e?.querySelector('[role="progressbar"]').hasAttribute('aria-valuenow')}});
+ assert.equal(readiness.status,'Подготовка оформления…');assert.equal(readiness.indeterminate,true);
+ await page.evaluate(()=>document.documentElement.classList.remove('mss-art-loading74'));
+ await page.locator('#mssCinema78').waitFor({state:'detached',timeout:1500});
+ assert.equal(await page.evaluate(()=>window.__qaIntroClosed),1);
+ assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'),originalTheme);
+ results.push('CHRONOS unified clock, whale mark, preview, skip, real readiness and theme restoration');
  assert.equal(templateRequests.length,0);
  await page.locator('.iceActions29 button').first().click();
  await page.waitForFunction(()=>{const imgs=[...document.querySelectorAll('.picker-grid48 img')];return imgs.length===4&&imgs.every(i=>i.complete&&i.naturalWidth>0)});

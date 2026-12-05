@@ -181,7 +181,7 @@ test('Workspace opens only canonical More Sushi',()=>{
  assert.match(hub,/p\.id==='more'/);
  assert.match(mobile,/https:\/\/moresushi\.onrender\.com\/\?ocean=1&amp;view=editor/);
  assert.doesNotMatch(mobile,/more-sushi-studio\.onrender\.com/);
- assert.match(mobile,/workspace-hub\.js\?v=1\.10\.7/);
+ assert.match(mobile,/workspace-hub\.js\?v=1\.10\.8/);
  assert.match(hub,/if\(p\.id==='more'\)merged\.url=p\.url/);
  assert.match(hub,/Number\(b\.id==='more'\)-Number\(a\.id==='more'\)/);
 });
