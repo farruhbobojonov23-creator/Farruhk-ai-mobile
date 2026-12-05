@@ -71,3 +71,53 @@ export async function saveSharedV2(data,priorRevision){
  if(rows.length!==1)throw Error('Общая база изменилась. Повторная синхронизация.');
  return rows[0];
 }
+
+ // Realtime is only an invalidation signal; all data still uses authenticated revision-guarded REST.
+ export function watchSharedChanges(onChange,Socket=globalThis.WebSocket){
+  let stopped=false,ws=null,beat=0,deadline=0,joined=false,heartbeatRef=null,seq=0;
+  const owner=accountId(),topic='realtime:mss-studio-changes',joinRef='1';
+  let token='';
+  const close=()=>{if(stopped)return;stopped=true;clearInterval(beat);clearTimeout(deadline);try{ws?.close()}catch{}};
+  const send=(event,payload={},target=topic,ref=String(++seq+1))=>{if(stopped||ws?.readyState!==1)return;ws.send(JSON.stringify({topic:target,event,payload,ref,join_ref:target===topic?joinRef:null}));return ref};
+  if(!owner||typeof Socket!=='function'){close();return {close,active:()=>false}}
+  (async()=>{
+   try{
+    if(!await restoreSession()||stopped||accountId()!==owner){close();return}
+    token=current().token;
+    ws=new Socket(base.replace(/^https:/,'wss:')+'/realtime/v1/websocket?apikey='+encodeURIComponent(key)+'&vsn=1.0.0');
+    deadline=setTimeout(close,10000);
+    ws.onopen=()=>{
+     if(stopped||accountId()!==owner){close();return}
+     const postgres_changes=['mss_studio_shared_v2','mss_studio_assets_v1'].flatMap(table=>['INSERT','UPDATE'].map(event=>({event,schema:'public',table,filter:'owner_id=eq.'+owner})));
+     send('phx_join',{config:{broadcast:{ack:false,self:false},presence:{enabled:false},postgres_changes,private:false},access_token:token},topic,joinRef);
+    };
+    ws.onmessage=event=>{
+     if(stopped||accountId()!==owner){close();return}
+     let msg;try{msg=JSON.parse(event.data)}catch{return}
+     if(msg.event==='phx_reply'&&msg.topic==='phoenix'&&msg.ref===heartbeatRef){heartbeatRef=null;return}
+     if(msg.topic!==topic)return;
+     if(msg.event==='phx_error'||msg.event==='phx_close'){close();return}
+     if(msg.event==='phx_reply'&&msg.ref===joinRef){
+      if(msg.payload?.status!=='ok'||msg.payload?.response?.postgres_changes?.length!==4){close();return}
+      clearTimeout(deadline);joined=true;onChange(null);
+      return;
+     }
+     if(joined&&msg.event==='system'&&msg.payload?.status==='error'){close();return}
+     if(joined&&msg.event==='postgres_changes'){
+      const table=msg.payload?.data?.table;
+      if(table==='mss_studio_shared_v2'||table==='mss_studio_assets_v1')onChange(table);
+     }
+    };
+    ws.onerror=close;ws.onclose=close;
+    beat=setInterval(async()=>{
+     try{
+      if(stopped||heartbeatRef!==null||accountId()!==owner||!await restoreSession()){close();return}
+      if(stopped||accountId()!==owner)return;
+      const next=current().token;if(next!==token){token=next;send('access_token',{access_token:token})}
+      heartbeatRef=send('heartbeat',{},'phoenix')??null;
+     }catch{close()}
+    },20000);
+   }catch{close()}
+  })();
+  return {close,active:()=>!stopped};
+ }

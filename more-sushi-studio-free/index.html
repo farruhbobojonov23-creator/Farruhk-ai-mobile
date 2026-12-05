@@ -3282,7 +3282,7 @@ let readyFrame31=0;const immediateReady31=updateReady28;updateReady28=function()
 updateDatalist28();renderCatalog29();render();refreshLinks31();
 
 
-const settings32=document.createElement('dialog');settings32.id='settingsDialog32';settings32.className='data-dialog';settings32.innerHTML='<h2>Arctic Glass X</h2><p class="muted">Версия 3.6.117 · Arctic Horizon Ultra 3D</p><p class="muted">Единый фирменный стиль студии. Дизайн документа и печать А4 не зависят от оформления приложения.</p><div class="row"><button id="showTemplates33" class="secondary">4 шаблона ТТК</button><button id="closeSettings32" class="primary">Закрыть</button></div>';document.body.append(settings32);
+const settings32=document.createElement('dialog');settings32.id='settingsDialog32';settings32.className='data-dialog';settings32.innerHTML='<h2>Arctic Glass X</h2><p class="muted">Версия 3.6.118 · Arctic Horizon Ultra 3D</p><p class="muted">Единый фирменный стиль студии. Дизайн документа и печать А4 не зависят от оформления приложения.</p><div class="row"><button id="showTemplates33" class="secondary">4 шаблона ТТК</button><button id="closeSettings32" class="primary">Закрыть</button></div>';document.body.append(settings32);
 skin('arctic');$('uiSettings32').onclick=()=>settings32.showModal();$('closeSettings32').onclick=()=>settings32.close();$('showTemplates33').onclick=()=>{settings32.close();templateAccess33()};
 function editorTitle32(){const title=field('title').value.trim();$('editorName32').textContent=title||'Редактор ТТК';$('editorCode32').textContent=(type30.value==='pf'?'Полуфабрикат':'Готовое блюдо')+' · '+(field('code').value||'Новый документ')}
 function dashboard32(){const memo=new Map(),metrics=[['Сырьё',catalogEntries28().length,()=>{go('ingredients');setBasePane30('raw')}],['Полуфабрикаты',pfCatalog30().length,()=>{go('ingredients');setBasePane30('pf')}],['Готовые блюда',docs.filter(d=>typeOf30(d)==='dish').length,()=>{go('library');$('libraryTabs30').querySelector('[data-filter=dish]').click()}],['Связи на проверку',docs.filter(d=>linkIssues31(d,docs,memo).length).length,()=>{go('library');$('libraryTabs30').querySelector('[data-filter=all]').click()}]];
@@ -4548,13 +4548,13 @@ let cloudModule66=null,cloudBusy66=false,cloudAuto68=false,cloudTimer68=0,cloudP
 const cloudStatus66=$('cloudStatus66'),cloudLogin66=$('cloudLogin66'),cloudActions66=$('cloudActions66');
 function cloudUi66(){const connected=!!cloudModule66?.signedIn();if(!connected)sharedEnabled69=false;cloudToggle75($('sharedAuto69'),sharedEnabled69,'Синхронизация','Общая база · добавление и удаление','sync');if(!connected){cloudAuto68=false;cloudPending68=false;clearTimeout(cloudTimer68);cloudBase68=[];cloudFailed68=false}cloudToggle75($('cloudAuto68'),cloudAuto68,'Автокопия','Автоматическое резервное копирование','backup');cloudLogin66.hidden=connected;cloudLogin66.style.display=connected?'none':'';cloudActions66.hidden=!connected;cloudActions66.style.display=connected?'':'none';cloudExit75.hidden=!connected;cloud.querySelector('b').textContent=connected?'Облачная синхронизация':'Облако не подключено';cloud.querySelector('small').textContent=connected?(sharedEnabled69?(sharedError72?'⚠ '+sharedError72:sharedLast72?'✓ Синхронизация: '+sharedLast72:'Автосинхронизация включена'):cloudAuto68?(cloudFailed68?'⚠ Автокопия приостановлена':'Автокопия сохранённых ТТК'):'Вход выполнен · копирование вручную'):'Хранение на устройстве'}
 async function cloudRun66(fn){if(cloudBusy66)return;cloudBusy66=true;for(const b of cloudDialog66.querySelectorAll('button'))b.disabled=true;try{cloudStatus66.textContent='Выполняется…';await fn()}catch(e){cloudStatus66.textContent='Ошибка: '+e.message}finally{cloudBusy66=false;for(const b of cloudDialog66.querySelectorAll('button'))b.disabled=false;cloudUi66();if(cloudAuto68&&cloudPending68&&!cloudFailed68)scheduleCloud68()}}
-async function restoreCloudSession70(){if(cloudBusy66)return;let hasSaved=false;try{hasSaved=!!localStorage.getItem('sb-mss-cloud-auth-v1')}catch{}if(!cloudModule66&&!hasSaved)return;await cloudRun66(async()=>{cloudModule66??=await import('./cloud-backup.mjs?v=77');const ok=await cloudModule66.restoreSession();if(ok){restoreShared72();scheduleShared72()}cloudStatus66.textContent=ok?'✓ Вход сохранён. Выберите действие.':'Войдите в облако.'})}
+async function restoreCloudSession70(){if(cloudBusy66)return;let hasSaved=false;try{hasSaved=!!localStorage.getItem('sb-mss-cloud-auth-v1')}catch{}if(!cloudModule66&&!hasSaved)return;await cloudRun66(async()=>{cloudModule66??=await import('./cloud-backup.mjs?v=118');const ok=await cloudModule66.restoreSession();if(ok){restoreShared72();scheduleShared72()}cloudStatus66.textContent=ok?'✓ Вход сохранён. Выберите действие.':'Войдите в облако.'})}
 cloud.querySelector('button').onclick=()=>{cloudUi66();cloudDialog66.showModal();if(!cloudModule66?.signedIn())restoreCloudSession70()};
 setTimeout(restoreCloudSession70,0);
 window.addEventListener('focus',()=>{if(!cloudBusy66&&!cloudModule66?.signedIn())restoreCloudSession70()});
 window.addEventListener('storage',e=>{if(e.key==='sb-mss-cloud-auth-v1'||e.key===null)cloudUi66()});
 $('cloudClose66').onclick=()=>cloudDialog66.close();cloudDialog66.addEventListener('cancel',e=>{if(cloudBusy66)e.preventDefault()});
-cloudLogin66.onsubmit=e=>{e.preventDefault();const email=cloudLogin66.querySelector('input[type=email]').value.trim(),pw=cloudLogin66.querySelector('input[type=password]');const password=pw.value;pw.value='';cloudRun66(async()=>{cloudModule66??=await import('./cloud-backup.mjs?v=77');await cloudModule66.signIn(email,password);restoreShared72();cloudBase68=[];cloudStatus66.textContent=cloudModule66.sessionSaved()?'✓ Вход выполнен и сохранён. Выберите действие.':'⚠ Вход выполнен, но устройство не сохранило сессию. Повторный вход может потребоваться.'})};
+cloudLogin66.onsubmit=e=>{e.preventDefault();const email=cloudLogin66.querySelector('input[type=email]').value.trim(),pw=cloudLogin66.querySelector('input[type=password]');const password=pw.value;pw.value='';cloudRun66(async()=>{cloudModule66??=await import('./cloud-backup.mjs?v=118');await cloudModule66.signIn(email,password);restoreShared72();cloudBase68=[];cloudStatus66.textContent=cloudModule66.sessionSaved()?'✓ Вход выполнен и сохранён. Выберите действие.':'⚠ Вход выполнен, но устройство не сохранило сессию. Повторный вход может потребоваться.'})};
 $('cloudLogout66').onclick=()=>{sharedEnabled69=false;clearTimeout(sharedTimer72);stopLegacyAuto69();cloudModule66?.signOut();cloudUi66();cloudStatus66.textContent='Вы вышли из облака'};
 async function uploadCloud68(ask=false){
  if(docsReadError65)throw Error('Сначала восстановите локальные данные');
@@ -4613,7 +4613,7 @@ $('sharedNow69').onclick=()=>{if(cloudBusy66)return;if(!confirm('Синхрон�
 function sharedPrefKey72(){const id=cloudModule66?.accountId();return id?'mss-shared-auto-v3:'+id:null}
 function setShared72(enabled){sharedEnabled69=enabled;sharedError72='';clearTimeout(sharedTimer72);const k=sharedPrefKey72();try{if(k)localStorage.setItem(k,enabled?'1':'0')}catch{}if(enabled){stopLegacyAuto69();scheduleShared72()}cloudUi66()}
 function restoreShared72(){const k=sharedPrefKey72();let enabled=false;try{enabled=!!k&&localStorage.getItem(k)!=='0'}catch{}sharedEnabled69=enabled;sharedError72='';if(enabled){stopLegacyAuto69();scheduleShared72()}}
-function scheduleShared72(){if(!sharedEnabled69&&!(typeof visualEnabled73==='function'&&visualEnabled73()))return;clearTimeout(sharedTimer72);sharedTimer72=setTimeout(syncTick69,1200)}
+function scheduleShared72(){if(!sharedEnabled69&&!(typeof visualEnabled73==='function'&&visualEnabled73()))return;clearTimeout(sharedTimer72);sharedTimer72=setTimeout(syncTick69,250)}
 $('sharedAuto69').onclick=()=>{if(sharedEnabled69){setShared72(false);return}if(!confirm('Включить автоматическое обновление общей базы на этом устройстве? Добавления, изменения и удаления будут синхронизироваться.'))return;setShared72(true)};
 function syncTick69(includeVisual=true){const visual=includeVisual!==false&&typeof visualEnabled73==='function'&&visualEnabled73();if((!sharedEnabled69&&!visual)||cloudBusy66||document.hidden||$('editor').classList.contains('active'))return;cloudRun66(async()=>{let error=null;if(sharedEnabled69)try{await syncShared69()}catch(e){error=e}if(visual)try{await syncVisual73()}catch(e){error??=e}if(error){sharedError72=String(error.message||error);throw error}})}
 setInterval(()=>syncTick69(false),5000);setInterval(syncTick69,15000);window.addEventListener('focus',syncTick69);window.addEventListener('online',syncTick69);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncTick69()});window.addEventListener('storage',e=>{if(SHARED_KEYS69.includes(e.key))scheduleShared72()});
@@ -4885,6 +4885,37 @@ async function trackSync83(key,fn){
 const priorBaseSync83=syncShared69;syncShared69=function(){return trackSync83('base',priorBaseSync83)};
 const priorPhotoSync83=syncVisual73;syncVisual73=function(){return visualEnabled73()?trackSync83('photo',priorPhotoSync83):Promise.resolve()};
 window.addEventListener('online',renderSync83);window.addEventListener('offline',renderSync83);
+ // Keep the existing five-second safety poll; events wake sync immediately on visible clients.
+ let realtime118=null,realtimeOwner118=null,realtimePending118=false,realtimePhoto118=false,realtimeTimer118=0;
+ function flushRealtime118(){
+  clearTimeout(realtimeTimer118);realtimeTimer118=0;
+  if(!realtimePending118)return;
+  if(document.hidden||navigator.onLine===false||$('editor').classList.contains('active'))return;
+  if(cloudBusy66){realtimeTimer118=setTimeout(flushRealtime118,250);return}
+  const photo=realtimePhoto118;realtimePending118=false;realtimePhoto118=false;syncTick69(photo);
+ }
+ function queueRealtime118(table){
+  realtimePending118=true;realtimePhoto118||=table!=='mss_studio_shared_v2';
+  if(!realtimeTimer118)realtimeTimer118=setTimeout(flushRealtime118,100);
+ }
+ function maintainRealtime118(){
+  const owner=cloudModule66?.accountId();
+  if(!owner||(!sharedEnabled69&&!visualEnabled73())||navigator.onLine===false||document.hidden||owner!==realtimeOwner118){
+   realtime118?.close();realtime118=null;realtimeOwner118=owner||null;
+  }
+  if(owner&&(sharedEnabled69||visualEnabled73())&&!document.hidden&&navigator.onLine!==false&&(!realtime118||!realtime118.active())&&cloudModule66?.watchSharedChanges){
+   realtime118=cloudModule66.watchSharedChanges(queueRealtime118);
+  }
+  flushRealtime118();
+ }
+ const previousRealtimeUi118=cloudUi66;
+ cloudUi66=function(){previousRealtimeUi118();maintainRealtime118()};
+ setInterval(maintainRealtime118,1000);
+ window.addEventListener('online',maintainRealtime118);
+ window.addEventListener('focus',maintainRealtime118);
+ document.addEventListener('visibilitychange',maintainRealtime118);
+ window.addEventListener('pagehide',()=>{realtime118?.close();realtime118=null});
+
 const cloudSettings83=document.createElement('button');cloudSettings83.type='button';cloudSettings83.className='secondary';cloudSettings83.textContent='Облако и синхронизация';settingsIcon76(cloudSettings83,'sync');cloudSettings83.onclick=()=>{settings32.close();cloud.querySelector('button').click()};
 const cloudSettingsRow83=document.createElement('div');cloudSettingsRow83.append(cloudSettings83);settingsDocs76.before(settingsSection76('Облачные данные','sync',cloudSettingsRow83));
 renderSync83();

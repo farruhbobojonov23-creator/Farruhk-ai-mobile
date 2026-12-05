@@ -198,7 +198,7 @@ test('compact home reserves panorama and identifies sync scope',()=>{
 });
 
 test('WebView uses current auth module and does not claim an unsaved session is remembered',async()=>{
- assert.equal((html.match(/import\('\.\/cloud-backup\.mjs\?v=77'\)/g)||[]).length,2);
+ assert.equal((html.match(/import\('\.\/cloud-backup\.mjs\?v=118'\)/g)||[]).length,2);
  assert.match(html,/cloudModule66\.sessionSaved\(\)/);
  const oldFetch=globalThis.fetch,oldStorage=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>null,setItem:()=>{throw Error('storage denied')},removeItem:()=>{}}});
@@ -354,4 +354,28 @@ test('AI Horde is sole cloud editor, chooses online models and preserves final t
  await assert.rejects(request('Промаркировать',undefined,async url=>({ok:true,json:async()=>url.endsWith('/models')?models:{choices:[{finish_reason:'stop',message:{content:'Переложить в контейнер.'}}]}})),/пропустил маркировку/);
  assert.doesNotMatch(pf,/Olala|kepler\.ai|show\(formatTech102\(source\.value\)\)/i);
  assert.match(pf,/pending103!==controller/);
+});
+
+test('realtime joins owner-filtered tables, invalidates on events and closes safely',async()=>{
+ const oldFetch=globalThis.fetch;
+ globalThis.fetch=async()=>({ok:true,json:async()=>({access_token:'test',user:{id:'owner-test'},expires_in:3600})});
+ let socket;const signals=[];
+ class FakeSocket{constructor(url){this.url=url;this.readyState=0;this.sent=[];socket=this}send(s){this.sent.push(JSON.parse(s))}close(){this.readyState=3}message(m){this.onmessage({data:JSON.stringify(m)})}}
+ const m=await import('./cloud-backup.mjs?realtime-test');
+ let handle;
+ try{
+  await m.signIn('test@example.invalid','test-only');handle=m.watchSharedChanges(x=>signals.push(x),FakeSocket);
+  for(let i=0;i<20&&!socket;i++)await Promise.resolve();
+  assert.ok(socket);assert.match(socket.url,/wss:.*vsn=1.0.0/);
+  socket.readyState=1;socket.onopen();const join=socket.sent[0];
+  assert.equal(join.event,'phx_join');assert.equal(join.payload.access_token,'test');
+  assert.equal(join.payload.config.postgres_changes.length,4);
+  assert.ok(join.payload.config.postgres_changes.every(x=>x.filter==='owner_id=eq.owner-test'));
+  socket.message({topic:join.topic,event:'phx_reply',ref:join.ref,payload:{status:'ok',response:{postgres_changes:[1,2,3,4]}}});
+  socket.message({topic:join.topic,event:'postgres_changes',payload:{data:{table:'mss_studio_shared_v2'}}});
+  socket.message({topic:join.topic,event:'postgres_changes',payload:{data:{table:'unrelated'}}});
+  assert.deepEqual(signals,[null,'mss_studio_shared_v2']);handle.close();assert.equal(handle.active(),false);
+  socket.message({topic:join.topic,event:'postgres_changes',payload:{data:{table:'mss_studio_assets_v1'}}});
+  assert.equal(signals.length,2);
+ }finally{handle?.close();globalThis.fetch=oldFetch}
 });
