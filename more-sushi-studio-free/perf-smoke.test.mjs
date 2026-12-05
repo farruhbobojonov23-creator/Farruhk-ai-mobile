@@ -379,3 +379,18 @@ test('realtime joins owner-filtered tables, invalidates on events and closes saf
   assert.equal(signals.length,2);
  }finally{handle?.close();globalThis.fetch=oldFetch}
 });
+
+test('shared Chronos splash is valid and uses readiness rather than a timed percent',()=>{
+ const intro=readFileSync(new URL('./ocean-cinema-intro.js',import.meta.url),'utf8');
+ const mobile=readFileSync(new URL('./mobile.html',import.meta.url),'utf8');
+ const hub=readFileSync(new URL('./workspace-hub.js',import.meta.url),'utf8');
+ assert.doesNotThrow(()=>new Script(intro));
+ assert.doesNotThrow(()=>new Script(hub));
+ assert.ok(html.includes('ocean-cinema-intro.js?v=6'));
+ assert.ok(mobile.includes('ocean-cinema-intro.js?v=6'));
+ assert.ok(hub.includes('MoreSushiIntro.startup'));
+ assert.ok(intro.includes('mss-art-loading74'));
+ assert.ok(intro.includes('DOMContentLoaded'));
+ assert.ok(intro.includes("FarruhLocalIntro/1"));
+ assert.ok(!intro.includes('dt/duration'));
+});
