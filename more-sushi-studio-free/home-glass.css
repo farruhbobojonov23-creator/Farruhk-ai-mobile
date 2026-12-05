@@ -32,3 +32,14 @@ body[data-skin=arctic] #home #metrics32 .metric32.metricPhoto121>.metricDetail40
 body[data-skin=arctic] #home #metrics32 .metric32.metricPhoto121>.metricDetail40[data-tone=error]{background:#ffe1e6!important;border-color:#efb6c2!important}
 @media (orientation:landscape){body[data-skin=arctic] #home #metrics32 .metric32.metricPhoto121>.metric-icon33{height:clamp(46px,14vh,122px)!important}body[data-skin=arctic] #home #metrics32 .metric32.metricPhoto121>.metricSummary121{min-height:22px;padding:2px 3px!important}body[data-skin=arctic] #home #metrics32 .metric32.metricPhoto121>.metricSummary121>b{font-size:clamp(15px,3.1vh,26px)!important}body[data-skin=arctic] #home #metrics32 .metric32.metricPhoto121>.metricDetail40{min-height:16px;padding:2px!important}}
 
+/* Arctic center panels: lightweight ice depth, no layout or interaction changes. */
+@media screen{
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home :is(.iceMetrics29,.icePanel32:has(.iceCategories32)){
+ background:radial-gradient(ellipse at 12% 0%,#ffffffed 0%,#ffffff00 55%),radial-gradient(ellipse at 98% 100%,#85c9ec52 0%,#85c9ec00 65%),linear-gradient(155deg,#f6fcffe8 0%,#e4f5fce8 48%,#c9e8f6e8 100%)!important;
+ border-radius:14px!important;
+ box-shadow:inset 0 0 0 1px #faffffef,inset 0 -2px 5px #86b9d13b,0 2px 5px #285e831f!important;
+}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home :is(.iceMetricsHead39,.icePanelHead32) h2{
+ color:#163e5b!important;text-shadow:0 1px 0 #fff!important;
+}
+}
