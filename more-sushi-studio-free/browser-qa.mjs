@@ -64,6 +64,14 @@ try{
  assert.equal(await page.locator('.iceCloud29 .mssSyncLine83').count(),2);
  assert.equal(await page.locator('.iceCloud29 .mssSyncLine83[data-sync="ok"]').count(),0);
  results.push('all 12 dish categories and separate local cloud indicators');
+ assert.equal(await page.locator('.arctic124').count(),1);
+ assert.match(await page.locator('.ap-clock time').textContent(),/^\d{2}:\d{2}$/);
+ assert.equal(await page.locator('.ap-percent').textContent(),'—');
+ assert.equal(await page.locator('.ap-ind[data-tone="ok"]').count(),0);
+ assert.equal(await page.locator('.iceLatest32').isVisible(),false);
+ assert.equal(await page.locator('.ap-weather').getAttribute('data-kind'),'unknown');
+ results.push('Arctic Premium clock, no fabricated weather or TTK percentages, local cloud indicators');
+
 
  // CHRONOS unified: preview, actual readiness, accessible skip and cleanup.
  await page.locator('#mssCinema78').waitFor({state:'detached'});
