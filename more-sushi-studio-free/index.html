@@ -5226,9 +5226,10 @@ function offAllergyEvidence84(item,patterns){
 }
 function normalizeOffPilot(p){
  const n=p?.nutriments||{},pairs={kcal:'energy-kcal_100g',p:'proteins_100g',f:'fat_100g',c:'carbohydrates_100g'};
- if(!/^\d{8,14}$/.test(String(p?.code??''))||!String(p.product_name_ru||p.product_name||'').trim()||keysMissing())return null;
+ if(!/^\d{8,14}$/.test(String(p?.code??''))||!String(p.product_name_ru||p.product_name||'').trim())return null;
+ const nutritionValid=!keysMissing();
  function keysMissing(){return p?.nutrition_data_per==='serving'||/^(ml|cl|dl|l|мл|л)$/i.test(String(p?.product_quantity_unit||'').trim())||/\d\s*(?:ml|cl|dl|l|мл|л)(?:\s|$)/iu.test(String(p?.quantity||''))||Object.values(pairs).some(k=>n[k]==null||String(n[k]).trim()===''||!Number.isFinite(+n[k])||+n[k]<0)}
- return {name:String(p.product_name_ru||p.product_name),brand:String(p.brands||''),pack:String(p.quantity||'').slice(0,100),code:String(p.code),data:Object.fromEntries(Object.entries(pairs).map(([k,v])=>[k,Number(n[v])])),allergens:Array.isArray(p.allergens_tags)?p.allergens_tags:[],traces:Array.isArray(p.traces_tags)?p.traces_tags:[],ingredients:String(p.ingredients_text_ru||p.ingredients_text_en||p.ingredients_text||'').slice(0,12000)};
+ return {name:String(p.product_name_ru||p.product_name),brand:String(p.brands||''),pack:String(p.quantity||'').slice(0,100),code:String(p.code),data:nutritionValid?Object.fromEntries(Object.entries(pairs).map(([k,v])=>[k,Number(n[v])])):{},allergens:Array.isArray(p.allergens_tags)?p.allergens_tags:[],traces:Array.isArray(p.traces_tags)?p.traces_tags:[],ingredients:String(p.ingredients_text_ru||p.ingredients_text_en||p.ingredients_text||'').slice(0,12000)};
 }
  const button=document.createElement('button');button.type='button';button.className='secondary mss-ai-search84';button.textContent='✦ Анализ КБЖУ и аллергенов';
  const results=document.createElement('div');results.className='mss-ai-results84';results.setAttribute('role','status');
@@ -5271,19 +5272,19 @@ function normalizeOffPilot(p){
    for(const item of items){
     const row=document.createElement('article'),title=document.createElement('h4');row.className='mss-ai-card84';title.textContent=item.name;row.append(title);
      const meta=document.createElement('p');meta.className='mss-ai-meta84';meta.textContent=(item.brand||'Производитель не указан')+' · '+(item.pack||'Фасовка не указана')+' · '+item.code;row.append(meta);
-     const grid=document.createElement('div');grid.className='mss-ai-nutri84';for(const [key,label] of [['kcal','ккал'],['p','Белки, г'],['f','Жиры, г'],['c','Угл., г']]){const cell=document.createElement('div'),value=document.createElement('b'),unit=document.createElement('small');value.textContent=String(item.data[key]);unit.textContent=label;cell.append(value,unit);grid.append(cell)}row.append(grid);
+     const grid=document.createElement('div');grid.className='mss-ai-nutri84';for(const [key,label] of [['kcal','ккал'],['p','Белки, г'],['f','Жиры, г'],['c','Угл., г']]){const cell=document.createElement('div'),value=document.createElement('b'),unit=document.createElement('small');value.textContent=item.data[key]==null?'—':String(item.data[key]);unit.textContent=label;cell.append(value,unit);grid.append(cell)}row.append(grid);
      const evidence=offAllergyEvidence84(item,patterns);const allergySummary=document.createElement('p');allergySummary.className='mss-ai-note84';allergySummary.textContent='Аллергены по базе: '+(evidence.declared.join(', ')||'нет сведений')+(evidence.traces.length?' · Возможные следы: '+evidence.traces.join(', '):'')+(evidence.possible.length?' · Проверить: '+evidence.possible.join(', '):'');row.append(allergySummary);
     const actions=document.createElement('div');actions.className='mss-ai-actions84';
     const link=document.createElement('a');link.href='https://world.openfoodfacts.org/product/'+item.code;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Источник и состав';actions.append(link);
-    const pick=document.createElement('button');pick.type='button';pick.className='secondary';pick.textContent='Применить КБЖУ и аллергены';pick.onclick=()=>{
+    const pick=document.createElement('button');pick.type='button';pick.className='secondary';pick.textContent=Object.keys(item.data).length?'Применить КБЖУ и аллергены':'Применить только аллергены';pick.onclick=()=>{
      if(mine!==generation||nameInput.value.trim()!==q)return;
      if($('catalogVerified29').checked||rawReview.checked){results.textContent='Подтверждённые данные защищены. Снимите подтверждение только при намерении заменить данные.';return}
      const entries=Object.entries(item.data);const existing=entries.some(([k])=>$(fields29[k]).value.trim()!=='')||$('catalogSource29').value.trim()!=='';
-     if(existing&&!confirm('Заменить четыре неподтверждённых показателя КБЖУ данными выбранного продукта и добавить заявленные аллергены? Ранее отмеченные аллергены сохранятся. Текущий источник будет заменён.'))return;
+     if(entries.length&&existing&&!confirm('Заменить четыре неподтверждённых показателя КБЖУ данными выбранного продукта и добавить заявленные аллергены? Ранее отмеченные аллергены сохранятся. Текущий источник будет заменён.'))return;
      for(const [k,v] of entries)$(fields29[k]).value=String(v);
-     $('catalogSource29').value='Open Food Facts '+item.code+' (сверить с этикеткой)';
+     if(entries.length)$('catalogSource29').value='Open Food Facts '+item.code+' (сверить с этикеткой)';
      rawOffEvidence84=evidence;for(const e of $('catalogAllergy29').querySelectorAll('input'))if(evidence.declared.includes(e.value))e.checked=true;
-     $('catalogVerified29').checked=false;rawReview.checked=false;showOffEvidence84();rawAllergyHint84();results.textContent='КБЖУ заполнены, заявленные аллергены отмечены. Возможные следы и предположения показаны отдельно. Сверьте этикетку.';
+     $('catalogVerified29').checked=false;rawReview.checked=false;showOffEvidence84();rawAllergyHint84();results.textContent=(entries.length?'КБЖУ заполнены. ':'КБЖУ отсутствуют в источнике и не изменены. ')+'Заявленные аллергены отмечены при наличии сведений. Возможные следы и предположения показаны отдельно. Сверьте этикетку.';
     };actions.append(pick);row.append(actions);results.append(row);
    }
   }catch(e){if(mine===generation)results.textContent='Внешняя база недоступна. Локальные данные не изменены.'}
