@@ -117,7 +117,7 @@ try{
  const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('mss-demo-v2')||'[]'));assert.equal(stored.length,1);assert.equal(stored[0].fields.title,'QA Ролл');results.push('save TTK');
  await page.evaluate(()=>go('home'));
  await page.waitForFunction(()=>document.querySelector('.ap-percent').textContent!=='—');
- assert.match(await page.locator('.ap-percent').textContent(),/^\\d+%$/);
+ assert.match(await page.locator('.ap-percent').textContent(),/^\d+%$/);
  assert.notEqual(await page.locator('.ap-ring').getAttribute('data-tone'),'neutral');
  results.push('TTK readiness ring reflects persisted real document states');
  await page.locator('.bottom [data-nav="library"]').click();assert.equal(await page.locator('#saved .docs-row35').count(),1);results.push('library navigation');
