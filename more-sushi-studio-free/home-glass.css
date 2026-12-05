@@ -116,33 +116,52 @@ body[data-skin=arctic]:has(#home.active):not(.focus28) #home :is(#metrics32 .met
     filter:drop-shadow(0 2px 2px #28445b35)!important;
   }
   body[data-skin=arctic]:not(.focus28)>.bottom .nav:focus-visible{outline:2px solid #315f80!important;outline-offset:-2px}
+  /* Home only: photo is the first row; header retains accessible settings. */
+  body[data-skin=arctic]:has(#home.active):not(.focus28){
+    position:relative;--header35:0px!important;
+    grid-template-rows:0 minmax(0,1fr)!important;
+  }
+  body[data-skin=arctic]:has(#home.active):not(.focus28)>header{
+    position:absolute!important;inset:8px 12px auto auto!important;
+    width:auto!important;height:44px!important;min-height:44px!important;
+    background:transparent!important;border:0!important;box-shadow:none!important;
+    overflow:visible!important;pointer-events:none;z-index:7;
+  }
+  body[data-skin=arctic]:has(#home.active):not(.focus28)>header .brand{display:none!important}
+  body[data-skin=arctic]:has(#home.active):not(.focus28)>header .header-actions32{
+    position:relative!important;inset:auto!important;transform:none!important;pointer-events:auto;
+    display:flex!important;align-items:center;gap:5px;
+  }
   body[data-skin=arctic]:has(#home.active):not(.focus28)>main{
     background:linear-gradient(180deg,#e8eff4 0%,#e2eaf0 22%,#d3dfe9 70%,#c7dce9 100%)!important;
+    padding-top:0!important;
     padding-bottom:max(8px,env(safe-area-inset-bottom,0px))!important;
     scroll-padding-bottom:16px!important;overscroll-behavior:contain;
   }
   body[data-skin=arctic] #home.active>.chef-banner363{
-    --chef-h93:clamp(88px,17vh,160px);
-    border-radius:0 0 12px 12px!important;
+    --chef-h93:clamp(106px,23vh,220px);
+    border-radius:0!important;
     background:linear-gradient(90deg,#e8eff4,#f6f9fc 52%,#e8eff4)!important;
   }
   body[data-skin=arctic] #home .chef-banner363 .chef-image363{
-    object-fit:contain!important;object-position:center top!important;
-    mask-image:linear-gradient(to right,transparent,#000 13%,#000 94%,transparent)!important;
-    -webkit-mask-image:linear-gradient(to right,transparent,#000 13%,#000 94%,transparent)!important;
-    mask-composite:add!important;-webkit-mask-composite:source-over!important;
+    width:74%!important;object-fit:contain!important;object-position:center!important;
+    mask-image:linear-gradient(to right,transparent,#000 12%,#000 92%,transparent),linear-gradient(to bottom,transparent,#000 7%,#000 88%,transparent)!important;
+    -webkit-mask-image:linear-gradient(to right,transparent,#000 12%,#000 92%,transparent),linear-gradient(to bottom,transparent,#000 7%,#000 88%,transparent)!important;
+    mask-composite:intersect!important;-webkit-mask-composite:source-in!important;
   }
-  body[data-skin=arctic] #home .chef-banner363 .chef-actions363{padding:6px clamp(9px,1.7vw,24px)!important}
+  body[data-skin=arctic] #home .chef-banner363 .chef-actions363{flex:0 0 26%!important;padding:6px clamp(8px,1.3vw,18px)!important;background:transparent!important}
   body[data-skin=arctic] #home .chef-banner363 .chef-actions363 h1{font-size:clamp(16px,1.8vw,28px)!important;min-height:0!important}
   body[data-skin=arctic] #home .chef-banner363 .chef-actions363 p{min-height:0!important;font-size:clamp(11px,1.1vw,14px)!important}
-  body[data-skin=arctic] #home.active{gap:8px!important}
+  body[data-skin=arctic] #home.active{gap:clamp(3px,.6vh,7px)!important;min-height:100%!important;display:flex!important;flex-direction:column!important}
+  body[data-skin=arctic] #home.active>.chef-banner363{order:-2}
+  body[data-skin=arctic] #home.active>.iceActions29{order:-1}
   body[data-skin=arctic] #home :is(.iceMetrics29,.icePanel32:has(.iceCategories32)){padding:7px!important}
   body[data-skin=arctic] #home :is(.icePanelHead32,.iceMetricsHead39){margin:0 2px 6px!important}
   body[data-skin=arctic] #home :is(.icePanelHead32,.iceMetricsHead39) h2{font-size:clamp(13px,1.35vw,17px)!important}
   body[data-skin=arctic] #home .iceCategories32{gap:6px!important;grid-auto-rows:1fr}
-  body[data-skin=arctic] #home .iceCategories32 button{min-height:76px!important;padding:4px 3px!important;justify-content:space-between!important}
+  body[data-skin=arctic] #home .iceCategories32 button{min-height:58px!important;padding:3px!important;justify-content:space-between!important}
   body[data-skin=arctic] #home .iceCategories32 button>span:last-child{font-size:clamp(11px,1.15vw,15px)!important;line-height:1.15!important}
-  body[data-skin=arctic] #home .iceCatArt32{height:clamp(48px,10vh,106px)!important}
+  body[data-skin=arctic] #home .iceCatArt32{height:clamp(34px,8vh,88px)!important}
   body[data-skin=arctic] #home .iceCatArt32 img{object-fit:contain!important;filter:drop-shadow(0 3px 3px #29485e30)!important}
   body[data-skin=arctic] #home #metrics32 .metric32.metricPhoto121>.metricSummary121{min-height:29px;padding:3px 5px!important}
   body[data-skin=arctic] #home #metrics32 .metric32.metricPhoto121>.metricSummary121>.metricName40{font-size:clamp(11px,1vw,14px)!important}
@@ -152,7 +171,7 @@ body[data-skin=arctic]:has(#home.active):not(.focus28) #home :is(#metrics32 .met
   body[data-skin=arctic] #home #metrics32 .metricDetail40[data-tone=ok]{color:#087246!important}
   body[data-skin=arctic] #home #metrics32 .metricDetail40[data-tone=warn]{color:#94520d!important}
   body[data-skin=arctic] #home #metrics32 .metricDetail40[data-tone=error]{color:#a71e3a!important}
-  body[data-skin=arctic] #home.active>.iceWater29{margin-top:0!important;min-height:48px!important;border-radius:10px 10px 14px 14px!important}
+  body[data-skin=arctic] #home.active>.iceWater29{margin-top:0!important;flex:1 1 28px!important;min-height:12px!important;border-radius:10px 10px 14px 14px!important}
   body[data-skin=arctic]:has(#home.active):not(.focus28) #home .iceWater29{background:linear-gradient(180deg,#d3dfe9,#c7dce9 38%,#9cbcd1)!important}
   body[data-skin=arctic]:not(.focus28) #editor .editor-bar32{
     flex-wrap:wrap;flex:none;position:relative;top:auto;gap:5px;margin-bottom:5px;
@@ -169,4 +188,17 @@ body[data-skin=arctic]:has(#home.active):not(.focus28) #home :is(#metrics32 .met
 }
 @media screen and (orientation:landscape) and (min-width:700px) and (min-height:450px) and (hover:hover){
   body[data-skin=arctic]:not(.focus28)>.bottom .nav:not(.active):hover{background:linear-gradient(150deg,#fff,#d9e6ef)!important}
+}
+
+/* Preserve access to every control on shorter tablets and zoomed screens:
+   the workspace only scrolls when its real content cannot fit. */
+@media screen and (orientation:landscape) and (min-width:700px) and (min-height:450px) and (max-height:650px){
+ body[data-skin=arctic] #home.active>.chef-banner363{--chef-h93:clamp(90px,20vh,130px)}
+ body[data-skin=arctic] #home .iceCategories32{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:3px!important}
+ body[data-skin=arctic] #home .iceCatArt32{height:clamp(28px,7vh,50px)!important}
+ body[data-skin=arctic] #home .iceCategories32 button{min-height:44px!important;padding:2px!important}
+ body[data-skin=arctic] #home #metrics32 .metric32.metricPhoto121>.metric-icon33{height:clamp(28px,7vh,46px)!important}
+ body[data-skin=arctic] #home #metrics32 .metric32.metricPhoto121>.metricSummary121{min-height:22px!important}
+ body[data-skin=arctic] #home #metrics32 .metric32.metricPhoto121>.metricDetail40{min-height:17px!important;padding:2px!important}
+ body[data-skin=arctic] #home :is(.iceMetrics29,.icePanel32:has(.iceCategories32)){padding:4px!important}
 }
