@@ -67,6 +67,11 @@ try{
  assert.equal(await page.locator('.arctic124').count(),1);
  assert.match(await page.locator('.ap-clock time').textContent(),/^\d{2}:\d{2}$/);
  assert.equal(await page.locator('.ap-percent').textContent(),'—');
+ assert.equal(await page.locator('.ap-ring').getAttribute('data-tone'),'neutral');
+ assert.equal(await page.locator('.ap-landscape').count(),0,'No duplicate panorama');
+ assert.equal(await page.locator('.chef-image363').evaluate(e=>getComputedStyle(e).objectFit),'contain');
+ assert.ok(await page.locator('.chef-image363').evaluate(e=>e.getBoundingClientRect().height>=65),'Portrait chef image must not collapse');
+ assert.equal(await page.locator('.ap-weather svg').count(),1);
  assert.equal(await page.locator('.ap-ind[data-tone="ok"]').count(),0);
  assert.equal(await page.locator('.iceLatest32').isVisible(),false);
  assert.equal(await page.locator('.ap-weather').getAttribute('data-kind'),'unknown');
@@ -110,6 +115,11 @@ try{
  // Seed synthetic test recipe through the normal editor state and save handler, not real user data.
  await page.evaluate(()=>{fresh('gold');const field=k=>document.querySelector('[data-f="'+k+'"]');field('title').value='QA Ролл';field('category').value='Холодные роллы';field('category').dispatchEvent(new Event('change',{bubbles:true}));const row=document.querySelector('#rows tr');const [n,g,net]=row.querySelectorAll('input');n.value='Рис';g.value='100';net.value='90';field('yield').value='90';document.getElementById('autoYield').checked=false;field('qty').value='1';calc();dirtyMark28();save()});
  const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('mss-demo-v2')||'[]'));assert.equal(stored.length,1);assert.equal(stored[0].fields.title,'QA Ролл');results.push('save TTK');
+ await page.evaluate(()=>go('home'));
+ await page.waitForFunction(()=>document.querySelector('.ap-percent').textContent!=='—');
+ assert.match(await page.locator('.ap-percent').textContent(),/^\\d+%$/);
+ assert.notEqual(await page.locator('.ap-ring').getAttribute('data-tone'),'neutral');
+ results.push('TTK readiness ring reflects persisted real document states');
  await page.locator('.bottom [data-nav="library"]').click();assert.equal(await page.locator('#saved .docs-row35').count(),1);results.push('library navigation');
  await page.reload({waitUntil:'load'});await page.waitForFunction(()=>document.querySelector('.iceCategories32'));
  await page.locator('.bottom [data-nav="library"]').click();assert.equal(await page.locator('#saved .docs-row35').count(),1);results.push('reload persistence');
@@ -142,6 +152,9 @@ try{
  await page.locator('.bottom [data-nav="ingredients"]').click();assert.equal(await page.locator('#ingredients').evaluate(e=>e.classList.contains('active')),true);results.push('ingredient base navigation');
  await page.locator('.bottom [data-nav="home"]').click();await page.screenshot({path:resolve(out,'mobile-home.png')});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);results.push('mobile viewport');
+ const weatherTest=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+ try{await weatherTest.addInitScript(()=>localStorage.setItem('mss-arctic-weather-v1',JSON.stringify({temp:-4,code:'snow',fetched:Date.now()})));const wp=await weatherTest.newPage();await wp.goto(url,{waitUntil:'load'});await wp.waitForFunction(()=>document.querySelector('.ap-weather')?.dataset.kind==='snow');assert.equal(await wp.locator('.ap-temp').textContent(),'-4 °C');assert.equal(await wp.locator('.ap-condition').textContent(),'Снег');assert.equal(await wp.locator('.ap-particles i').first().evaluate(e=>getComputedStyle(e).display),'block');}finally{await weatherTest.close()}
+ results.push('Cached synthetic snow forecast drives temperature and weather particles');
  await page.locator('.bottom [data-nav="library"]').click();await page.locator('#saved .docs-row35 button').filter({hasText:'Удалить'}).first().click();
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('mss-demo-v2')).length),0);results.push('delete synthetic TTK');
  // Inspect persisted database through browser API, not closure-private implementation variables.
