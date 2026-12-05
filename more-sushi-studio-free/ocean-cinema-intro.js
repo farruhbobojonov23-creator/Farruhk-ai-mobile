@@ -1,7 +1,7 @@
 /* Shared CHRONOS start screen. UI only; never reads or modifies kitchen data. */
 (function(){
 'use strict';
-const VERSION='chronos-unified-2', KEY='mss-intro-seen';
+const VERSION='chronos-unified-3', KEY='mss-intro-seen';
 const CSS=`
 #mssCinema78{position:fixed;inset:0;z-index:2147483000;isolation:isolate;overflow:hidden;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 43%,#24282f 0%,#101216 50%,#08090b 100%);color:#f0f4f8;font-family:system-ui,sans-serif;transition:opacity .24s ease}
 #mssCinema78 *{box-sizing:border-box}
@@ -49,7 +49,10 @@ function play(options={}){
  function cleanup(){root.remove();style.remove();if(theme&&previous!==null)theme.setAttribute('content',previous);else if(theme)theme.removeAttribute('content');addedTheme?.remove();closeCurrent=null;options.onClose?.()}
  function finish(ready=false){if(finished)return;finished=true;clearTimeout(timer);cancelAnimationFrame(frame);observer?.disconnect();document.removeEventListener('DOMContentLoaded',check);document.removeEventListener('keydown',onKey);document.removeEventListener('visibilitychange',onVisibility);
  if(ready){root.classList.add('is-ready');dial.setAttribute('aria-valuenow','100');status.textContent='Интерфейс готов'}
- root.style.pointerEvents='none';root.style.opacity='0';setTimeout(cleanup,reduced?0:250)}
+ root.style.pointerEvents='none';
+ // Allow a paint of the completed state, without blocking the ready interface.
+ const fade=()=>{root.style.opacity='0';setTimeout(cleanup,reduced?0:250)};
+ if(ready&&!reduced&&!document.hidden){requestAnimationFrame(()=>requestAnimationFrame(fade));}else fade();}
  function onKey(e){if(e.key==='Escape')finish()}
  function onVisibility(){if(document.hidden)finish()}
  function check(){
@@ -66,9 +69,12 @@ function play(options={}){
 function startup(options={}){
  let q=new URLSearchParams(location.search);
  if(q.get('intro')==='1'||options.replay){play({...options,preview:true});return}
- if(window.top!==window.self||q.has('view')||document.hidden){options.onClose?.();return}
- if(navigator.userAgent.includes('FarruhLocalIntro/1')){options.onClose?.();return}
- let seen=false;try{seen=sessionStorage.getItem(KEY)===VERSION;sessionStorage.setItem(KEY,VERSION)}catch{}
+ if(q.has('view')||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches){options.onClose?.();return}
+ // A legacy FarruhLocalIntro/1 is not the same as CHRONOS. Only a native shell explicitly advertising this exact intro can replace it.
+ if(navigator.userAgent.includes('FarruhChronosIntro/3')){options.onClose?.();return}
+ const surface=/\/mobile\.html$/i.test(location.pathname)?'workspace':'studio';
+ const key=KEY+':'+surface;
+ let seen=false;try{seen=sessionStorage.getItem(key)===VERSION;sessionStorage.setItem(key,VERSION)}catch{}
  if(seen){options.onClose?.();return}
  play({...options,preview:false});
 }
