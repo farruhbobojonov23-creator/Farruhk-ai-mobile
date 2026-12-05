@@ -374,5 +374,5 @@ body[data-skin=arctic]:has(#home.active):not(.focus28) #home :is(.iceActions29 b
 @keyframes mssMotionPanorama136{from{transform:scale(1)}to{transform:scale(1.025)}}
 }
 @media screen and (orientation:portrait) and (prefers-reduced-motion:reduce){
-body[data-skin=arctic]:has(#home.active):not(.focus28) #home :is(.chef-banner363::after,.iceWater29 .arcticPhoto37){animation:none!important}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home .chef-banner363::after,body[data-skin=arctic]:has(#home.active):not(.focus28) #home .iceWater29 .arcticPhoto37{animation:none!important}
 }
