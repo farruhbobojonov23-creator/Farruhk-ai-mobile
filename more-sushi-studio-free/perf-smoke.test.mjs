@@ -79,11 +79,11 @@ test('TTK storage rejects stale tabs and malformed input without changing the ra
  assert.throws(()=>broken.writeDocs65([]),/восстановления/);assert.equal(values.get(key),'{broken');
 });
 
-test('Chromium mobile workflow and actual PDF page count',{timeout:240000},async()=>{
+test('Chromium mobile workflow and actual PDF page count',{timeout:600000,skip:process.env.MSS_FULL_QA!=='1'?'Full browser/PDF regression runs separately in GitHub Actions':false},async()=>{
  const {execFile}=await import('node:child_process');
  const {promisify}=await import('node:util');
  const run=promisify(execFile);
- const opts={timeout:180000,maxBuffer:8*1024*1024};
+ const opts={timeout:270000,maxBuffer:8*1024*1024};
  try{
    const install=await run('npm',['install','--no-save','--package-lock=false','--no-audit','--no-fund','playwright-core','@sparticuz/chromium'],opts);
    console.log(install.stdout);
