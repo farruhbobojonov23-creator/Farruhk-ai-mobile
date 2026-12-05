@@ -32,17 +32,44 @@ style.textContent=String.raw`
 #home:not(.active) .arctic124 *, .arctic124[data-paused="true"] *{animation-play-state:paused!important}
 @media(max-width:720px){#home .arctic124{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px;padding:5px 7px 7px;border-radius:0 0 15px 15px}.ap-brand{display:none}.ap-clock time{font-size:clamp(30px,10vw,48px)}.ap-weather{border-right:0;padding:0;min-height:65px}.ap-scene{height:65px}.ap-controls{grid-column:1/-1;grid-template-columns:1fr 1fr;gap:3px}.ap-controls>button:last-child{grid-column:1/-1}.ap-controls button{min-height:27px;padding:3px 5px;font-size:10px}.ap-controls button[data-ap="ready"]{min-height:37px}.ap-ring{flex-basis:32px;width:32px;height:32px}.ap-ring::before{inset:3px}.ap-percent{font-size:10px}.ap-pair{gap:3px}.ap-pair button{padding:3px 4px}.ap-temp{font-size:25px}}
 @media(orientation:landscape) and (max-height:550px){#home .arctic124{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,2.3fr);gap:5px;padding:5px}.ap-brand{display:none}.ap-controls{grid-column:auto;grid-template-columns:1fr 1fr}.ap-controls>button:last-child{grid-column:1/-1}.ap-clock time{font-size:30px}.ap-weather{min-height:58px}.ap-scene{height:58px}.ap-controls button{min-height:24px;padding:2px 5px}.ap-controls button[data-ap="ready"]{min-height:32px}.ap-ring{flex-basis:28px;width:28px;height:28px}.ap-ring::before{inset:3px}.ap-percent{font-size:9px}}
-/* Single continuous panorama; no duplicated image behind dashboard. */
-body[data-skin=arctic] #home.arctic124-ready.active>.iceWater29{order:2!important;border-radius:14px 14px 0 0!important;background:linear-gradient(to bottom,transparent,#174a70)!important;margin-bottom:0!important;overflow:hidden}
-body[data-skin=arctic] #home.arctic124-ready .arcticPhoto37{mask-image:linear-gradient(to bottom,transparent 0%,#000 16%,#000 67%,transparent 100%)!important;-webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 16%,#000 67%,transparent 100%)!important}
-body[data-skin=arctic] #home.arctic124-ready.active>.arctic124{order:3!important;margin-top:calc(-1 * clamp(2px,.65vh,6px))!important;background:radial-gradient(ellipse at 25% 0%,#276187,transparent 60%),linear-gradient(180deg,#174a70,#0b294b 60%,#113956)}
-body[data-skin=arctic] #home.arctic124-ready.active>.arctic124[data-day="true"]{background:radial-gradient(ellipse at 25% 0%,#437b9e,transparent 60%),linear-gradient(180deg,#174a70,#174568 60%,#20567b)}
+/* One responsive home layout: reserve dashboard space, let the panorama fill the remainder. */
+body[data-skin=arctic]:has(#home.arctic124-ready.active):not(.focus28) #home>.iceWater29{order:2!important;border-radius:14px 14px 0 0!important;background:linear-gradient(to bottom,#a9daef,#174a70 100%)!important;margin:0!important;overflow:hidden}
+body[data-skin=arctic]:has(#home.arctic124-ready.active):not(.focus28) #home .arcticPhoto37{mask-image:linear-gradient(to bottom,transparent 0%,#000 12%,#000 56%,transparent 100%)!important;-webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 12%,#000 56%,transparent 100%)!important}
+body[data-skin=arctic]:has(#home.arctic124-ready.active):not(.focus28) #home>.arctic124{order:3!important;margin-top:calc(-1 * var(--ap-gap,4px))!important;background:linear-gradient(180deg,#174a70,#103858 42%,#0a2b49 100%);flex-shrink:0!important}
+body[data-skin=arctic]:has(#home.arctic124-ready.active):not(.focus28) #home>.arctic124[data-day="true"]{background:linear-gradient(180deg,#174a70,#215779 42%,#123d5d 100%)}
 @media screen and (orientation:portrait){
-body[data-skin=arctic] #home.arctic124-ready.active>.chef-banner363{flex:0 0 auto!important;min-height:0!important;height:auto!important}
-body[data-skin=arctic] #home.arctic124-ready .chef-banner363 .chef-image363{flex:0 0 auto!important;width:100%!important;height:clamp(65px,28vw,145px)!important;max-height:none!important;object-fit:contain!important;object-position:center top!important}
-body[data-skin=arctic] #home.arctic124-ready .chef-banner363 .chef-actions363{flex:0 0 auto!important;padding:3px 8px!important}
-body[data-skin=arctic] #home.arctic124-ready.active>.iceWater29{flex:1 0 clamp(22px,4vh,60px)!important;min-height:22px!important}
+body[data-skin=arctic]:has(#home.arctic124-ready.active):not(.focus28)>main{container-type:size!important;padding:4px 5px 3px!important;overflow-y:auto!important;scrollbar-width:none}
+body[data-skin=arctic] #home.arctic124-ready.active{--ap-gap:clamp(3px,.65cqh,6px);height:100%!important;min-height:100%!important;max-height:none!important;gap:var(--ap-gap)!important;overflow:visible!important}
+body[data-skin=arctic] #home.arctic124-ready.active>.chef-banner363{position:relative!important;display:block!important;flex:0 0 auto!important;min-height:0!important;height:clamp(82px,22cqh,calc((100vw - 12px)/3))!important;padding:0!important;overflow:hidden!important;isolation:isolate}
+body[data-skin=arctic] #home.arctic124-ready .chef-banner363 .chef-image363{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;object-fit:cover!important;object-position:center top!important;mask-image:linear-gradient(to bottom,#000 0%,#000 62%,#000b 82%,transparent 100%)!important;-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 62%,#000b 82%,transparent 100%)!important}
+body[data-skin=arctic] #home.arctic124-ready .chef-banner363 .chef-actions363{position:absolute!important;z-index:3!important;inset:auto 0 0!important;display:block!important;padding:3px 7px!important;min-height:0!important;background:linear-gradient(90deg,#d9f4fff2 0%,#d9f4ffd9 45%,#a0d8f238 82%,transparent)!important}
+body[data-skin=arctic] #home.arctic124-ready .chef-banner363 .chef-actions363 h1{font-size:clamp(11px,3.1vw,16px)!important;margin:0!important;line-height:1.12!important}
+body[data-skin=arctic] #home.arctic124-ready .chef-banner363 .chef-actions363 p{font-size:clamp(8px,2.15vw,11px)!important;line-height:1.1!important;margin:1px 0 0!important;max-width:75%}
+body[data-skin=arctic] #home.arctic124-ready .iceActions29 button{min-height:clamp(37px,7.4cqh,54px)!important;padding:2px!important;gap:1px!important}
+body[data-skin=arctic] #home.arctic124-ready .iceActions29 :is(.realArt46,.mssIcon106,svg){max-height:clamp(22px,4.6cqh,36px)!important;object-fit:contain}
+body[data-skin=arctic] #home.arctic124-ready #metrics32 .metric32.metricPhoto121>.metric-icon33{height:clamp(49px,16.4cqh,139px)!important}
+body[data-skin=arctic] #home.arctic124-ready #metrics32 .metric32.metricPhoto121{gap:2px!important;padding:3px!important}
+body[data-skin=arctic] #home.arctic124-ready #metrics32 .metric32.metricPhoto121>.metricSummary121{min-height:22px!important;padding:2px 3px!important}
+body[data-skin=arctic] #home.arctic124-ready #metrics32 .metric32.metricPhoto121>.metricDetail40{min-height:16px!important;padding:2px!important}
+body[data-skin=arctic] #home.arctic124-ready .iceCatArt32{height:clamp(30px,7.3cqh,65px)!important;max-height:none!important}
+body[data-skin=arctic] #home.arctic124-ready .iceCategories32 button{min-height:0!important;padding:2px 1px!important;gap:1px!important}
+body[data-skin=arctic]:has(#home.arctic124-ready.active):not(.focus28) #home>.iceWater29{flex:1 0 clamp(25px,6.6cqh,75px)!important;min-height:25px!important}
+#home.arctic124-ready .arctic124{padding:3px 5px 5px;gap:3px}
+#home.arctic124-ready .ap-clock time{font-size:clamp(27px,9.2vw,46px)}
+#home.arctic124-ready .ap-date,#home.arctic124-ready .ap-condition{margin-top:2px;padding:2px 5px}
+#home.arctic124-ready .ap-weather{min-height:51px}
+#home.arctic124-ready .ap-scene{height:51px}
+#home.arctic124-ready .ap-controls{grid-template-columns:minmax(0,1.25fr) minmax(0,1.3fr) minmax(0,1fr);gap:3px;align-items:stretch}
+#home.arctic124-ready .ap-pair{grid-template-columns:1fr;gap:2px}
+#home.arctic124-ready .ap-controls button{min-height:23px;padding:2px 4px;font-size:9px;line-height:1.15;gap:3px;border-radius:8px}
+#home.arctic124-ready .ap-controls>button:last-child{grid-column:auto;flex-direction:column-reverse;justify-content:center;text-align:center}
+#home.arctic124-ready .ap-controls>button:last-child>span:first-child{flex:0 0 auto;max-width:100%}
+#home.arctic124-ready .ap-controls>button:last-child .ap-sub{font-size:8px}
+#home.arctic124-ready .ap-ring{flex:0 0 28px;width:28px;height:28px}
+#home.arctic124-ready .ap-ind{flex:0 0 13px;width:13px;height:13px}
+#home.arctic124-ready .ap-sub{font-size:8px}
 }
+/* Very short viewports may scroll rather than conceal controls behind navigation. */
 @media(prefers-reduced-motion:reduce){.arctic124 *{animation:none!important;transition:none!important}}
 `;
 document.head.append(style);
