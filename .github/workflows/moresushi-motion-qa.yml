@@ -1,0 +1,28 @@
+name: More Sushi motion QA
+on:
+  push:
+    branches:
+      - feature/moresushi-arctic-motion-home-20261206
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Unit and browser regression
+        env:
+          MSS_FULL_QA: '1'
+        run: node --test more-sushi-studio-free/perf-smoke.test.mjs
+      - name: Save reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: more-sushi-motion-qa
+          path: more-sushi-studio-free/qa-browser/
+          if-no-files-found: warn
