@@ -2677,7 +2677,8 @@ body[data-skin=arctic] #home #metrics32 .metric32 b{font-size:clamp(23px,2.5vw,3
 body[data-skin=arctic] #home .iceFooter32,body[data-skin=arctic] #home .iceCloud29{order:2}
 body[data-skin=arctic] #home.active>.iceWater29{order:3;flex:1 0 clamp(66px,12vh,130px)!important;min-height:66px!important;overflow:hidden;border-radius:0 0 16px 16px}
 body[data-skin=arctic]:not(.focus28)>main>#editor.active{display:flex;flex-direction:column;flex:1 1 0;min-height:0;height:auto;overflow:hidden}
-body[data-skin=arctic]:not(.focus28)>main>#editor.active>.editor-scroll41{display:block;flex:1 1 0;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scroll-padding:8px 0 12px;padding:0 1px 12px}
+body[data-skin=arctic]:not(.focus28)>main>#editor.active>.editor-scroll41{display:block;flex:1 1 0;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;scroll-padding:8px 0 12px;padding:0 1px 12px}
+body[data-skin=arctic]:not(.focus28) #editor.active>.editor-tabs34 button,body[data-skin=arctic]:not(.focus28) #editor .editor-actions32 button{min-height:44px!important}
 body[data-skin=arctic] dialog[open]:not(.template-picker48){max-height:calc(100vh - 16px)!important;max-height:calc(100dvh - 16px)!important;overflow-y:auto!important;overscroll-behavior:contain}
 body #settingsDialog32.mss-settings-glass76{width:min(calc(100vw - 24px),760px)!important;padding:12px!important}
 body #settingsDialog32.mss-settings-glass76 .settings-section76{margin-top:6px;padding:8px}
@@ -2792,7 +2793,7 @@ body[data-skin=arctic] #home .iceStatus29{min-height:30px!important;padding:3px 
 body[data-skin=arctic] #home .iceFooter32 .iceCloud29,body[data-skin=arctic] #home .iceLatest32{min-height:36px!important;padding:3px 6px!important;gap:5px!important}
 body[data-skin=arctic] #home .iceFooter32 .iceConnect29{min-height:26px!important;padding:3px 6px!important}
 body[data-skin=arctic] #home .iceActions29 .realArt46{width:clamp(34px,7vh,62px)!important;height:auto!important}
-body[data-skin=arctic]:not(.focus28)>.bottom .nav{min-height:clamp(40px,7.8vh,68px)!important;gap:6px!important;padding:4px 6px!important}
+body[data-skin=arctic]:not(.focus28)>.bottom .nav{min-height:clamp(44px,7.8vh,68px)!important;gap:6px!important;padding:4px 6px!important}
 body[data-skin=arctic]:not(.focus28)>.bottom .nav[data-pane36=raw] b{background:url('photos/premium/fresh_salmon_fillet.webp') center/contain no-repeat}
 body[data-skin=arctic]:not(.focus28)>.bottom .nav[data-pane36=pf] b{background:url('photos/premium/peeled_shrimp.webp') center/contain no-repeat}
 body[data-skin=arctic]:not(.focus28)>.bottom .nav[data-pane36=dish] b{background:url('photos/starter-roll.webp') center/contain no-repeat}
@@ -3548,8 +3549,11 @@ qa36.onclick=async()=>{
  const key='mss-qa-38-'+Date.now();let stored=false;
  try{localStorage.setItem(key,'test');stored=localStorage.getItem(key)==='test'}catch{}finally{try{localStorage.removeItem(key)}catch{}}
  checkLine36((stored?'✓ ':'⚠ ')+'Локальное хранилище: '+(stored?'запись и чтение доступны':'недоступно'),stored?'ok':'warn');
- const mobile=matchMedia('(max-width:1049px)').matches,contained=!mobile||getComputedStyle(nav).position==='relative'&&getComputedStyle(main).overflowY==='auto';
- checkLine36((contained?'✓ ':'⚠ ')+'Навигация отделена от области прокрутки',contained?'ok':'warn');
+ const containedLayout=matchMedia('(max-width:1049px), (orientation:landscape)').matches&&!document.body.classList.contains('focus28');
+ const editor=$('editor'),inner=editor.querySelector('.editor-scroll41'),innerStyle=getComputedStyle(inner);
+ const scrollRoot=editor.classList.contains('active')&&innerStyle.display!=='contents'&&['auto','scroll'].includes(innerStyle.overflowY)?inner:main;
+ const scrollStyle=getComputedStyle(scrollRoot),contained=!containedLayout||(getComputedStyle(nav).position==='relative'&&['auto','scroll'].includes(scrollStyle.overflowY)&&scrollRoot.clientHeight>0);
+ checkLine36((contained?'✓ ':'⚠ ')+'Навигация и прокрутка текущего раздела',contained?'ok':'warn');
  const names=new Set(Object.values(photoAliases38).flat().map(photoKey38));
  checkLine36('✓ Сопоставления сырья: '+names.size+' названий; неизвестные позиции сохраняют обычную иконку','ok');
 };
@@ -3845,7 +3849,7 @@ function syncTypeCategory43(origin){
    if(type30.value==='dish'&&category.value==='Полуфабрикаты'){category.value='';$('autoStatus').textContent='Выберите категорию готового блюда';invalidateStorage28()}
    typeChange43();
   }
-  refreshProduction30();syncEditor35();if(typeof syncEditor32==='function')syncEditor32();dirtyMark28();
+  refreshProduction30();syncEditor35();editorTitle32();if(typeof syncEditor32==='function')syncEditor32();dirtyMark28();
  }finally{syncingType43=false}
 }
 category.addEventListener('change',()=>syncTypeCategory43('category'));
