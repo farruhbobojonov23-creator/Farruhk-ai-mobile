@@ -220,3 +220,103 @@ body[data-skin=arctic]:has(#home.active):not(.focus28) #home :is(#metrics32 .met
  body[data-skin=arctic] #home #metrics32 .metric32.metricPhoto121>.metricDetail40{min-height:17px!important;padding:2px!important}
  body[data-skin=arctic] #home :is(.iceMetrics29,.icePanel32:has(.iceCategories32)){padding:4px!important}
 }
+
+/* CINEMATIC LUXURY PRO — shared tablet work surfaces, v127.
+   Screen only; home, portrait, document paper and print remain untouched. */
+.cinemaCategory127{display:none}
+@media screen and (orientation:landscape) and (min-width:700px) and (min-height:450px){
+ body[data-skin=arctic]:not(.focus28){
+  --cinema-panel:linear-gradient(150deg,#fff 0%,#f4f7fa 48%,#e1e8ef 100%);
+  --cinema-metal:linear-gradient(130deg,#ffffff80,transparent 55%),linear-gradient(145deg,#e5ebf1,#c4d1dd 58%,#e8eef3);
+  --cinema-line:#d0dbe4;--cinema-text:#183047;--cinema-muted:#52677a;
+  --cinema-shadow:inset 0 1px 1px #fff,0 3px 8px #344d631a;
+  --cinema-active:linear-gradient(150deg,#628096,#314f65);
+  --cinema-primary:linear-gradient(160deg,#d74451,#a3162e);
+ }
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active))>main{
+  background:linear-gradient(180deg,#f2f5f8,#e2e9ef 38%,#d0dce6)!important;
+  padding:8px clamp(8px,1.1vw,16px) 12px!important;
+ }
+ body[data-skin=arctic] #library .library-hero33,
+ body[data-skin=arctic] #ingredients .agxTitle{
+  background:var(--cinema-metal)!important;color:var(--cinema-text)!important;
+  border:1px solid #f7fafc!important;border-radius:13px!important;box-shadow:var(--cinema-shadow)!important;
+  padding:10px 14px!important;margin:0 0 9px!important;
+ }
+ body[data-skin=arctic] #library .library-hero33{min-height:72px!important;gap:12px;align-items:center}
+ body[data-skin=arctic] #library .library-hero33>div:first-child{min-width:0}
+ body[data-skin=arctic] #library .library-hero33 h1,
+ body[data-skin=arctic] #ingredients .agxTitle{font-size:clamp(21px,2.2vw,31px)!important;line-height:1.15!important;font-weight:800!important}
+ body[data-skin=arctic] #library .library-hero33:has(.cinemaCategory127:not([hidden])) h1{display:none}
+ body[data-skin=arctic] #library .cinemaCategory127:not([hidden]){display:flex;gap:10px;align-items:center;min-width:0;font-size:clamp(21px,2.2vw,31px);font-weight:800;line-height:1.12}
+ body[data-skin=arctic] #library .cinemaCategory127 img{width:clamp(50px,7vw,94px);height:clamp(50px,7vh,76px);object-fit:contain;filter:drop-shadow(0 3px 3px #29485e22);flex:none}
+ body[data-skin=arctic] #library .cinemaCategory127 img[hidden]{display:none}
+ body[data-skin=arctic] #library .library-hero33 p{font-size:12px!important;color:var(--cinema-muted)!important}
+ body[data-skin=arctic] :is(#library #libraryTabs30,#ingredients .agxTabs,#ingredients #rawFilters31,#editor .editor-tabs34){
+  background:var(--cinema-metal)!important;border:1px solid #f7fafc!important;border-radius:12px!important;padding:4px!important;gap:5px!important;box-shadow:var(--cinema-shadow)!important;
+ }
+ body[data-skin=arctic] :is(#library #libraryTabs30,#library #categoryStrip37,#ingredients .agxTabs,#ingredients #rawFilters31,#editor .editor-tabs34) button{
+  min-height:44px!important;font-size:clamp(12px,1.1vw,14px)!important;padding:6px 8px!important;
+  background:var(--cinema-panel)!important;color:var(--cinema-text)!important;border:1px solid var(--cinema-line)!important;border-radius:9px!important;box-shadow:none!important;
+ }
+ body[data-skin=arctic] :is(#library #libraryTabs30,#library #categoryStrip37,#ingredients .agxTabs,#ingredients #rawFilters31,#editor .editor-tabs34) button[aria-pressed=true]{
+  background:var(--cinema-active)!important;color:#fff!important;border-color:#6e8799!important;box-shadow:inset 0 -2px 0 #a9273b!important;
+ }
+ body[data-skin=arctic] :is(#library,#ingredients) :is(.search,#catalogSearch29,#pfSearch30){
+  min-height:44px!important;background:#fcfdfe!important;border:1px solid var(--cinema-line)!important;border-radius:10px!important;color:var(--cinema-text)!important;font-size:14px!important;
+ }
+ body[data-skin=arctic] :is(#library #libraryNew33,#ingredients .agxToolbar .primary,#ingredients #catalogAdd29,#ingredients #newPf30,#editor .editor-actions32 .primary){
+  background:var(--cinema-primary)!important;color:#fff!important;border:1px solid #d58790!important;border-radius:10px!important;box-shadow:var(--cinema-shadow)!important;min-height:44px!important;font-weight:750!important;
+ }
+ body[data-skin=arctic] #library #saved,
+ body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30){display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:9px!important;align-items:start}
+ body[data-skin=arctic] #library #saved>.muted,
+ body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30)>.muted{grid-column:1/-1}
+ body[data-skin=arctic] #library #saved .ttkCard19,
+ body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30) .table-row35{
+  min-width:0!important;background:var(--cinema-panel)!important;border:1px solid #f8fafc!important;border-radius:13px!important;box-shadow:var(--cinema-shadow)!important;padding:10px!important;gap:7px 9px!important;
+ }
+ body[data-skin=arctic] #library #saved .ttkCard19[data-kind=pf]{border-left:3px solid #bc8c40!important}
+ body[data-skin=arctic] #library #saved .ttkCard19{grid-template-columns:clamp(72px,9vw,112px) minmax(0,1fr) 40px!important}
+ body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30) .table-row35.agxCompact17{grid-template-columns:clamp(76px,9vw,112px) minmax(0,1fr) 96px!important}
+ body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30) .agxCompact17 .agxRight17 .table-actions35{grid-template-columns:repeat(2,44px)!important;grid-auto-rows:44px!important;width:92px!important;max-width:92px!important}
+ body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30) .agxCompact17 .table-actions35 button{width:44px!important;min-width:44px!important;max-width:44px!important;height:44px!important;min-height:44px!important;max-height:44px!important}
+ body[data-skin=arctic] #library #saved .ttkCard19 .table-actions35 button,
+ body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30) .table-actions35 button{
+  min-height:44px!important;background:var(--cinema-panel)!important;border:1px solid var(--cinema-line)!important;border-radius:9px!important;color:var(--cinema-text)!important;box-shadow:none!important;
+ }
+ body[data-skin=arctic] #library #saved .ttkCard19 .table-actions35 .ttk-delete51,
+ body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30) .table-actions35 button.delete29{background:#fff1f2!important;color:#a51e34!important;border-color:#e2a5ae!important}
+ body[data-skin=arctic] #library #saved .ttkInfo19>b,
+ body[data-skin=arctic] #ingredients .agxCompact17 .agxInfo17>b{font-size:16px!important;color:var(--cinema-text)!important}
+ body[data-skin=arctic] #library #saved .ttkInfo19 .table-cell35,
+ body[data-skin=arctic] #ingredients .agxCompact17 .agxInfo17 .table-cell35{font-size:12px!important}
+ body[data-skin=arctic] :is(#library,#ingredients) .status35{font-size:11px!important}
+ body[data-skin=arctic] :is(#library,#ingredients,#editor) .status35.ok{background:#e1f5e8!important;color:#17643d!important}
+ body[data-skin=arctic] :is(#library,#ingredients,#editor) .status35.warn{background:#fff0ce!important;color:#80500b!important}
+ body[data-skin=arctic] :is(#library,#ingredients,#editor) .status35.error{background:#ffe5e7!important;color:#a32b3b!important}
+ body[data-skin=arctic] #editor .editor-scroll41 :is(.editor-hero35,.studio-tools28,.production-tools30,.pro-controls32,.autobar){background:var(--cinema-panel)!important;border-color:var(--cinema-line)!important;border-radius:11px!important;box-shadow:var(--cinema-shadow)!important}
+ body[data-skin=arctic] #editor .editor-scroll41 :is(.studio-tools28,.production-tools30,.pro-controls32,.autobar) button{min-height:44px!important}
+ body[data-skin=arctic] dialog[open]:is(.data-dialog,.template-picker48,.preview-dialog28,.catalog-editor29,.preview-dialog3614),
+ body[data-skin=arctic] #arcticCloud133.data-dialog[open],
+ body[data-skin=arctic] #settingsDialog32.mss-settings-glass76[open]{
+  background:linear-gradient(155deg,#fbfcfd,#e5ebf1 65%,#d2dce5)!important;
+  color:#183047!important;border:1px solid #fdfefe!important;border-radius:18px!important;box-shadow:0 16px 48px #172e4350,inset 0 1px 2px #fff!important;
+ }
+ body[data-skin=arctic] dialog[open]::backdrop{background:#182b4066!important}
+ body[data-skin=arctic] dialog[open]:is(.data-dialog,.template-picker48,.catalog-editor29) :is(h2,h3){color:#183047!important}
+ body[data-skin=arctic] dialog[open]:is(.data-dialog,.template-picker48,.catalog-editor29) button:is(.primary,.secondary){min-height:44px!important;border-radius:10px!important}
+ body[data-skin=arctic] dialog[open]:is(.data-dialog,.template-picker48,.catalog-editor29) button.primary:not(:disabled){background:var(--cinema-primary)!important;color:#fff!important;border-color:#d58790!important}
+ body[data-skin=arctic] dialog[open]:is(.data-dialog,.template-picker48,.catalog-editor29) button.secondary:not(:disabled):not([aria-pressed=true]):not(.delete29){background:var(--cinema-panel)!important;color:#183047!important;border-color:var(--cinema-line)!important}
+ body[data-skin=arctic] dialog[open]:is(.data-dialog,.template-picker48,.catalog-editor29) :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){border-color:var(--cinema-line)!important;background:#fcfdfe!important;color:#183047!important}
+ body[data-skin=arctic] :is(#library,#ingredients,#editor) button:focus-visible,
+ body[data-skin=arctic] dialog[open] button:focus-visible{outline:2px solid #315f80!important;outline-offset:2px}
+}
+@media screen and (orientation:landscape) and (min-width:1100px) and (min-height:450px){
+ body[data-skin=arctic] #library #saved,
+ body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media screen and (orientation:landscape) and (min-width:700px) and (min-height:450px) and (prefers-reduced-motion:no-preference){
+ body[data-skin=arctic] dialog[open]:is(.data-dialog,.template-picker48,.catalog-editor29){animation:cinemaDialog127 140ms ease-out}
+ @keyframes cinemaDialog127{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+}
