@@ -2965,6 +2965,11 @@ const oldData28=$('ingredientData').onclick;
 $('ingredientData').onclick=()=>{oldData28();if(!dialog.open)return;[...$('dataRows').children].forEach((div,i)=>{
  const row=dataTargets[i],name=row.querySelector('input').value,stored=source28(row),found=catalog28[key28(name)]?.data;
  if((!stored||key28(stored.name)!==key28(name))&&found){for(const k of ['kcal','p','f','c','source']){const e=div.querySelector('[data-k="'+k+'"]');if(e)e.value=found[k]??''}for(const e of div.querySelectorAll('[data-a]'))e.checked=(found.allergens||[]).includes(e.value);div.querySelector('[data-k=verified]').checked=!!found.verified}
+ if(!row.dataset.pfRef30){
+  const values=Object.fromEntries(['kcal','p','f','c','source'].map(k=>[k,div.querySelector('[data-k="'+k+'"]').value]));
+  const suggested=plainWaterNutrition86(name,values);
+  if(suggested!==values){for(const k of ['kcal','p','f','c','source'])div.querySelector('[data-k="'+k+'"]').value=suggested[k];div.querySelector('[data-k=verified]').checked=false}
+ }
  const label=document.createElement('label');label.textContent='Потери при подготовке, % (необязательно)';const input=document.createElement('input');input.type='number';input.min='0';input.max='100';input.step='0.1';input.dataset.k='loss';input.placeholder='Укажите собственную норму';input.value=rowLoss28(row)??found?.loss??'';label.append(input);div.append(label);
  })};
 const oldApply28=$('applyData').onclick;
@@ -4052,6 +4057,12 @@ function verifiedNutritionPilot(rows,yieldGrams){
  const y=Number(yieldGrams),complete=count>0&&missing.length===0&&Number.isFinite(y)&&y>0;
  return {complete,missing,allergens:[...allergens],per100:complete?Object.fromEntries(keys.map(k=>[k,Math.round(sums[k]*100/y*100)/100])):null};
 }
+function plainWaterNutrition86(name,data){
+ if(!/^(вода|вода питьевая|вода негазированная|питьевая вода|негазированная вода)$/u.test(String(name??'').trim().toLowerCase().replace(/\s+/g,' ')))return data;
+ const keys=['kcal','p','f','c'];
+ if(data&&keys.some(k=>data[k]!=null&&String(data[k]).trim()!==''))return data;
+ return {...(data||{}),name,kcal:0,p:0,f:0,c:0,source:String(data?.source||'').trim()||'Справочные данные: обычная питьевая вода',verified:false};
+}
 function estimateNutrition86(rows,yieldGrams,estimated,lookup){
  const keys=['kcal','p','f','c'],sums={kcal:0,p:0,f:0,c:0},missing=[],unverified=[];
  let count=0;
@@ -4061,7 +4072,8 @@ function estimateNutrition86(rows,yieldGrams,estimated,lookup){
   if(!name&&String(row.net??'').trim()===''&&String(row.gross??'').trim()==='')continue;
   count++;
   const live=name&&!row.pf?lookup(name):null;
-  const d=live??row.data;
+  const original=live??row.data;
+  const d=row.pf?original:plainWaterNutrition86(name,original);
   if(!name||!d||key28(d.name)!==key28(name)||!validNum(row.net)||+row.net<=0||!keys.every(k=>validNum(d[k]))){missing.push(name||'Строка без названия');continue}
   if(d.verified!==true||!String(d.source??'').trim())unverified.push(name);
   for(const k of keys)sums[k]+=+d[k]*+row.net/100;
