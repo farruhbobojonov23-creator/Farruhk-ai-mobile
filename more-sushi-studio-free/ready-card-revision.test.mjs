@@ -20,21 +20,36 @@ test('Conflicts are blocked; arbitrary keys and PF edits are denied',()=>{
  assert.throws(()=>planReadyCardRevision([dish,pf],patch({after:JSON.parse('{"__proto__":"value"}')})),/только технологию/);
 });
 
-import {planRollYieldRevision, rollYield, usesRollYield} from './ready-card-revision.mjs';
+import {planReadyYieldRevision, readyYield, usesReadyYield} from './ready-card-revision.mjs';
 test('Roll output omits nori and subtracts a fixed 10 g without touching the recipe',()=>{
  const r={...dish,fields:{...dish.fields,category:'Холодные роллы',yield:'290',qty:'8',quality:'Закладка 296,5 г. Целевой выход 290 г; разница 6,5 г (2,19%) расчётная, до взвешивания.'},rows:[{name:'рис',net:'295'},{name:'Нори',net:'1.5'}]};
- const p=planRollYieldRevision([r,pf]);
- assert.equal(p.total,1);assert.equal(p.docs[0].fields.yield,'285');assert.equal(p.docs[0].fields.unit,'35.63');assert.match(p.docs[0].fields.quality,/Норма обрезков — 10 г/);
+ const p=planReadyYieldRevision([r,pf]);
+ assert.equal(p.total,1);assert.equal(p.docs[0].fields.yield,'285');assert.equal(p.docs[0].fields.unit,'35.63');assert.match(p.docs[0].fields.quality,/Закладка 296,5 г/);
  assert.doesNotMatch(p.docs[0].fields.quality,/290/);
  assert.equal(p.docs[0].rows,r.rows);assert.equal(p.docs[0].allergens,r.allergens);assert.equal(p.docs[1],pf);
- assert.equal(planRollYieldRevision(p.docs).total,0);
+ assert.equal(planReadyYieldRevision(p.docs).total,0);
 });
-test('Covers tortilla, tempura and maки without changing unrelated categories',()=>{
+test('Applies to all ready categories, rounds half up and never invents missing weights',()=>{
  const mass=[{name:'рис',net:'120'}];
- assert.equal(rollYield(mass),110);
- assert.equal(rollYield([...mass,{name:'Масло рафинированное для фритюра',net:''}]),110);
- assert.equal(rollYield([...mass,{name:'Масло рафинированное для фритюра',net:'6'}]),116);
- assert.equal(rollYield([...mass,{name:'сыр',net:''}]),null);
- for(const cat of ['Маки','Темпура','Холодные роллы','Запечённые роллы'])assert.ok(usesRollYield('dish',cat,mass));
- for(const cat of ['Супы','Воки','Соусы'])assert.ok(!usesRollYield('dish',cat,mass));
+ assert.equal(readyYield(mass),110);
+ assert.equal(readyYield([...mass,{name:'Масло рафинированное для фритюра',net:''}]),110);
+ assert.equal(readyYield([...mass,{name:'Масло рафинированное для фритюра',net:'6'}]),116);
+ assert.equal(readyYield([...mass,{name:'сыр',net:''}]),null);
+ assert.equal(readyYield([{name:'Рис',net:'130,50'},{name:'Nori',net:''},{name:'Лист нори',net:'3'}]),121);
+ assert.equal(readyYield([{name:'Рис',net:'130.49'},{name:'Рис с нори',net:'2'}]),122);
+ assert.equal(readyYield([{name:'Сыр',net:'10.49'}]),null);
+ assert.equal(readyYield([{name:'',net:'25'}]),null);
+ for(const category of ['Маки','Темпура','Холодные роллы','Запечённые роллы','Супы','Воки','Соусы','']){
+  assert.ok(usesReadyYield('dish',category,mass));
+  assert.equal(planReadyYieldRevision([{...dish,fields:{...dish.fields,category},rows:mass}]).docs[0].fields.yield,'110');
+ }
+ assert.equal(usesReadyYield('pf'),false);
+});
+test('Keeps previous manually entered weight and does not touch an incomplete card',()=>{
+ const r={...dish,autoYield27:false,fields:{...dish.fields,yield:'112.5',qty:'1'},rows:[{name:'рис',net:'120'}]};
+ const incomplete={...r,id:'other',fields:{...r.fields,code:'TTK-2'},rows:[{name:'сыр',net:''}]};
+ const p=planReadyYieldRevision([r,incomplete,pf]);
+ assert.deepEqual(p.skipped,['TTK-2']);assert.equal(p.total,1);assert.equal(p.docs[0].fields.yield,'110');
+ assert.equal(p.docs[0].previousReadyYield,'112.5');assert.equal(p.docs[1],incomplete);assert.equal(p.docs[2],pf);
+ assert.equal(p.docs[0].fields.kcal,r.fields.kcal);assert.equal(planReadyYieldRevision(p.docs).total,0);
 });
