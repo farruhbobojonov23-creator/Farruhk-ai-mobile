@@ -414,3 +414,66 @@ body[data-skin=arctic]:has(#home.active):not(.focus28) #home .chef-banner363::af
  body[data-skin=arctic]:has(#home.active):not(.focus28) #home .iceWater29{border-radius:0!important;border-bottom:0!important;box-shadow:none!important}
  body[data-skin=arctic]:has(#home.active):not(.focus28)>.bottom{border-top-color:#83aec438!important;box-shadow:inset 0 1px 0 #c9e4f31a!important}
 }
+
+/* ARCTIC SATIN — shared mobile workspace. Keep original document paper and print independent. */
+@media screen and (orientation:portrait){
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)){
+  --motion-glass:linear-gradient(180deg,#24445f,#132f48 52%,#0c243a);
+  --motion-border:#83aec45c;--motion-shadow:inset 0 1px 0 #d2eaff24,0 2px 5px #0003;
+  --header35:0px!important;background:#071b30!important;color:#edf8ff!important;
+ }
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active))>header{display:none!important}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active))>main{background:radial-gradient(ellipse at 12% 10%,#245b7d55,transparent 50%),linear-gradient(165deg,#0b2a45,#07192c 64%,#123650)!important;animation:none!important;padding:7px 8px 10px!important;color:#edf8ff!important;}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) :is(#library,#ingredients,#editor) .workspaceSettings135{display:grid!important;place-items:center;flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px;padding:0!important;font-size:21px!important;line-height:1;}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) #ingredients{position:relative}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) #ingredients>.workspaceSettings135{position:absolute;top:0;right:0;z-index:2}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) #ingredients .agxTitle{padding-right:52px!important;min-height:44px}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) #library .library-hero33>div:first-child{flex:1;min-width:0}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) #library .library-hero33{gap:6px;flex-wrap:wrap}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) #editor .editor-actions32{flex-wrap:wrap;min-width:0}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) :is(#library .library-hero33,#ingredients .agxTitle,#ingredients .ingredient-hero29,#editor .editor-bar32,#editor .editor-hero35,#editor .pro-fold32,#editor .production-tools30,#editor .studio-tools28,#editor .mass-settings,#editor .autobar,#editor .statusline,#editor .link-status31,#editor .document-help,#library .library-summary37){
+  background:linear-gradient(160deg,#1c3d59,#0b253b 70%,#122e46)!important;color:#edf8ff!important;border:1px solid var(--motion-border)!important;border-radius:13px!important;box-shadow:var(--motion-shadow)!important;text-shadow:none!important;
+ }
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) :is(#library .library-hero33,#ingredients .agxTitle,#ingredients .ingredient-hero29,#editor .editor-bar32,#editor .editor-hero35) :is(h1,h2,b,strong):not(.status35){color:#f5fbff!important;text-shadow:none!important}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) :is(#library .library-hero33,#ingredients .ingredient-hero29,#editor .editor-bar32,#editor .editor-hero35,#editor .pro-fold32) :is(p,small,.eyebrow,summary,summary span){color:#d7e9f7!important;text-shadow:none!important}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) :is(#library,#ingredients,#editor) :is(.production-tabs30,.agxTabs,.editor-tabs34,.category-strip37){background:#0c2940!important;border-color:var(--motion-border)!important;box-shadow:none!important;border-radius:12px!important}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) :is(#library,#ingredients,#editor) :is(button.secondary,button.icon-btn32,.workspaceSettings135,.editor-tabs34 button,.category-strip37 button,.agxTabs button,.production-tabs30 button):not(.delete29):not(.ttk-delete51):not([aria-pressed=true]):not(#paper *),
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) :is(#library #saved .ttkCard19 .table-actions35 button,#ingredients .table-row35 .table-actions35 button):not(.delete29):not(.ttk-delete51){
+  background:var(--motion-glass)!important;color:#edf8ff!important;border:1px solid var(--motion-border)!important;box-shadow:var(--motion-shadow)!important;border-radius:10px!important;text-shadow:none!important;
+ }
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) :is(#library,#ingredients,#editor) :is(.production-tabs30,.editor-tabs34,.category-strip37,.agxTabs) button[aria-pressed=true]{background:linear-gradient(180deg,#a64048,#801c2a 60%,#541724)!important;border-color:#d67a82!important;color:white!important;box-shadow:var(--motion-shadow)!important;text-shadow:none!important}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) :is(#library #libraryNew33,#ingredients #catalogAdd29,#ingredients #newPf30,#editor .editor-actions32 .primary,#editor .studio-tools28 .primary){background:linear-gradient(180deg,#a64048,#801c2a 60%,#541724)!important;color:#fff!important;border:1px solid #d67a82!important;border-radius:11px!important;box-shadow:var(--motion-shadow)!important}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) :is(#library #search,#ingredients #catalogSearch29,#ingredients #pfSearch30,#editor .production-tools30 select,#editor .tool-grid32 select,#editor .yield-tools input:not([type=checkbox])){background:#0b243b!important;color:#f0f8ff!important;border:1px solid #6799ba!important;border-radius:10px!important;color-scheme:dark}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) :is(#library #search,#ingredients #catalogSearch29,#ingredients #pfSearch30)::placeholder{color:#a9c6d9!important}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) :is(#library .catalog-frame35,#ingredients .catalog-frame35){background:transparent!important;border-color:var(--motion-border)!important;box-shadow:none!important}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) #library #saved .ttkCard19,
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) #ingredients :is(#catalogList29,#pfList30) .table-row35{
+  background:var(--motion-glass)!important;color:#edf8ff!important;border-color:var(--motion-border)!important;border-radius:13px!important;box-shadow:var(--motion-shadow)!important;
+ }
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) #library #saved .ttkCard19[data-kind=pf]{border-left-color:#c49a70!important}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) :is(#library #saved,#ingredients #catalogList29,#ingredients #pfList30) :is(.ttkInfo19,.agxInfo17) >b{color:#f5fbff!important;text-shadow:none!important}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) :is(#library,#ingredients) :is(.table-cell35,.ingredient-meta29,.library-summary37,.muted,.table-head35):not(.status35):not(.status35 *){color:#d7e9f7!important;text-shadow:none!important}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) :is(#library,#ingredients) :is(.table-cell35,.table-head35,.table-icon35:not(.product-photo38)){background-color:#0f2d44!important;border-color:var(--motion-border)!important}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) :is(#library,#ingredients) .table-actions35{border-color:var(--motion-border)!important}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) :is(#library,#ingredients,#editor) .status35.ok:not(#paper *){color:#9bffd0!important;background:#103c34!important;border-color:#409b79!important}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) :is(#library,#ingredients,#editor) .status35.warn:not(#paper *){color:#ffe2a0!important;background:#47341c!important;border-color:#ad8248!important}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) :is(#library,#ingredients,#editor) .status35.error:not(#paper *){color:#ffc3cd!important;background:#48212c!important;border-color:#b35c6b!important}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) :is(#library,#ingredients) :is(.table-actions35 button.delete29,.table-actions35 .ttk-delete51){background:#48212c!important;color:#ffc3cd!important;border-color:#b35c6b!important}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) >.bottom{background:linear-gradient(180deg,#102d45,#071d33)!important;border:1px solid var(--motion-border)!important;box-shadow:inset 0 1px 0 #c9e4f31a!important;isolation:isolate}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) >.bottom .nav{background:var(--motion-glass)!important;border:1px solid var(--motion-border)!important;box-shadow:var(--motion-shadow)!important;color:#e9f7ff!important;text-shadow:none!important;border-radius:12px!important}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) >.bottom .nav.active{background:linear-gradient(180deg,#a64048,#801c2a 60%,#541724)!important;border-color:#d67a82!important;color:white!important}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) >.bottom .nav::before,body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) >.bottom .nav::after{content:none!important;display:none!important;animation:none!important;background:none!important}
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) :is(#library,#ingredients,#editor) button:focus-visible:not(#paper *){outline:2px solid #9adfff!important;outline-offset:2px}
+ /* Functional dialogs only, not the A4 preview or selectable template miniatures. */
+ body[data-skin=arctic] dialog[open]:is(.data-dialog,.template-picker48):not(.preview-dialog28){--motion-glass:linear-gradient(180deg,#24445f,#132f48 52%,#0c243a);--motion-border:#83aec45c;--motion-shadow:inset 0 1px 0 #d2eaff24,0 2px 5px #0003;background:#102d45!important;color:#edf8ff!important;border:1px solid #6799ba!important;border-radius:16px!important;box-shadow:0 12px 36px #0007!important;color-scheme:dark}
+ body[data-skin=arctic] dialog[open]:is(.data-dialog,.template-picker48):not(.preview-dialog28)::backdrop{background:#07192cb8!important}
+ body[data-skin=arctic] dialog[open]:is(.data-dialog,.template-picker48):not(.preview-dialog28) :is(h2,h3,.muted):not(.template-tile *):not(.status35 *){color:#edf8ff!important;text-shadow:none!important}
+ body[data-skin=arctic] dialog[open]:is(.data-dialog,.template-picker48):not(.preview-dialog28) :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){background:#0b243b!important;color:#f0f8ff!important;border-color:#6799ba!important;color-scheme:dark}
+ body[data-skin=arctic] dialog[open]:is(.data-dialog,.template-picker48):not(.preview-dialog28) :is(button.primary,button.secondary):not([aria-pressed=true]):not(.delete29):not(.ttk-delete51){background:var(--motion-glass)!important;color:#edf8ff!important;border-color:var(--motion-border)!important;box-shadow:var(--motion-shadow)!important;text-shadow:none!important}
+ body[data-skin=arctic] dialog[open]:is(.data-dialog,.template-picker48):not(.preview-dialog28) button.primary:not(:disabled){background:linear-gradient(180deg,#a64048,#801c2a 60%,#541724)!important;color:white!important;border-color:#d67a82!important}
+ body[data-skin=arctic] #settingsDialog32.mss-settings-glass76[open] .settings-section76{background:linear-gradient(160deg,#1c3d59,#0b253b 70%,#122e46)!important;border:1px solid var(--motion-border)!important;box-shadow:var(--motion-shadow)!important}
+ body[data-skin=arctic] #settingsDialog32.mss-settings-glass76[open] :is(.settings-heading76,.settings-version76,.settings-grid76>small,.settings-update76>small){color:#d7e9f7!important}
+ body[data-skin=arctic] #settingsDialog32.mss-settings-glass76[open] button:not([aria-pressed=true]){background:var(--motion-glass)!important;color:#edf8ff!important;border-color:var(--motion-border)!important;box-shadow:var(--motion-shadow)!important;text-shadow:none!important}
+ body[data-skin=arctic] #settingsDialog32.mss-settings-glass76[open] #mssNativeUpdate11{background:linear-gradient(180deg,#226a99,#16496e 62%,#102f4a)!important;color:#fff!important;border-color:#75aac9!important}
+ body[data-skin=arctic] #settingsDialog32.mss-settings-glass76[open] #closeSettings32{background:linear-gradient(180deg,#a64048,#801c2a 60%,#541724)!important;color:#fff!important;border-color:#d67a82!important}
+}
