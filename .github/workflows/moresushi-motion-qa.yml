@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feature/moresushi-arctic-motion-home-20261206
+      - fix/moresushi-motion-header-20261206
   workflow_dispatch:
 permissions:
   contents: read
