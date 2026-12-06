@@ -415,8 +415,8 @@ body[data-skin=arctic]:has(#home.active):not(.focus28) #home .chef-banner363::af
  body[data-skin=arctic]:has(#home.active):not(.focus28)>.bottom{border-top-color:#83aec438!important;box-shadow:inset 0 1px 0 #c9e4f31a!important}
 }
 
-/* ARCTIC SATIN — shared mobile workspace. Keep original document paper and print independent. */
-@media screen and (orientation:portrait){
+/* ARCTIC SATIN — shared workspace, portrait and landscape. Document paper and print remain independent. */
+@media screen{
  body[data-skin=arctic]:not(.focus28):not(:has(#home.active)){
   --motion-glass:linear-gradient(180deg,#24445f,#132f48 52%,#0c243a);
   --motion-border:#83aec45c;--motion-shadow:inset 0 1px 0 #d2eaff24,0 2px 5px #0003;
@@ -477,3 +477,64 @@ body[data-skin=arctic]:has(#home.active):not(.focus28) #home .chef-banner363::af
  body[data-skin=arctic] #settingsDialog32.mss-settings-glass76[open] #mssNativeUpdate11{background:linear-gradient(180deg,#226a99,#16496e 62%,#102f4a)!important;color:#fff!important;border-color:#75aac9!important}
  body[data-skin=arctic] #settingsDialog32.mss-settings-glass76[open] #closeSettings32{background:linear-gradient(180deg,#a64048,#801c2a 60%,#541724)!important;color:#fff!important;border-color:#d67a82!important}
 }
+
+/* Wide-screen palette: reuse the portrait colors without changing the adaptive rail, grid or photo geometry. */
+@media screen and (orientation:landscape){
+body[data-skin=arctic]:has(#home.active):not(.focus28){--motion-glass:linear-gradient(180deg,#24445f 0%,#132f48 52%,#0c243a 100%);--motion-border:#83aec45c;--motion-shadow:inset 0 1px 0 #d2eaff24,0 2px 5px #0003;background:#071b30!important;color:#edf8ff!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) >header{background:linear-gradient(120deg,#071a2d,#164467 52%,#082039)!important;box-shadow:0 2px 10px #03152c80!important;border-bottom:1px solid #62bae277!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) >header::after{display:none!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) >header .brand strong .sea366{color:#f1f9ff!important;-webkit-text-fill-color:#f1f9ff!important;background:none!important;text-shadow:0 2px 3px #0008!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) >header .brand strong .sushi366{color:#ff5059!important;-webkit-text-fill-color:#ff5059!important;background:none!important;text-shadow:0 2px 3px #0008!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) >header .header-actions32 .icon-btn32{background:var(--motion-glass)!important;color:#f1f9ff!important;border:1px solid var(--motion-border)!important;box-shadow:var(--motion-shadow)!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) >main{background:radial-gradient(ellipse at 12% 10%,#245b7d55,transparent 50%),linear-gradient(165deg,#0b2a45,#07192c 64%,#123650)!important;animation:none!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home.active>.chef-banner363{background:linear-gradient(145deg,#0a2944,#173f5e)!important;border:1px solid var(--motion-border)!important;box-shadow:var(--motion-shadow)!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home .chef-banner363 .chef-actions363{background:linear-gradient(110deg,#0a2138,#143d58)!important;box-shadow:none!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home .chef-banner363 .chef-actions363::before{display:none!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home .chef-banner363 .chef-actions363 h1{color:#f5fbff!important;text-shadow:0 2px 3px #0007!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home .chef-banner363 .chef-actions363 p{color:#d5e7f5!important;text-shadow:none!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home.active>.iceActions29 button{background:linear-gradient(180deg,#226a99,#16496e 62%,#102f4a)!important;border:1px solid #75aac9!important;box-shadow:var(--motion-shadow)!important;color:#fff!important;text-shadow:0 1px 2px #0009!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home.active>.iceActions29 button:first-child{background:linear-gradient(180deg,#a64048,#801c2a 56%,#541724)!important;border-color:#d67a82!important;box-shadow:var(--motion-shadow)!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home.active>.iceActions29 button:last-child{background:linear-gradient(180deg,#996938,#734823 58%,#48321e)!important;border-color:#c49a70!important;box-shadow:var(--motion-shadow)!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home :is(.iceMetrics29,.icePanel32:has(.iceCategories32)){background:linear-gradient(160deg,#1c3d59,#0b253b 70%,#122e46)!important;border:1px solid var(--motion-border)!important;box-shadow:var(--motion-shadow)!important;color:#f0f7ff!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home :is(.iceMetricsHead39,.icePanelHead32) h2{color:#f3f9ff!important;text-shadow:none!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home .iceMetricsHead39 svg{fill:#bfebff!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home :is(.iceMetricsTotal39,.icePanelHead32 button){color:#e6f7ff!important;background:#15364f!important;border-color:#6799ba!important;text-shadow:none!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home :is(#metrics32 .metric32,.iceCategories32 button){background:var(--motion-glass)!important;border:1px solid var(--motion-border)!important;box-shadow:var(--motion-shadow)!important;color:#f1f9ff!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home #metrics32 .metric32.metricPhoto121>.metricSummary121{background:#09253cba!important;border-color:#5e9ec17a!important;box-shadow:none!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home #metrics32 .metric32 :is(.metricName40,b){color:#f7fbff!important;text-shadow:none!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home #metrics32 .metric32 .metricDetail40{box-shadow:none!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home #metrics32 .metric32 .metricDetail40[data-tone=ok]{color:#9bffd0!important;background:#103c34!important;border-color:#409b79!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home #metrics32 .metric32 .metricDetail40[data-tone=warn]{color:#ffe2a0!important;background:#47341c!important;border-color:#ad8248!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home #metrics32 .metric32 .metricDetail40[data-tone=error]{color:#ffc3cd!important;background:#48212c!important;border-color:#b35c6b!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home #metrics32 .metric32 .metricDetail40:not([data-tone=ok]):not([data-tone=warn]):not([data-tone=error]){color:#dcefff!important;background:#0c2940!important;border-color:#4b7897!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home .iceCategories32 button>span:last-child{color:#f5faff!important;text-shadow:none!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home :is(.iceFooter32 .iceCloud29,.iceStatus29){background:var(--motion-glass)!important;border:1px solid var(--motion-border)!important;color:#f0f8ff!important;box-shadow:var(--motion-shadow)!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home :is(.iceCloud29,.iceStatus29) .iceText29 b{color:#edf8ff!important;text-shadow:none!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home :is(.iceCloud29,.iceStatus29) .iceText29 small{color:#d7e9f7!important;text-shadow:none!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home .iceConnect29{background:#173f5d!important;color:#f5fbff!important;border:1px solid #79b8db!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home .iceWater29{background:linear-gradient(180deg,#0d2b44,#102d45)!important;isolation:isolate;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home .iceWater29 .arcticPhoto37{mask-image:linear-gradient(to bottom,transparent 0%,#000 17%,#000 77%,#000b 92%,transparent 100%)!important;-webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 17%,#000 77%,#000b 92%,transparent 100%)!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) >.bottom{background:linear-gradient(180deg,#102d45,#071d33)!important;border:1px solid var(--motion-border)!important;box-shadow:var(--motion-shadow)!important;isolation:isolate;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) >.bottom .nav{background:var(--motion-glass)!important;border:1px solid var(--motion-border)!important;box-shadow:var(--motion-shadow)!important;color:#e9f7ff!important;text-shadow:none!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) >.bottom .nav.active{background:linear-gradient(180deg,#a64048,#801c2a 60%,#541724)!important;border-color:#d67a82!important;color:white!important;box-shadow:var(--motion-shadow)!important;}
+body[data-skin=arctic]:not(.focus28){--cinema-panel:linear-gradient(180deg,#24445f,#132f48 52%,#0c243a);--cinema-metal:linear-gradient(160deg,#1c3d59,#0b253b 70%,#122e46);--cinema-line:#83aec45c;--cinema-text:#edf8ff;--cinema-muted:#d7e9f7;--cinema-shadow:inset 0 1px 0 #d2eaff24,0 2px 5px #0003;--cinema-active:linear-gradient(180deg,#a64048,#801c2a 60%,#541724);--cinema-primary:var(--cinema-active);}
+body[data-skin=arctic]:not(.focus28)>main>#home.active .chef-actions363{color:#edf8ff!important}
+body[data-skin=arctic] #settingsDialog32.mss-settings-glass76[open],body[data-skin=arctic] #arcticCloud133.data-dialog[open]{background:#102d45!important;color:#edf8ff!important;border-color:#6799ba!important;box-shadow:0 12px 36px #0007!important}
+body[data-skin=arctic]:not(.focus28):not(:has(#home.active))>.bottom .nav.active{background:linear-gradient(180deg,#a64048,#801c2a 60%,#541724)!important}
+body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) :is(#library,#ingredients,#editor) .workspaceSettings135{background:var(--motion-glass)!important;color:#edf8ff!important;border-color:var(--motion-border)!important}
+}
+@media screen and (orientation:landscape) and (min-width:700px) and (min-height:450px){
+body[data-skin=arctic]:has(#home.active):not(.focus28)>header{background:transparent!important;border:0!important;box-shadow:none!important}
+}
+/* Satin finish: suppress legacy diagonal highlights while keeping state icons. */
+@media screen and (orientation:landscape){
+ body[data-skin=arctic]:has(#home.active):not(.focus28) #home :is(#metrics32 .metric32,.iceActions29 button,.iceCategories32 button,.iceStatus29,.iceCloud29)::before,
+ body[data-skin=arctic]:has(#home.active):not(.focus28) #home :is(#metrics32 .metric32,.iceActions29 button,.iceCategories32 button,.iceStatus29,.iceCloud29)::after,
+ body[data-skin=arctic]:has(#home.active):not(.focus28)>.bottom .nav::before,body[data-skin=arctic]:has(#home.active):not(.focus28)>.bottom .nav::after{content:none!important;display:none!important;animation:none!important;background:none!important}
+ body[data-skin=arctic]:has(#home.active):not(.focus28) #home .iceStatus29[data-state=warn]{border-color:#b48a4d99!important}
+ body[data-skin=arctic]:has(#home.active):not(.focus28) #home .iceStatus29[data-state=ok]{border-color:#4d997c99!important}
+ body[data-skin=arctic]:has(#home.active):not(.focus28) #home .iceStatus29[data-state=error]{border-color:#bc5e6899!important}
+ body[data-skin=arctic]:has(#home.active):not(.focus28) #home .iceWater29{border-radius:0!important;border-bottom:0!important;box-shadow:none!important}
+ body[data-skin=arctic]:has(#home.active):not(.focus28)>.bottom{border-top-color:#83aec438!important;box-shadow:inset 0 1px 0 #c9e4f31a!important}
+}
+
