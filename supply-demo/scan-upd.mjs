@@ -1,4 +1,4 @@
-import {clean,number} from './journal-core.mjs?v=3';
+import {clean,number} from './journal-core.mjs?v=4';
 
 const docLike=/сч[её]т.{0,4}фактур|универсальн.{0,12}передаточ|постановлени.{0,25}правительств|расходная накладная/iu;
 const sellerLike=/шанхай[\s«»"«‘'—-]*торг|(?:^|[^\p{L}])хай[\s-]*торг|шанхай/iu;
@@ -19,6 +19,7 @@ const nameScore=(name)=>{
 function normalizeProduct(raw){
  let name=clean(raw.split(/\n+/).map(s=>clean(s).replace(/^[|_\-]+|[|_]+$/g,'')).filter(s=>/[\p{L}\d]{2}/u.test(s)).join(' ').replace(/\s+/g,' '));
  name=name.replace(/(\d)\s+(?:kr|кr|kг|κг|xr|wr)(?=\s|[.),]|$)/giu,'$1 кг');
+ if(/кунжут белый жареный/iu.test(name))name=name.replace(/(\d)\s+кт(?=\s|[.,]|$)/iu,'$1 кг');
  if(/водоросли.*нори/iu.test(name)){
   name=name.replace(/(\d+)\s+(?:ere|еге|necro|листов)\s+(?:nar|kamnary|kaminary)(?=\s+premium)/iu,'$1 листов KAMINARY');
  }
@@ -47,20 +48,51 @@ export async function scanShanhai(worker,file,documentText='',hasTime=()=>true){
   imageData=await worker.recognize(can);
   return clean(imageData.data.text);
  };
- const readProduct=async (index,variant=0)=>{
+ const readProduct=async(index,variant=0)=>{
   if(!hasTime())throw Error('cancelled');
   const edges=[787,850,882,929,977,1025,1072],stretch=variant===2?3:4, x0=116,x1=250;
   const above=edges[index]+4,below=edges[index+1]-4,step=input.width/1303,vert=input.height/2048;
   const c=document.createElement('canvas');c.width=(x1-x0)*stretch+40;c.height=(below-above)*stretch+40;
   const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
-  g.imageSmoothingQuality='high';g.filter=variant===1?'grayscale(1)':'grayscale(1) contrast(1.18)';
+  g.imageSmoothingQuality='high';g.filter=variant===1||variant>=3?'grayscale(1)':'grayscale(1) contrast(1.18)';
   const slope=index<2?-.09:-.075;
   g.beginPath();g.rect(20,20,(x1-x0)*stretch,(below-above)*stretch);g.clip();
   g.setTransform(stretch/step,-stretch*slope/step,0,stretch/vert,20-stretch*x0,20-stretch*above+stretch*slope*181);
   g.drawImage(input,0,0);
+  if(variant>=3){
+   const trim=document.createElement('canvas'),data=g.getImageData(0,0,c.width,c.height);
+   const hist=new Uint32Array(256);
+   for(let y=22;y<c.height-22;y++)for(let x=22;x<c.width-22;x++)hist[data.data[(y*c.width+x)*4]]++;
+   const total=hist.reduce((a,b)=>a+b,0),sum=hist.reduce((a,b,i)=>a+b*i,0);
+   let acc=0,weight=0,best=0,flip=140;
+   for(let i=0;i<255;i++){
+    weight+=hist[i];acc+=hist[i]*i;
+    if(!weight||weight===total)continue;
+    const d=acc/weight-(sum-acc)/(total-weight),score=weight*(total-weight)*d*d;
+    if(score>best){best=score;flip=i;}
+   }
+   for(let i=0;i<data.data.length;i+=4){
+    const v=data.data[i]<(flip+(variant===5?15:0))?0:255;
+    data.data[i]=data.data[i+1]=data.data[i+2]=v;
+   }
+   g.putImageData(data,0,0);
+   if(variant===4&&below-above<35){
+    const half=(c.height-40)/2;
+    trim.width=c.width;trim.height=Math.ceil(half)+32;
+    const a=trim.getContext('2d'),p=[];
+    await worker.setParameters({tessedit_pageseg_mode:7,tessedit_char_whitelist:'',preserve_interword_spaces:'0'});
+    for(let i=0;i<2;i++){
+     a.fillStyle='#fff';a.fillRect(0,0,trim.width,trim.height);
+     a.drawImage(c,0,20+i*half,c.width,half,0,16,trim.width,half);
+     p.push(clean((await worker.recognize(trim)).data.text));
+    }
+    return p.join(' ');
+   }
+  }
   await worker.setParameters({tessedit_pageseg_mode:6,tessedit_char_whitelist:'',preserve_interword_spaces:'0'});
   const r=await worker.recognize(c);return clean(r.data.text);
  };
+
  try{
   const seller=await scan([280,196,440,229]);
   if(!sellerLike.test(seller)&&!(sellerLike.test(documentText)&&/торг/iu.test(seller)))return null;
@@ -111,6 +143,10 @@ export async function scanShanhai(worker,file,documentText='',hasTime=()=>true){
   for(const [idx,n] of nums.entries()){
    const matched=candidates[idx];matched.push(await readProduct(idx,1),await readProduct(idx,2));
    let name=matched.map(normalizeProduct).sort((a,b)=>nameScore(b)-nameScore(a))[0];
+   if(nameScore(name)<8){
+    for(const v of [3,4,5])matched.push(await readProduct(idx,v));
+    name=matched.map(normalizeProduct).sort((a,b)=>nameScore(b)-nameScore(a))[0];
+   }
    const sane=nameScore(name)>=5;
    if(!sane)name='';
    rows.push({name,nameNeedsReview:!sane,qty:String(n.qty),unit:'шт',sum:String(n.sum),pack:'',review:true,mismatch:false,qtyDerived:n.qtyDerived});

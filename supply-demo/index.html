@@ -22,7 +22,7 @@
 <dialog id="editor" aria-labelledby="editorTitle"><div class="dialog-head"><div><p class="eyebrow">ПРИЁМКА ПО НАКЛАДНОЙ</p><h2 id="editorTitle">Сверить поставку</h2></div><button id="cancel" type="button" aria-label="Закрыть">✕</button></div>
 <form id="invoice" autocomplete="off"><div class="scan card"><figure id="figure" hidden><button type="button" id="zoomPhoto" aria-label="Увеличить фото накладной"><img id="preview" alt="Фото накладной"></button><figcaption id="photoName"></figcaption></figure>
 <div><div class="row"><button id="useCamera" type="button">Камера</button><button id="browsePhoto" type="button">Выбрать фото</button><button id="readPhoto" type="button" class="primary" hidden>Распознать</button></div>
-<label id="cropChoice" hidden>Область распознавания<select id="crop"><option value="auto">Весь лист, с повторной попыткой</option><option value="top72">Верхние 70% листа</option><option value="top55">Верхняя половина листа</option><option value="upd">УПД · Шанхай-Торг</option></select></label>
+<label id="cropChoice" hidden>Область распознавания<select id="crop"><option value="auto">Весь лист, с повторной попыткой</option><option value="top72">Верхние 70% листа</option><option value="top55">Верхняя половина листа</option><option value="virgo">УПД · ВИРГО</option><option value="upd">УПД · Шанхай-Торг</option></select></label>
 <p id="scanStatus" class="sub" role="status">Фото обрабатывается на устройстве. Сверяйте распознанные строки.</p></div></div>
 <input id="camera" type="file" accept="image/*" capture="environment" hidden><input id="file" type="file" accept="image/*" hidden>
 <div class="fieldbar meta"><label>Поставщик<input id="vendor" list="vendors" maxlength="120" required><datalist id="vendors"></datalist></label><label>Номер накладной<input id="num" maxlength="90" required></label><label>Дата поставки<input id="date" type="date" required></label></div>
@@ -32,5 +32,5 @@
 <div class="fieldbar totals card"><label>Итого по накладной, ₽ <small>Необязательно</small><input id="expected" inputmode="decimal"></label><div><small>Сумма строк</small><strong id="subtotal">0 ₽</strong></div></div>
 <p id="formStatus" role="status"></p><button type="submit" id="save" class="primary save">Сверить и сохранить поставку</button></form></dialog>
 <dialog id="photoZoom" aria-label="Фото накладной"><button type="button" id="closeZoom">Закрыть фото</button><img id="zoomedPhoto" alt="Фото накладной крупно"></dialog>
-<script type="module" src="./journal.mjs?v=4"></script>
+<script type="module" src="./journal.mjs?v=5"></script>
 </body></html>

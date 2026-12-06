@@ -1,6 +1,6 @@
 export const packUnits=['кг','л','шт','лист','пар'];
 export const packaged=(unit)=>unit==='шт'||unit==='уп';
-const token=/(?<![\d.,/])\d+(?:[.,]\d+)?\s*(кг|г|мл|л|лист(?:ов|а)?|пар(?:а)?|шт)(?=$|[^\p{L}\d])/giu;
+const token=/(?<![\d.,])(?<!\d\/)\d+(?:[.,]\d+)?\s*(кг|г|мл|л|лист(?:ов|а)?|пар(?:а)?|шт)(?=$|[^\p{L}\d])/giu;
 export function inferPack(name){
  const tokens=[...String(name??'').normalize('NFKC').matchAll(token)].map(([part,unit])=>{
   unit=unit.toLowerCase();const size=Number(part.match(/\d+(?:[.,]\d+)?/u)[0].replace(',','.'));

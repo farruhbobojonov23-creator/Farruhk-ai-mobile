@@ -1,7 +1,8 @@
-import {clean,key,number,units,money,fmt,localDate,dateLabel,invoiceKey,itemKey,emptyRow,rowData,validate,parseScan,purchases,latestByVendor,vendorChanges,windowFrom} from './journal-core.mjs?v=3';
-import {parseInvoiceOcr, previewCandidate, wipeGrid, deskew, isEastWest} from './scan-table.mjs?v=4';
-import {looksLikeUpd, scanShanhai} from './scan-upd.mjs?v=4';
-import {packUnits,packaged,inferPack} from './pack-units.mjs?v=1';
+import {clean,key,number,units,money,fmt,localDate,dateLabel,invoiceKey,itemKey,emptyRow,rowData,validate,parseScan,purchases,latestByVendor,vendorChanges,windowFrom} from './journal-core.mjs?v=4';
+import {parseInvoiceOcr, previewCandidate, wipeGrid, deskew, isEastWest} from './scan-table.mjs?v=5';
+import {looksLikeUpd, scanShanhai} from './scan-upd.mjs?v=5';
+import {packUnits,packaged,inferPack} from './pack-units.mjs?v=2';
+import {isVirgo,scanVirgo} from './scan-virgo.mjs?v=1';
 const $=id=>document.getElementById(id);
 const elem=(tag,text='',cls='')=>{const x=document.createElement(tag);x.textContent=text;x.className=cls;return x;};
 const byIdb=(req)=>new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
@@ -115,7 +116,7 @@ function field(host,name,opt={}){
  const label=elem('label',name);const input=opt.options?elem('select'):elem(opt.multiline?'textarea':'input');
  if(opt.multiline)input.rows=2;
  input.setAttribute('aria-label',name);
- if(opt.options){if(opt.empty||opt.value==='')option(input,'','Без пересчёта');for(const n of opt.options)option(input,n,n);}
+ if(opt.options){if(opt.empty||opt.value==='')option(input,'',opt.emptyLabel||'Выберите');for(const n of opt.options)option(input,n,n);}
  if(opt.numeric)input.inputMode='decimal';
  if(opt.max)input.maxLength=opt.max;
  input.value=opt.value??'';label.append(input);host.append(label);return input;
@@ -131,10 +132,12 @@ function redrawRows(){
   const setup=elem('div','','linecalc pack-setup');
   let specified=r.packManual??(r.packUnit!=null), suggested=inferPack(r.name);
   const legacy=clean(r.pack)&&r.unit==='уп';
-  const packUnit=field(setup,'Единица внутри упаковки',{value:r.packUnit??(legacy?'кг':suggested?.unit??''),options:packUnits,empty:true});
+  const packUnit=field(setup,'Единица внутри упаковки',{value:r.packUnit??(legacy?'кг':suggested?.unit??''),options:packUnits,empty:true,emptyLabel:'Без пересчёта'});
   const pack=field(setup,'В одной упаковке',{value:specified||legacy?r.pack:suggested?.size,numeric:true});
   const note=elem('p','','sub');
   const info=elem('p','','pack-result');x.append(cells,setup,note,info);
+  const unitWarning=elem('p','Единица в накладной не прочиталась. Выберите её с фото.','warn sub');
+  if(r.unitNeedsReview)x.append(unitWarning);
   if(r.nameNeedsReview)x.append(elem('p','Название не удалось прочитать уверенно. Сверьте и впишите его с фото.','warn sub'));
   if(r.qtyDerived)x.append(elem('p','Количество рассчитано по цене и сумме. Сверьте его с документом.','sub'));
   if(r.ttnGross)x.append(elem('p','Вес брутто в накладной: '+fmt(r.ttnGross)+' кг. В цену за единицу он не входит.','sub'));
@@ -151,14 +154,14 @@ function redrawRows(){
    Object.assign(r,{name:name.value,qty:qty.value,unit:unit.value,sum:sum.value,
     packManual:specified,pack:packaged(unit.value)?pack.value:'',packUnit:packaged(unit.value)?packUnit.value:''});
    if(event&&r.ocr){r.review=true;check.checked=false;}
-   setup.hidden=!packaged(r.unit);
+   setup.hidden=!packaged(r.unit);unitWarning.hidden=!!r.unit;
    note.textContent=setup.hidden?'':!specified&&suggested?'Фасовка из названия. Сверьте перед сохранением.':'Если продаётся упаковками, укажите, сколько в одной.';
    const v=rowData(r);
    info.replaceChildren();
-   if(Number.isFinite(v.price)&&v.converted>0){
+   if(v.unit&&Number.isFinite(v.price)&&v.converted>0){
     info.append(elem('span',qtyLabel(v)+' · '+money(v.invoicePrice)+'/'+(v.pack?'уп.':v.unit)));
     if(v.pack)info.append(elem('strong','Всего '+fmt(v.converted)+' '+v.base+' · '+unitRate(v)));
-   }else info.textContent='Цена появится после ввода количества и суммы.';
+   }else info.textContent=v.unit?'Цена появится после ввода количества и суммы.':'Чтобы рассчитать цену, выберите единицу из накладной.';
    subtotal();
   }
   r.ocr ||= !!r.review;
@@ -266,14 +269,14 @@ $('readPhoto').onclick=async()=>{
  $('scanStatus').textContent='Загружается распознавание. Фото не отправляется на сервер.';
  const run=async()=>{
   const T=await library(), choice=$('crop').value;
-  const portion=choice==='top72'?.72:choice==='top55'?.55:choice==='upd'?.65:1;
+  const portion=choice==='top72'?.72:(choice==='top55'||choice==='virgo')?.55:choice==='upd'?.65:1;
   const image=await ocrImage(source,portion,choice!=='auto');
   if(!current())return;
   worker=await T.createWorker(['rus','eng'],1,{corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@6.0.0',workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/worker.min.js',
    logger:m=>{if(current()&&m.status==='recognizing text')$('scanStatus').textContent='Распознаю накладную: '+Math.floor(m.progress*100)+'%';}});
   if(!current()){await worker.terminate();worker=null;return;}
   const rec=async input=>(await worker.recognize(input,{}, {text:true,blocks:true})).data;
-  const main=choice==='upd'?{text:'',blocks:[]}:await rec(image);
+  const main=(choice==='upd'||choice==='virgo')?{text:'',blocks:[]}:await rec(image);
   if(!current())return;
   let fields=null,got=parseInvoiceOcr(main);
   if(got.ttn&&isEastWest(main)){
@@ -282,13 +285,19 @@ $('readPhoto').onclick=async()=>{
    if(!current())return;
    got=parseInvoiceOcr(main,fields);
   }
-  if(!got.rows.length&&!got.ttn&&(choice==='upd'||choice==='auto'||looksLikeUpd(main))){
+  if(!got.ttn&&(choice==='virgo'||isVirgo(main.text))){
+   $('scanStatus').textContent='Читаю колонки УПД «ВИРГО» и сверяю сумму с НДС…';
+   const upd=await scanVirgo(worker,source,main.text,current);
+   if(!current())return;
+   if(upd)got={...got,...upd,candidates:upd.rows.length?[]:got.candidates};
+  }
+  if(!got.rows.length&&!got.ttn&&got.vendor!=='ВИРГО'&&(choice==='upd'||choice==='auto'||looksLikeUpd(main))){
    $('scanStatus').textContent='Разбираю колонки УПД и сверяю НДС и итог…';
    const upd=await scanShanhai(worker,source,main.text,current);
    if(!current())return;
    if(upd)got={...got,...upd,candidates:upd.rows.length?[]:got.candidates};
   }
-  if(!got.rows.length&&choice==='auto'&&!/^Шанхай-Торг$/iu.test(got.vendor)){
+  if(!got.rows.length&&choice==='auto'&&!/^(?:Шанхай-Торг|ВИРГО)$/iu.test(got.vendor)){
    $('scanStatus').textContent='Проверяю колонки и убираю линии таблицы…';
    await worker.setParameters({tessedit_pageseg_mode:11,preserve_interword_spaces:'1',tessedit_char_whitelist:''});
    const extra=await rec(await ocrImage(source,.74,true));
@@ -304,7 +313,7 @@ $('readPhoto').onclick=async()=>{
   }
   $('rawText').value=got.source;$('ocrDetails').hidden=!got.source;
   const rowsSum=got.rows.reduce((n,r)=>n+number(r.sum),0);
-  if(!got.rows.length&&!got.ttn&&!/^Шанхай-Торг$/iu.test(got.vendor))got.date='';
+  if(!got.rows.length&&!got.ttn&&!/^(?:Шанхай-Торг|ВИРГО)$/iu.test(got.vendor))got.date='';
   candidateButtons(got.rows.length&&Number.isFinite(number(got.expected))&&Math.abs(rowsSum-number(got.expected))<.02?[]:got.candidates);
   for(const k of ['vendor','num','date','expected'])if(got[k]&&(!$(k).value||k==='date'&&$(k).value===localDate()))$(k).value=got[k];
   if(got.rows.length){
