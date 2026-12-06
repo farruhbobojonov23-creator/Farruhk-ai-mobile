@@ -29,3 +29,73 @@ dialog.sapp-print h2{margin:0 0 4px;color:#f4fbff!important;font-size:18px}
  .sapp-tile .sapp-thumb{min-height:80px}
 }
 @media(max-width:375px){.template-picker48 .picker-grid48:has(.sapp-tile){grid-template-columns:1fr}}
+
+/* The form now shares the Sapphire palette; stored theme IDs and both isolated A4 renderers stay unchanged. */
+@media screen {
+ body[data-skin=arctic] #editor #paper[data-theme]:not(.print-check){
+  --sapp-surface:#fff;--sapp-text:#172539;--sapp-field:#f8fbff;--sapp-field-border:#8aa8c5;
+  --sapp-blue-wash:#dceaff;--sapp-blue-line:#3b65a8;--sapp-blue-ink:#123b7b;
+  --sapp-green-wash:#d9f3e7;--sapp-green-line:#35846c;--sapp-green-ink:#075443;
+  --sapp-violet-wash:#ede0fa;--sapp-violet-line:#8152ae;--sapp-violet-ink:#513077;
+  --sapp-red-wash:#fbe0ea;--sapp-red-line:#b44d6f;--sapp-red-ink:#7d1e3f;
+  --sapp-teal-wash:#d9f1f8;--sapp-teal-line:#2c8298;--sapp-teal-ink:#0e4c61;
+  --panel-wash:var(--sapp-blue-wash);--panel-line:var(--sapp-blue-line);--panel-ink:var(--sapp-blue-ink);
+  --gm-accent:var(--panel-line);--gm-rule:var(--panel-line);--gm-dark:var(--panel-ink);--gm-wash:var(--panel-wash);
+  --gm-light:#f5f8fd;--gm-title:var(--panel-wash);--gm-band:var(--panel-wash);--gm-medal:var(--panel-line);
+  --gm-icon:var(--panel-ink);--gm-text:var(--sapp-text);--royal-plaque:var(--panel-wash);
+  --royal63-face:var(--panel-wash);--royal-inner:var(--sapp-field);--royal-edge:var(--panel-line);
+  color:var(--sapp-text);
+ }
+ body[data-skin=arctic] #editor #paper:not(.print-check) .block:has(:is(.nutrition,[data-f=organ0])),
+ body[data-skin=arctic] #editor #paper:not(.print-check) .signature-card:nth-child(2){
+  --panel-wash:var(--sapp-green-wash);--panel-line:var(--sapp-green-line);--panel-ink:var(--sapp-green-ink);
+ }
+ body[data-skin=arctic] #editor #paper:not(.print-check) .block:has(:is(.technology-block,[data-f=step0],[data-f=scope])),
+ body[data-skin=arctic] #editor #paper:not(.print-check) .signature-card:first-child{
+  --panel-wash:var(--sapp-violet-wash);--panel-line:var(--sapp-violet-line);--panel-ink:var(--sapp-violet-ink);
+ }
+ body[data-skin=arctic] #editor #paper:not(.print-check) .block:has(:is(#allergy,.quality-table)){
+  --panel-wash:var(--sapp-red-wash);--panel-line:var(--sapp-red-line);--panel-ink:var(--sapp-red-ink);
+ }
+ body[data-skin=arctic] #editor #paper:not(.print-check) .block:has(.storage-table){
+  --panel-wash:var(--sapp-teal-wash);--panel-line:var(--sapp-teal-line);--panel-ink:var(--sapp-teal-ink);
+ }
+ body[data-skin=arctic] #editor #paper:not(.print-check) :is(.block,.signature-card){
+  --gm-rule:var(--panel-line);--gm-wash:var(--panel-wash);--gm-icon:var(--panel-ink);--gm-medal:var(--panel-line);
+  border:1px solid var(--panel-line)!important;border-radius:11px!important;background:#fff!important;box-shadow:none!important;
+ }
+ body[data-skin=arctic] #editor #paper[data-theme]:not(.print-check) .block>h3{
+  background:var(--panel-wash)!important;color:var(--panel-ink)!important;border-color:var(--panel-line)!important;
+  border-radius:10px 10px 0 0!important;text-align:center;text-shadow:none!important;
+ }
+ body[data-skin=arctic] #editor #paper:not(.print-check) .block::after,
+ body[data-skin=arctic] #editor #paper:not(.print-check) .block>h3::after,
+ body[data-skin=arctic] #editor #paper:not(.print-check) :is(.paperhead>div,.paperhead>h2,.fields>label,.facts)::after{content:none!important}
+ body[data-skin=arctic] #editor #paper[data-theme]:not(.print-check) :is(.fields>label,.facts>label,.paperhead>.num,.paperhead>div:first-child,.paperhead h2):not(.ttk-unit-hidden){
+  background:var(--panel-wash)!important;color:var(--panel-ink)!important;border-color:var(--panel-line)!important;
+  border-radius:9px!important;box-shadow:none!important;
+ }
+ body[data-skin=arctic] #editor #paper:not(.print-check) :is(.fields .ttk-meta-caption,.facts .ttk-meta-caption,.step b){color:var(--panel-ink)!important}
+ body[data-skin=arctic] #editor #paper:not(.print-check) :is(.block>h3 svg,.ttk-meta-caption svg,.head-ornament svg){filter:none!important}
+ body[data-skin=arctic] #editor #paper:not(.print-check) .head-ornament svg{fill:none!important;stroke:var(--panel-ink)!important}
+ body[data-skin=arctic] #editor #paper[data-theme]:not(.print-check) :is(.block,.fields,.facts,.paperhead) :is(input:not([type=file],[type=checkbox]),textarea,select,.ingredient-name43){
+  background:var(--sapp-field)!important;color:var(--sapp-text)!important;border-color:var(--sapp-field-border)!important;
+  border-radius:6px!important;color-scheme:light;
+ }
+ body[data-skin=arctic] #editor #paper:not(.print-check) :is(input,textarea)::placeholder{color:#526b85!important;opacity:1}
+ body[data-skin=arctic] #editor #paper[data-theme]:not(.print-check) .block :is(.sum,.nutrition label,.organ-name,.signature-caption49,.signature-date49,.signature-name49,.allergy-summary,.allergy-editor),
+ body[data-skin=arctic] #editor #paper[data-theme]:not(.print-check) .block :is(.recipe,.pf-table30,.quality-table,.storage-table) th{
+  background:var(--panel-wash)!important;border-color:var(--panel-line)!important;color:var(--panel-ink)!important
+ }
+ body[data-skin=arctic] #editor #paper:not(.print-check) .step-num{background:var(--panel-line)!important;text-shadow:none!important}
+ body[data-skin=arctic] #editor #paper:not(.print-check) :is(#nutritionStatus86,#allergySuggest,#allergyReview):not(:empty){
+  background:#edf4fb;color:#274c71;border:1px solid #95afc9;border-radius:6px;padding:4px 7px;
+ }
+ body[data-skin=arctic] #editor :is(.premium-ready48 b,.premium-ready48 small,#autoStatus,#editorCategory35){color:#d2e8fb!important}
+ body[data-skin=arctic] #editor .premium-ready48 progress{accent-color:#4ac9ae}
+ @media(max-width:600px){
+  body[data-skin=arctic] #editor #paper[data-theme]:not(.print-check) .fields select[data-f=category]{
+   font-family:system-ui,sans-serif!important;font-size:clamp(12px,3.65vw,16px)!important;text-transform:none!important;text-overflow:ellipsis;text-align:left!important;
+  }
+ }
+}
