@@ -74,7 +74,8 @@ try{
  await paper.waitFor();
  await p.waitForFunction(()=>document.querySelector('#rubyPfPreview [role=status]').textContent.includes('1 лист А4'));
  const printable=await paper.innerText();
- for(const x of ['QA ПФ универсальный','QA Площадка','P-31','Шеф-технолог','Константинопольская Александра Владимировна','Запись после четвёртого шага','471 г','<проверочный текст>','Подпись','Черновик'])assert.ok(printable.includes(x),'Missing from A4: '+x);
+ for(const x of ['QA ПФ универсальный','QA Площадка','P-31','Шеф-технолог','Константинопольская Александра Владимировна','Запись после четвёртого шага','471 г','<проверочный текст>','Подпись','Не подтверждено для этого ПФ'])assert.ok(printable.includes(x),'Missing from A4: '+x);
+ assert.doesNotMatch(printable,/Черновик|Карта для подписания|Ruby Lacquer|ПФ\s*ТТК А4/i);
  assert.equal(await frame.locator('script').count(),0);
  assert.ok(!printable.includes('12 часов с момента приготовления'),'Unconfirmed legacy default must not print as a PF shelf life');
  assert.match(printable,/ПОТЕРИ РАСЧЁТНЫЕ/);
