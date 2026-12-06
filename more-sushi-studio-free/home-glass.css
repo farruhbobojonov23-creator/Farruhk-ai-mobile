@@ -394,3 +394,11 @@ body[data-skin=arctic]:has(#home.active):not(.focus28) #home .chef-banner363::af
  body[data-skin=arctic]:has(#home.active):not(.focus28)>header .header-actions32 .icon-btn32{width:44px!important;height:44px!important;max-width:44px!important;max-height:44px!important;font-size:21px!important}
  body[data-skin=arctic]:has(#home.active):not(.focus28) #home .chef-banner363 .chef-actions363::after{display:none!important;content:none!important;background:none!important}
 }
+
+/* HyperFrames clip replaces only the existing image's visible pixels, never the layout. */
+.mssChefMotion138{display:none;position:absolute;z-index:1;pointer-events:none;border:0;background:transparent}
+@media screen and (orientation:portrait) and (prefers-reduced-motion:no-preference){
+ body[data-skin=arctic]:has(#home.active):not(.focus28) #home .chef-banner363.mssChefMotionPlaying .mssChefMotion138{display:block}
+ body[data-skin=arctic]:has(#home.active):not(.focus28) #home .chef-banner363.mssChefMotionPlaying .chef-image363{opacity:0}
+ body[data-skin=arctic]:has(#home.active):not(.focus28) #home .chef-banner363.mssChefMotionPlaying::after{animation:none!important;background:none!important}
+}

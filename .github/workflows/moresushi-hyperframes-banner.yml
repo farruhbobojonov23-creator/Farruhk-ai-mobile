@@ -1,0 +1,60 @@
+name: More Sushi HyperFrames banner
+on:
+  push:
+    branches: [feature/moresushi-hyperframes-banner-20261206]
+  workflow_dispatch:
+concurrency:
+  group: moresushi-chef-banner
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: motion-studio/chef-banner
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Prepare original chef art and offline renderer
+        run: |
+          cp ../../more-sushi-studio-free/photos/chef-banner-363.png chef-banner.png
+          npm install --no-save --no-package-lock --no-audit --no-fund hyperframes@0.10.15 gsap@3.13.0
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffmpeg -version
+      - name: Validate and render locally
+        run: |
+          npx --no-install hyperframes lint .
+          npx --no-install hyperframes render -o chef-banner-render.mp4
+      - name: Compress and validate video for mobile web
+        run: |
+          ffmpeg -hide_banner -y -i chef-banner-render.mp4 -an -vf 'scale=960:320,setsar=1' -r 30 -c:v libx264 -pix_fmt yuv420p -crf 25 -preset medium -movflags +faststart chef-banner-mobile.mp4
+          ffprobe -v error -show_streams -show_format -of json chef-banner-mobile.mp4 > report.json
+          node -e 'const f=require("./report.json"),v=f.streams.find(s=>s.codec_type==="video");if(!v||v.width!==960||v.height!==320||Math.abs(Number(f.format.duration)-6)>.15||Number(f.format.size)>1500000||f.streams.some(s=>s.codec_type==="audio"))process.exit(1)'
+          ffmpeg -hide_banner -v error -ss 3 -i chef-banner-mobile.mp4 -frames:v 1 preview.jpg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chef-banner-hyperframes
+          path: |
+            motion-studio/chef-banner/chef-banner-mobile.mp4
+            motion-studio/chef-banner/preview.jpg
+            motion-studio/chef-banner/report.json
+      - name: Commit verified video to this isolated branch
+        if: github.ref == 'refs/heads/feature/moresushi-hyperframes-banner-20261206'
+        run: |
+          cp chef-banner-mobile.mp4 ../../more-sushi-studio-free/photos/chef-banner-motion-138.mp4
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ../../more-sushi-studio-free/photos/chef-banner-motion-138.mp4
+          git diff --cached --quiet || git commit -m "Add validated six-second HyperFrames banner"
+          git push origin HEAD:feature/moresushi-hyperframes-banner-20261206
+      - name: Run existing production regression
+        working-directory: .
+        env:
+          MSS_FULL_QA: '1'
+        run: node --test more-sushi-studio-free/perf-smoke.test.mjs
