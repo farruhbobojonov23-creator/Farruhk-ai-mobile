@@ -98,6 +98,17 @@ try{
  assert.equal(await frame.locator('.rl-stage-grid .rl-stage').count(),5);
  assert.match(printable,/НЕТТО[\s\S]*РАСЧЁТНЫЙ ВЫХОД[\s\S]*ФАКТИЧЕСКИЙ ВЫХОД/);
  assert.doesNotMatch(printable,/Черновик|Карта для подписания|Ruby Lacquer|ПФ\s*ТТК А4/i);
+ // Critical text remains dark and table rules visible even without background graphics.
+ const ink=await frame.locator('.rl-sheet').evaluate(el=>{
+  const sample=s=>getComputedStyle(el.querySelector(s));
+  return {body:getComputedStyle(el).color,title:sample('.rl-head h1').color,
+   section:sample('.rl-box h2').color, rule:parseFloat(sample('.rl-box th').borderBottomWidth),
+   stageRule:parseFloat(sample('.rl-stage').borderLeftWidth)};
+ });
+ assert.equal(ink.body,'rgb(17, 17, 17)');
+ assert.equal(ink.title,'rgb(16, 16, 16)');
+ assert.equal(ink.section,'rgb(87, 16, 42)');
+ assert.ok(ink.rule>=1 && ink.stageRule>=3);
  assert.equal(await frame.locator('script').count(),0);
  assert.ok(!printable.includes('12 часов с момента приготовления'),'Unconfirmed legacy default must not print as a PF shelf life');
  assert.match(printable,/Потери расчётные: 4 %/);
@@ -111,6 +122,10 @@ try{
  await pdfNative.evaluate(()=>document.fonts.ready);
  const pdf=await pdfNative.pdf({preferCSSPageSize:true,printBackground:true,path:'/tmp/mss-ruby-pf.pdf'});
  assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,1,'Chromium export A4 page count');
+ // Simulate a print driver/browser that suppresses background graphics.
+ await pdfNative.addStyleTag({content:'*{-webkit-print-color-adjust:economy!important;print-color-adjust:economy!important}'});
+ const plainPdf=await pdfNative.pdf({preferCSSPageSize:true,printBackground:false,path:'/tmp/mss-ruby-pf-plain.pdf'});
+ assert.equal((plainPdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,1,'One sheet without backgrounds');
  await pdfNative.close();
  await overlay.getByRole('button',{name:'Вернуться к редактированию'}).click();
  const reopen=async id=>p.evaluate(id=>openDoc(docs.find(d=>d.id===id)),id);
