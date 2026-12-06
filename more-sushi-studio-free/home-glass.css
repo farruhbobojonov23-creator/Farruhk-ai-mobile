@@ -538,3 +538,54 @@ body[data-skin=arctic]:has(#home.active):not(.focus28)>header{background:transpa
  body[data-skin=arctic]:has(#home.active):not(.focus28)>.bottom{border-top-color:#83aec438!important;box-shadow:inset 0 1px 0 #c9e4f31a!important}
 }
 
+
+/* Satin workspace detail surfaces — interactive UI only; printed templates remain independent. */
+@media screen {
+ body[data-skin=arctic]{
+  --satin-panel:#102d45;--satin-field:#0b243b;--satin-ink:#edf8ff;--satin-muted:#b9d4e6;--satin-edge:#547991;
+  --satin-card:linear-gradient(160deg,#1c3d59,#0b253b 70%,#122e46);
+  --satin-action:linear-gradient(180deg,#a64048,#801c2a 60%,#541724);
+ }
+ body[data-skin=arctic] :is(#ingredients,#library,#editor) :is(#templates32,#starters32,.starter-card31,.ttkDrafts19,.recover28,.work-panel47,.production-tools30 label,.table-empty35){
+  background:var(--satin-panel)!important;color:var(--satin-ink)!important;border-color:var(--satin-edge)!important;box-shadow:none!important;text-shadow:none!important;
+ }
+ body[data-skin=arctic] :is(#ingredients,#library,#editor) :is(#templates32,#starters32,.ttkDrafts19,.recover28,.work-panel47,.starter-card31) :is(summary,h2,h3,b,strong,p,small,span):not(.status35):not(.status35 *):not(.template-tile *){
+  color:var(--satin-ink)!important;text-shadow:none!important;
+ }
+ body[data-skin=arctic] :is(#ingredients,#library,#editor) :is(.table-details35,.table-details35 summary,.table-details35 p,.agxInfo17 p,.ttkInfo19 p,.work-panel47 p,.editor-hero35 small,.editor-hero35 p,.editor-notes43,.document-help,.muted):not(#paper *):not(.status35):not(.status35 *):not(.template-tile *){
+  color:var(--satin-muted)!important;text-shadow:none!important;
+ }
+ body[data-skin=arctic] #ingredients :is(#templates32,#starters32){margin-right:48px}
+ body[data-skin=arctic] #ingredients :is(#templates32,#starters32)>summary{overflow-wrap:anywhere}
+ body[data-skin=arctic] #editor[data-work-tab47] .work-panel47 :is(h3,p){color:var(--satin-ink)!important}
+ body[data-skin=arctic] #editor .production-tools30 select{background:var(--satin-field)!important;color:var(--satin-ink)!important;border-color:var(--satin-edge)!important}
+ /* Live document editor only. No A4 fit/preview or print-check colors are changed. */
+ body[data-skin=arctic] #editor.active .sheetwrap:not(.fit) #paper:not(.print-check){
+  --gm-accent:#719ab6;--gm-rule:#547991;--gm-dark:#edf8ff;--gm-wash:#17364e;--gm-light:#102d45;--gm-band:linear-gradient(160deg,#24445f,#132f48);--gm-title:var(--gm-band);--gm-medal:#225477;--gm-icon:#a8d5ed;--royal63-face:var(--gm-title);--royal-inner:#102d45;
+  background:transparent!important;color:var(--satin-ink)!important;box-shadow:none!important;
+ }
+ body[data-skin=arctic] #editor.active .sheetwrap:not(.fit) #paper:not(.print-check) :is(.block,.inner,.fields>label,.facts,.facts>label,.paperhead>div,.paperhead>h2,.signature-card,.sum,.nutrition label,.trace-label,.step,.step-row,.recipe-actions,.allergy-editor){
+  background:var(--satin-panel)!important;color:var(--satin-ink)!important;border-color:var(--satin-edge)!important;box-shadow:none!important;text-shadow:none!important;
+ }
+ body[data-skin=arctic] #editor.active .sheetwrap:not(.fit) #paper:not(.print-check) :is(.block>h3,thead th){
+  background:var(--satin-card)!important;color:var(--satin-ink)!important;border-color:var(--satin-edge)!important;box-shadow:none!important;text-shadow:none!important;
+ }
+ body[data-skin=arctic] #editor.active .sheetwrap:not(.fit) #paper:not(.print-check) :is(table,tbody,tr,td,th){
+  background-color:var(--satin-panel)!important;color:var(--satin-ink)!important;border-color:var(--satin-edge)!important;text-shadow:none!important;
+ }
+ body[data-skin=arctic] #editor.active .sheetwrap:not(.fit) #paper:not(.print-check) :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){
+  background:var(--satin-field)!important;color:var(--satin-ink)!important;border-color:var(--satin-edge)!important;box-shadow:none!important;text-shadow:none!important;color-scheme:dark;
+ }
+ body[data-skin=arctic] #editor.active .sheetwrap:not(.fit) #paper:not(.print-check) :is(input,textarea)::placeholder{color:var(--satin-muted)!important;opacity:1}
+ body[data-skin=arctic] #editor.active .sheetwrap:not(.fit) #paper:not(.print-check) :is(.ttk-meta-caption,.ttk-meta-caption svg,.signature-caption49){color:var(--satin-ink)!important;text-shadow:none!important;filter:none!important}
+ body[data-skin=arctic] #editor.active .sheetwrap:not(.fit) #paper:not(.print-check) :is(.recipe-launch43,.recipe-add){background:var(--satin-action)!important;color:#fff!important;border-color:#d67a82!important;box-shadow:none!important}
+ /* PF's interactive stage cards are separate from its iframe print renderer. */
+ body[data-skin=arctic] #editor .ruby-pf-panel :is(.ruby-pf-top,.ruby-pf-card,.ruby-pf-stage,.ruby-pf-card summary,.ruby-pf-card-body){
+  background:var(--satin-panel)!important;color:var(--satin-ink)!important;border-color:var(--satin-edge)!important;box-shadow:none!important;
+ }
+ body[data-skin=arctic] #editor .ruby-pf-panel :is(.ruby-pf-label,.ruby-pf-note,.ruby-pf-card summary span,.ruby-pf-heading){color:var(--satin-muted)!important}
+ body[data-skin=arctic] #editor .ruby-pf-panel :is(input,textarea,select){background:var(--satin-field)!important;color:var(--satin-ink)!important;border-color:var(--satin-edge)!important;color-scheme:dark}
+ body[data-skin=arctic] #editor .ruby-pf-panel :is(input,textarea)::placeholder{color:var(--satin-muted)!important}
+ body[data-skin=arctic] #editor .ruby-pf-panel :is(.ruby-pf-action,.ruby-pf-toggle){background:var(--satin-card)!important;color:var(--satin-ink)!important;border-color:var(--satin-edge)!important}
+ body[data-skin=arctic] dialog[open]:not(.preview-dialog28):not(#rubyPfPreview) :is(.work-panel47,.recover28,.starter-card31){background:var(--satin-panel)!important;color:var(--satin-ink)!important;border-color:var(--satin-edge)!important}
+}
