@@ -56,6 +56,31 @@ try{
   assert.match(report.first,/Форель/);assert.equal(report.kcal,'150');assert.equal(report.fish,true);assert.equal(report.manual,'Ручная проверка');assert.equal(report.missing,'');assert.match(report.organ,/Креветка/);
   assert.deepEqual(pilotErrors,[]);results.push('TTK intelligence: recipe text, manual edit, verified nutrition, missing source and allergens in isolated browser');
  }finally{await aiContext.close()}
+ // Test landscape phone and tablet using their real navigation; do not mutate production data.
+ for(const viewport of [{width:844,height:390},{width:1280,height:800}]){
+  const wide=await browser.newContext({viewport,deviceScaleFactor:1,isMobile:viewport.height<450,hasTouch:true,reducedMotion:'reduce'});
+  try{
+   const p=await wide.newPage(),wideErrors=[];p.on('pageerror',e=>wideErrors.push(String(e)));
+   await p.goto(url,{waitUntil:'load'});
+   await p.waitForFunction(()=>typeof window.homeState29==='function'&&document.querySelector('.iceCategories32'));
+   await p.locator('#mssCinema78').waitFor({state:'detached',timeout:10000});
+   const inspect=()=>p.evaluate(()=>{const active=document.querySelector('.page.active'),nav=document.querySelector('.bottom .nav.active');const css=e=>getComputedStyle(e);return {active:active?.id,main:css(document.querySelector('body>main')).backgroundImage,nav:nav?css(nav).backgroundImage:'',header:css(document.querySelector('body>header')).display,width:document.documentElement.scrollWidth,viewport:innerWidth,landscape:matchMedia('(orientation:landscape)').matches}});
+   const home=await inspect();assert.ok(home.landscape);assert.equal(home.active,'home');assert.match(home.main,/11, 42, 69/);assert.match(home.nav,/166, 64, 72/);
+   assert.ok(home.width<=home.viewport+2,'Wide home horizontal overflow '+JSON.stringify(home));
+   await p.screenshot({path:resolve(out,'satin-wide-'+viewport.width+'-home.png'),animations:'disabled'});
+   for(const name of ['editor','library','ingredients']){
+    await p.locator('.bottom [data-nav="'+name+'"]').first().click();
+    await p.locator('#'+name+'.active').waitFor({state:'visible'});
+    const state=await inspect();assert.equal(state.active,name);assert.match(state.main,/11, 42, 69/);assert.match(state.nav,/166, 64, 72/);assert.equal(state.header,'none');assert.ok(state.width<=state.viewport+2,'Wide workspace overflow '+JSON.stringify(state));
+    await p.screenshot({path:resolve(out,'satin-wide-'+viewport.width+'-'+name+'.png'),animations:'disabled'});
+    const gear=p.locator('#'+name+' .workspaceSettings135');assert.ok(await gear.isVisible());await gear.click();
+    await p.locator('#settingsDialog32[open]').waitFor({state:'visible'});assert.equal(await p.locator('#settingsDialog32').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(16, 45, 69)');
+    await p.locator('#closeSettings32').click();
+    if(name==='ingredients'){await p.evaluate(()=>setBasePane30('pf'));await p.locator('#pfPane30').waitFor({state:'visible'});await p.screenshot({path:resolve(out,'satin-wide-'+viewport.width+'-pf.png'),animations:'disabled'});}
+   }
+   assert.deepEqual(wideErrors,[]);results.push('Satin landscape '+viewport.width+'x'+viewport.height+': home, editor, library, raw, PF and settings');
+  }finally{await wide.close()}
+ }
  const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,acceptDownloads:true});
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('dialog',d=>d.accept());
  const templateRequests=[];page.on('request',r=>{if(r.url().endsWith('/template-previews.mjs'))templateRequests.push(r.url())});
