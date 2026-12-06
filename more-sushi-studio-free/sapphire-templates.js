@@ -1,6 +1,16 @@
 /* Ruby on White, template 3, is the only active ready-dish A4 layout. PF keeps its own renderer. */
 (() => {
  'use strict';
+ const readyStorageHeading='Подача, реализация и хранение';
+ const readyStorageFields=Object.freeze([
+  Object.freeze(['sale','Отпуск']),
+  Object.freeze(['life','Срок хранения']),
+  Object.freeze(['step3','Оформление']),
+  Object.freeze(['storage','Упаковка и хранение']),
+  Object.freeze(['temp','Температурный режим']),
+  Object.freeze(['transport','Перевозка'])
+ ]);
+ window.readyStorageSchema178=Object.freeze({heading:readyStorageHeading,fields:readyStorageFields});
  const theme=$('theme'), editor=$('editor'), tiles=$('tiles');
  if(!theme||!editor||!tiles)return;
  const picker=()=>document.querySelector('.template-picker48');
@@ -32,7 +42,7 @@
  const updateLabel=()=>{badge.textContent=type30.value==='pf'?pfTemplate:'Шаблон А4 · № 3 '+dishTemplate;};
  const onTypeChange=type30.onchange;type30.onchange=function(...args){const r=onTypeChange?.apply(this,args);updateLabel();return r};
  const priorGo=go;go=function(...args){const r=priorGo.apply(this,args);updateLabel();return r};
- const sheetLink=new URL('./ready-dish-print.css?v=174',document.baseURI);
+ const sheetLink=new URL('./ready-dish-print.css?v=178',document.baseURI);
  let printCss;
  const css=()=>printCss??=(fetch(sheetLink).then(r=>{if(!r.ok)throw Error('Не удалось загрузить оформление А4.');return r.text()}).catch(err=>{printCss=null;throw err}));
  const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -212,11 +222,14 @@
  }
  const rubyTile=(label,value,empty='—')=>'<div class="rb-tile"><strong>'+esc(label)+'</strong><p>'+(given(value)?safeDecor(value):esc(empty))+'</p></div>';
  function rubyStorage(f,confirmed){
-  const life=given(f.life),temp=given(f.temp);
+  const life=given(f.life);
   const noStorage=/^(?:готов(?:ую|ый|ое) (?:порцию|ролл|блюдо) )?не хранить\.?$/iu.test(life);
-  const terms=noStorage?life:confirmed?[life,/[°][CС]/iu.test(life)?'':temp].filter(Boolean).join(' · '):'';
-  return inner('<div class="rb-grid">'+rubyTile('Отпуск',f.sale)+rubyTile('Срок хранения',terms,'Не утверждён')+
-   rubyTile('Оформление',f.step3)+rubyTile('Упаковка и хранение',f.storage)+rubyTile('Перевозка',f.transport)+'</div>');
+  return inner('<div class="rb-grid rb-storage-grid">'+readyStorageFields.map(([key,label])=>{
+   const guarded=key==='life'||key==='temp';
+   const value=guarded&&!confirmed&&!(key==='life'&&noStorage)?'':f[key];
+   const empty=key==='life'?'Не утверждён':key==='temp'?'Не подтверждён':'—';
+   return rubyTile(label,value,empty);
+  }).join('')+'</div>');
  }
  function rubySafety(f){
   return inner('<div class="rb-grid rb-stack">'+rubyTile('Органолептика',[f.organ0,f.organ1,f.organ2,f.organ3].filter(given).join(' · '))+
@@ -235,7 +248,7 @@
   const section2=box('Применение, сырьё и выход','violet',inner(para('Область применения',f.scope,[f.category,f.legal].filter(Boolean).join(' · ')||'Область применения не указана.')+para('Сырьё и ПФ',f.raw,'Проверять маркировку, сроки, документы и условия приёмки.')+para(d.autoYield27?'Расчётный выход':'Выход',[output,count].filter(x=>x!=='—').join(' / ')+(gapNote||warning?' · '+gapNote+warning:''),'Не указан.')));
   const headings=['Подготовка','Приготовление и сборка','Формовка и нарезка','Оформление и отпуск'];
   const blocks=[0,2,1,3].map(i=>'<section class="step '+['blue','green','gold','violet'][i]+'"><h3><i>'+String(i+1)+'</i>'+headings[i]+'</h3><p>'+safeDecor(f['step'+i])+'</p></section>').join('');
-  const keep=box('Подача, реализация и хранение','teal',rubyStorage(f,d.storageConfirmed===true));
+  const keep=box(readyStorageHeading,'teal',rubyStorage(f,d.storageConfirmed===true));
   const safety=box('Качество и безопасность','red',rubySafety(f));
   const values=nutrientKeys.map(k=>f[k]);
   const nutritionRows=[markup(['На 100 г',...values.map(v=>esc(fmt(v)))],'nutri basis-100')];

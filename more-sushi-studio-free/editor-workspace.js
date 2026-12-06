@@ -44,6 +44,43 @@
  const lead=make('p','','Нажмите на замечание, чтобы перейти прямо к полю.');
  const list=make('div','ttk-review-list177'), close=button('secondary','Вернуться к ТТК');
  close.onclick=()=>dialog.close();dialog.append(dialogTitle,lead,list,close);document.body.append(dialog);
+ const storage=paper.querySelector('.storage-table'), storageBody=storage?.tBodies[0];
+ const heading=storage?.closest('.block')?.querySelector('h3');
+ const headingText=heading&&[...heading.childNodes].find(n=>n.nodeType===Node.TEXT_NODE&&n.textContent.trim());
+ const originalHeading=headingText?.textContent;
+ const originalRows=storageBody?[...storageBody.rows]:[];
+ const storageRows=new Map(originalRows.map(row=>[row.querySelector('[data-f]')?.dataset.f,row]));
+ const originalLabels=new Map(originalRows.map(row=>[row,row.cells[0].textContent]));
+ const step4=field('step3'),mirror=make('textarea','ttk-formatting178'),formatRow=make('tr','screen-only');
+ const formatTh=make('th','','Оформление'),formatTd=make('td');
+ formatTh.scope='row';mirror.id='ttkFormatting178';mirror.rows=2;mirror.setAttribute('aria-label','Оформление');mirror.title='Тот же текст, что в шаге 4 вкладки «Технология»';
+ formatTd.append(mirror);formatRow.append(formatTh,formatTd);
+ const syncMirror=()=>{if(mirror.value!==step4.value)mirror.value=step4.value};
+ step4.addEventListener('input',syncMirror);
+ mirror.addEventListener('input',()=>{
+  if(step4.value===mirror.value)return;
+  step4.value=mirror.value;
+  step4.dispatchEvent(new Event('input',{bubbles:true}));
+ });
+ let storageView;
+ function storageLayout(dish){
+  const schema=window.readyStorageSchema178;
+  if(!schema||!storageBody||storageView===dish)return;
+  storageView=dish;
+  if(headingText)headingText.textContent=dish?schema.heading:originalHeading;
+  if(!dish){
+   formatRow.remove();
+   for(const row of originalRows){row.cells[0].textContent=originalLabels.get(row);row.querySelector('textarea')?.removeAttribute('aria-label');storageBody.append(row)}
+   return;
+  }
+  for(const [key,label] of schema.fields){
+   const row=key==='step3'?formatRow:storageRows.get(key);
+   if(!row)continue;
+   row.cells[0].textContent=label;
+   const input=row.querySelector('textarea');if(input)input.setAttribute('aria-label',label);
+   storageBody.append(row);
+  }
+ }
  const allergyBlock=$('allergyEditor')?.closest('.block');
  const allergyConfirm=button('secondary ttk-confirm177','Подтвердить состав и аллергены');allergyConfirm.id='ttkAllergyConfirm177';
  if(allergyBlock)allergyBlock.querySelector('.inner').append(allergyConfirm);
@@ -72,7 +109,8 @@
  }
  function state(tab){
   ed.classList.toggle('ttk-work177',isDish());
-  setLabels();placeMass();
+  setLabels();placeMass();storageLayout(isDish());
+  if(isDish()&&tab==='storage')syncMirror();
   if(!isDish()){delete ed.dataset.section177;return}
   ed.dataset.section177=tab;
   ed.classList.remove('phone-review-mode');
