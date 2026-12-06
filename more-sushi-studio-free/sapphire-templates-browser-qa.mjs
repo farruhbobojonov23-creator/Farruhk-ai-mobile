@@ -50,13 +50,25 @@ try{
   await p.getByRole('checkbox',{name:'Два цвета',exact:true}).check();
   assert.equal(await p.getByLabel('Первая часть',{exact:true}).inputValue(),'Суши');
   assert.equal(await p.getByLabel('Вторая часть',{exact:true}).inputValue(),'Бери');
+  const sample=p.locator('.sapp-brand-preview .a4-brand-duo');
+  const redBorder=await sample.evaluate(e=>getComputedStyle(e).borderTopColor);
+  assert.equal(await sample.locator('.a4-brand-invert').count(),1);
+  await p.getByLabel('Цвет первой части',{exact:true}).fill('#15304f');
+  await p.getByLabel('Цвет второй части',{exact:true}).fill('#205ca3');
+  assert.equal(await sample.locator('.a4-brand-invert').count(),0);
+  assert.notEqual(await sample.evaluate(e=>getComputedStyle(e).borderTopColor),redBorder);
+  await p.getByRole('button',{name:'Сбросить цвет бренда',exact:true}).click();
+
   await p.locator('#sappBrandDialog').getByRole('button',{name:'Готово',exact:true}).click();
   await p.locator('#preview28').click();const pf=p.locator('#rubyPfPreview');
   await pf.locator('[role=status]').getByText(/1 лист А4/).waitFor();
   const pfFrame=pf.frameLocator('iframe');
   for(const sel of ['.rl-brand','.rl-footer-brand']){
    const mark=pfFrame.locator(sel+' .a4-brand-duo');
-   assert.equal(await mark.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(23, 32, 50)');
+   assert.equal(await mark.evaluate(e=>getComputedStyle(e).borderTopStyle),'double');
+   assert.equal(await mark.locator('.a4-brand-invert').count(),1);
+   assert.equal(await mark.locator('.a4-brand-invert').innerText(),'Суши');
+   assert.notEqual(await mark.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(23, 32, 50)');
    assert.deepEqual(await mark.locator('span').allTextContents(),['Суши','Бери']);
    assert.deepEqual(await mark.locator('span').evaluateAll(es=>es.map(e=>getComputedStyle(e).color)),['rgb(255, 255, 255)','rgb(255, 89, 107)']);
   }
@@ -125,7 +137,10 @@ try{
   await modal.getByRole('status').getByText(/1 лист А4/).waitFor();
   for(const sel of ['.brand','.footer-brand']){
    const mark=frame.locator(sel+' .a4-brand-duo');
-   assert.equal(await mark.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(23, 32, 50)');
+   assert.equal(await mark.evaluate(e=>getComputedStyle(e).borderTopStyle),'double');
+   assert.equal(await mark.locator('.a4-brand-invert').count(),1);
+   assert.equal(await mark.locator('.a4-brand-invert').innerText(),'Суши');
+   assert.notEqual(await mark.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(23, 32, 50)');
    assert.deepEqual(await mark.locator('span').allTextContents(),['Суши','Бери']);
    assert.deepEqual(await mark.locator('span').evaluateAll(es=>es.map(e=>getComputedStyle(e).color)),['rgb(255, 255, 255)','rgb(255, 65, 86)']);
   }

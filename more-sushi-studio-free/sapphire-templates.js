@@ -29,7 +29,7 @@
  const updateLabel=()=>{badge.textContent=options[type30.value==='pf'?1:0][1]};
  type30.addEventListener('change',updateLabel);
  const priorGo=go;go=function(...args){const r=priorGo.apply(this,args);updateLabel();return r};
- const sheetLink=new URL('./ready-dish-print.css?v=165',document.baseURI);
+ const sheetLink=new URL('./ready-dish-print.css?v=166',document.baseURI);
  let printCss;
  const css=()=>printCss??=(fetch(sheetLink).then(r=>{if(!r.ok)throw Error('Не удалось загрузить оформление А4.');return r.text()}).catch(err=>{printCss=null;throw err}));
  const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -45,7 +45,20 @@
   return m?[m[1],m[2]]:[full,''];
  };
  const duoInk=(v,fallback)=>safeBrandColor(v)||fallback;
- const brandDuoMarkup=(parts,c1,c2)=>'<span class="a4-brand-duo">'+parts.map((part,i)=>part?'<span style="color:'+(i?c2:c1)+'">'+esc(part)+'</span>':'').filter(Boolean).join(' ')+'</span>';
+ const brandRgb=c=>c.slice(1).match(/../g).map(x=>parseInt(x,16));
+ const brandLight=c=>{
+  const rgb=brandRgb(c).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+  return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722>.42;
+ };
+ const brandPalette=colors=>{
+  const accent=[...colors].reverse().find(c=>!brandLight(c))||'#28548b',rgb=brandRgb(accent);
+  const mix=(target,part)=>'rgb('+rgb.map((x,i)=>Math.round(x*part+target[i]*(1-part))).join(', ')+')';
+  return {'--brand-edge':mix([38,33,57],.72),'--brand-wash':mix([255,255,255],.075),'--brand-fill':mix([34,27,47],.66)};
+ };
+ const brandDuoMarkup=(parts,c1,c2)=>{
+  const colors=[c1,c2],vars=Object.entries(brandPalette(colors)).map(([key,val])=>key+':'+val).join(';');
+  return '<span class="a4-brand-duo" style="'+vars+'">'+parts.map((part,i)=>part?'<span'+(brandLight(colors[i])?' class="a4-brand-invert"':'')+' style="color:'+colors[i]+'">'+esc(part)+'</span>':'').filter(Boolean).join(' ')+'</span>';
+ };
  const brandControl=e('dialog','data-dialog sapp-brand-dialog');
  brandControl.id='sappBrandDialog';brandControl.setAttribute('aria-labelledby','sappBrandDialogTitle');
  const brandTitle=e('h2','','Бренд на листе А4');brandTitle.id='sappBrandDialogTitle';
@@ -74,7 +87,9 @@
   if(duo){
    const chip=e('span','a4-brand-duo'),parts=[given(brandInput.value),given(secondName.value)];
    if(!parts.some(Boolean))parts.splice(0,2,...brandParts('Море Суши',''));
-   for(const [i,v] of parts.entries()){if(!v)continue;if(chip.childNodes.length)chip.append(' ');const item=e('span','',v);item.style.color=i?secondColor.value:brandPicker.value;chip.append(item);}
+   const colors=[brandPicker.value,secondColor.value];
+   for(const [key,val] of Object.entries(brandPalette(colors)))chip.style.setProperty(key,val);
+   for(const [i,v] of parts.entries()){if(!v)continue;if(chip.childNodes.length)chip.append(' ');const item=e('span',brandLight(colors[i])?'a4-brand-invert':'',v);item.style.color=colors[i];chip.append(item);}
    sample.append(chip);
   }else{
    const item=e('span','',brandName(brandInput.value));item.style.color=color||'#172032';sample.append(item);

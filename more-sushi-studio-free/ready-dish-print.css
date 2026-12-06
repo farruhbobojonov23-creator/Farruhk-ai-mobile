@@ -112,5 +112,6 @@ thead th:first-child{text-align:center}
 .dense .nutrient-grid :is(th,td){padding-block:.36mm}
 .dense .storage-badges b{font-size:9.4pt}
 
-.a4-brand-duo{display:inline-block;max-width:100%;box-sizing:border-box;padding:1mm 2.4mm;border:1px solid #172032;border-radius:5px;background:#172032;color:#fff;line-height:1.12;overflow-wrap:anywhere;print-color-adjust:exact;-webkit-print-color-adjust:exact}
-.footer-brand .a4-brand-duo{padding:.35mm 1.1mm;border-radius:3px}
+.a4-brand-duo{display:inline-block;max-width:100%;box-sizing:border-box;padding:0 1.5mm;border:3px double var(--brand-edge,#315989);border-radius:999px;background:var(--brand-wash,#f3f7fc);line-height:1.15;overflow-wrap:anywhere;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.a4-brand-duo > .a4-brand-invert{display:inline-block;border-radius:999px;padding:0 .26em .025em;background:var(--brand-fill,#264570);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.footer-brand .a4-brand-duo{padding:0 .7mm;border-width:2px;line-height:1.1}

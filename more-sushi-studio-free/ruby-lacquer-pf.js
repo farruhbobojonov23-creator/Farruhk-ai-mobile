@@ -179,6 +179,16 @@
  const grid=(title,headers,rows,cls='',note='')=>'<section class="rl-box '+cls+'"><h2>'+E(title)+'</h2><table><thead><tr>'+headers.map(x=>'<th scope="col">'+E(x)+'</th>').join('')+'</tr></thead><tbody>'+((rows.length?rows:[headers.map(()=>null)]).map(row=>'<tr>'+row.map(x=>'<td>'+P(x)+'</td>').join('')+'</tr>').join(''))+'</tbody></table>'+note+'</section>';
  const labelGrid=(title,rows,cls)=>'<section class="rl-box '+cls+'"><h2>'+E(title)+'</h2><table class="rl-label-grid"><tbody>'+rows.map(([label,value,ink],i)=>'<tr><th scope="row"'+(ink?' class="rl-ink-'+E(ink)+'"':'')+'>'+E(label)+'</th><td>'+(cls==='rl-all'&&i===0?'<strong class="rl-key">'+P(value)+'</strong>':printText(value))+'</td></tr>').join('')+'</tbody></table></section>';
  const keyVal=(title,key,ink)=>'<p class="rl-kv"><b'+(ink?' class="rl-ink-'+E(ink)+'"':'')+'>'+E(title)+'</b> '+printText(key)+'</p>';
+ const brandRgb=c=>c.slice(1).match(/../g).map(x=>parseInt(x,16));
+ const brandLight=c=>{
+  const rgb=brandRgb(c).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+  return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722>.42;
+ };
+ const brandPalette=colors=>{
+  const accent=[...colors].reverse().find(c=>!brandLight(c))||'#28548b',rgb=brandRgb(accent);
+  const mix=(target,part)=>'rgb('+rgb.map((x,i)=>Math.round(x*part+target[i]*(1-part))).join(', ')+')';
+  return {'--brand-edge':mix([38,33,57],.72),'--brand-wash':mix([255,255,255],.075),'--brand-fill':mix([34,27,47],.66)};
+ };
  function render(d){
   const f=d.fields||{},r=normalize(d[KEY]),multi=d.outputMode30==='multi';
   const base=(d.rows||[]).filter(x=>x.name||x.gross||x.net), sum=base.reduce((acc,x)=>acc+(+x.gross||0),0);
@@ -210,7 +220,9 @@
   const color=ink(f.brandColor),brandColor=!duo&&color?' style="color:'+color+'"':'';
   const tail=String(f.brandTail||'').trim(), tokens=brand.match(/^(\S+)\s+([\s\S]+)$/u);
   const parts=tail&&brand===tail?['',tail]:tail&&brand.endsWith(' '+tail)?[brand.slice(0,-tail.length).trim(),tail]:tokens?[tokens[1],tokens[2]]:[brand,''];
-  const brandMark=duo?'<span class="a4-brand-duo">'+parts.map((part,i)=>part?'<span style="color:'+(i?ink(f.brandColor2,'#ff596b'):ink(f.brandColor1,'#ffffff'))+'">'+E(part)+'</span>':'').filter(Boolean).join(' ')+'</span>':'';
+  const colors=[ink(f.brandColor1,'#ffffff'),ink(f.brandColor2,'#ff596b')];
+  const vars=duo?Object.entries(brandPalette(colors)).map(([key,val])=>key+':'+val).join(';'):'';
+  const brandMark=duo?'<span class="a4-brand-duo" style="'+vars+'">'+parts.map((part,i)=>part?'<span'+(brandLight(colors[i])?' class="a4-brand-invert"':'')+' style="color:'+colors[i]+'">'+E(part)+'</span>':'').filter(Boolean).join(' ')+'</span>':'';
   const headingBrand=brandMark||(brand==='Море Суши'&&!brandColor?'Море <em>Суши</em>':E(brand));
   return '<article class="rl-sheet"><div class="rl-mast"><div class="rl-brand"'+brandColor+'>'+headingBrand+'</div><div class="rl-meta"><strong>'+P(f.code)+'</strong><span class="rl-doc-date">Дата ТТК <strong>'+printDate(f.date)+'</strong></span></div></div><div class="rl-passport"><header class="rl-head"><div class="rl-passport-orbit" aria-hidden="true"><i></i><i></i><i></i></div><div class="rl-over">ТЕХНИКО-ТЕХНОЛОГИЧЕСКАЯ КАРТА · ПОЛУФАБРИКАТ</div><h1>'+P(f.title)+'</h1></header>'+
    '<div class="rl-kpis"><div class="rl-weight rl-ink-sapphire"><small>Брутто</small><strong>'+mass(sum||'')+'</strong></div><div class="rl-weight rl-ink-jade"><small>Нетто</small><strong>'+mass(net)+'</strong></div><div><small>РАСЧЁТНЫЙ ВЫХОД</small><strong>'+mass(f.yield)+'</strong><span>'+(loss!=null&&loss<0?'Прирост: ':'Потери расчётные: ')+lossText+'</span></div><div><small>ФАКТИЧЕСКИЙ ВЫХОД</small><strong'+(multi?' class="rl-note-value"':'')+'>'+(multi?'По строкам выхода':mass(r.outputFact))+'</strong></div></div>'+
@@ -326,8 +338,9 @@ License: OFL-1.1
  .rl-over,.rl-head h1{position:relative;z-index:1}.rl-passport-orbit{position:absolute;top:-112px;right:-16px;width:210px;height:210px;opacity:.72;pointer-events:none}.rl-passport-orbit i{position:absolute;display:block;border:1.6px solid #859cdb;border-radius:50%;inset:0}.rl-passport-orbit i:nth-child(2){inset:14px}.rl-passport-orbit i:nth-child(3){inset:29px}
  .rl-brand{min-width:0;overflow-wrap:anywhere;color:#111111;font-size:23px;font-weight:850}.rl-brand em{color:#3859a0;font-style:normal}
  .rl-over{font-size:9.6px;letter-spacing:.07em;font-weight:800;color:#22315b}.rl-head h1{font:700 31px/1.06 Georgia,serif;color:#203b78;margin:3px 0 0}
- .a4-brand-duo{display:inline-block;max-width:100%;box-sizing:border-box;padding:2px 8px;border:1px solid #172032;border-radius:5px;background:#172032;color:#fff;line-height:1.12;overflow-wrap:anywhere;print-color-adjust:exact;-webkit-print-color-adjust:exact}
- .rl-footer-brand .a4-brand-duo{padding:1px 4px;border-radius:3px}
+ .a4-brand-duo{display:inline-block;max-width:100%;box-sizing:border-box;padding:0 6px;border:3px double var(--brand-edge,#315989);border-radius:999px;background:var(--brand-wash,#f3f7fc);line-height:1.15;overflow-wrap:anywhere;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .a4-brand-duo > .a4-brand-invert{display:inline-block;border-radius:999px;padding:0 .26em .025em;background:var(--brand-fill,#264570);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .rl-footer-brand .a4-brand-duo{padding:0 3px;border-width:2px;line-height:1.1}
  .rl-meta{flex:none;display:flex;align-items:center;gap:6px;color:#22315b;font-size:10px}.rl-meta>strong{font-size:12px}
  .rl-doc-date{display:inline-flex;align-items:center;gap:4px;padding:3px 6px;border:1.35px solid #405379;border-radius:6px;font-size:9.5px;font-weight:700;white-space:nowrap}.rl-doc-date strong{font-size:11.5px;color:#142747;font-variant-numeric:tabular-nums}
  .rl-kpis,.rl-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-items:start}.rl-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
