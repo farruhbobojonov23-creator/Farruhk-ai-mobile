@@ -1,0 +1,269 @@
+/* Ruby Lacquer PF: independent print layout and supplemental fields for PF only. */
+(() => {
+ 'use strict';
+ const KEY='rubyLacquerPf', ed=$('editor'), paper=$('paper'), tabs=$('editorTabs34');
+ if(!ed||!paper||!tabs) return;
+ const make=(tag,cls,label)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(label)e.textContent=label;return e};
+ const addStyle=css=>{const s=make('style');s.textContent=css;document.head.append(s)};
+ const spell={
+  facility:['Предприятие, цех или филиал','Например: Море Суши, холодный цех'],
+  rawDocs:['Маркировка и документы на сырьё','Этикетка, спецификация, ГОСТ или ТУ'],
+  party:['Номер партии','Номер партии'],partyDate:['Дата партии',''],partyTime:['Время изготовления',''],
+  author:['ФИО разработчика','Фамилия, имя, отчество'],authorRole:['Должность разработчика','Например: шеф-повар'],
+  approver:['ФИО утверждающего','Фамилия, имя, отчество'],approverRole:['Должность утверждающего','Например: руководитель'],
+  outputFact:['Фактический выход, г','Заполнить после взвешивания'],outputUse:['Назначение выхода','Например: для холодных роллов'],
+  micro:['Микробиологические критерии / документ','Укажите применимый документ или критерии'],
+  safetyBasis:['Показатели безопасности / контроль ХАССП','По программе контроля предприятия'],
+  nutritionSource:['Источник КБЖУ','Этикетка, расчёт или протокол'],
+  allergenSource:['Источник аллергенов / следов','Этикетка или спецификация поставщика']
+ };
+ const clean=(v,max=400)=>typeof v==='string'?v.slice(0,max):'';
+ const stageBlank=()=>({label:'',action:'',equipment:'',param:'',fact:''});
+ function normalize(v){
+  const source=v&&typeof v==='object'?v:{};
+  const data={enabled:source.enabled!==false,stages:[],outputs:Object.create(null)};
+  for(const k of Object.keys(spell))data[k]=clean(source[k]);
+  const originals=Array.isArray(source.stages)?source.stages.slice(0,12):[];
+  for(let i=0;i<Math.max(4,originals.length);i++){
+   const x=originals[i]||{},r=stageBlank();
+   for(const k of Object.keys(r))r[k]=clean(x[k],k==='action'?1000:240);
+   data.stages.push(r);
+  }
+  if(source.outputs&&typeof source.outputs==='object')for(const [id,d] of Object.entries(source.outputs).slice(0,40)){
+   if(/^[a-z0-9-]{1,60}$/i.test(id)&&d&&typeof d==='object')data.outputs[id]={fact:clean(d.fact,35),use:clean(d.use,160)};
+  }
+  return data;
+ }
+ let data=normalize(),opening=false;
+ const panel=make('section','ruby-pf-panel');
+ panel.id='rubyPfPanel';panel.hidden=true;panel.setAttribute('aria-label','Редактор Ruby Lacquer для полуфабриката');
+ const top=make('div','ruby-pf-top');
+ const heading=make('div','ruby-pf-heading');
+ heading.append(make('small','','МОРЕ СУШИ  /  ПОЛУФАБРИКАТЫ'),make('strong','','Ruby Lacquer PF'),make('span','','Заполняйте карточки здесь, поля попадут в предпросмотр А4.'));
+ const toggle=make('button','ruby-pf-toggle','');toggle.type='button';
+ top.append(heading,toggle);panel.append(top);
+ const areas=make('div','ruby-pf-cards');panel.append(areas);tabs.after(panel);
+ const editors=new Map();
+ function input(host,title,placeholder,value,change,opt={}){
+  const label=make('label','ruby-pf-label'),caption=make('span','',title);
+  const el=make(opt.lines?'textarea':'input');
+  if(opt.lines)el.rows=2;else el.type=opt.type||'text';
+  if(opt.number){el.min='0';el.step='0.1';el.inputMode='decimal'}
+  if(placeholder)el.placeholder=placeholder;
+  el.maxLength=opt.max||400;el.value=value||'';
+  el.addEventListener('input',()=>{change(el.value);dirtyMark28()});
+  label.append(caption,el);host.append(label);return el;
+ }
+ function card(name,desc){
+  const p=make('details','ruby-pf-card');
+  const summary=make('summary');summary.append(make('strong','',name),make('span','',desc));
+  const inner=make('div','ruby-pf-card-body');p.append(summary,inner);areas.append(p);return inner;
+ }
+ function makeFields(area,keys){
+  const grid=make('div','ruby-pf-grid');area.append(grid);
+  for(const key of keys){
+   const [label,placeholder]=spell[key];
+   editors.set(key,input(grid,label,placeholder,data[key],v=>{data[key]=v},{
+    type:key==='partyDate'?'date':key==='partyTime'?'time':key==='outputFact'?'number':'text',
+    number:key==='outputFact',lines:['micro','safetyBasis','rawDocs'].includes(key)
+   }));
+  }
+ }
+ makeFields(card('Документ и партия','Площадка, этикетки, дата и время'),['facility','rawDocs','party','partyDate','partyTime']);
+ const stageArea=card('Технология и фактические замеры','Свободные этапы, параметры и оборудование');
+ const stageNotice=make('p','ruby-pf-note','Первые четыре описания берутся из раздела «Технология». Здесь можно назвать этапы и указать параметры; дополнительные операции заполняются ниже.');
+ const stageList=make('div','ruby-pf-stages');
+ const add=make('button','ruby-pf-action','＋ Добавить этап');add.type='button';
+ add.onclick=()=>{if(data.stages.length>=12)return;data.stages.push(stageBlank());refreshStages();dirtyMark28();stageList.lastElementChild?.querySelector('input')?.focus()};
+ stageArea.append(stageNotice,stageList,add);
+ const outArea=card('Выход и применение','Фактический вес и назначение');
+ const byOutput=make('div','ruby-pf-byoutput');
+ const single=make('div','ruby-pf-single');makeFields(single,['outputFact','outputUse']);
+ outArea.append(single,byOutput);
+ makeFields(card('Безопасность и источники','Критерии, КБЖУ, аллергены и следы'),['micro','safetyBasis','nutritionSource','allergenSource']);
+ makeFields(card('Подписи на А4','ФИО и должность печатаются, подписи от руки'),['author','authorRole','approver','approverRole']);
+ toggle.onclick=()=>{data.enabled=!data.enabled;sync();dirtyMark28()};
+ function refreshStages(){
+  stageList.replaceChildren();
+  data.stages.forEach((v,i)=>{
+   const box=make('div','ruby-pf-stage');
+   const bar=make('div','ruby-pf-stagebar');bar.append(make('b','',String(i+1).padStart(2,'0')+' / Этап'));
+   if(i>=4){
+    const remove=make('button','ruby-pf-action','Убрать этап');remove.type='button';
+    remove.onclick=()=>{if(Object.values(v).some(Boolean)&&!confirm('Убрать этот дополнительный этап из карты?'))return;data.stages.splice(i,1);refreshStages();dirtyMark28()};
+    bar.append(remove);
+   }
+   const grid=make('div','ruby-pf-grid');
+   const cols=[['label','Название этапа','Например: фасовка'],['equipment','Оборудование',''],['param','Параметр / критерий',''],['fact','Факт / замер','']];
+   if(i>=4)cols.splice(1,0,['action','Что делаем','Описание операции']);
+   for(const [k,l,p] of cols)input(grid,l,p,v[k],x=>{v[k]=x;if(k==='action'||k==='param'||k==='equipment')invalidateStorage28()},{lines:k==='action',max:k==='action'?1000:240});
+   box.append(bar,grid);stageList.append(box);
+  });
+  add.disabled=data.stages.length>=12;
+ }
+ let outputKey='';
+ function refreshOutputs(){
+  const m=multi30();single.hidden=m;byOutput.hidden=!m;
+  if(!m){outputKey='';byOutput.replaceChildren();return;}
+  const rows=outputRows30(), key=JSON.stringify(rows.map(o=>[o.id,o.name]));
+  if(key===outputKey)return;
+  outputKey=key;byOutput.replaceChildren();
+  rows.forEach((o,i)=>{
+   const box=make('div','ruby-pf-stage'),grid=make('div','ruby-pf-grid');
+   const saved=data.outputs[o.id]||(data.outputs[o.id]={fact:'',use:''});
+   box.append(make('b','',o.name||'Выход № '+(i+1)));
+   input(grid,'Фактический выход, г','',''+saved.fact,v=>saved.fact=v,{number:true,type:'number',max:35});
+   input(grid,'Применение','',''+saved.use,v=>saved.use=v,{max:160});
+   box.append(grid);byOutput.append(box);
+  });
+ }
+ let queue=0;
+ $('pfRows30').addEventListener('input',()=>{cancelAnimationFrame(queue);queue=requestAnimationFrame(refreshOutputs)});
+ new MutationObserver(()=>{if(!panel.hidden)refreshOutputs()}).observe($('pfRows30'),{childList:true});
+ const isPf=()=>type30.value==='pf';
+ function sync(){
+  const active=isPf(),on=active&&data.enabled;
+  panel.hidden=!active;areas.hidden=!on;ed.classList.toggle('ruby-pf-editor',on);
+  toggle.textContent=on?'Шаблон: Ruby Lacquer':'Шаблон: стандартный А4';
+  toggle.setAttribute('aria-pressed',String(on));
+  if(active)refreshOutputs();
+ }
+ function hydrate(){
+  for(const [key,e] of editors)e.value=data[key]||'';
+  outputKey='';refreshStages();sync();
+ }
+ const oldGet=get;get=function(){
+  const d=oldGet();
+  if(d.docType30==='pf')d[KEY]=normalize(data);
+  return d;
+ };
+ const oldFresh=fresh;fresh=function(...args){
+  const result=oldFresh.apply(this,args);
+  if(!opening){data=normalize();hydrate();}
+  return result;
+ };
+ const oldOpen=openDoc;openDoc=function(d){
+  opening=true;
+  let result;try{result=oldOpen.call(this,d)}finally{opening=false;}
+  data=normalize(d?.[KEY]);hydrate();
+  return result;
+ };
+ const oldGo=go;go=function(...args){const result=oldGo.apply(this,args);if(args[0]==='editor')sync();return result};
+ type30.addEventListener('change',sync);mode30.addEventListener('change',refreshOutputs);
+ hydrate();
+
+ const E=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
+ const P=v=>String(v??'').trim()?E(v):'—';
+ const nameLine=(full,role,title)=>'<section class="rl-sign"><b>'+E(title)+'</b><strong>'+P(full)+'</strong><span>'+P(role)+'</span><div><i>Подпись</i><em></em><i>Дата</i><em></em></div></section>';
+ const grid=(title,headers,rows,cls='')=>'<section class="rl-box '+cls+'"><h2>'+E(title)+'</h2><table><thead><tr>'+headers.map(x=>'<th scope="col">'+E(x)+'</th>').join('')+'</tr></thead><tbody>'+((rows.length?rows:[headers.map(()=>null)]).map(row=>'<tr>'+row.map(x=>'<td>'+P(x)+'</td>').join('')+'</tr>').join(''))+'</tbody></table></section>';
+ const keyVal=(title,key)=>'<p class="rl-kv"><b>'+E(title)+'</b> '+P(key)+'</p>';
+ function render(d){
+  const f=d.fields||{},r=normalize(d[KEY]),multi=d.outputMode30==='multi';
+  const base=(d.rows||[]).filter(x=>x.name||x.gross||x.net), sum=base.reduce((acc,x)=>acc+(+x.gross||0),0);
+  const steps=r.stages.map((s,i)=>[s.label||('Этап '+(i+1)),[i<4?f['step'+i]:s.action,s.equipment&&'Оборудование: '+s.equipment].filter(Boolean).join('\n'),s.param,s.fact]).filter((s,i)=>r.stages[i].label||s.slice(1).some(Boolean));
+  const out=multi?(d.outputs30||[]).filter(x=>x.name||x.mass).map(x=>[x.name,x.mass,r.outputs[x.id]?.fact,r.outputs[x.id]?.use]):[[f.title,f.yield,r.outputFact,r.outputUse]];
+  const factMissing=multi?out.some(row=>!row[2]):!r.outputFact;
+  const signedStorage=!!d.storageConfirmed;
+  const temp=String(f.temp||'').trim(), life=String(f.life||'').trim();
+  const tempPreset=/^\+2\s*[.…–-]+\s*\+6\s*°\s*[CС]$/i.test(temp);
+  const lifePreset=/^12\s*час(?:а|ов)?(?:\s+с момента приготовления)?$/i.test(life);
+  const storageText=(signedStorage?[temp,life]:[tempPreset?'':temp,lifePreset?'':life]).filter(Boolean).join(' / ');
+  const storageLine=signedStorage?storageText:[storageText,'Не подтверждено для этого ПФ'].filter(Boolean).join(' · ');
+  const planned=Number(f.yield);
+  const loss=sum>0&&planned>0?Math.round((1-planned/sum)*1000)/10:null;
+  const lossText=loss===null?'—':Math.abs(loss).toLocaleString('ru-RU')+' %';
+  const draft=!d.storageConfirmed||!d.allergyReviewed28||d.autoYield27||factMissing||!r.facility||!r.rawDocs;
+  const mass=num=>Number.isFinite(+num)&&num!==''&&num!=null?Number(num).toLocaleString('ru-RU')+' г':'—';
+  const nutrition=multi?(d.outputs30||[]).filter(x=>x.name||x.mass).map(x=>[x.name,x.data?.kcal,x.data?.p,x.data?.f,x.data?.c]):[[f.title,f.kcal,f.p,f.f,f.c]];
+  return '<article class="rl-sheet"><header class="rl-head"><div class="rl-brand">Море <em>Суши</em><small>RUBY LACQUER / PF</small></div><div class="rl-seal">ПФ<small>ТТК А4</small></div><div class="rl-over">ТЕХНИКО-ТЕХНОЛОГИЧЕСКАЯ КАРТА · ПОЛУФАБРИКАТ</div><h1>'+P(f.title)+'</h1></header>'+
+   '<div class="rl-meta"><strong>'+P(f.code)+'</strong><span>Дата '+P(f.date)+'</span><span class="rl-status">'+(draft?'Черновик · требуется проверка':'Карта для подписания')+'</span></div>'+
+   '<div class="rl-kpis"><div><small>БРУТТО</small><strong>'+mass(sum||'')+'</strong></div><div><small>ВЫХОД'+(d.autoYield27?' РАСЧЁТНЫЙ':'')+'</small><strong>'+mass(f.yield)+'</strong></div><div><small>ФАКТИЧЕСКИЙ ВЫХОД</small><strong>'+(multi?'По строкам выхода':mass(r.outputFact))+'</strong></div><div><small>'+(loss!=null&&loss<0?'ПРИРОСТ':'ПОТЕРИ')+(d.autoYield27?' РАСЧЁТНЫЕ':'')+'</small><strong>'+lossText+'</strong></div></div>'+
+   '<section class="rl-info">'+keyVal('Область применения:',f.scope)+keyVal('Предприятие / площадка:',r.facility)+keyVal('Требования к сырью:',f.raw)+keyVal('Маркировка и документы:',r.rawDocs)+'</section>'+
+   grid('Рецептура',['Компонент','Брутто, г','Нетто, г'],base.map(x=>[x.name,x.gross,x.net]),'rl-recipe')+
+   grid('Технология и контроль',['Этап','Операция / оборудование','Параметр','Факт'],steps,'rl-tech')+
+   grid('Выходы полуфабриката',['Продукт','Норма, г','Факт, г','Применение'],out,'rl-outputs')+
+   '<div class="rl-pair"><section class="rl-box"><h2>Оформление, отпуск и хранение</h2>'+keyVal('Упаковка и хранение:',f.storage)+keyVal('Температура / срок:',storageLine)+keyVal('Подача и реализация:',f.sale)+keyVal('Транспорт:',f.transport)+'</section>'+
+   '<section class="rl-box"><h2>Качество и безопасность</h2>'+keyVal('Органолептика:',[f.organ0,f.organ1,f.organ2,f.organ3].filter(Boolean).join(' · '))+keyVal('Микробиология:',r.micro)+keyVal('Контроль:',[f.quality,f.safety,r.safetyBasis].filter(Boolean).join(' · '))+'</section></div>'+
+   grid('Пищевая ценность на 100 г',['Продукт','ккал','Б, г','Ж, г','У, г'],nutrition,'rl-nut')+
+   '<div class="rl-info rl-sub">'+keyVal('Источник КБЖУ:',r.nutritionSource)+'</div><div class="rl-all">'+keyVal('Аллергены:',(d.allergens||[]).join(', ')||'Не указаны; требуется сверка')+keyVal('Следы / источник:',[f.traces,r.allergenSource].filter(Boolean).join(' · '))+'</div>'+
+   '<div class="rl-party">'+keyVal('Партия:',[r.party,r.partyDate,r.partyTime].filter(Boolean).join(' · '))+'</div><div class="rl-pair rl-signs">'+nameLine(r.author||f.author,r.authorRole,'Разработал')+nameLine(r.approver||f.approver,r.approverRole,'Утверждаю')+'</div>'+
+   '<footer>Море Суши · Ruby Lacquer PF · ГОСТ 31987-2012, § 5.3 · СанПиН 2.3/2.4.4282-26</footer></article>';
+ }
+ const printCss=`
+ *{box-sizing:border-box} @page{size:A4;margin:0} html,body{margin:0;padding:0;background:#fff;color:#40232b}
+ body{font:12px/1.26 system-ui,Arial,sans-serif;overflow-wrap:anywhere;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .rl-sheet{width:210mm;min-height:297mm;margin:0 auto;padding:7mm 8mm 6mm;display:flex;flex-direction:column;gap:7px}
+ .rl-head{position:relative;padding:13px 114px 14px 15px;border:1px solid #dcb0b8;border-radius:8px;background:#fff9f4;min-height:94px}
+ .rl-brand{color:#1d2129;font-size:19px;font-weight:850;margin-bottom:7px}.rl-brand em{color:#ce2047;font-style:normal}.rl-brand small{color:#982446;margin-left:12px;font-size:9px}
+ .rl-over{font-size:9px;font-weight:750;color:#982446}.rl-head h1{font:700 29px/1.03 Georgia,serif;color:#53172e;margin:3px 0 0}
+ .rl-seal{position:absolute;inset:0 0 0 auto;width:97px;display:grid;align-content:center;justify-items:center;gap:3px;letter-spacing:.07em;color:#ffe1cb;font:700 23px/1 Georgia,serif;background:linear-gradient(145deg,#551328,#b6234b);border-radius:0 7px 7px 0}
+ .rl-seal small{font:700 9px system-ui}.rl-meta{display:flex;gap:14px;align-items:center;color:#774653;font-size:10px}.rl-status{margin-left:auto;font-weight:700}
+ .rl-kpis,.rl-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-items:start}.rl-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .rl-kpis div{padding:5px 8px;border:1px solid #ebcdd2;border-radius:5px;background:#fff8f8;display:grid}.rl-kpis div:nth-child(2){background:#f8e9ed}
+ .rl-kpis small{color:#822442;font-size:8px;font-weight:750}.rl-kpis strong{font-size:16px;color:#52152d}
+ .rl-info,.rl-all,.rl-party{padding:4px 7px;border:1px solid #ebd5d9;border-radius:4px;background:#fffdfa}.rl-sub{padding:2px 6px}
+ .rl-box{border:1px solid #ebcdd2;border-radius:5px;overflow:hidden}.rl-box h2{margin:0;padding:4px 7px;background:#89203f;color:#fff;font-size:10.5px;letter-spacing:.01em}
+ .rl-box table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:10.5px}.rl-box th,.rl-box td{text-align:left;vertical-align:top;padding:3px 5px;border-right:1px solid #ecd7db;border-bottom:1px solid #ecd7db;white-space:pre-line}
+ .rl-box th{background:#f7e9ed}.rl-box td:last-child,.rl-box th:last-child{border-right:0}.rl-box tr:last-child td{border-bottom:0}
+ .rl-box tbody tr:nth-child(even){background:#fffafa}.rl-recipe th:first-child,.rl-nut th:first-child{width:48%}
+ .rl-tech th:first-child{width:16%}.rl-tech th:nth-child(2){width:38%}.rl-tech th:nth-child(3){width:23%}.rl-tech th:last-child,.rl-tech td:last-child{width:23%;background:#faf0f3}
+ .rl-outputs th:first-child{width:35%}.rl-outputs th:nth-child(2),.rl-outputs th:nth-child(3){width:15%}
+ .rl-kv{margin:2px 0;font-size:10.5px;white-space:pre-line}.rl-pair .rl-kv{margin:3px 6px}.rl-all{background:#fff4f5;color:#761d38}.rl-party{background:#fbecf0}
+ .rl-signs{align-items:stretch}.rl-sign{border:1px solid #e8c7ce;border-radius:5px;padding:5px 7px;display:flex;flex-direction:column;min-width:0;background:#fffaf7;min-height:64px}
+ .rl-sign>b{font-size:9px;color:#8f2748}.rl-sign strong{font-size:13px;color:#4d1830}.rl-sign span{font-size:9.5px;color:#68414d}.rl-sign div{margin-top:auto;display:grid;grid-template-columns:auto 1fr auto minmax(38px,.55fr);align-items:end;gap:5px}
+ .rl-sign i{font-style:normal;font-size:9px}.rl-sign em{height:11px;border-bottom:1px solid #8e5265}
+ footer{margin-top:auto;padding-top:4px;border-top:1px solid #e9cdd2;color:#784758;font-size:8px}
+ .compact .rl-sheet{gap:4px;padding-top:5mm;padding-bottom:5mm}.compact .rl-head{padding-top:8px;padding-bottom:8px;min-height:78px}
+ .compact .rl-head h1{font-size:25px}.compact .rl-box h2{padding:3px 5px}.compact .rl-box th,.compact .rl-box td{padding:2px 4px}
+ .compact .rl-kv,.compact .rl-box table{font-size:9.5px}.compact .rl-sign{min-height:58px}.compact .rl-kpis div{padding:3px 6px}
+ @media print{body{overflow:visible}.rl-sheet{margin:0}}
+ `;
+ addStyle(`
+ .ruby-pf-panel[hidden],.ruby-pf-panel [hidden]{display:none!important}.ruby-pf-panel{margin:8px 0 12px;color:#462631}
+ .ruby-pf-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:linear-gradient(140deg,#551a32,#943553);color:#fff;border-radius:13px;box-shadow:0 8px 20px #45122822}
+ .ruby-pf-heading{display:grid;gap:2px}.ruby-pf-heading small{font-size:9px;letter-spacing:.08em;color:#ffd2da;font-weight:750}.ruby-pf-heading strong{font:700 20px Georgia,serif}.ruby-pf-heading span{font-size:11px;color:#fff4f6}
+ .ruby-pf-toggle,.ruby-pf-action{padding:8px 10px;border:1px solid #e9c2ce;border-radius:8px;background:#fff5f6;color:#70203f;font-weight:740;font-size:12px;min-height:36px}
+ .ruby-pf-cards{display:grid;gap:7px;margin-top:8px}.ruby-pf-card,.ruby-pf-stage{background:#fffafa;border:1px solid #ebccd3;border-radius:12px;overflow:hidden}
+ .ruby-pf-card summary{cursor:pointer;padding:9px 11px;background:linear-gradient(135deg,#fff8f8,#f8e7ed);color:#731e41}.ruby-pf-card summary strong{font-size:13px}.ruby-pf-card summary span{display:inline;padding-left:9px;color:#6b4655;font-size:10.5px}
+ .ruby-pf-card-body,.ruby-pf-stage{padding:8px}.ruby-pf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.ruby-pf-label{display:grid;gap:2px;font-size:11px;font-weight:650;color:#5d2740;min-width:0}
+ .ruby-pf-label input,.ruby-pf-label textarea{border:1px solid #ead0d9;background:#fff;border-radius:7px;padding:7px 8px;width:100%;min-width:0;color:#422237;font-size:13px}
+ .ruby-pf-label textarea{resize:vertical}.ruby-pf-label input:focus-visible,.ruby-pf-label textarea:focus-visible{outline:2px solid #a93c66}
+ .ruby-pf-stagebar{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.ruby-pf-stage{margin-bottom:6px}.ruby-pf-note{font-size:11px;margin:0 0 7px;color:#624658}
+ #editor.ruby-pf-editor #paper .block{border:1px solid #e4c2cc!important;border-radius:10px!important;box-shadow:0 4px 15px #77133913}
+ #editor.ruby-pf-editor #paper .block>h3{background:linear-gradient(120deg,#7f2146,#a73961)!important;color:#fff7fa!important}
+ #editor.ruby-pf-editor #paper .fields label,#editor.ruby-pf-editor #paper .facts label{border-color:#e3bac8!important;border-radius:8px!important;background:#fff7f9!important;color:#612440!important}
+ #rubyPfPreview{max-width:95vw;width:min(820px,95vw);max-height:92vh;padding:12px;overflow:auto;background:#fffafa;color:#462631;border:1px solid #e9c9d2;border-radius:12px}
+ #rubyPfPreview::backdrop{background:#35222daa} #rubyPfPreview h2{font-size:18px;margin:0 0 5px} #rubyPfPreview [role=status]{font-size:12px;margin:3px 0 8px}
+ #rubyPfView{position:relative;width:100%;overflow:hidden;background:#f3e5e9} #rubyPfView iframe{width:794px;height:1123px;display:block;border:0;transform-origin:top left;background:#fff;pointer-events:none}
+ @media(max-width:520px){.ruby-pf-top{align-items:flex-start}.ruby-pf-toggle{max-width:110px}.ruby-pf-card summary span{display:block;padding:2px 0 0 16px}.ruby-pf-grid{grid-template-columns:1fr}}
+ `);
+ const dlg=make('dialog');dlg.id='rubyPfPreview';dlg.setAttribute('aria-labelledby','rubyPfPreviewTitle');
+ const hd=make('h2','','Предпросмотр А4 · Ruby Lacquer PF');hd.id='rubyPfPreviewTitle';
+ const stat=make('p');stat.setAttribute('role','status');
+ const btns=make('div','row'),bp=make('button','primary','PDF / печать'),bc=make('button','secondary','Вернуться к редактированию');
+ bp.type=bc.type='button';btns.append(bp,bc);
+ const view=make('div');view.id='rubyPfView';
+ const fr=make('iframe');fr.title='Ruby Lacquer · печатный лист А4';fr.setAttribute('sandbox','allow-same-origin allow-modals');view.append(fr);
+ dlg.append(hd,stat,btns,view);document.body.append(dlg);
+  function resize(){const w=view.clientWidth;if(!w)return;const s=Math.min(1,w/794);fr.style.transform='scale('+s+')';view.style.height=1123*s+'px'}
+ new ResizeObserver(resize).observe(view);
+ function printNow(){if(!bp.disabled&&fr.contentWindow)fr.contentWindow.print()}
+ bp.onclick=printNow;bc.onclick=()=>dlg.close();
+ fr.addEventListener('load',()=>{
+  const doc=fr.contentDocument,sheet=doc?.querySelector('.rl-sheet');if(!sheet)return;
+  const height=()=>sheet.getBoundingClientRect().height;
+  if(height()>1123.7)doc.documentElement.classList.add('compact');
+  const ok=height()<=1123.7;bp.disabled=!ok;resize();
+  stat.textContent=ok?'✓ 1 лист А4 · '+(doc.documentElement.classList.contains('compact')?'компактный':'обычный'):'⚠ Текст не помещается на один А4. Сократите длинные поля или лишние строки.';
+ });
+ const openPreview=()=>{
+  const d=get();
+  bp.disabled=true;stat.textContent='Проверяю размер листа…';
+  fr.srcdoc='<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Ruby Lacquer · ТТК</title><style>'+printCss+'</style></head><body>'+render(d)+'</body></html>';
+  if(!dlg.open)dlg.showModal();resize();
+ };
+ const prevPreview=$('preview28').onclick;
+ $('preview28').onclick=function(...args){if(isPf()&&data.enabled)return openPreview();return prevPreview.apply(this,args)};
+ const oldPrint=printDoc;
+ printDoc=function(...args){if(isPf()&&data.enabled)return openPreview();return oldPrint.apply(this,args)};
+})();
