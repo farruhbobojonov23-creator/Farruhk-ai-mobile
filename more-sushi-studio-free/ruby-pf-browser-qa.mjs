@@ -113,6 +113,15 @@ try{
  const marked=await frame.locator('.rl-stage-action .rl-key').allTextContents();
  assert.deepEqual(marked,['Взвесить без тары','480 г','Не кипятить']);
  assert.equal(await frame.locator('.rl-stage-grid .rl-stage').count(),5);
+ const band=frame.locator('.rl-stage-grid .rl-stage h3');
+ assert.deepEqual(await band.evaluateAll(nodes=>nodes.map(n=>({badge:n.querySelector('span').textContent,title:[...n.childNodes].map(x=>x.nodeType===3?x.textContent:'').join('').trim(),align:Math.abs(n.querySelector('span').getBoundingClientRect().left-n.getBoundingClientRect().left)<2?'left':'other'}))),[
+  {badge:'1',title:'Подготовка',align:'left'},{badge:'2',title:'Этап',align:'left'},
+  {badge:'3',title:'Этап',align:'left'},{badge:'4',title:'Этап',align:'left'},
+  {badge:'5',title:'Дополнительный этап',align:'left'}
+ ]);
+ assert.deepEqual(await frame.locator('.rl-nut thead th small').allTextContents(),['ккал','г','г','г']);
+ assert.equal(await frame.locator('.rl-sign .rl-sign-cell span,.rl-sign .rl-date-cell span').count(),4);
+
  assert.match(printable,/Нетто[\s\S]*РАСЧЁТНЫЙ ВЫХОД[\s\S]*ФАКТИЧЕСКИЙ ВЫХОД/);
  assert.doesNotMatch(printable,/Черновик|Карта для подписания|Ruby Lacquer|ПФ\s*ТТК А4/i);
  // Critical text remains dark and table rules visible even without background graphics.
@@ -172,7 +181,7 @@ try{
  assert.ok(!printable.includes('12 часов с момента приготовления'),'Unconfirmed legacy default must not print as a PF shelf life');
  assert.match(printable,/Потери расчётные: 4 %/);
  assert.match(printable,/Потери по замеру: 5,8 %/);
- assert.ok(await paper.evaluate(el=>[...el.querySelectorAll('.rl-box>h2,.rl-process>h2,.rl-stage h3')].every(x=>getComputedStyle(x).textAlign==='center')));
+ assert.ok(await paper.evaluate(el=>[...el.querySelectorAll('.rl-box>h2,.rl-process>h2')].every(x=>getComputedStyle(x).textAlign==='center')));
  assert.match(await frame.locator('.rl-storage').innerText(),/Срок годности:/);
  await p.evaluate(()=>{const w=document.querySelector('#rubyPfView iframe').contentWindow; w.print=()=>window.__rubyPrintCalled=true;});
  await overlay.getByRole('button',{name:'PDF / печать'}).click();

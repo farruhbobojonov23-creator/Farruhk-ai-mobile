@@ -175,8 +175,17 @@
   return html+E(raw.slice(end));
  };
  const printDate=v=>{const parts=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||'');return parts?E(parts.slice(1).reverse().join('.')):P(v);};
- const nameLine=(full,role,title,kind)=>'<section class="rl-box rl-sign '+kind+'"><h2>'+E(title)+'</h2><table><colgroup><col style="width:58%"><col style="width:24%"><col style="width:18%"></colgroup><thead><tr><th scope="col">ФИО / должность</th><th scope="col">Подпись</th><th scope="col">Дата</th></tr></thead><tbody><tr><td><strong>'+P(full)+'</strong>'+(role?'<small>'+P(role)+'</small>':'')+'</td><td></td><td></td></tr></tbody></table></section>';
+ const nameLine=(full,role,title,kind)=>'<section class="rl-box rl-sign '+kind+'"><h2>'+E(title)+'</h2><table><colgroup><col style="width:52%"><col style="width:27%"><col style="width:21%"></colgroup><thead><tr><th scope="col">ФИО / должность</th><th scope="col">Подпись</th><th scope="col">Дата</th></tr></thead><tbody><tr><td><strong>'+P(full)+'</strong>'+(role?'<small>'+P(role)+'</small>':'')+'</td><td class="rl-sign-cell"><span></span></td><td class="rl-date-cell"><span></span></td></tr></tbody></table></section>';
  const grid=(title,headers,rows,cls='',note='')=>'<section class="rl-box '+cls+'"><h2>'+E(title)+'</h2><table><thead><tr>'+headers.map(x=>'<th scope="col">'+E(x)+'</th>').join('')+'</tr></thead><tbody>'+((rows.length?rows:[headers.map(()=>null)]).map(row=>'<tr>'+row.map(x=>'<td>'+P(x)+'</td>').join('')+'</tr>').join(''))+'</tbody></table>'+note+'</section>';
+ const nutritionTable=rows=>{
+  const heads=[['Позиция',''],['Энергия','ккал'],['Белки','г'],['Жиры','г'],['Углеводы','г']];
+  const cols=[35,16,15,15,19].map(w=>'<col style="width:'+w+'%">').join('');
+  const tableHeads=heads.map(([name,unit])=>'<th scope="col">'+E(name)+(unit?'<small>'+E(unit)+'</small>':'')+'</th>').join('');
+  const values=(rows.length?rows:[heads.map(()=>null)]).map(row=>'<tr><th scope="row">'+P(row[0])+'</th>'+row.slice(1).map(v=>'<td>'+P(v)+'</td>').join('')+'</tr>').join('');
+  return '<section class="rl-box rl-nut"><h2>Пищевая ценность на 100 г</h2><table><colgroup>'+cols+'</colgroup><thead><tr>'+tableHeads+'</tr></thead><tbody>'+values+'</tbody></table></section>';
+ };
+ const stageLabel=value=>String(value||'').trim()
+  .replace(/^(?:этап\s*(?:№\s*)?\d{1,2}(?=$|[\s.):—–-])|(?:№\s*)?\d{1,2}[.):—–-])[\s.:—–-]*/iu,'')||'Этап';
  const labelGrid=(title,rows,cls)=>'<section class="rl-box '+cls+'"><h2>'+E(title)+'</h2><table class="rl-label-grid"><tbody>'+rows.map(([label,value,ink],i)=>'<tr><th scope="row"'+(ink?' class="rl-ink-'+E(ink)+'"':'')+'>'+E(label)+'</th><td>'+(cls==='rl-all'&&i===0?'<strong class="rl-key">'+P(value)+'</strong>':printText(value))+'</td></tr>').join('')+'</tbody></table></section>';
  const keyVal=(title,key,ink)=>'<p class="rl-kv"><b'+(ink?' class="rl-ink-'+E(ink)+'"':'')+'>'+E(title)+'</b> '+printText(key)+'</p>';
  const brandRgb=c=>c.slice(1).match(/../g).map(x=>parseInt(x,16));
@@ -226,7 +235,7 @@
   const allergenList=[...new Set((d.allergens||[]).map(v=>String(v||'').trim()).filter(Boolean))];
   const declaredTraces=String(f.traces||'').match(/(?:^|\n)\s*(?:Может содержать следы|Заявленные следы)\s*:\s*([^\n]+)/iu)?.[1]?.trim();
   const nutrition=multi?(d.outputs30||[]).filter(x=>x.name||x.mass).map(x=>[x.name,x.data?.kcal,x.data?.p,x.data?.f,x.data?.c]):[[f.title,f.kcal,f.p,f.f,f.c]];
-  const cards=(steps.length?steps:[[null,null,null,null]]).map(([label,action,param,fact],i)=>'<section class="rl-stage rl-stage-tone-'+(i%4+1)+'"><h3><span>'+String(i+1)+'</span>'+P(label)+'</h3><p class="rl-stage-action">'+printText(action)+'</p>'+((param||fact)?'<div class="rl-stage-notes">'+(param?keyVal('Параметр:',param,'sapphire'):'')+(fact?keyVal('Факт / замер:',fact,'jade'):'')+'</div>':'')+'</section>');
+  const cards=(steps.length?steps:[[null,null,null,null]]).map(([label,action,param,fact],i)=>'<section class="rl-stage rl-stage-tone-'+(i%4+1)+'"><h3><span>'+String(i+1)+'</span>'+E(stageLabel(label))+'</h3><p class="rl-stage-action">'+printText(action)+'</p>'+((param||fact)?'<div class="rl-stage-notes">'+(param?keyVal('Параметр:',param,'sapphire'):'')+(fact?keyVal('Факт / замер:',fact,'jade'):'')+'</div>':'')+'</section>');
   const stack=items=>'<div class="rl-stage-stack">'+items.join('')+'</div>';
   const main=cards.length<3?cards.map(c=>stack([c])).join(''):stack(cards.slice(0,2))+stack(cards.slice(2,4));
   const stages='<section class="rl-process"><h2>Технология и контроль</h2><div class="rl-stage-grid'+(cards.length===1?' rl-stage-single':'')+'">'+main+(cards.length>4?'<div class="rl-stage-extra">'+cards.slice(4).join('')+'</div>':'')+'</div></section>';
@@ -249,7 +258,7 @@
    '<div class="rl-pair rl-care"><section class="rl-box rl-storage"><h2>Оформление, отпуск и хранение</h2>'+keyVal('Упаковка и хранение:',f.storage,'jade')+keyVal('Температура:',storageTemp,'sapphire')+shelfLine+keyVal('Подача и реализация:',f.sale,'plum')+keyVal('Транспортировка:',f.transport,'ochre')+'</section>'+
    '<section class="rl-box rl-safety"><h2>Качество и безопасность</h2>'+keyVal('Органолептика:',[f.organ0,f.organ1,f.organ2,f.organ3].filter(Boolean).join(' · '),'jade')+keyVal('Микробиология:',r.micro,'plum')+keyVal('Контроль:',[kitchenQuality,f.safety,r.safetyBasis].filter(Boolean).join(' · '),'burgundy')+'</section></div>'+
    '<div class="rl-pair rl-facts">'+
-   grid('Пищевая ценность на 100 г',['Продукт','ккал','Б, г','Ж, г','У, г'],nutrition,'rl-nut')+
+   nutritionTable(nutrition)+
    '<section class="rl-box rl-all"><h2>Аллергены</h2><div class="rl-all-content">'+
     (allergenList.length?'<strong>Содержит</strong><ul>'+allergenList.map(x=>'<li>'+E(x)+'</li>').join('')+'</ul>':'')+
     (declaredTraces?keyVal('Может содержать следы:',declaredTraces,'ochre'):'')+'</div></section></div>'+
@@ -420,12 +429,12 @@ License: OFL-1.1
  .rl-kpis .rl-weight small{font-size:10px;font-weight:850}
  .rl-kpis strong{font-variant-numeric:tabular-nums}
  .rl-shelf-line{display:inline-block;min-width:56px;border-bottom:1px solid #6e82af}
- .rl-kpis .rl-measure-line{display:inline-block;vertical-align:.16em;width:15px;border-bottom:1px solid #6e82af}
+ .rl-kpis .rl-measure-line{display:inline-block;vertical-align:.16em;width:29px;border-bottom:1px solid #6e82af}
  .rl-care h2,.rl-process h2{font-size:16px}
  .rl-stage h3{font-size:13px;line-height:1.13}
  .compact .rl-stage h3{font-size:12px}
  .rl-box>h2,.rl-process>h2{text-align:center}
- .rl-stage h3{justify-content:center;text-align:center}
+ .rl-stage h3{justify-content:flex-start;text-align:left}
  .rl-recipe th,.rl-recipe td,.rl-outputs th,.rl-outputs td,.rl-all th,.rl-all td{text-align:center;vertical-align:middle}
  .rl-recipe thead th:nth-child(2),.rl-outputs thead th:nth-child(2){color:#23457c;background:#eaf1ff}
  .rl-recipe thead th:nth-child(3),.rl-outputs thead th:nth-child(3){color:#155646;background:#e7f4ed}
@@ -433,6 +442,19 @@ License: OFL-1.1
  .rl-key{font-weight:800;color:#17233a}
  .dense .rl-sheet{gap:2px}.dense .rl-stage-notes .rl-kv{margin-block:1px}.dense .rl-care .rl-kv{margin-block:2px}
  .dense .rl-box th,.dense .rl-box td,.dense .rl-table-note{border-width:1px}
+ .rl-nut table{font-variant-numeric:tabular-nums}
+ .rl-nut thead th{background:#ecf7f1;vertical-align:middle;line-height:1.13;color:#24574a}
+ .rl-nut thead th:first-child,.rl-nut thead th:not(:first-child){width:auto;text-align:center;font-size:9.6px;padding:3px 2px;overflow-wrap:anywhere}
+ .rl-nut thead small{display:block;margin-top:1px;font-size:8px;color:#4c625a;font-weight:650}
+ .rl-nut tbody th{background:#f7fbf9;overflow-wrap:anywhere;vertical-align:middle}
+ .rl-nut tbody td{color:#175145;font-size:11.2px;line-height:1.2;padding:4px 2px;vertical-align:middle;text-align:center}
+ .rl-nut tbody tr:nth-child(even) td{background:#f4faf7}
+ .rl-sign thead th{color:var(--ink);background:var(--wash);text-align:center;vertical-align:middle}
+ .rl-sign tbody td{vertical-align:middle}
+ .rl-sign .rl-sign-cell,.rl-sign .rl-date-cell{background:#fafbfd}
+ .rl-sign-cell span,.rl-date-cell span{display:block;margin:4px 5px 0;border-bottom:1px solid var(--line)}
+ .compact .rl-nut :is(thead th,tbody td){padding-block:2px}
+ .compact .rl-sign-cell span,.compact .rl-date-cell span{margin-top:3px}
  @media print{body{overflow:visible}.rl-sheet{margin:0}}
  `;
  addStyle(`
