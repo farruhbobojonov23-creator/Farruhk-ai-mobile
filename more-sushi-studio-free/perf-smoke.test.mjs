@@ -397,3 +397,15 @@ test('shared Chronos splash is valid and uses readiness rather than a timed perc
  assert.ok(!intro.includes('dt/duration'));
  assert.match(intro,/HOLD_MS=4000, FADE_MS=1000/);
 });
+
+test('legacy WebP assets are separate, valid and locally referenced',()=>{
+ const assets=['icon-atlas','category-reference','header-panorama','category-atlas','chef-decor','aurora-foot','water-decor'];
+ for(const name of assets){
+  const path='photos/legacy136-'+name+'.webp';
+  assert.ok(html.includes('./'+path),path);
+  const bytes=readFileSync(new URL('./'+path,import.meta.url));
+  assert.equal(bytes.toString('ascii',0,4),'RIFF',path);
+  assert.equal(bytes.toString('ascii',8,12),'WEBP',path);
+ }
+ assert.ok(Buffer.byteLength(html)<Buffer.byteLength(readFileSync(new URL('../qa-fixtures/more-sushi-baseline-7976547.html',import.meta.url)))*.75,'HTML size budget');
+});
