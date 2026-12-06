@@ -1,7 +1,10 @@
 export const clean=(v)=>String(v??'').trim();
 export const key=(v)=>clean(v).normalize('NFKC').toLowerCase().replaceAll('ё','е').replace(/\s+/g,' ');
 export const number=(v)=>{
- const s=clean(v).replace(/[\s\u00a0\u202f]+/gu,'').replace(',','.');
+ let s=clean(v).replace(/[\s\u00a0\u202f]+/gu,'');
+ if(/^\d{1,3}(?:,\d{3})+\.\d+$/u.test(s))s=s.replaceAll(',','');
+ else if(/^\d{1,3}(?:\.\d{3})+,\d+$/u.test(s))s=s.replaceAll('.','').replace(',','.');
+ else s=s.replace(',','.');
  return /^(?:\d+(?:\.\d+)?|\.\d+)$/.test(s)&&Number.isFinite(+s)?+s:NaN;
 };
 export const units=['кг','л','шт','уп'];
@@ -35,7 +38,7 @@ export function validate(d){
  }
  return '';
 }
-const n='\\d+(?:[.,]\\d+)?';
+const n='(?:\\d{1,3}(?:[ \u00a0\u202f]\\d{3})+|\\d+)(?:[.,]\\d+)?';
 const patterns=[
  new RegExp('^(.+?)\\s+('+n+')\\s*(кг|л|шт\\.?|уп\\.?)\\s+('+n+')\\s+('+n+')\\s*$','iu'),
  new RegExp('^(.+?)\\s+(кг|л|шт\\.?|уп\\.?)\\s*('+n+')\\s+('+n+')\\s+('+n+')\\s*$','iu')
@@ -44,7 +47,7 @@ export function parseScan(text){
  const source=clean(text).slice(0,35000),lines=source.split(/\r?\n/u).map(clean).filter(Boolean);
  const vendor=source.match(/(?:^|\n)\s*(?:поставщик|грузоотправитель)\s*[:：]\s*([^\n]+)/iu)?.[1]?.trim()||'';
  const bill=source.match(/(?:накладн\S*|упд)[^\n№]{0,40}(?:№|N[o°]?)\s*([\p{L}\p{N}][\p{L}\p{N}/.-]{0,38})/iu);
- const dateMatch=source.match(/(?:\bот|дата\s*:)\s*(\d{1,2})[./-](\d{1,2})[./-](20\d{2})/iu)||source.match(/(\d{1,2})\.(\d{1,2})\.(20\d{2})/u);
+ const dateMatch=source.match(/(?:^|[\s,])(?:от|дата\s*:)\s*(\d{1,2})[./-](\d{1,2})[./-](20\d{2})/iu)||source.match(/(\d{1,2})\.(\d{1,2})\.(20\d{2})/u);
  const candidateDate=dateMatch?[dateMatch[3],dateMatch[2].padStart(2,'0'),dateMatch[1].padStart(2,'0')].join('-'):'';
  const expected=source.match(/(?:^|\n)\s*(?:всего к оплате|сумма к оплате|итого)\s*[:|]?\s*([\d \u00a0]+(?:[.,]\d{1,2})?)\s*(?:₽|руб\.?|$)/imu)?.[1]?.trim()||'';
  const rows=[];

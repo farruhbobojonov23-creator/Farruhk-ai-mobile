@@ -1,4 +1,5 @@
-import {clean,key,number,units,money,fmt,localDate,dateLabel,invoiceKey,itemKey,emptyRow,rowData,validate,parseScan,purchases,latestByVendor,vendorChanges,windowFrom} from './journal-core.mjs?v=1';
+import {clean,key,number,units,money,fmt,localDate,dateLabel,invoiceKey,itemKey,emptyRow,rowData,validate,parseScan,purchases,latestByVendor,vendorChanges,windowFrom} from './journal-core.mjs?v=2';
+import {parseInvoiceOcr, previewCandidate, wipeGrid, deskew, isEastWest} from './scan-table.mjs?v=2';
 const $=id=>document.getElementById(id);
 const elem=(tag,text='',cls='')=>{const x=document.createElement(tag);x.textContent=text;x.className=cls;return x;};
 const byIdb=(req)=>new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
@@ -24,7 +25,7 @@ function card(title,detail,klass='card'){
 function stat(host,label,value){const x=elem('div','','card');x.append(elem('small',label),elem('strong',value));host.append(x)}
 function summaryTotal(invoice){return invoice.rows.reduce((n,r)=>n+rowData(r).sum,0);}
 function currentPeriod(period){const start=windowFrom(period),today=localDate();return cache.filter(d=>!start||(d.date>=start&&d.date<=today));}
-const clearPhoto=()=>{if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl='';photo=null;$('preview').removeAttribute('src');};
+const clearPhoto=()=>{if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl='';photo=null;$('preview').removeAttribute('src');$('zoomedPhoto').removeAttribute('src');};
 function refreshSuggestions(){
  const vendors=[...new Set(cache.map(d=>d.vendor))].sort((a,b)=>a.localeCompare(b,'ru'));
  $('vendors').replaceChildren();
@@ -108,7 +109,7 @@ $('journalPeriod').onchange=paintJournal;$('pricePeriod').onchange=$('priceItem'
 function field(host,name,opt={}){
  const label=elem('label',name);const input=opt.options?elem('select'):elem('input');
  input.setAttribute('aria-label',name);
- if(opt.options)for(const n of opt.options)option(input,n,n);
+ if(opt.options){if(opt.value==='')option(input,'','Выберите');for(const n of opt.options)option(input,n,n);}
  if(opt.numeric)input.inputMode='decimal';
  if(opt.max)input.maxLength=opt.max;
  input.value=opt.value??'';label.append(input);host.append(label);return input;
@@ -122,6 +123,7 @@ function redrawRows(){
   const qty=field(cells,'Количество',{value:r.qty,numeric:true}),unit=field(cells,'Единица',{value:r.unit,options:units});
   const sum=field(cells,'Сумма строки, ₽',{value:r.sum,numeric:true}),pack=field(cells,'Вес одной упаковки, кг',{value:r.pack,numeric:true});
   const info=elem('p','','sub');x.append(cells,info);
+  if(r.ttnGross)x.append(elem('p','Вес брутто в накладной: '+fmt(r.ttnGross)+' кг. В цену за единицу он не входит.','sub'));
   const confirm=elem('label','','reviewline'),check=elem('input');check.type='checkbox';check.checked=!r.review;
   if(r.review||r.mismatch){
    confirm.append(check,document.createTextNode(r.mismatch?'В исходной строке суммы не сошлись. Я сверил цифры.':'Я сверил строку с накладной.'));x.append(confirm);
@@ -131,7 +133,7 @@ function redrawRows(){
    Object.assign(r,{name:name.value,qty:qty.value,unit:unit.value,sum:sum.value,pack:pack.value});
    pack.parentElement.hidden=r.unit!=='уп';
    const v=rowData(r);
-   info.textContent=Number.isFinite(v.price)&&v.converted>0?(fmt(v.converted)+' '+v.base+' · '+money(v.price)+'/'+v.base):'Цена за единицу появится после ввода количества и суммы.';
+   info.textContent=v.base&&Number.isFinite(v.price)&&v.converted>0?(fmt(v.converted)+' '+v.base+' · '+money(v.price)+'/'+v.base):'Цена за единицу появится после ввода количества и суммы.';
    subtotal();
   }
   for(const input of [name,qty,unit,sum,pack])input.addEventListener('input',bind);
@@ -143,7 +145,7 @@ function subtotal(){
 }
 function reset(){
  ++generation;clearPhoto();rows=[emptyRow()];$('invoice').reset();$('camera').value=$('file').value='';
- $('date').value=localDate();$('figure').hidden=true;$('ocrDetails').hidden=true;$('readPhoto').hidden=true;
+ $('date').value=localDate();$('figure').hidden=true;$('ocrDetails').hidden=true;$('readPhoto').hidden=true;$('cropChoice').hidden=true;$('scanCandidates').hidden=true;$('scanCandidates').replaceChildren();
  $('scanStatus').textContent='Фото обрабатывается на устройстве. Сверяйте распознанные строки.';state('');redrawRows();
 }
 function openInvoice(withCamera=false){
@@ -154,6 +156,8 @@ $('manual').onclick=()=>openInvoice(false);
 $('cancel').onclick=()=>{if(saving)return;$('editor').close();};
 $('editor').addEventListener('close',()=>{++generation;clearPhoto();});
 $('editor').addEventListener('cancel',e=>{if(saving)e.preventDefault()});
+$('zoomPhoto').onclick=()=>{if(!photoUrl)return;$('zoomedPhoto').src=photoUrl;$('photoZoom').showModal();};
+$('closeZoom').onclick=()=>$('photoZoom').close();
 $('useCamera').onclick=()=>$('camera').click();
 $('browsePhoto').onclick=()=>$('file').click();
 $('addRow').onclick=()=>{rows.push(emptyRow());redrawRows();$('editorRows').lastElementChild?.querySelector('input')?.focus();};
@@ -163,7 +167,7 @@ for(const id of ['camera','file'])$(id).addEventListener('change',e=>{
   $('scanStatus').textContent='Выберите JPEG, PNG или WebP до 18 МБ.';return;
  }
  ++generation;clearPhoto();photo=f;photoUrl=URL.createObjectURL(photo);
- $('preview').src=photoUrl;$('photoName').textContent=photo.name;$('figure').hidden=false;$('readPhoto').hidden=false;
+ $('preview').src=photoUrl;$('photoName').textContent=photo.name;$('figure').hidden=false;$('readPhoto').hidden=false;$('cropChoice').hidden=false;$('scanCandidates').hidden=true;$('scanCandidates').replaceChildren();
  $('scanStatus').textContent='Фото добавлено. Нажмите «Распознать» или заполните поля вручную.';
 });
 function library(){
@@ -176,14 +180,57 @@ function library(){
  }).catch(e=>{ocrLib=null;throw e;});
  return ocrLib;
 }
-async function ocrImage(file){
+async function ocrImage(file,portion=1,enhance=false){
  const img=await createImageBitmap(file);
  try{
-  const s=Math.min(1,2200/Math.max(img.width,img.height)),c=elem('canvas');
-  c.width=Math.max(1,Math.round(img.width*s));c.height=Math.max(1,Math.round(img.height*s));
-  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
-  return c;
+  const srcH=Math.ceil(img.height*portion),s=Math.min(1.7,(enhance?2650:2200)/Math.max(img.width,srcH)),c=elem('canvas');
+  const w=Math.max(1,Math.round(img.width*s)),h=Math.max(1,Math.round(srcH*s));c.width=w+24;c.height=h+24;
+  const g=c.getContext('2d',{willReadFrequently:enhance});g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+  g.imageSmoothingQuality='high';if(enhance)g.filter='grayscale(1) contrast(1.22) brightness(1.05)';
+  g.drawImage(img,0,0,img.width,srcH,12,12,w,h);g.filter='none';
+  const straight=deskew(c);return enhance?wipeGrid(straight):straight;
  }finally{img.close();}
+}
+async function regionalOcr(worker,photo){
+ const img=await createImageBitmap(photo);
+ async function slice(x,y,w,h,numbers){
+  const c=elem('canvas');const iw=Math.round(img.width*w),ih=Math.round(img.height*h);
+  c.width=iw*3+24;c.height=ih*3+24;
+  const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+  g.filter='grayscale(1) contrast(1.45) brightness(1.08)';g.imageSmoothingQuality='high';
+  g.drawImage(img,Math.floor(img.width*x),Math.floor(img.height*y),iw,ih,12,12,iw*3,ih*3);g.filter='none';
+  await worker.setParameters({tessedit_pageseg_mode:7,tessedit_char_whitelist:numbers?'0123456789.,/-':''});
+  const r=await worker.recognize(wipeGrid(c));return clean(r.data.text);
+ }
+ try{
+  const dateText=await slice(.774,.105,.10,.018,true);
+  const numText=await slice(.598,.1065,.110,.019,true);
+  const unitText=await slice(.401,.382,.029,.018,false);
+  const kilo=/(?:^|[^\p{L}])[кk][гgr](?=$|[^\p{L}])/iu.test(unitText)||clean(await slice(.447,.381,.027,.019,true))==='166';
+  const sumText=await slice(.537,.377,.062,.021,true);
+  const qtyText=await slice(.609,.374,.060,.023,true);
+  const grossText=await slice(.686,.373,.053,.022,true);
+  const totalText=await slice(.574,.438,.075,.019,true);
+  const amount=(x)=>x.match(/(?:\d{1,3}(?:[, .]\d{3})+|\d{2,})[.,]\d{2}(?![\d.,])/u)?.[0]||'';
+  const weight=(x)=>x.match(/\d+[.,]\d{3}(?![\d.,])/u)?.[0]||'';
+  const m=dateText.match(/(\d{2})[./-](\d{2})[./-](20\d{2})/);
+  const n=numText.match(/\d{8,14}\s*\/\s*\d{1,3}/)?.[0]?.replace(/\s+/g,'')||'';
+  return {date:m?[m[3],m[2],m[1]].join('-'):'',num:n,
+   unit:kilo?'кг':'',sum:amount(sumText),qty:weight(qtyText),gross:weight(grossText),total:amount(totalText)};
+ }finally{img.close();}
+}
+function candidateButtons(found){
+ const target=$('scanCandidates');target.replaceChildren();target.hidden=!found.length;
+ if(!found.length)return;
+ target.append(elem('h3','Строки для ручной сверки'),elem('p','Нажмите на строку, чтобы перенести её в форму. Неподтверждённые суммы остаются пустыми.','sub'));
+ for(const line of found){
+  const b=button(line,()=>{
+   const r=previewCandidate(line);
+   rows=rows.filter(x=>clean(x.name)||clean(x.qty)||clean(x.sum));
+   rows.push(r);redrawRows();b.disabled=true;
+   $('editorRows').lastElementChild?.scrollIntoView({block:'nearest'});
+  });target.append(b);
+ }
 }
 $('readPhoto').onclick=async()=>{
  if(!photo||scanning)return;
@@ -191,23 +238,48 @@ $('readPhoto').onclick=async()=>{
  const current=()=>gen===generation&&$('editor').open&&!expired;
  $('scanStatus').textContent='Загружается распознавание. Фото не отправляется на сервер.';
  const run=async()=>{
-  const T=await library(), image=await ocrImage(source);
+  const T=await library(), choice=$('crop').value;
+  const portion=choice==='top72'?.72:choice==='top55'?.55:1;
+  const image=await ocrImage(source,portion,choice!=='auto');
   if(!current())return;
   worker=await T.createWorker(['rus','eng'],1,{corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@6.0.0',workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/worker.min.js',
    logger:m=>{if(current()&&m.status==='recognizing text')$('scanStatus').textContent='Распознаю накладную: '+Math.floor(m.progress*100)+'%';}});
   if(!current()){await worker.terminate();worker=null;return;}
-  const {data}=await worker.recognize(image);
+  const rec=async input=>(await worker.recognize(input,{}, {text:true,blocks:true})).data;
+  const main=await rec(image);
   if(!current())return;
-  const got=parseScan(data.text);$('rawText').value=got.source;$('ocrDetails').hidden=!got.source;
+  let fields=null,got=parseInvoiceOcr(main);
+  if(got.ttn&&isEastWest(main)){
+   $('scanStatus').textContent='Проверяю сумму и количество по колонкам накладной…';
+   fields=await regionalOcr(worker,source);
+   if(!current())return;
+   got=parseInvoiceOcr(main,fields);
+  }
+  if(!got.rows.length&&choice==='auto'){
+   $('scanStatus').textContent='Проверяю колонки и убираю линии таблицы…';
+   await worker.setParameters({tessedit_pageseg_mode:11,preserve_interword_spaces:'1',tessedit_char_whitelist:''});
+   const extra=await rec(await ocrImage(source,.74,true));
+   if(!current())return;
+   let alt=parseInvoiceOcr(extra,fields||{});
+   if(alt.ttn&&!fields){
+    fields=await regionalOcr(worker,source);
+    if(!current())return;
+    alt=parseInvoiceOcr(extra,fields);
+   }
+   got=(alt.ttn||got.ttn)?(alt.ttn?alt:got):{vendor:got.vendor||alt.vendor,num:got.num||alt.num,date:got.date||alt.date,expected:got.expected||alt.expected,
+    rows:alt.rows,source:alt.source||got.source,candidates:[...new Set([...alt.candidates,...got.candidates])].slice(0,14)};
+  }
+  $('rawText').value=got.source;$('ocrDetails').hidden=!got.source;
+  candidateButtons(got.candidates);
   for(const k of ['vendor','num','date','expected'])if(got[k]&&(!$(k).value||k==='date'&&$(k).value===localDate()))$(k).value=got[k];
   if(got.rows.length){
    const manual=rows.filter(r=>clean(r.name)||clean(r.qty)||clean(r.sum));
    const seen=new Set(manual.map(r=>JSON.stringify([key(r.name),number(r.qty),number(r.sum)])));
    rows=[...manual,...got.rows.filter(r=>!seen.has(JSON.stringify([key(r.name),number(r.qty),number(r.sum)])))];redrawRows();
    $('scanStatus').textContent='Найдено строк: '+got.rows.length+'. Сверьте их с фото. Остальные позиции при необходимости добавьте вручную.';
-  }else $('scanStatus').textContent='Текст прочитан, но строки не удалось надёжно разделить. Откройте текст и перенесите позиции вручную.';
+  }else $('scanStatus').textContent='Таблица не читается целиком. Попробуйте выбрать верхнюю часть листа или перенесите строки для сверки.';
  };
- try{await Promise.race([run(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('time')),115000);})]);}
+ try{await Promise.race([run(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('time')),145000);})]);}
  catch(e){if(current())$('scanStatus').textContent='С фото не удалось распознать позиции. Выберите более чёткое фото или введите строки вручную.';expired=true;}
  finally{clearTimeout(timer);if(worker)await worker.terminate().catch(()=>{});scanning=false;$('readPhoto').disabled=false;}
 };
