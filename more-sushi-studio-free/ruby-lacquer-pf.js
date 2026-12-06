@@ -191,7 +191,7 @@
  const printCss=`
  *{box-sizing:border-box} @page{size:A4;margin:0} html,body{margin:0;padding:0;background:#fff;color:#40232b}
  body{font:12px/1.26 system-ui,Arial,sans-serif;overflow-wrap:anywhere;-webkit-print-color-adjust:exact;print-color-adjust:exact}
- .rl-sheet{width:210mm;min-height:296.8mm;margin:0 auto;padding:7mm 8mm 6mm;display:flex;flex-direction:column;gap:7px}
+ .rl-sheet{width:210mm;min-height:296mm;margin:0 auto;padding:7mm 8mm 6mm;display:flex;flex-direction:column;gap:7px}
  .rl-mast{display:flex;justify-content:space-between;align-items:center;gap:8px}
  .rl-head,.rl-sign{position:relative;background:#fffcf6;border:1px solid #c9b8a2;border-radius:0}
  .rl-head{padding:10px 15px 12px;border-left:7px solid #aa8b64}
@@ -260,8 +260,9 @@
  fr.addEventListener('load',()=>{
   const doc=fr.contentDocument,sheet=doc?.querySelector('.rl-sheet');if(!sheet)return;
   const height=()=>sheet.getBoundingClientRect().height;
-  if(height()>1123)doc.documentElement.classList.add('compact');
-  const ok=height()<=1123;bp.disabled=!ok;resize();
+  const pageBudget=296.5*96/25.4;
+  if(height()>pageBudget)doc.documentElement.classList.add('compact');
+  const ok=height()<=pageBudget;bp.disabled=!ok;resize();
   stat.textContent=ok?'✓ 1 лист А4 · '+(doc.documentElement.classList.contains('compact')?'компактный':'обычный'):'⚠ Текст не помещается на один А4. Сократите длинные поля или лишние строки.';
  });
  const openPreview=()=>{

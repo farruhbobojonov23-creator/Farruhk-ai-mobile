@@ -85,7 +85,7 @@ test('Ruby Lacquer PF ships without replacing the four ready-dish templates',()=
  assert.match(ruby,/d\.docType30==='pf'/);
  assert.match(ruby,/type30\.value==='pf'/);
  assert.match(ruby,/if\(isPf\(\)&&data\.enabled\)/);
- assert.match(readFileSync(new URL('./index.html',import.meta.url),'utf8'),/ruby-lacquer-pf\.js\?v=139/);
+ assert.match(readFileSync(new URL('./index.html',import.meta.url),'utf8'),/ruby-lacquer-pf\.js\?v=140/);
  assert.equal((js.match(/const themes=\[\['gold','White Gold'/g)||[]).length,1);
 });
 

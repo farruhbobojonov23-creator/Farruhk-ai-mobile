@@ -4,6 +4,8 @@ on:
     branches:
       - feature/moresushi-arctic-motion-home-20261206
       - fix/moresushi-motion-header-20261206
+      - fix/moresushi-satin-finish-20261206
+      - release/moresushi-satin-ivory-140
   workflow_dispatch:
 permissions:
   contents: read
