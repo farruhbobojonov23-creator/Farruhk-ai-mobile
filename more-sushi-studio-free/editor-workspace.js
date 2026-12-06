@@ -81,7 +81,7 @@
   const canonical=field(key),alias=make('textarea','screen-only ttk-alias179');
   alias.id='ttkStorage179-'+key;alias.rows=2;alias.setAttribute('aria-label',label);
   canonical.after(alias);canonical.classList.add('ttk-canonical179');
-  alias.addEventListener('input',()=>{canonical.value=alias.value;canonical.dispatchEvent(new Event('input',{bubbles:true}));});
+  alias.addEventListener('input',()=>{const saved=handling?.separate?.(canonical.value);canonical.value=alias.value+(saved?'\n\nОтдельно о компонентах: '+saved:'');canonical.dispatchEvent(new Event('input',{bubbles:true}));});
   aliases.set(key,alias);
  }
  function aliasValue(key){
@@ -90,7 +90,7 @@
   if(key==='life'&&handling.repeatsSale(value,field('sale').value))return '';
   if(key==='temp'&&handling.componentTemp(value))return '';
   if(key==='storage'&&(handling.componentStorage(value)||handling.packagingOnly(value)))return '';
-  return value;
+  return key==='life'&&handling.compactLife?handling.compactLife(value,field('temp').value):handling.first?.(value)??value;
  }
  function syncHandling(){
   if(!handling||!isDish()||!storageView)return;
@@ -109,7 +109,7 @@
   packRow.hidden=!showPack;
   storageRows.get('transport').hidden=!showTransport;
   groupTransfer.hidden=!(showPack&&showTransport);
-  const components=[handling.componentTemp(legacyTemp)?legacyTemp:'',handling.componentStorage(legacyStorage)?legacyStorage:''].filter(Boolean).join(' ');
+  const components=[handling.separate?.(legacyTemp)||(handling.componentTemp(legacyTemp)?legacyTemp:''),handling.separate?.(legacyStorage)||(handling.componentStorage(legacyStorage)?legacyStorage:'')].filter(Boolean).join(' ');
   if(legacyBody.textContent!==components)legacyBody.textContent=components;
   legacyRow.hidden=!components;
  }

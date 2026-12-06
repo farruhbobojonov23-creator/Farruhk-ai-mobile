@@ -5,6 +5,14 @@
  const readyStorageHeading='Подача, реализация и хранение';
  const text179=v=>String(v??'').trim();
  const mode179=v=>['hall','takeaway','delivery','both'].includes(v)?v:'';
+ const first183=v=>text179(v).split(/\n+\s*Отдельно о компонентах:\s*/iu)[0].trim();
+ const separate183=v=>text179(v).split(/\n+\s*Отдельно о компонентах:\s*/iu).slice(1).join(' ').trim();
+ const pending183=f=>['life','temp','storage'].find(k=>/^На проверку(?:[,:]|\s|$)/iu.test(text179(f[k])))||'';
+ const range183=v=>first183(v).match(/\+\s*(\d+)\s*(?:…|\.\.\.|[–—-]|до)\s*\+\s*(\d+)\s*°\s*[CС]/iu)?.slice(1).join(':')||'';
+ const compactLife183=(life,temp)=>{
+  const value=first183(life), range=range183(temp);
+  return range&&range===range183(life)?value.replace(/\s+при (?:температуре\s+)?\+\s*\d+\s*(?:…|\.\.\.|[–—-]|до)\s*\+\s*\d+\s*°\s*[CС](\s*\.?\s*)$/iu,'.'):value;
+ };
  const normal179=s=>text179(s).toLowerCase().replace(/[.!]+$/,'').replace(/\s+/g,' ');
  const repeatsSale179=(life,sale)=>{
   const l=normal179(life),r=normal179(sale);
@@ -20,6 +28,7 @@
  const missing179=(f,mode)=>{
   const notStored=/^(?:готов(?:ую|ый|ое) (?:порцию|ролл|блюдо) )?не хранить\.?$/iu.test(text179(f.life));
   if(!text179(f.sale))return 'sale';
+  if(pending183(f))return pending183(f);
   if(!notStored){
    if(!text179(f.life)||repeatsSale179(f.life,f.sale))return 'life';
    if(!text179(f.temp)||componentTemp179(f.temp))return 'temp';
@@ -38,7 +47,9 @@
   if(!existing||normal179(existing)===normal179(coldRelease181))return coldRelease181;
   // The standard language never erases a more restrictive instruction already written on the card.
   const extra=existing.replace(/реализовать в пределах (?:установленного )?срока годности с соблюдением холодовой цепи[.!]?/giu,'').trim();
-  return [coldRelease181,extra].filter(Boolean).join(' ');
+  if(/собрать под заказ и отпустить сразу|отпускать сразу после сборки/iu.test(extra))return extra;
+  const unique=extra.replace(/(?:^|(?<=\s))соблюдать холодовую цепь[.!]?\s*/giu,'').trim();
+  return [coldRelease181,unique].filter(Boolean).join(' ');
  }
  const heated182=category=>/^(?:запеч[её]нные\s+роллы|темпура|горячие\s+роллы|роллы\s+темпура)$/iu.test(text179(category));
  const gunkan182=category=>/^гунканы$/iu.test(text179(category));
@@ -67,7 +78,7 @@
   const saved=text179(f.sale),extra=saved.replace(/^отпускать горячим сразу(?: после приготовления)?[.!]?/iu,'').trim();
   return extra&&/^(?:не |проверьте|проверить|пода(?:вать|ть) отдельно)/iu.test(extra)?hotRelease182+' '+extra:hotRelease182;
  }
- window.readyHandling179=Object.freeze({heading:readyStorageHeading,mode:mode179,repeatsSale:repeatsSale179,packagingOnly:packagingOnly179,componentTemp:componentTemp179,componentStorage:componentStorage179,isCold:coldRoll181,profile:profile182,canShowStorage:canShowStorage182,displaySale:displaySale181,coldTransport:coldTransport181,showPack:showPack179,showTransport:showTransport179,missing:missing179});
+ window.readyHandling179=Object.freeze({first:first183,separate:separate183,pending:pending183,compactLife:compactLife183,heading:readyStorageHeading,mode:mode179,repeatsSale:repeatsSale179,packagingOnly:packagingOnly179,componentTemp:componentTemp179,componentStorage:componentStorage179,isCold:coldRoll181,profile:profile182,canShowStorage:canShowStorage182,displaySale:displaySale181,coldTransport:coldTransport181,showPack:showPack179,showTransport:showTransport179,missing:missing179});
  const theme=$('theme'), editor=$('editor'), tiles=$('tiles');
  if(!theme||!editor||!tiles)return;
  const picker=()=>document.querySelector('.template-picker48');
@@ -280,17 +291,17 @@
  const rubyTile=(label,value,empty='—')=>'<div class="rb-tile"><strong>'+esc(label)+'</strong><p>'+(given(value)?safeDecor(value):esc(empty))+'</p></div>';
  function rubyStorage(d){
   const f=d.fields||{},confirmed=canShowStorage182(f,d.storageConfirmed===true), mode=mode179(d.readyDispatchMode179);
-  const life=given(f.life),noStorage=/^(?:готов(?:ую|ый|ое) (?:порцию|ролл|блюдо) )?не хранить\.?$/iu.test(life);
+  const life=compactLife183(f.life,f.temp),noStorage=/^(?:готов(?:ую|ый|ое) (?:порцию|ролл|блюдо) )?не хранить\.?$/iu.test(life);
   const printableTerm=!repeatsSale179(life,f.sale)&&(confirmed||noStorage)?life:'';
   const profile=profile182(f),term=profile==='hot'&&confirmed&&printableTerm&&!noStorage?'Для охлаждённой продукции: '+printableTerm:printableTerm;
-  const temp=confirmed&&!noStorage&&!componentTemp179(f.temp)?given(f.temp):'';
-  const conditions=confirmed&&!noStorage&&!componentStorage179(f.storage)&&!packagingOnly179(f.storage)?given(f.storage):'';
+  const temp=confirmed&&!noStorage&&!componentTemp179(f.temp)?first183(f.temp):'';
+  const conditions=confirmed&&!noStorage&&!componentStorage179(f.storage)&&!packagingOnly179(f.storage)?first183(f.storage):'';
   const storage=[
    term?para('Срок годности',term):'',
    temp?para('Температура',temp):'',
    conditions?para('Условия',conditions):''
   ].filter(Boolean).join('');
-  const pack=Object.hasOwn(d,'readyPackaging179')?given(d.readyPackaging179):packagingOnly179(f.storage)?given(f.storage):'';
+  const pack=Object.hasOwn(d,'readyPackaging179')?given(d.readyPackaging179):packagingOnly179(f.storage)?first183(f.storage):'';
   const fallback=profile==='hot'?hotTransport182:profile==='cold'?coldTransport181:'';
   const packaging=showPack179(mode,pack)?pack:'', transport=showTransport179(mode,f.transport)?given(f.transport)||fallback:'';
   const group=(title,body)=>'<div class="rb-tile rb-handling179"><strong>'+esc(title)+'</strong>'+body+'</div>';
