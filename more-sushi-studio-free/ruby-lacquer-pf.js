@@ -198,7 +198,7 @@
   const mass=num=>Number.isFinite(+num)&&num!==''&&num!=null?Number(num).toLocaleString('ru-RU')+' г':'—';
   const nutrientsOrigin=String(f.quality||'').match(/(?:^|\n)Источник КБЖУ:\s*([^\n]+)/u);
   const kitchenQuality=nutrientsOrigin?String(f.quality).replace(nutrientsOrigin[0],'').trim():f.quality;
-  const allergenList=(d.allergens||[]).join(', ');
+  const allergenList=[...new Set((d.allergens||[]).map(v=>String(v||'').trim()).filter(Boolean))];
   const declaredTraces=String(f.traces||'').match(/(?:^|\n)\s*(?:Может содержать следы|Заявленные следы)\s*:\s*([^\n]+)/iu)?.[1]?.trim();
   const nutrition=multi?(d.outputs30||[]).filter(x=>x.name||x.mass).map(x=>[x.name,x.data?.kcal,x.data?.p,x.data?.f,x.data?.c]):[[f.title,f.kcal,f.p,f.f,f.c]];
   const cards=(steps.length?steps:[[null,null,null,null]]).map(([label,action,param,fact],i)=>'<section class="rl-stage rl-stage-tone-'+(i%4+1)+'"><h3><span>'+String(i+1)+'</span>'+P(label)+'</h3><p class="rl-stage-action">'+printText(action)+'</p>'+((param||fact)?'<div class="rl-stage-notes">'+(param?keyVal('Параметр:',param,'sapphire'):'')+(fact?keyVal('Факт / замер:',fact,'jade'):'')+'</div>':'')+'</section>');
@@ -215,8 +215,10 @@
    '<div class="rl-pair rl-care"><section class="rl-box rl-storage"><h2>Оформление, отпуск и хранение</h2>'+keyVal('Упаковка и хранение:',f.storage,'jade')+keyVal('Температура / срок:',storageLine,'sapphire')+keyVal('Подача и реализация:',f.sale,'plum')+keyVal('Транспортировка:',f.transport,'ochre')+'</section>'+
    '<section class="rl-box rl-safety"><h2>Качество и безопасность</h2>'+keyVal('Органолептика:',[f.organ0,f.organ1,f.organ2,f.organ3].filter(Boolean).join(' · '),'jade')+keyVal('Микробиология:',r.micro,'plum')+keyVal('Контроль:',[kitchenQuality,f.safety,r.safetyBasis].filter(Boolean).join(' · '),'burgundy')+'</section></div>'+
    '<div class="rl-pair rl-facts">'+
-   grid('Пищевая ценность на 100 г',['Продукт','ккал','Б, г','Ж, г','У, г'],nutrition,'rl-nut','<div class="rl-table-note">'+keyVal('Источник КБЖУ:',r.nutritionSource||nutrientsOrigin?.[1]||'Расчёт по рецептуре и пищевой ценности ингредиентов.','jade')+'</div>')+
-   labelGrid('Аллергены',[['Содержит',allergenList,'burgundy'],['Может содержать следы',declaredTraces,'ochre'],['Источник',r.allergenSource||'Состав ингредиентов.','sapphire']].filter(([,value])=>String(value||'').trim()),'rl-all')+'</div>'+
+   grid('Пищевая ценность на 100 г',['Продукт','ккал','Б, г','Ж, г','У, г'],nutrition,'rl-nut')+
+   '<section class="rl-box rl-all"><h2>Аллергены</h2><div class="rl-all-content">'+
+    (allergenList.length?'<strong>Содержит</strong><ul>'+allergenList.map(x=>'<li>'+E(x)+'</li>').join('')+'</ul>':'')+
+    (declaredTraces?keyVal('Может содержать следы:',declaredTraces,'ochre'):'')+'</div></section></div>'+
    '<div class="rl-pair rl-signs">'+nameLine(r.author||f.author,r.authorRole,'Разработал','rl-author')+nameLine(r.approver||f.approver,r.approverRole,'Утверждаю','rl-approver')+'</div>'+
    '<footer><span>Море Суши · ГОСТ 31987-2012, § 5.3 · СанПиН 2.3/2.4.4282-26</span>'+(party?'<span class="rl-party-record"><b>Партия:</b> '+E(party)+'</span>':'')+'</footer></article>';
  }
@@ -338,6 +340,11 @@ License: OFL-1.1
  .rl-box th,.rl-box td{text-align:left;vertical-align:top;padding:3px 5px;border-right:2px solid #383d46;border-bottom:2px solid #383d46;white-space:pre-line}
  .rl-box th{background:#f3f5f8;color:#161616;font-weight:800}.rl-box td:last-child,.rl-box th:last-child{border-right:0}.rl-box tr:last-child td,.rl-box tr:last-child th[scope=row]{border-bottom:0}
  .rl-box .rl-label-grid th{width:30%;border-right:2px solid #383d46}
+ .rl-all{display:flex;flex-direction:column}.rl-all-content{display:grid;align-content:center;flex:1;text-align:center;padding:1.2mm 2mm}
+ .rl-all-content>strong{font-size:8pt;color:var(--ink);letter-spacing:.08em;text-transform:uppercase}
+ .rl-all-content ul{display:flex;justify-content:center;flex-wrap:wrap;gap:.5mm .7mm;list-style:none;margin:.65mm 0 0;padding:0}
+ .rl-all-content li{padding:.26mm 1.4mm;border:1px solid #b37781;border-radius:15px;background:#fff2f4;color:#722e36;font-size:8.5pt;font-weight:700;overflow-wrap:anywhere;min-width:0}
+ .rl-nut :is(th,td):not(:first-child){font-size:8.7pt;padding-inline:.65mm;white-space:normal;overflow-wrap:anywhere}
  .rl-recipe th:first-child{width:49%}.rl-nut th:first-child{width:39%}
  .rl-recipe td:not(:first-child),.rl-nut td:not(:first-child){font-variant-numeric:tabular-nums;font-weight:700}
  .rl-process h2{border:1.25px solid var(--line);border-left-width:4px;border-radius:10px;margin-bottom:5px;font-size:15px}

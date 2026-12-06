@@ -33,16 +33,12 @@ td:last-child,th:last-child{border-right:0}
 tr:last-child td{border-bottom:0}
 th:first-child,td:first-child{text-align:left}
 .num{text-align:center;white-space:nowrap}
-.table-note{padding:1.55mm 3mm;border-top:1px solid #667b92;font-size:9pt}
 .bar{border:1.2px solid var(--line);border-radius:8px;padding:1.35mm 3mm}
 .tech{align-items:stretch;gap:2mm 2.7mm}
 .step{border:1.2px solid var(--line);border-radius:9px;overflow:hidden;padding:1.5mm 2.7mm;color:#172539;font-size:10pt;line-height:1.25}
 .step h3{font-weight:900;color:var(--ink);display:flex;align-items:center;gap:2mm;font-size:11pt;margin-bottom:1mm}
 .step i{font-style:normal;display:grid;place-items:center;border-radius:50%;width:6mm;height:6mm;background:var(--wash);border:1px solid var(--line);color:var(--ink);font-weight:900;flex:none}
 .step p{padding-left:8mm}
-.nutri td{font-size:12pt;font-weight:900;color:#1b5c4a}
-.all th{font-size:8.6pt;text-align:left}
-.all :is(th,td){padding:1.05mm 1.65mm}
 .sign td{height:7mm}
 .footer{margin-top:auto;border-top:1.2px solid #5f738a;padding-top:1.6mm;color:#425971;font-size:8.2pt;display:flex;justify-content:space-between;gap:3mm}
 
@@ -66,18 +62,15 @@ th:first-child,td:first-child{text-align:left}
 .step{padding:1.35mm 2.4mm;line-height:1.21}
 .step h3{margin-bottom:.7mm}
 .in{padding:1.55mm 2.7mm}.in p+p{margin-top:1.05mm}
-thead th:first-child,.all th{text-align:center}
+thead th:first-child{text-align:center}
 .pill{display:flex;gap:1.6mm;align-items:center;background:#e4eeff;border-color:#3a5d97}
 .pill strong{color:#123b7b}
 .date-field{height:6.6mm;background:var(--wash)}
 .sign td{height:7mm}.sign td:nth-child(2){background:#f9fbff;text-align:center}
-.table-note{padding:1.2mm 2.6mm}
 .footer{font-size:7.8pt;padding-top:1.15mm}
 
-.sheet{overflow-wrap:anywhere}.in,.step p,.table-note{white-space:pre-line}
+.sheet{overflow-wrap:anywhere}.in,.step p{white-space:pre-line}
 .numbers{font-variant-numeric:tabular-nums}
-.compact-facts .nutrition :is(th,td),.compact-facts .all :is(th,td){padding-block:.5mm}
-.compact-facts .nutrition .table-note{padding-block:.6mm}
 .compact .sheet{padding:6mm 9mm;gap:1.45mm;font-size:9.65pt;line-height:1.17}
 .compact .box>h2,.compact .bar{font-size:11.3pt;padding:.7mm 2mm}
 .compact .step{font-size:9.35pt;line-height:1.17;padding:1.1mm 2.2mm}.compact .step h3{font-size:10.5pt}
@@ -87,16 +80,34 @@ thead th:first-child,.all th{text-align:center}
 .dense .hero{min-height:0;padding:2mm 3mm}.dense h1{font-size:20pt}
 .dense .step{font-size:9.1pt;line-height:1.14}.dense .step h3{font-size:10.2pt}
 .dense .step h3 i{width:5mm;height:5mm}.dense .tech{row-gap:1.4mm}
-.dense table{font-size:9pt}.dense .all th{font-size:8.5pt}.dense .sign td{height:7mm}
+.dense table{font-size:9pt}.dense .sign td{height:7mm}
 .dense .in p+p{margin-top:.6mm}.dense .in{padding-block:1mm}
 .dense .metric b{font-size:15pt}
 /* Reserve legible signature cells even for longer imported recipes. */
-.dense .nutrition .table-note{font-size:8.6pt;padding-block:.45mm}
-.dense .nutrition .nutri td{font-size:10.6pt}
-.dense .all :is(th,td){padding-block:.35mm}
 .dense .hero{padding-block:1.55mm}
 .dense .in{padding-block:.65mm}
 .dense .step h3{margin-bottom:.45mm}
 .dense .sheet{gap:.95mm}
-.nutrition td:first-child{ text-align:center }
 .sign td.date-field{font-size:8.6pt;font-weight:800;font-variant-numeric:tabular-nums;padding-inline:.8mm;text-align:center}
+/* Clear, independent columns: units below headings, tabular figures and extra room for carbs. */
+.nutrition .nutrient-grid :is(th,td){text-align:center;white-space:normal;padding:.8mm .75mm;line-height:1.13}
+.nutrition .nutrient-grid th{font-size:8.5pt;background:#f0f7f3}
+.nutrition .nutrient-grid th small{display:block;color:#36594d;font-size:.81em;margin-top:.18mm}
+.nutrition .nutrient-grid td{font:800 9.8pt/1.18 Lato,"DejaVu Sans",sans-serif;font-variant-numeric:tabular-nums;color:#075443;overflow-wrap:anywhere}
+.nutrition .nutrient-grid td:first-child{font-size:8.4pt}
+.nutrition .basis-portion{background:#edf8f3}
+.allergens{display:flex;flex-direction:column}
+.allergens>.in{display:grid;place-items:center;flex:1;padding:1.25mm 2mm}
+.allergen-medallion{text-align:center;width:100%}
+.allergen-eyebrow{display:block;font-size:8pt;letter-spacing:.1em;text-transform:uppercase}
+.allergen-pills{list-style:none;padding:0;margin:.7mm 0 0;display:flex;flex-wrap:wrap;gap:.5mm .7mm;justify-content:center}
+.allergen-pills li{min-width:0;background:#fff2f5;border:1px solid #bd7c90;border-radius:20px;padding:.3mm 1.55mm;font-weight:800;font-size:8.7pt;color:#6b233b}
+.allergen-medallion p{font-size:8pt;margin-top:.75mm}
+.storage-badges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5mm;margin-bottom:.8mm}
+.storage-badges>div{border:1px solid #74a8b8;border-radius:6px;padding:.42mm 1.35mm;background:#eef8fc;display:flex;align-items:center;justify-content:space-between;gap:1mm;color:var(--ink)}
+.storage-badges span{font-size:7.5pt;font-weight:700}
+.storage-badges small{display:block;font-size:.86em;font-weight:600}
+.storage-badges b{font-size:10pt;white-space:nowrap;font-variant-numeric:tabular-nums}
+.compact-facts .nutrient-grid :is(th,td){padding-block:.52mm}
+.dense .nutrient-grid :is(th,td){padding-block:.36mm}
+.dense .storage-badges b{font-size:9.4pt}

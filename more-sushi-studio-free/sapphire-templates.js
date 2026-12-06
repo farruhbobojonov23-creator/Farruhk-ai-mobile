@@ -29,7 +29,7 @@
  const updateLabel=()=>{badge.textContent=options[type30.value==='pf'?1:0][1]};
  type30.addEventListener('change',updateLabel);
  const priorGo=go;go=function(...args){const r=priorGo.apply(this,args);updateLabel();return r};
- const sheetLink=new URL('./ready-dish-print.css?v=142',document.baseURI);
+ const sheetLink=new URL('./ready-dish-print.css?v=163',document.baseURI);
  let printCss;
  const css=()=>printCss??=(fetch(sheetLink).then(r=>{if(!r.ok)throw Error('Не удалось загрузить оформление А4.');return r.text()}).catch(err=>{printCss=null;throw err}));
  const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -50,17 +50,25 @@
  const markup=(row,cls='')=>'<tr class="'+cls+'">'+row.map((x,i)=>'<td class="'+(i?'num':'')+'">'+x+'</td>').join('')+'</tr>';
  const sign=(label,name,date,color)=>box(label,color,table(['ФИО / должность','Подпись','Дата'],['<tr><td>'+txt(name)+'</td><td></td><td class="num date-field">'+esc(dateRu(date)||'')+'</td></tr>'],[57,22,21]));
  const nutrientKeys=['kcal','p','f','c'];
- const nutrientHeaders=['Основа','ккал','Белки, г','Жиры, г','Углеводы, г'];
+ const nutrientTable=(rows)=>'<table class="nutrient-grid"><colgroup><col style="width:29%">'+[17,17,17,20].map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup><thead><tr>'+
+  ['Основа','Энергия','Белки','Жиры','Углеводы'].map((h,i)=>'<th scope="col">'+esc(h)+(i?'<small>'+esc(i===1?'ккал':'г')+'</small>':'')+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+ const allergenPanel=(items,traces)=>inner('<div class="allergen-medallion">'+(items.length?'<strong class="allergen-eyebrow">Содержит</strong><ul class="allergen-pills">'+items.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+
+  (traces?para('Может содержать следы',traces):'')+'</div>');
+ function storagePanel(f){
+  const life=given(f.life),temp=given(f.temp);
+  const preset=/^12\s*час(?:а|ов)?(?:\s+с момента приготовления)?(?:\s+при\s+\+2[.…–—-]+\+6\s*°[CС])?\.?$/iu.test(life);
+  if(!preset)return inner(para('Отпуск',f.sale)+para('Упаковка и хранение',f.storage)+para('Температура / срок',[temp,life].filter(Boolean).join(' / '))+para('Перевозка',f.transport));
+  const chilly=/^\+2[.…–—-]+\+6\s*°[CС](?:\s+только для охлаждённой продукции)?\.?$/iu.test(temp);
+  const tile=(title,value,sub='')=>'<div><span>'+esc(title)+(sub?'<small>'+esc(sub)+'</small>':'')+'</span><b>'+esc(value)+'</b></div>';
+  return inner('<div class="storage-badges">'+tile('Срок хранения','12 часов',/с момента приготовления/iu.test(life)?'с приготовления':'')+((chilly||(!temp&&/при\s+/iu.test(life)))?tile('Температура','+2…+6 °C',/только для/iu.test(temp)?'при охлаждении':''):'')+'</div>'+
+   para('Отпуск',f.sale)+para('Упаковка и хранение',f.storage)+(temp&&!chilly?para('Температурный режим',temp):'')+para('Перевозка',f.transport));
+ }
  const portion=(values,y)=>{
   const m=val(y);
   return values.map(x=>m!==null&&m>0&&val(x)!==null&&val(x)>=0?ru(Math.round((val(x)*m/100+Number.EPSILON)*100)/100):'—');
  };
  const explicitlyDeclaredTraces=v=>(String(v??'').match(/(?:^|\n)\s*(?:Может содержать следы|Заявленные следы)\s*:\s*([^\n]+)/iu)?.[1]||'').trim();
- const nutrientOrigin=q=>{
-  const text=String(q??'');
-  const found=text.match(/(?:^|\n)Источник КБЖУ:\s*([^\n]+)/u);
-  return {quality:found?text.replace(found[0],'').trim():text,source:found?.[1]||'Расчёт по рецептуре и пищевой ценности ингредиентов.'};
- };
+ const kitchenQuality=q=>String(q??'').replace(/(?:^|\n)Источник КБЖУ:[^\n]*/gu,'').trim();
  const editorKcal=field('kcal')?.closest('.nutrition');
  if(editorKcal){
   const summary=e('div','inner sapp-nutrient-portion');
@@ -70,7 +78,7 @@
    const y=field('yield')?.value, values=nutrientKeys.map(k=>field(k)?.value);
    summary.hidden=type30.value==='pf'||!(val(y)>0);
    if(summary.hidden)return;
-   const content=table(nutrientHeaders,[markup(['Порция · '+esc(fmt(y,'г')),...portion(values,y).map(esc)])]);
+   const content=nutrientTable([markup(['Порция · '+esc(fmt(y,'г')),...portion(values,y).map(esc)])]);
    if(summary.innerHTML!==content)summary.innerHTML=content;
   };
   const oldCalc=calc;
@@ -101,19 +109,14 @@
   const section2=box('Применение, сырьё и выход','violet',inner(para('Область применения',f.scope,[f.category,f.legal].filter(Boolean).join(' · ')||'Область применения не указана.')+para('Сырьё и ПФ',f.raw,'Проверять маркировку, сроки, документы и условия приёмки.')+para('Выход',[output,count].filter(x=>x!=='—').join(' / ')+(gapNote||warning?' · '+gapNote+warning:''),'Не указан.')));
   const headings=['Подготовка','Приготовление и сборка','Формовка и нарезка','Оформление и отпуск'];
   const blocks=[0,2,1,3].map(i=>'<section class="step '+['blue','green','gold','violet'][i]+'"><h3><i>'+String(i+1)+'</i>'+headings[i]+'</h3><p>'+safeDecor(f['step'+i])+'</p></section>').join('');
-  const settings=[f.temp,f.life].filter(given).join(' / ');
-  const keep=box('Подача, реализация и хранение','teal',inner(para('Отпуск',f.sale)+para('Упаковка и хранение',f.storage)+para('Температура / срок',settings)+para('Перевозка',f.transport)));
-  const origin=nutrientOrigin(f.quality);
-  const safety=box('Качество и безопасность','red',inner(para('Органолептика',[f.organ0,f.organ1,f.organ2,f.organ3].filter(given).join(' · '))+para('Контроль',origin.quality)+para('Безопасность',f.safety,'Контроль по программе предприятия и применимым требованиям ТР ТС 021/2011.')));
+  const keep=box('Подача, реализация и хранение','teal',storagePanel(f));
+  const safety=box('Качество и безопасность','red',inner(para('Органолептика',[f.organ0,f.organ1,f.organ2,f.organ3].filter(given).join(' · '))+para('Контроль',kitchenQuality(f.quality))+para('Безопасность',f.safety,'Контроль по программе предприятия и применимым требованиям ТР ТС 021/2011.')));
   const values=nutrientKeys.map(k=>f[k]);
   const nutritionRows=[markup(['На 100 г',...values.map(v=>esc(fmt(v)))],'nutri basis-100')];
   if(y!==null&&y>0)nutritionRows.push(markup(['На порцию ('+esc(output)+')',...portion(values,y).map(esc)],'nutri basis-portion'));
-  const kcal=box('Пищевая ценность','green nutrition',table(nutrientHeaders,nutritionRows,[31,17,17,17,18])+(values.some(v=>val(v)!==null)?'<div class="table-note">'+para('Источник',origin.source)+'</div>':''));
-  const allergens=(d.allergens||[]).filter(given).join(', ');
-  const traces=explicitlyDeclaredTraces(f.traces);
-  const allergyRows=[['Содержит',allergens],['Может содержать следы',traces],['Источник','Состав ингредиентов.']].filter(([,v])=>given(v));
-  const all=box('Аллергены','red','<table class="all"><colgroup><col style="width:29%"><col></colgroup><tbody>'+allergyRows
-   .map(([key,v])=>'<tr><th scope="row">'+esc(key)+'</th><td>'+(key==='Содержит'?'<b>'+txt(v)+'</b>':safeDecor(v))+'</td></tr>').join('')+'</tbody></table>');
+  const kcal=box('Пищевая ценность','green nutrition',nutrientTable(nutritionRows));
+  const allergens=[...new Set((d.allergens||[]).map(given).filter(Boolean))];
+  const all=box('Аллергены','red allergens',allergenPanel(allergens,explicitlyDeclaredTraces(f.traces)));
   return '<main class="sheet"><header class="top"><div class="brand">Море <span>Суши</span></div><div class="doc"><span>'+txt(f.code)+'</span><span class="pill">Дата ТТК <strong>'+txt(dateRu(f.date))+'</strong></span></div></header>'+
    '<section class="hero"><i class="orbit"></i><p class="kicker">ТЕХНИКО-ТЕХНОЛОГИЧЕСКАЯ КАРТА · ГОТОВОЕ БЛЮДО</p><h1>'+txt(f.title,'Без названия')+'</h1><p class="sub">'+txt([f.category,f.legal].filter(given).join(' · '))+'</p></section>'+
    '<div class="metrics">'+metric('Выход порции',output,'blue')+metric('Количество',count,'green')+metric('Масса закладки',net!==null?ru(net)+' г':'—','violet')+'</div>'+

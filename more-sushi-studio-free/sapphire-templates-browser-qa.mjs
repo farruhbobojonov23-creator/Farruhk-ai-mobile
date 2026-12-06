@@ -21,7 +21,7 @@ const extra=process.env.MSS_SAPPHIRE_FIXTURES?JSON.parse(await readFile(process.
 const standard={
  id:'example-dish',theme:'ruby',docType30:'dish',allergens:['Рыба','Молоко'],autoYield27:false,nutritionPreliminary86:true,
  fields:{title:'Филадельфия с мандарином',date:'2026-12-06',code:'ТТК-0065',category:'Холодные роллы',qty:'8',yield:'290',kcal:'207',p:'7.1',f:'8.9',c:'25.2',
- step0:'Отвесить 40 г мандарина.',step1:'130 г риса разложить на нори.',step2:'Покрыть форелью.',step3:'Оформить 8 одинаковых частей.',organ0:'Ровный срез.',traces:'Не подтверждены.',author:'Бободжонов Фаррухджон, шеф-повар',approver:'Эльнура Борисовна'},
+ life:'12 часов с момента приготовления при +2…+6 °C.',temp:'+2…+6 °C.',quality:'Обязательный контроль.\nИсточник КБЖУ: спецификация.',step0:'Отвесить 40 г мандарина.',step1:'130 г риса разложить на нори.',step2:'Покрыть форелью.',step3:'Оформить 8 одинаковых частей.',organ0:'Ровный срез.',traces:'Не подтверждены.',author:'Бободжонов Фаррухджон, шеф-повар',approver:'Эльнура Борисовна'},
  rows:[['Рис','130'],['Нори','1.5'],['Сыр сливочный','65'],['Мандарин','40'],['Форель','60']].map(([name,net])=>({name,net,gross:net}))
 };
 const oldPf={...standard,id:'example-pf',docType30:'pf',theme:'navy',rubyLacquerPf:{enabled:false},fields:{...standard.fields,title:'Сущидза',code:'ТТК-0003',category:'Полуфабрикаты',yield:'296.5',qty:''}};
@@ -56,6 +56,15 @@ try{
   assert.deepEqual(await frame.locator('.basis-100 td').allTextContents(),['На 100 г','207','7,1','8,9','25,2']);
   assert.deepEqual(await frame.locator('.basis-portion td').allTextContents(),['На порцию (290 г)','600,3','20,59','25,81','73,08']);
   assert.equal(await frame.getByText('Следы',{exact:true}).count(),0);
+  assert.deepEqual(await frame.locator('.storage-badges b').allTextContents(),['12 часов','+2…+6 °C']);
+  assert.deepEqual(await frame.locator('.allergen-pills li').allTextContents(),['Рыба','Молоко']);
+  assert.doesNotMatch(await frame.locator('.facts').innerText(),/источник/i);
+  assert.deepEqual(await frame.locator('.nutrient-grid thead small').allTextContents(),['ккал','г','г','г']);
+  const snug=await frame.locator('.nutrient-grid').evaluate(table=>[...table.querySelectorAll('th,td')].every(cell=>{
+   const range=document.createRange();range.selectNodeContents(cell);
+   const r=cell.getBoundingClientRect();return [...range.getClientRects()].every(x=>x.left>=r.left-.5&&x.right<=r.right+.5);
+  }));
+  assert.ok(snug,'Nutrient headers and figures must remain inside their own cells');
   assert.doesNotMatch(await frame.locator('body').innerText(),/не подтверждены|могут быть неполными/i);
 
   assert.equal(await frame.locator('.box h2').first().evaluate(e=>getComputedStyle(e).textAlign),'center');

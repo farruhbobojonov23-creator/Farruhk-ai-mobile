@@ -99,3 +99,8 @@ dialog.sapp-print h2{margin:0 0 4px;color:#f4fbff!important;font-size:18px}
   }
  }
 }
+
+#editor .sapp-nutrient-portion .nutrient-grid{table-layout:fixed;width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#editor .sapp-nutrient-portion .nutrient-grid :is(th,td){font-size:clamp(9px,2.4vw,12px);padding:4px 2px;text-align:center;line-height:1.2;overflow-wrap:anywhere}
+#editor .sapp-nutrient-portion .nutrient-grid th small{display:block;font-size:.8em;margin-top:1px}
+#editor .sapp-nutrient-portion .nutrient-grid td{font-weight:750}

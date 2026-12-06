@@ -45,6 +45,8 @@ try{
   field('temp').value='Тест хранения не подтверждён';
   const a=$('rows').rows[0].querySelectorAll('input');
   a[0].value='Кунжут';a[1].value='500';a[2].value='480';calc();
+  const sesame=[...document.querySelectorAll('#allergy label')].find(x=>x.textContent.trim()==='Кунжут')?.querySelector('input');
+  if(sesame&&!sesame.checked)sesame.click();
   return {dishId};
  });
  const panel=p.locator('#rubyPfPanel');
@@ -103,7 +105,7 @@ try{
  await paper.waitFor();
  await p.waitForFunction(()=>document.querySelector('#rubyPfPreview [role=status]').textContent.includes('1 лист А4'));
  const printable=await paper.innerText();
- for(const x of ['QA ПФ универсальный','QA Площадка','P-31','Шеф-технолог','Константинопольская Александра Владимировна','Запись после четвёртого шага','471 г','<проверочный текст>','Подпись','Не подтверждено для этого ПФ'])assert.ok(printable.includes(x),'Missing from A4: '+x);
+ for(const x of ['QA ПФ универсальный','QA Площадка','P-31','Шеф-технолог','Константинопольская Александра Владимировна','Запись после четвёртого шага','471 г','<проверочный текст>','Подпись'])assert.ok(printable.includes(x),'Missing from A4: '+x);
  assert.equal(await frame.locator('.rl-mast .rl-meta').count(),1);
  assert.match(await frame.locator('.rl-doc-date').innerText(),/Дата ТТК\s+28\.11\.2026/);
  assert.doesNotMatch(await frame.locator('.rl-mast').innerText(),/Партия/);
@@ -156,15 +158,15 @@ try{
   return {
    weights:distinct('.rl-kpis .rl-weight strong'), scope:distinct('.rl-passport .rl-info b'),
    stages:distinct('.rl-stage-notes b'), storage:distinct('.rl-storage .rl-kv b'),
-   allergens:distinct('.rl-all th'), stageSize:parseFloat(style('.rl-stage h3')[0].fontSize),
+   allergens:distinct('.rl-all-content>strong'), stageSize:parseFloat(style('.rl-stage h3')[0].fontSize),
    tables:centered('.rl-recipe th,.rl-recipe td,.rl-all th,.rl-outputs th,.rl-outputs tr:not(:last-child) td')
   };
  });
- assert.deepEqual(details,{weights:2,scope:4,stages:2,storage:4,allergens:3,stageSize:13,tables:true});
+ assert.deepEqual(details,{weights:2,scope:4,stages:2,storage:4,allergens:1,stageSize:13,tables:true});
  assert.ok(layout.embedded, 'Embedded black weight is loaded before A4 measurement');
  assert.ok(layout.weights.every(w=>w>=850) && layout.minContrast>=6, JSON.stringify(layout));
- assert.match(printable,/Сведения о следах: тестовая этикетка/);
- assert.match(printable,/Маркировка поставщика/);
+ assert.match(printable,/Содержит/iu);
+ assert.doesNotMatch(printable,/тестовая этикетка|Маркировка поставщика|Источник КБЖУ|Не подтверждено для этого ПФ/);
  assert.ok(ink.rule>=1.3 && ink.stageRule>=3);
  assert.equal(await frame.locator('script').count(),0);
  assert.ok(!printable.includes('12 часов с момента приготовления'),'Unconfirmed legacy default must not print as a PF shelf life');
