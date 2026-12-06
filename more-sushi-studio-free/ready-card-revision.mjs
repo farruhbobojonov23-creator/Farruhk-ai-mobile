@@ -30,3 +30,37 @@ export function planReadyCardRevision(docs,input){
  });
  return {docs:next,total};
 }
+
+const nori=name=>/(^|[^а-яё])нори([^а-яё]|$)/iu.test(String(name||''));
+export function usesRollYield(kind,category,rows){
+ return kind==='dish'&&(/^(?:Холодные роллы|Запеч[её]нные роллы|Темпура|Маки)$/iu.test(String(category||'').trim())||(!String(category||'').trim()&&rows.some(r=>nori(r.name))));
+}
+const unweighedFryOil=r=>/^масло рафинированное для фритюра$/iu.test(String(r.name||'').trim())&&!String(r.net??'').trim();
+export function rollYield(rows){
+ const used=rows.filter(r=>String(r.name||'').trim()&&!unweighedFryOil(r));
+ if(!used.length||used.some(r=>!Number.isFinite(Number(r.net))||Number(r.net)<=0))return null;
+ const result=Math.round((used.reduce((sum,r)=>sum+(nori(r.name)?0:Number(r.net)),0)-10)*100)/100;
+ return result>0?result:null;
+}
+const oldOutputNotes=/(?:Целевой выход|Выход)\s+\d+(?:[.,]\d+)?\s*г(?:\s+целевой, не измерен)?(?:; разница \d+(?:[.,]\d+)? г \([^)]*\) расч[её]тная, до взвешивания)?\./giu;
+export function planRollYieldRevision(docs){
+ let total=0, scoped=0; const skipped=[];
+ const next=docs.map(doc=>{
+  if(!usesRollYield(doc.docType30,doc.fields.category,doc.rows))return doc;
+  ++scoped;
+  const value=rollYield(doc.rows);
+  if(value===null){skipped.push(doc.fields.code);return doc}
+  const f=doc.fields, yieldText=String(value), hasNori=doc.rows.some(r=>nori(r.name));
+  const note='Норма обрезков — 10 г.'+(hasNori?' Нори указано в закладке; в выход не входит.':'')+(doc.rows.some(unweighedFryOil)?' Поглощение масла не взвешено.':'');
+  if(f.yield===yieldText&&doc.autoYield27&&(f.quality||'').includes(note))return doc;
+  const clean=v=>String(v||'').replace(oldOutputNotes,'').replace(/[ \t]{2,}/g,' ').trim();
+  const quality=[clean(f.quality),note].filter(Boolean).join(' ');
+  const step3=clean(f.step3);
+  const qty=Number(f.qty),unit=qty>0?String(Math.round(value/qty*100)/100):'';
+  ++total;
+  const fields={...f,yield:yieldText,unit,step3,quality};
+  const autoValues={...doc.autoValues};delete autoValues.yield;delete autoValues.unit;delete autoValues.step3;delete autoValues.quality;
+  return {...doc,fields,autoValues,autoYield27:true,loss27:'0',nutritionPreliminary86:true};
+ });
+ return {docs:next,total,scoped,skipped};
+}
