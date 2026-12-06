@@ -201,14 +201,10 @@ try{
  assert.equal(await p.locator('[data-f=date]').evaluate(x=>x.readOnly),true);
  await p.locator('#preview28').click();
  assert.equal(await overlay.isVisible(),false);
- await p.locator('#previewDialog28, .preview-dialog28[open]').waitFor({state:'visible'});
- await p.locator('#previewClose28').click();
+ await p.locator('#sapphireDishPreview[open]').waitFor({state:'visible'});
+ await p.locator('#sapphireDishPreview').getByRole('button',{name:'Вернуться к редактированию'}).click();
  await reopen(pfId);
- await panel.getByRole('button',{name:'Шаблон: Ruby Lacquer',exact:true}).click();
- await p.locator('#preview28').click();
- assert.equal(await overlay.isVisible(),false);
- await p.locator('#previewClose28').click();
- await panel.getByRole('button',{name:'Шаблон: стандартный А4',exact:true}).click();
+ assert.equal(await panel.locator('.ruby-pf-toggle').isVisible(),false);
  await p.locator('#preview28').click();
  await overlay.waitFor({state:'visible'});
  await overlay.getByRole('button',{name:'Вернуться к редактированию'}).click();
@@ -244,5 +240,5 @@ try{
  await p.waitForFunction(()=>document.querySelector('#rubyPfPreview [role=status]').textContent.includes('не помещается'));
  assert.equal(await overlay.getByRole('button',{name:'PDF / печать'}).isEnabled(),false,'Do not silently clip extra pages');
  assert.deepEqual(errs,[]);
- console.log('Ruby PF: mobile cards, editable fields, fifth stage, single-page Chromium PDF, save/reload, legacy dish + PF opt-out, multi-output and overflow checks passed.');
+ console.log('Ruby PF: mobile cards, editable fields, fifth stage, single-page Chromium PDF, save/reload, two sapphire templates and legacy cards, multi-output and overflow checks passed.');
 }finally{await browser?.close();server.close()}

@@ -1,0 +1,148 @@
+/* Exactly two print designs. Stored theme identifiers remain readable for older documents. */
+(() => {
+ 'use strict';
+ const theme=$('theme'), editor=$('editor'), tiles=$('tiles');
+ if(!theme||!editor||!tiles)return;
+ const picker=()=>document.querySelector('.template-picker48');
+ const e=(tag,cls,s)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(s!==undefined)n.textContent=s;return n};
+ const options=[
+  ['dish','Сапфировый паспорт блюда','Готовое блюдо · выход, порции и подача'],
+  ['pf','Сапфировый паспорт ПФ','Полуфабрикат · партия, замеры и выход']
+ ];
+ const mini='<span class="sapp-mini" aria-hidden="true"><i></i><b></b><div><em></em><em></em><em></em></div><div><span></span><span></span></div><div><span></span><span></span></div><div><em></em><em></em></div></span>';
+ function tile([type,title,sub]){
+  const b=e('button','tile sapp-tile');b.type='button';b.dataset.sapphireTemplate=type;
+  b.innerHTML='<div class="thumb sapp-thumb">'+mini+'</div>';
+  b.append(e('h3','',title),e('small','',sub));
+  b.append(e('div','pick','Выбрать →'));
+  b.onclick=()=>{
+   picker()?.close();
+   if(type==='pf')$('newPf30').click();
+   else{fresh('gold');go('editor');field('title').focus({preventScroll:true});}
+  };
+  return b;
+ }
+ tiles.replaceChildren(...options.map(tile));
+ theme.hidden=true;theme.setAttribute('aria-hidden','true');
+ for(const id of ['ttkDesign50','ttkDesignQuick50'])if($(id)){$(id).hidden=true;$(id).setAttribute('aria-hidden','true');}
+ const badge=e('span','sapp-active-template');theme.after(badge);
+ const updateLabel=()=>{badge.textContent=options[type30.value==='pf'?1:0][1]};
+ type30.addEventListener('change',updateLabel);
+ const priorGo=go;go=function(...args){const r=priorGo.apply(this,args);updateLabel();return r};
+ const sheetLink=new URL('./ready-dish-print.css?v=142',document.baseURI);
+ let printCss;
+ const css=()=>printCss??=(fetch(sheetLink).then(r=>{if(!r.ok)throw Error('Не удалось загрузить оформление А4.');return r.text()}).catch(err=>{printCss=null;throw err}));
+ const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ const given=v=>String(v??'').trim();
+ function txt(v,empty='—'){return esc(given(v)||empty)}
+ const val=v=>given(v)&&Number.isFinite(Number(String(v).replace(',','.')))?Number(String(v).replace(',','.')):null;
+ const ru=v=>v===null?'—':v.toLocaleString('ru-RU',{maximumFractionDigits:3});
+ const fmt=(v,u)=>val(v)===null?'—':ru(val(v))+(u?' '+u:'');
+ const dateRu=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'')?v.split('-').reverse().join('.'):v;
+ const decorate=v=>String(v??'').split(/(\d+(?:[.,]\d+)?\s*(?:г|кг|шт\.?|°[СC]|мин\.?|час(?:а|ов)?)(?=\s|[.,;)]|$))/u).map((s,i)=>i%2?'<b>'+esc(s)+'</b>':esc(s)).join('');
+ const safeDecor=v=>decorate(given(v)||'—');
+ const para=(k,v,empty='—')=>'<p><strong>'+esc(k)+':</strong> '+(given(v)?safeDecor(v):esc(empty))+'</p>';
+ const box=(title,color,body)=>'<section class="box '+color+'"><h2>'+esc(title)+'</h2>'+body+'</section>';
+ const inner=body=>'<div class="in">'+body+'</div>';
+ function table(head,rows,cols=[]){
+  return '<table><colgroup>'+cols.map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup><thead><tr>'+head.map((x,i)=>'<th scope="col" class="'+(i?'num':'')+'">'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+ }
+ const markup=(row,cls='')=>'<tr class="'+cls+'">'+row.map((x,i)=>'<td class="'+(i?'num':'')+'">'+x+'</td>').join('')+'</tr>';
+ const sign=(label,name,date,color)=>box(label,color,table(['ФИО / должность','Подпись','Дата'],['<tr><td>'+txt(name)+'</td><td></td><td class="num date-field">'+esc(dateRu(date)||'')+'</td></tr>'],[57,22,21]));
+ const metric=(title,value,color)=>'<div class="metric '+color+'"><span>'+esc(title)+'</span><b class="numbers">'+esc(value)+'</b></div>';
+ const normalizeDates=o=>({developed:iso(o?.developed),approved:iso(o?.approved)});
+ function iso(s){return /^\d{4}-\d{2}-\d{2}$/.test(s||'')?s:''}
+ let dates=normalizeDates();
+ const prevFresh=fresh;
+ fresh=function(...args){const r=prevFresh.apply(this,args);dates=normalizeDates();return r};
+ const prevOpen=openDoc;
+ openDoc=function(d,...args){const r=prevOpen.call(this,d,...args);dates=normalizeDates(d?.sapphireDishDates);return r};
+ const prevGet=get;
+ get=function(...args){const d=prevGet.apply(this,args);if(d.docType30!=='pf'&&(dates.developed||dates.approved||docs.find(x=>x.id===d.id)?.sapphireDishDates))d.sapphireDishDates={...dates};return d};
+ function renderDish(d){
+  const f=d.fields||{},stamp=d.sapphireDishDates||{},list=(d.rows||[]).filter(x=>x&&(given(x.name)||given(x.gross)||given(x.net)));
+  const weights=list.map(r=>val(r.net)),net=weights.length&&weights.every(x=>x!==null)?weights.reduce((a,b)=>a+b,0):null;
+  const y=val(f.yield),q=val(f.qty);
+  const output=y!==null&&y>0?ru(y)+' г':'—',count=q!==null&&q>0?ru(q)+' шт.':'—';
+  const gap=net!==null&&y!==null&&y>0?Math.round((net-y)*1000)/1000:null;
+  const gapNote=gap?((gap>0?'Разница между закладкой и выходом: ':'Выход больше закладки на ')+ru(Math.abs(gap))+' г. '):'';
+  const warning=d.autoYield27?'Фактический выход проверить взвешиванием.':'';
+  const roster=list.length?list.map(x=>markup([txt(x.name),esc(fmt(x.gross)),esc(fmt(x.net))])):[markup(['—','—','—'])];
+  const section1=box('Рецептура на порцию','blue',table(['Компонент','Брутто, г','Нетто, г'],roster,[58,21,21]));
+  const section2=box('Применение, сырьё и выход','violet',inner(para('Область применения',f.scope,[f.category,f.legal].filter(Boolean).join(' · ')||'Область применения не указана.')+para('Сырьё и ПФ',f.raw,'Проверять маркировку, сроки, документы и условия приёмки.')+para('Выход',[output,count].filter(x=>x!=='—').join(' / ')+(gapNote||warning?' · '+gapNote+warning:''),'Не указан.')));
+  const headings=['Подготовка','Приготовление и сборка','Формовка и нарезка','Оформление и отпуск'];
+  const blocks=[0,2,1,3].map(i=>'<section class="step '+['blue','green','gold','violet'][i]+'"><h3><i>'+String(i+1)+'</i>'+headings[i]+'</h3><p>'+safeDecor(f['step'+i])+'</p></section>').join('');
+  const settings=[f.temp,f.life].filter(given).join(' / ');
+  const keep=box('Подача, реализация и хранение','teal',inner(para('Отпуск',f.sale)+para('Упаковка и хранение',f.storage)+para('Температура / срок',d.storageConfirmed?settings:[settings,'Для этой карты не подтверждены.'].filter(Boolean).join(' · '))+para('Перевозка',f.transport)));
+  const safety=box('Качество и безопасность','red',inner(para('Органолептика',[f.organ0,f.organ1,f.organ2,f.organ3].filter(given).join(' · '))+para('Контроль',f.quality)+para('Безопасность',f.safety,'Контроль по программе предприятия и применимым требованиям ТР ТС 021/2011.')));
+  const kcal=box('Пищевая ценность на 100 г','green nutrition',table(['ккал','Белки, г','Жиры, г','Углеводы, г'],['<tr class="nutri">'+['kcal','p','f','c'].map(k=>'<td class="num">'+esc(fmt(f[k]))+'</td>').join('')+'</tr>'])+'<div class="table-note">'+(d.nutritionPreliminary86!==false?'Расчётные показатели; сверить по сырью и выходу.':'По проверенным данным сырья и выхода.')+'</div>');
+  const allergens=(d.allergens||[]).filter(given).join(', ');
+  const all=box('Аллергены','red', '<table class="all"><colgroup><col style="width:28%"><col></colgroup><tbody>'+[
+   ['Содержит',allergens||(d.allergyReviewed28?'Не выявлены при сверке состава':'Состав требуется сверить')],
+   ['Следы',f.traces||'Не подтверждены'],
+   ['Источник',d.allergyReviewed28?'Проверка состава ингредиентов':'Рецептура; маркировку и возможные следы уточнить']
+  ].map(([key,v],i)=>'<tr><th scope="row">'+esc(key)+'</th><td>'+(i===0?'<b>'+txt(v)+'</b>':safeDecor(v))+'</td></tr>').join('')+'</tbody></table>');
+  return '<main class="sheet"><header class="top"><div class="brand">Море <span>Суши</span></div><div class="doc"><span>'+txt(f.code)+'</span><span class="pill">Дата ТТК <strong>'+txt(dateRu(f.date))+'</strong></span></div></header>'+
+   '<section class="hero"><i class="orbit"></i><p class="kicker">ТЕХНИКО-ТЕХНОЛОГИЧЕСКАЯ КАРТА · ГОТОВОЕ БЛЮДО</p><h1>'+txt(f.title,'Без названия')+'</h1><p class="sub">'+txt([f.category,f.legal].filter(given).join(' · '))+'</p></section>'+
+   '<div class="metrics">'+metric('Выход порции',output,'blue')+metric('Количество',count,'green')+metric('Масса закладки',net!==null?ru(net)+' г':'—','violet')+'</div>'+
+   '<div class="pair wide">'+section1+section2+'</div><h2 class="bar blue">Технология и контроль</h2><div class="pair tech">'+blocks+'</div>'+
+   '<div class="pair">'+keep+safety+'</div><div class="pair facts">'+kcal+all+'</div><div class="pair sign">'+sign('Разработал',f.author,stamp.developed,'violet')+sign('Утверждаю',f.approver,stamp.approved,'green')+'</div>'+
+   '<footer class="footer"><span>Море Суши · ГОСТ 31987-2012, разд. 5.3 · СанПиН 2.3/2.4.4282-26</span><span>'+txt(f.code)+' · Лист 1 / 1</span></footer></main>';
+ }
+ const dlg=e('dialog','data-dialog sapp-print');dlg.id='sapphireDishPreview';dlg.setAttribute('aria-labelledby','sapphireDishTitle');
+ const heading=e('h2','','Предпросмотр А4 · Сапфировый паспорт блюда');heading.id='sapphireDishTitle';
+ const status=e('p','sapp-print-status');status.setAttribute('role','status');
+ const actions=e('div','row');const print=e('button','primary','PDF / печать'),close=e('button','secondary','Вернуться к редактированию');print.type=close.type='button';print.disabled=true;
+ const dateControls=e('details','sapp-date-menu');dateControls.append(e('summary','','Даты документа и подписей'));const dateFields=e('div','sapp-date-fields');dateControls.append(dateFields);
+ const dateInputs={};for(const [key,title] of [['doc','Дата ТТК'],['developed','Дата разработки'],['approved','Дата утверждения']]){
+  const label=e('label','',title),input=e('input');input.type='date';dateInputs[key]=input;
+  label.append(input);dateFields.append(label);
+  input.onchange=()=>{
+   if(key==='doc'){field('date').value=input.value;field('date').dispatchEvent(new Event('input',{bubbles:true}));}
+   else{dates[key]=iso(input.value);dirtyMark28();}
+   update();
+  };
+ }
+ const viewer=e('div','sapp-print-view'),frame=e('iframe');frame.title='Сапфировый паспорт блюда · печатный лист А4';
+ frame.setAttribute('sandbox','allow-same-origin allow-modals');viewer.append(frame);actions.append(print,close);
+ dlg.append(heading,status,actions,dateControls,viewer);document.body.append(dlg);
+ const fitWidth=()=>{const w=viewer.clientWidth;if(!w)return;const scale=Math.min(1,w/794);frame.style.transform='scale('+scale+')';viewer.style.height=1123*scale+'px'};
+ new ResizeObserver(fitWidth).observe(viewer);
+ print.onclick=()=>{if(!print.disabled&&frame.contentWindow)frame.contentWindow.print()};
+ close.onclick=()=>dlg.close();
+ let revision=0;
+ async function update(){
+  const run=++revision;
+  print.disabled=true;status.textContent='Проверяю размер листа…';
+  const d=get();
+  try{
+   const styles=await css();if(run!==revision||!dlg.open)return;
+   frame.srcdoc='<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Море Суши · ТТК готового блюда</title><style>'+styles+'</style></head><body data-sapp-version="'+run+'">'+renderDish(d)+'</body></html>';
+  }catch(err){if(run===revision)status.textContent='Не удалось загрузить оформление А4. Закройте окно и попробуйте ещё раз.'}
+ }
+ frame.addEventListener('load',async()=>{
+  const doc=frame.contentDocument,body=doc?.body,sheet=body?.querySelector('.sheet');if(!sheet)return;
+  const run=Number(body.dataset.sappVersion);
+  await doc.fonts.ready;
+  if(!dlg.open||frame.contentDocument!==doc||run!==revision)return;
+  const height=()=>sheet.getBoundingClientRect().height;
+  const budget=296.5*96/25.4;
+  let mode='обычный';
+  for(const [cls,label] of [['compact-facts','компактные КБЖУ и аллергены'],['compact','компактный'],['dense','плотный']]){
+   if(height()<=budget)break;
+   doc.documentElement.classList.add(cls);mode=label;
+  }
+  const ok=height()<=budget;print.disabled=!ok;fitWidth();
+  status.textContent=ok?'✓ 1 лист А4 · '+mode:'⚠ Карта не помещается на один А4. Сократите длинные поля, не убирая обязательные сведения.';
+ });
+ function preview(){
+  dateInputs.doc.value=iso(field('date').value);
+  dateInputs.developed.value=dates.developed;dateInputs.approved.value=dates.approved;
+  if(!dlg.open)dlg.showModal();fitWidth();return update();
+ }
+ const oldPreview=$('preview28').onclick;
+ $('preview28').onclick=function(...args){return type30.value==='pf'?oldPreview.apply(this,args):preview()};
+ const oldPrint=printDoc;
+ printDoc=function(...args){return type30.value==='pf'?oldPrint.apply(this,args):preview()};
+ updateLabel();
+})();

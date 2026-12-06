@@ -79,13 +79,17 @@ test('TTK storage rejects stale tabs and malformed input without changing the ra
  assert.throws(()=>broken.writeDocs65([]),/восстановления/);assert.equal(values.get(key),'{broken');
 });
 
-test('Ruby Lacquer PF ships without replacing the four ready-dish templates',()=>{
+test('Two sapphire layouts preserve the legacy TTK data schema',()=>{
  const ruby=readFileSync(new URL('./ruby-lacquer-pf.js',import.meta.url),'utf8');
+ const sapphire=readFileSync(new URL('./sapphire-templates.js',import.meta.url),'utf8');
  assert.doesNotThrow(()=>new Function(ruby));
+ assert.doesNotThrow(()=>new Function(sapphire));
  assert.match(ruby,/d\.docType30==='pf'/);
- assert.match(ruby,/type30\.value==='pf'/);
- assert.match(ruby,/if\(isPf\(\)&&data\.enabled\)/);
- assert.match(readFileSync(new URL('./index.html',import.meta.url),'utf8'),/ruby-lacquer-pf\.js\?v=140/);
+ assert.match(ruby,/if\(isPf\(\)\)/);
+ assert.match(html,/ruby-lacquer-pf\.js\?v=142/);
+ assert.match(html,/sapphire-templates\.js\?v=142/);
+ assert.match(sapphire,/Сапфировый паспорт блюда/);
+ assert.match(sapphire,/Сапфировый паспорт ПФ/);
  assert.equal((js.match(/const themes=\[\['gold','White Gold'/g)||[]).length,1);
 });
 

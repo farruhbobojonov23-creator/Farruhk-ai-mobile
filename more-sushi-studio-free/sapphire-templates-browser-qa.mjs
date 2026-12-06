@@ -1,0 +1,100 @@
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import {resolve,dirname,extname,sep} from 'node:path';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import assert from 'node:assert/strict';
+const root=dirname(fileURLToPath(import.meta.url));
+const require=createRequire(process.env.MSS_QA_DEPS?pathToFileURL(resolve(process.env.MSS_QA_DEPS,'package.json')):import.meta.url);
+const {chromium}=require('playwright-core');
+const {default:binary}=await import(pathToFileURL(require.resolve('@sparticuz/chromium')));
+const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript;charset=utf-8','.mjs':'text/javascript;charset=utf-8','.css':'text/css;charset=utf-8','.webp':'image/webp','.svg':'image/svg+xml','.png':'image/png'};
+const server=createServer(async(req,res)=>{try{
+ const path=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
+ const file=resolve(root,'.'+(path==='/'?'/index.html':path));
+ if(!file.startsWith(root+sep))throw Error('path');
+ const contents=await readFile(file);res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream'});res.end(contents)
+}catch{res.writeHead(404);res.end('Not found')}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const url='http://127.0.0.1:'+server.address().port;
+const extra=process.env.MSS_SAPPHIRE_FIXTURES?JSON.parse(await readFile(process.env.MSS_SAPPHIRE_FIXTURES,'utf8')):[];
+const standard={
+ id:'example-dish',theme:'ruby',docType30:'dish',allergens:['Рыба','Молоко'],autoYield27:false,nutritionPreliminary86:true,
+ fields:{title:'Филадельфия с мандарином',date:'2026-12-06',code:'ТТК-0065',category:'Холодные роллы',qty:'8',yield:'290',kcal:'207',p:'7.1',f:'8.9',c:'25.2',
+ step0:'Отвесить 40 г мандарина.',step1:'130 г риса разложить на нори.',step2:'Покрыть форелью.',step3:'Оформить 8 одинаковых частей.',organ0:'Ровный срез.',traces:'Не подтверждены.',author:'Бободжонов Фаррухджон, шеф-повар',approver:'Эльнура Борисовна'},
+ rows:[['Рис','130'],['Нори','1.5'],['Сыр сливочный','65'],['Мандарин','40'],['Форель','60']].map(([name,net])=>({name,net,gross:net}))
+};
+const oldPf={...standard,id:'example-pf',docType30:'pf',theme:'navy',rubyLacquerPf:{enabled:false},fields:{...standard.fields,title:'Сущидза',code:'ТТК-0003',category:'Полуфабрикаты',yield:'296.5',qty:''}};
+let browser;
+try{
+ browser=await chromium.launch({executablePath:await binary.executablePath(),args:binary.args,headless:true});
+ for(const viewport of [{width:360,height:800},{width:844,height:390},{width:1180,height:895}]){
+  const px=await browser.newContext({viewport,isMobile:viewport.width<1000,hasTouch:viewport.width<1000,reducedMotion:'reduce'});
+  await px.addInitScript(seed=>{if(window===window.top)localStorage.setItem('mss-demo-v2',JSON.stringify(seed))},[standard,oldPf]);
+  await px.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());
+  const p=await px.newPage(),errors=[],legacy=[];p.on('pageerror',err=>errors.push(err.message));p.on('request',r=>{if(r.url().includes('template-previews.mjs'))legacy.push(r.url())});
+  await p.goto(url);await p.locator('#mssCinema78').waitFor({state:'detached',timeout:15000});
+  await p.getByRole('button',{name:'Создать ТТК',exact:true}).click();
+  const picking=p.locator('.template-picker48[open]');
+  assert.equal(await picking.locator('.tile').count(),2);
+  assert.deepEqual(await picking.locator('.tile h3').allTextContents(),['Сапфировый паспорт блюда','Сапфировый паспорт ПФ']);
+  await picking.getByRole('button',{name:/Сапфировый паспорт ПФ/}).click();
+  assert.equal(await p.locator('#docType30').inputValue(),'pf');
+  assert.equal(await p.locator('#theme').isVisible(),false);
+  assert.equal(await p.locator('.ruby-pf-toggle').isVisible(),false);
+  const raw=await p.evaluate(()=>localStorage.getItem('mss-demo-v2'));
+  await p.evaluate(()=>openDoc(docs.find(d=>d.id==='example-pf')));
+  await p.locator('#preview28').click();const pf=p.locator('#rubyPfPreview');
+  await pf.locator('[role=status]').getByText(/1 лист А4/).waitFor();
+  await pf.getByRole('button',{name:'Вернуться к редактированию'}).click();
+  await p.evaluate(()=>openDoc(docs.find(d=>d.id==='example-dish')));
+  await p.locator('#printQuick37').click();
+  const modal=p.locator('#sapphireDishPreview'),frame=modal.frameLocator('iframe');
+  await modal.getByRole('status').getByText(/1 лист А4/).waitFor();
+  assert.match(await frame.locator('h1').innerText(),/Филадельфия/);
+  assert.deepEqual(await frame.locator('.metric b').allTextContents(),['290 г','8 шт.','296,5 г']);
+  assert.equal(await frame.locator('.box h2').first().evaluate(e=>getComputedStyle(e).textAlign),'center');
+  assert.ok(!(await frame.locator('body').innerText()).match(/черновик/i));
+  assert.equal(await p.evaluate(()=>localStorage.getItem('mss-demo-v2')),raw,'Viewing old documents must not mutate storage');
+  await modal.getByText('Даты документа и подписей',{exact:true}).click();
+  assert.equal(await modal.getByLabel('Дата ТТК',{exact:true}).inputValue(),'2026-12-06');
+  assert.equal(await modal.getByLabel('Дата утверждения',{exact:true}).inputValue(),'');
+  await modal.getByLabel('Дата утверждения',{exact:true}).fill('2026-12-07');
+  await frame.getByText('07.12.2026',{exact:true}).waitFor();
+  await modal.getByRole('button',{name:'Вернуться к редактированию'}).click();
+  await p.evaluate(()=>save());
+  assert.equal(await p.evaluate(()=>docs.find(d=>d.id==='example-dish').sapphireDishDates.approved),'2026-12-07');
+  await p.evaluate(()=>openDoc(docs.find(d=>d.id==='example-dish')));
+  await p.locator('#preview28').click();await frame.getByText('07.12.2026',{exact:true}).waitFor();
+  if(process.env.MSS_SAPPHIRE_SCREEN&&viewport.width===1180){
+   const contextId=await p.evaluate(()=>document.querySelector('#sapphireDishPreview iframe').contentDocument.body.dataset.sappVersion);
+   assert.ok(contextId);
+   await frame.locator('.sheet').screenshot({path:process.env.MSS_SAPPHIRE_SCREEN+'/sapphire-live-style.png'});
+   const target=await px.newPage();
+   const printHtml=await p.evaluate(()=>document.querySelector('#sapphireDishPreview iframe').srcdoc);
+   await target.setContent(printHtml);
+   const ab=await target.pdf({path:process.env.MSS_SAPPHIRE_SCREEN+'/sapphire-production-test.pdf',preferCSSPageSize:true,printBackground:true});
+   assert.ok(ab.length>5000);await target.close();
+  }
+  assert.deepEqual(legacy,[]);assert.deepEqual(errors,[]);
+  console.log(viewport,'OK');
+  if(extra.length&&viewport.width===1180){
+   await modal.getByRole('button',{name:'Вернуться к редактированию'}).click();
+   const tall=[],modeCounts={};
+   for(const d of extra){
+    if(d.docType30==='pf')continue;
+    await p.evaluate(d=>openDoc(d),d);
+    await p.locator('#preview28').click();
+    await modal.getByRole('status').getByText(/1 лист А4|не помещается/).waitFor();
+    const status=await modal.getByRole('status').textContent();
+    const fit=status.includes('1 лист А4');if(!fit)tall.push([d.fields.title,await frame.locator('.sheet').evaluate(e=>e.getBoundingClientRect().height)]);
+    modeCounts[status]=(modeCounts[status]||0)+1;
+    await modal.getByRole('button',{name:'Вернуться к редактированию'}).click();
+   }
+   console.log(JSON.stringify({tall,modeCounts}));
+   assert.deepEqual(tall,[]);
+   assert.deepEqual(errors,[]);
+  }
+  await px.close();
+ }
+}finally{await browser?.close();server.close()}

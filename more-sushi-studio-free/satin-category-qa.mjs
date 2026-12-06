@@ -80,10 +80,10 @@ try{
   await seamless('.photo-dialog40 .photo-preview40','Photo editor');
   assert.match((await color('.photo-dialog40 .photo-panel40'))[2],/rgb\(28, 61, 89\)/);
   await p.locator('.photo-dialog40').getByRole('button',{name:'Отмена',exact:true}).click();
-  await p.getByRole('button',{name:'А4: QA Маки',exact:true}).click();await visible('.preview-dialog28[open]');
-  assert.equal((await color('.preview-dialog28'))[1],'rgb(16, 45, 69)');
-  assert.equal(await p.locator('.preview-dialog28 iframe').count(),1);
-  await p.locator('#previewClose28').click();
+  await p.getByRole('button',{name:'А4: QA Маки',exact:true}).click();await visible('#sapphireDishPreview[open]');
+  assert.equal((await color('#sapphireDishPreview'))[1],'rgb(16, 45, 69)');
+  assert.equal(await p.locator('#sapphireDishPreview iframe').count(),1);
+  await p.locator('#sapphireDishPreview').getByRole('button',{name:'Вернуться к редактированию'}).click();
   await p.evaluate(()=>openDoc(docs.find(d=>d.fields.title==='QA ПФ')));
   await visible('#rubyPfPanel');await visible('#allergyAssistant85');
   await seamless('#editor .editor-hero35 .editor-symbol35:has(>img)','PF editor');
@@ -99,10 +99,7 @@ try{
    if(label==='Технология')assert.equal((await color('#editor .pf-mode115'))[1],'rgb(11, 36, 59)');
    if(label==='КБЖУ')assert.match((await color('#ingredientData'))[2],/rgb\(36, 68, 95\)/);
   }
-  await p.locator('#ttkDesignQuick50').click();await visible('#ttkDesigner50[open]');
-  assert.equal((await color('#d50Theme'))[1],'rgb(11, 36, 59)');
-  assert.match((await color('#ttkDesigner50 .d50-number button'))[2],/rgb\(36, 68, 95\)/);
-  await p.locator('#d50Close').click();
+  assert.equal(await p.locator("#ttkDesignQuick50").isVisible(),false);
   await p.getByText('Документ и партия',{exact:true}).click();await p.locator('#rubyPfPanel').getByLabel('Дата ТТК',{exact:true}).waitFor({state:'visible'});
   await p.locator('#preview28').click();await visible('#rubyPfPreview[open]');
   assert.equal((await color('#rubyPfPreview'))[1],'rgb(16, 45, 69)');

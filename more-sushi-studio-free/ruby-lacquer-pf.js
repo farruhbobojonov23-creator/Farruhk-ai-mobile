@@ -39,8 +39,8 @@
  panel.id='rubyPfPanel';panel.hidden=true;panel.setAttribute('aria-label','Редактор Ruby Lacquer для полуфабриката');
  const top=make('div','ruby-pf-top');
  const heading=make('div','ruby-pf-heading');
- heading.append(make('small','','МОРЕ СУШИ  /  ПОЛУФАБРИКАТЫ'),make('strong','','Ruby Lacquer PF'),make('span','','Заполняйте карточки здесь, поля попадут в предпросмотр А4.'));
- const toggle=make('button','ruby-pf-toggle','');toggle.type='button';
+ heading.append(make('small','','МОРЕ СУШИ  /  ПОЛУФАБРИКАТЫ'),make('strong','','Сапфировый паспорт ПФ'),make('span','','Заполняйте карточки здесь, поля попадут в предпросмотр А4.'));
+ const toggle=make('button','ruby-pf-toggle','');toggle.type='button';toggle.hidden=true;
  top.append(heading,toggle);panel.append(top);
  // Keep expanded PF sections inside the editor's scrolling area, below the fixed action bar and tabs.
  const areas=make('div','ruby-pf-cards');panel.append(areas);scroll.prepend(panel);
@@ -130,7 +130,7 @@
  new MutationObserver(()=>{if(!panel.hidden)refreshOutputs()}).observe($('pfRows30'),{childList:true});
  const isPf=()=>type30.value==='pf';
  function sync(){
-  const active=isPf(),on=active&&data.enabled;
+  const active=isPf(),on=active;
   panel.hidden=!active;areas.hidden=!on;ed.classList.toggle('ruby-pf-editor',on);
   toggle.textContent=on?'Шаблон: Ruby Lacquer':'Шаблон: стандартный А4';
   toggle.setAttribute('aria-pressed',String(on));
@@ -434,7 +434,7 @@ License: OFL-1.1
   if(!dlg.open)dlg.showModal();resize();
  };
  const prevPreview=$('preview28').onclick;
- $('preview28').onclick=function(...args){if(isPf()&&data.enabled)return openPreview();return prevPreview.apply(this,args)};
+ $('preview28').onclick=function(...args){if(isPf())return openPreview();return prevPreview.apply(this,args)};
  const oldPrint=printDoc;
- printDoc=function(...args){if(isPf()&&data.enabled)return openPreview();return oldPrint.apply(this,args)};
+ printDoc=function(...args){if(isPf())return openPreview();return oldPrint.apply(this,args)};
 })();
