@@ -42,6 +42,7 @@ try{
     ['all','#paper .signature-card:first-child>h3','rgb(237, 224, 250)'],
    ]){
     await p.locator('#editorTabs34 [data-tab="'+tab+'"]').click();
+    if(tab==='all'&&viewport.width<=600)await p.getByRole('button',{name:'Открыть все поля',exact:true}).click();
     const node=p.locator(locator).first();await node.waitFor({state:'visible'});
     const paint=await color(node);assert.equal(paint[0],bg,JSON.stringify({viewport,theme,tab,locator,paint}));assert.equal(paint[2],'none');
    }

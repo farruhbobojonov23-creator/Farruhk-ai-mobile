@@ -1,0 +1,85 @@
+.phone-ttk-only{display:none!important}
+@media screen and (max-width:600px){
+ body[data-skin=arctic] #editor.phone-ttk{--phone-ink:#173854;--phone-blue:#174d87;--phone-line:#98b9d4;--phone-card:#f6faff}
+ body[data-skin=arctic] #editor.phone-ttk #printQuick37{display:none!important}
+ body[data-skin=arctic] #editor.phone-ttk #editorTabs34 button{font-size:clamp(9px,2.95vw,12px);white-space:nowrap}
+ body[data-skin=arctic] #editor.phone-ttk .phone-mini{display:inline-flex!important;align-items:center;justify-content:center;min-height:40px;background:#e5effa;color:var(--phone-ink);border:1px solid #93b7d5;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:750;box-shadow:none}
+ body[data-skin=arctic] #editor.phone-ttk #paper[data-theme]:not(.print-check)>.fields{grid-template-columns:minmax(0,1fr)!important;gap:6px!important}
+ body[data-skin=arctic] #editor.phone-ttk #paper[data-theme]:not(.print-check) .fields :is(input,select){font-size:16px!important;width:100%}
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) .block>h3 :is(svg,img),body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) .block>h3::before{display:none!important}
+ body[data-skin=arctic] #editor.phone-ttk #paper[data-theme]:not(.print-check)>.paperhead{background:#e8f2fc!important;box-shadow:none!important}
+ body[data-skin=arctic] #editor.phone-ttk #paper[data-theme]:not(.print-check)>.paperhead :is(.ornament,.head-ornament){display:none!important}
+ body[data-skin=arctic] #editor.phone-ttk #paper .recipe-block .recipe-actions,
+ body[data-skin=arctic] #editor.phone-ttk #paper .recipe-block .lossHelp21{display:none!important}
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) #ingredients28{width:calc(100% - 16px);margin:8px;min-height:46px;border-radius:9px}
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) .recipe{display:block!important;width:auto!important;margin:0 8px;border:0!important}
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) .recipe thead{display:none!important}
+ body[data-skin=arctic] #editor.phone-ttk #rows{display:grid;gap:8px}
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) #rows>tr:not(.phone-filled){display:none!important}
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) #rows>tr.phone-filled{
+  display:grid!important;grid-template-columns:1fr 1fr;gap:5px 8px;padding:7px;
+  background:var(--phone-card);border:1px solid var(--phone-line);border-radius:10px;min-width:0
+ }
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) #rows>tr>td{
+  display:block!important;min-width:0!important;width:auto!important;padding:0!important;border:0!important;background:transparent!important
+ }
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) #rows>tr>td:nth-child(2){grid-column:1/-1;grid-row:1;position:relative}
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) #rows>tr>td:nth-child(2) .recipe-name46{min-height:42px;font-size:15px;font-weight:750}
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) #rows>tr>td:nth-child(3){grid-column:1;grid-row:2}
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) #rows>tr>td:nth-child(5){grid-column:2;grid-row:2}
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) #rows>tr>td:first-child{grid-column:1/-1;grid-row:3;display:flex!important;gap:8px;justify-content:space-between;align-items:center;font-size:0}
+ body[data-skin=arctic] #editor.phone-ttk #rows .row-delete42{width:42px!important;height:40px!important;font-size:22px!important;border:1px solid #c9a0aa;border-radius:8px;margin:0}
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) #rows>tr>td.loss21{grid-column:1/-1;grid-row:4}
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) #rows>tr:not(.phone-loss-open)>td.loss21{display:none!important}
+ body[data-skin=arctic] #editor.phone-ttk .phone-field-cap{display:block!important;color:var(--phone-ink);font-size:12px;font-weight:750;margin:0 0 3px;text-align:left}
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) #rows input:not(.ingredient-name43){font-size:16px!important;min-height:42px!important}
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) #steps>.step{display:block!important;margin:0;padding:5px 0;border-color:#bcb0cd}
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) #steps>.step>:is(.step-num,b){display:none!important}
+ body[data-skin=arctic] #editor.phone-ttk .phone-step{
+  display:grid!important;grid-template-columns:30px minmax(0,1fr) 16px;align-items:center;gap:8px;width:100%;min-height:47px;text-align:left;
+  padding:5px 7px;color:#513077;background:#f5effa;border:1px solid #c4a9de;border-radius:8px;box-shadow:none
+ }
+ body[data-skin=arctic] #editor.phone-ttk .phone-step-no{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#744aa3;color:white;font-weight:800}
+ body[data-skin=arctic] #editor.phone-ttk .phone-step-copy{display:grid;gap:2px;min-width:0}
+ body[data-skin=arctic] #editor.phone-ttk .phone-step .phone-step-label{font-size:14px!important;color:#513077!important}
+ body[data-skin=arctic] #editor.phone-ttk .phone-step-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#674f79;font-size:12px}
+ body[data-skin=arctic] #editor.phone-ttk .phone-step[aria-expanded=true] .phone-step-arrow{transform:rotate(180deg)}
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) #steps>.step:not(.phone-step-open)>textarea{display:none!important}
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) #steps textarea{width:100%;min-height:83px!important;margin:6px 0 0;font-size:16px!important}
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check)[data-tab34=nutrition],
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check)[data-tab34=control]{display:flex!important;flex-direction:column;gap:7px}
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check)[data-tab34=nutrition]>.pair:has(.nutrition),
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check)[data-tab34=control]>.pair:has(.storage-table){order:-1}
+ body[data-skin=arctic] #editor.phone-ttk[data-work-tab47=nutrition]>.editor-scroll41{display:flex!important;flex-direction:column}
+ body[data-skin=arctic] #editor.phone-ttk[data-work-tab47=nutrition]>.editor-scroll41>*{flex-shrink:0}
+ body[data-skin=arctic] #editor.phone-ttk[data-work-tab47=nutrition] .editor-scroll41>.work-panel47[data-work47=nutrition]{order:2}
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) .nutrition input{font-size:21px!important;font-weight:800}
+ body[data-skin=arctic] #editor.phone-ttk #phoneAllergens{margin:6px 0}
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) .block:has(#allergyEditor):not(.phone-allergy-open) :is(#allergyEditor,.trace-label,#allergySuggest,#allergyReview){display:none!important}
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) :is(.storage-table,.quality-table){display:block!important}
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) :is(.storage-table,.quality-table)>tbody{display:grid!important;gap:7px}
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) .storage-table>tbody{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) :is(.storage-table,.quality-table) tr{
+  display:flex!important;flex-direction:column;min-width:0;border:1px solid var(--panel-line);border-radius:8px;overflow:hidden
+ }
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) .storage-table tr:nth-child(n+3){grid-column:1/-1}
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) :is(.storage-table,.quality-table) :is(th,td){display:block!important;width:auto!important;min-width:0;border:0!important;padding:6px!important;text-align:left}
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) :is(.storage-table,.quality-table) textarea{min-width:0;width:100%;min-height:47px!important;font-size:16px!important}
+ body[data-skin=arctic] #editor.phone-ttk #paper:not(.print-check) #organ>div{display:grid!important;grid-template-columns:1fr!important}
+ body[data-skin=arctic] #editor.phone-ttk.phone-review-mode>.editor-scroll41>:not(.phone-review){display:none!important}
+ body[data-skin=arctic] #editor.phone-ttk.phone-review-mode .phone-review{display:grid!important;gap:9px;color:#eaf6ff}
+ body[data-skin=arctic] #editor.phone-ttk .phone-review-head{background:#173a57;border:1px solid #6593b6;border-radius:11px;padding:10px 12px}
+ body[data-skin=arctic] #editor.phone-ttk .phone-review-head h2{font-size:19px;margin:0;color:#fff}
+ body[data-skin=arctic] #editor.phone-ttk .phone-review-head p{margin:4px 0 0;font-size:12px;color:#cee3f4}
+ body[data-skin=arctic] #editor.phone-ttk .phone-review-list{display:grid;gap:6px}
+ body[data-skin=arctic] #editor.phone-ttk .phone-review-item{
+  display:grid;grid-template-columns:25px minmax(0,1fr) 10px;align-items:center;gap:8px;text-align:left;
+  background:#f2f8ff;color:#142f49;border:1px solid #9dbad4;border-radius:9px;padding:8px;min-height:50px;box-shadow:none
+ }
+ body[data-skin=arctic] #editor.phone-ttk .phone-review-item b{display:block;font-size:14px}
+ body[data-skin=arctic] #editor.phone-ttk .phone-review-item small{display:block;font-size:12px;color:#3f5a73;margin-top:2px}
+ body[data-skin=arctic] #editor.phone-ttk .phone-check-icon{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;color:#792b16;background:#ffe1d1;font-weight:850}
+ body[data-skin=arctic] #editor.phone-ttk .warn .phone-check-icon{color:#6d4607;background:#ffebba}
+ body[data-skin=arctic] #editor.phone-ttk .ok .phone-check-icon{color:#095741;background:#c9efdf}
+ body[data-skin=arctic] #editor.phone-ttk .phone-target{outline:2px solid #206ba7!important;outline-offset:2px}
+}
