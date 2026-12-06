@@ -3,8 +3,11 @@ on:
   push:
     branches: [feature/moresushi-hyperframes-banner-20261206]
   workflow_dispatch:
+concurrency:
+  group: moresushi-chef-banner
+  cancel-in-progress: true
 permissions:
-  contents: read
+  contents: write
 jobs:
   render:
     runs-on: ubuntu-latest
@@ -41,3 +44,17 @@ jobs:
             motion-studio/chef-banner/chef-banner-mobile.mp4
             motion-studio/chef-banner/preview.jpg
             motion-studio/chef-banner/report.json
+      - name: Commit verified video to this isolated branch
+        if: github.ref == 'refs/heads/feature/moresushi-hyperframes-banner-20261206'
+        run: |
+          cp chef-banner-mobile.mp4 ../../more-sushi-studio-free/photos/chef-banner-motion-138.mp4
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ../../more-sushi-studio-free/photos/chef-banner-motion-138.mp4
+          git diff --cached --quiet || git commit -m "Add validated six-second HyperFrames banner"
+          git push origin HEAD:feature/moresushi-hyperframes-banner-20261206
+      - name: Run existing production regression
+        working-directory: .
+        env:
+          MSS_FULL_QA: '1'
+        run: node --test more-sushi-studio-free/perf-smoke.test.mjs
