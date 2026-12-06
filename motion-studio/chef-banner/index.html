@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MORE SUSHI — Arctic cinematic banner</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:960px;height:320px;overflow:hidden;background:#071a2e}
+#stage{width:960px;height:320px;position:relative;isolation:isolate;overflow:hidden;background:#071a2e}
+#portrait{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#grade,#edge,#light-left,#light-right,#glint{position:absolute;inset:0;pointer-events:none}
+#grade{background:linear-gradient(90deg,rgba(5,26,49,.64),transparent 29%,transparent 71%,rgba(5,26,49,.64)),linear-gradient(0deg,#061a2e 0%,transparent 23%,transparent 91%,rgba(7,27,47,.25))}
+#edge{box-shadow:inset 0 0 30px #0a3159a0}
+#light-left{background:radial-gradient(ellipse at 12% 18%,#68dcff40,transparent 30%)}
+#light-right{background:radial-gradient(ellipse at 89% 12%,#8ee8ff40,transparent 28%)}
+#glint{background:linear-gradient(90deg,transparent 8%,#b9ecff60 22%,transparent 37%,transparent 63%,#b9ecff60 78%,transparent 92%);height:2px;top:auto;bottom:1px}
+</style></head><body>
+<div id="stage" data-composition-id="chef-banner" data-start="0" data-duration="6" data-width="960" data-height="320">
+<img id="portrait" class="clip" data-start="0" data-duration="6" data-track-index="0" src="chef-banner.png" alt="">
+<div id="grade" class="clip" data-start="0" data-duration="6" data-track-index="1"></div>
+<div id="edge" class="clip" data-start="0" data-duration="6" data-track-index="2"></div>
+<div id="light-left" class="clip" data-start="0" data-duration="6" data-track-index="3"></div>
+<div id="light-right" class="clip" data-start="0" data-duration="6" data-track-index="4"></div>
+<div id="glint" class="clip" data-start="0" data-duration="6" data-track-index="5"></div>
+<script src="node_modules/gsap/dist/gsap.min.js"></script>
+<script>
+const tl=gsap.timeline({paused:true});
+tl.set("#light-left,#light-right,#glint",{opacity:0.22},0);
+tl.to("#light-left",{opacity:0.85,duration:3,ease:"sine.inOut"},0);
+tl.to("#light-left",{opacity:0.22,duration:3,ease:"sine.inOut"},3);
+tl.to("#light-right",{opacity:0.7,duration:3,ease:"sine.inOut"},0);
+tl.to("#light-right",{opacity:0.22,duration:3,ease:"sine.inOut"},3);
+tl.to("#glint",{opacity:0.9,duration:3,ease:"sine.inOut"},0);
+tl.to("#glint",{opacity:0.22,duration:3,ease:"sine.inOut"},3);
+window.__timelines=window.__timelines||{};window.__timelines["chef-banner"]=tl;
+</script></div></body></html>
