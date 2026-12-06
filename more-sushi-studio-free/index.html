@@ -2800,7 +2800,7 @@ body[data-skin=arctic]:not(.focus28)>.bottom .nav[data-pane36=dish] b{background
 body[data-skin=arctic]:not(.focus28)>.bottom .nav:is([data-pane36=raw],[data-pane36=pf],[data-pane36=dish]) b svg{opacity:0}
 body[data-skin=arctic]:not(.focus28)>.bottom .nav[data-pane36=settings] b svg{fill:#8dc8e8;stroke:#ecfaff;stroke-width:1.4}
 }
-</style><link rel="stylesheet" href="./home-glass.css?v=140-satin-unified"><style id="mss-workspace-header135">
+</style><link rel="stylesheet" href="./home-glass.css?v=140-satin-categories2"><style id="mss-workspace-header135">
 /* Landscape work surfaces: use existing section titles, no repeated brand banner. */
 .workspaceSettings135{display:none!important}
 @media screen and (orientation:landscape){
@@ -3506,6 +3506,7 @@ qa36.onclick=async()=>{
 dashboard32();nav36();syncEditor35();
 
 
+const categoryItems32=[['Холодные','Холодные роллы','🍣','photos/starter-roll.webp'],['Запечённые','Запечённые роллы','🍣'],['Темпура','Темпура','🍤'],['Гунканы','Гунканы','🍣'],['Суши','Суши','🍣'],['Воки','Воки','🍜'],['Маки','Маки'],['Онигири','Онигири'],['Соусы','Соусы'],['Закуски','Закуски'],['Десерты','Десерты'],['Другие','Другие блюда']];
 var selectedCategory37=selectedCategory37||'';
 function normalized37(v){return String(v??'').trim().toLocaleLowerCase('ru').replace(/ё/g,'е')}
 function matchesDoc37(d,query,filter,cat,all){
@@ -3519,19 +3520,31 @@ function filteredDocs37(q){return docs.filter(d=>matchesDoc37(d,q,libraryFilter3
 function renderCategories37(){
  const root=$('categoryStrip37');if(!root)return;
  const list=docs.filter(d=>matchesDoc37(d,'',libraryFilter30,'',docs)),cats=new Map();
+ if(libraryFilter30==='dish')for(const [,categoryName] of categoryItems32)cats.set(categoryName,0);
  for(const d of list){const c=String(d.fields?.category||'').trim();if(c)cats.set(c,(cats.get(c)||0)+1)}
  if(selectedCategory37&&!cats.has(selectedCategory37))cats.set(selectedCategory37,0);
- const f=document.createDocumentFragment();
- for(const [key,count] of [['',list.length],...[...cats.entries()].sort((a,b)=>a[0].localeCompare(b[0],'ru'))]){
+ const f=document.createDocumentFragment(),scroll=root.scrollLeft,hadFocus=root.contains(document.activeElement);
+ const sorted=libraryFilter30==='dish'?[...cats.entries()]:[...cats.entries()].sort((a,b)=>a[0].localeCompare(b[0],'ru'));
+ let pressed;
+ for(const [key,count] of [['',list.length],...sorted]){
   const b=action35((key||'Все категории')+' · '+count,()=>{selectedCategory37=key;render()});
-  b.setAttribute('aria-pressed',String((selectedCategory37||'')===key));f.append(b)
+  const on=(selectedCategory37||'')===key;
+  b.setAttribute('aria-pressed',String(on));f.append(b);if(on)pressed=b;
  }
- root.replaceChildren(f);root.hidden=!cats.size;
+ root.replaceChildren(f);root.hidden=!cats.size;root.scrollLeft=scroll;
+ if(hadFocus)pressed?.focus({preventScroll:true});
+ if(pressed&&!root.hidden){
+  const rail=root.getBoundingClientRect(),pill=pressed.getBoundingClientRect();
+  if(pill.left<rail.left||pill.right>rail.right)root.scrollLeft+=pill.left-rail.left-4;
+ }
+ const heading=$('library').querySelector('.library-hero33 h1');
+ if(heading)heading.textContent=selectedCategory37||(libraryFilter30==='dish'?'Готовые блюда':libraryFilter30==='pf'?'ТТК полуфабрикатов':libraryFilter30==='links'?'Связи ТТК':'Мои ТТК');
  const banner127=$('cinemaCategory127');
  if(banner127){
   const cat127=selectedCategory37||'',art127=banner127.querySelector('img');
   banner127.hidden=!cat127;
-  banner127.querySelector('span').textContent=cat127;
+  banner127.querySelector('span').textContent='';
+  banner127.setAttribute('aria-hidden','true');
   let url127='';
   if(cat127){try{url127=resolvedPhoto40('category',cat127,cat127)||''}catch{}}
   if(url127&&art127.getAttribute('src')!==url127){art127.hidden=true;art127.onload=()=>{art127.hidden=false};art127.onerror=()=>{art127.hidden=true};art127.src=url127}
@@ -4449,7 +4462,7 @@ const rawRender=renderCatalog29,pfRender=renderPf30;
 renderCatalog29=function(){rawRender();const q=key28(input.value);decorate($('catalogList29'),catalogEntries28().filter(i=>key28(i.name).includes(q)&&(rawFilter31==='all'||(i.data?.rawUse30||'unknown')===rawFilter31)),'raw');count()};
 renderPf30=function(){$('pfSearch30').value=input.value;pfRender();const q=key28(input.value);decorate($('pfList30'),pfCatalog30().filter(p=>key28(p.name+' '+p.docTitle).includes(q)),'pf');count()};
 const existingPane=setBasePane30;
-function showMode(p){mode=p;existingPane(p==='pf'?'pf':'raw');raw.hidden=p==='pf';pf.hidden=p==='raw';rawLabel.hidden=p!=='all';pfLabel.hidden=p!=='all';allTab.setAttribute('aria-pressed',String(p==='all'));$('rawTab30').setAttribute('aria-pressed',String(p==='raw'));$('pfTab30').setAttribute('aria-pressed',String(p==='pf'));filter.disabled=p==='pf';if(p==='pf'){filters.hidden=true;filter.setAttribute('aria-expanded','false')}add.textContent=p==='pf'?'+ ТТК ПФ':'+ Добавить';add.onclick=p==='pf'?()=>$('newPf30').click():()=>openCatalog29();if(p==='all')renderPf30();count()}
+function showMode(p){mode=p;title.textContent=p==='raw'?'Сырьё':p==='pf'?'Полуфабрикаты':'База ингредиентов';existingPane(p==='pf'?'pf':'raw');raw.hidden=p==='pf';pf.hidden=p==='raw';rawLabel.hidden=p!=='all';pfLabel.hidden=p!=='all';allTab.setAttribute('aria-pressed',String(p==='all'));$('rawTab30').setAttribute('aria-pressed',String(p==='raw'));$('pfTab30').setAttribute('aria-pressed',String(p==='pf'));filter.disabled=p==='pf';if(p==='pf'){filters.hidden=true;filter.setAttribute('aria-expanded','false')}add.textContent=p==='pf'?'+ ТТК ПФ':'+ Добавить';add.onclick=p==='pf'?()=>$('newPf30').click():()=>openCatalog29();if(p==='all')renderPf30();count()}
 setBasePane30=showMode;allTab.onclick=()=>showMode('all');$('rawTab30').onclick=()=>showMode('raw');$('pfTab30').onclick=()=>showMode('pf');
 input.oninput=debounce31(()=>{if(mode!=='pf')renderCatalog29();if(mode!=='raw')renderPf30()});
 const previousGo=go;go=function(id){previousGo(id);if(id==='ingredients')showMode(mode)};
@@ -4810,7 +4823,6 @@ setInterval(()=>syncTick69(false),5000);setInterval(syncTick69,15000);window.add
 $('cloudImport66').onclick=()=>cloudRun66(async()=>{if(docsReadError65)throw Error('Сначала восстановите локальное хранилище');const prior=await cloudModule66.readBackup();if(!prior){cloudStatus66.textContent='Облачной копии пока нет';return}const deleted=new Set(readDocDeletes77());const result=mergeDocs65(docs,prior.docs.filter(d=>!deleted.has(d.id)));if(!result.added){cloudStatus66.textContent='Нет новых ТТК';return}if(!confirm('Добавить '+result.added+' ТТК? Существующие карты не будут заменены.')){cloudStatus66.textContent='Отменено';return}writeDocs65(result.docs);docs=result.docs;cloudBase68=docs.filter(d=>prior.docs.some(r=>r.id===d.id&&sameDoc68(r,d)));render();renderPf30();updateDatalist28();dashboard32();cloudStatus66.textContent='✓ Добавлено из облака: '+result.added});
 
 
-const categoryItems32=[['Холодные','Холодные роллы','🍣','photos/starter-roll.webp'],['Запечённые','Запечённые роллы','🍣'],['Темпура','Темпура','🍤'],['Гунканы','Гунканы','🍣'],['Суши','Суши','🍣'],['Воки','Воки','🍜'],['Маки','Маки'],['Онигири','Онигири'],['Соусы','Соусы'],['Закуски','Закуски'],['Десерты','Десерты'],['Другие','Другие блюда']];
 function showDishes32(cat=''){
  deferLibraryRender64=true;
  try{go('library')}finally{deferLibraryRender64=false}
@@ -5372,6 +5384,7 @@ function normalizeOffPilot(p){
   required=new Set(evidence.filter(e=>e.confirmed).flatMap(e=>e.values));
   const proposed=new Set(evidence.filter(e=>!e.confirmed).flatMap(e=>e.values));
   const sig=JSON.stringify([active||draftId28,rows.map(r=>r.name),selected,[...required],[...proposed],allergyReviewed28]);
+  note.dataset.tone=allergyReviewed28?'ok':'warn';
   note.textContent=allergyReviewed28?'🟢 Состав проверен. При необходимости уточните отметки.':'🟡 Предварительно отмечены возможные аллергены. Сверьте полный состав и следы по сырью.';
   if(sig===signature)return;signature=sig;
   choices=new Set([...selected,...required,...(allergyReviewed28?[]:proposed)]);
