@@ -9,3 +9,10 @@ dialog{box-sizing:border-box;width:min(790px,96vw);max-height:94dvh;overflow:aut
 #cropChoice{margin-top:7px}#cropChoice select{min-height:36px;font-size:13px;padding:5px 7px}
 #scanCandidates h3{margin:0 0 5px}#scanCandidates button{display:block;width:100%;text-align:left;margin-top:6px;overflow-wrap:anywhere;font-size:13px}
 #photoZoom img{display:block;width:100%;max-height:76dvh;object-fit:contain;margin-top:8px}
+
+/* Keep product, quantity, total and unit price distinct in the mobile journal. */
+.bill li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content);align-items:start;column-gap:12px;padding-block:9px}
+.bill li>span{min-width:0;overflow-wrap:anywhere}
+.bill li>span+span{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bill li>span>small{display:block;margin-top:3px;font-size:.83em;font-weight:400;white-space:nowrap}
+@media(max-width:365px){.bill li>span+span{font-size:14px}.bill li{column-gap:8px}}
