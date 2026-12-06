@@ -192,7 +192,7 @@
  const printCss=`
  *{box-sizing:border-box} @page{size:A4;margin:0} html,body{margin:0;padding:0;background:#fff;color:#40232b}
  body{font:12px/1.26 system-ui,Arial,sans-serif;overflow-wrap:anywhere;-webkit-print-color-adjust:exact;print-color-adjust:exact}
- .rl-sheet{width:210mm;min-height:297mm;margin:0 auto;padding:7mm 8mm 6mm;display:flex;flex-direction:column;gap:7px}
+ .rl-sheet{width:210mm;min-height:296mm;margin:0 auto;padding:7mm 8mm 6mm;display:flex;flex-direction:column;gap:7px}
  .rl-head{position:relative;padding:13px 114px 14px 15px;border:1px solid #dcb0b8;border-radius:8px;background:#fff9f4;min-height:94px}
  .rl-brand{color:#1d2129;font-size:19px;font-weight:850;margin-bottom:7px}.rl-brand em{color:#ce2047;font-style:normal}.rl-brand small{color:#982446;margin-left:12px;font-size:9px}
  .rl-over{font-size:9px;font-weight:750;color:#982446}.rl-head h1{font:700 29px/1.03 Georgia,serif;color:#53172e;margin:3px 0 0}
@@ -252,8 +252,10 @@
  fr.addEventListener('load',()=>{
   const doc=fr.contentDocument,sheet=doc?.querySelector('.rl-sheet');if(!sheet)return;
   const height=()=>sheet.getBoundingClientRect().height;
-  if(height()>1123.7)doc.documentElement.classList.add('compact');
-  const ok=height()<=1123.7;bp.disabled=!ok;resize();
+  // Leave a small physical margin for Chromium's A4 pagination rounding.
+  const pageBudget=296.5*96/25.4;
+  if(height()>pageBudget)doc.documentElement.classList.add('compact');
+  const ok=height()<=pageBudget;bp.disabled=!ok;resize();
   stat.textContent=ok?'✓ 1 лист А4 · '+(doc.documentElement.classList.contains('compact')?'компактный':'обычный'):'⚠ Текст не помещается на один А4. Сократите длинные поля или лишние строки.';
  });
  const openPreview=()=>{
