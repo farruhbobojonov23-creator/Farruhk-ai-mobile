@@ -77,11 +77,12 @@
   if(dialog.open)dialog.close();
   openDoc(doc);
   if(active!==doc.id||!$('editor').classList.contains('active'))return;
-  tab34(task.tab);
+  tab34(typeOf30(doc)==='dish'&&task.key==='storage'?'storage':task.tab);
   // Let the editor finish showing its tab and recalculate field heights.
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
    const editor=$('editor');if(active!==doc.id||!editor.classList.contains('active'))return;
    const candidates=[...editor.querySelectorAll(task.selector)];
+   if(typeOf30(doc)==='dish'&&candidates[0])window.revealTtkField177?.(candidates[0]);
    for(let detail=candidates[0]?.closest('details');detail;detail=detail.parentElement?.closest('details'))detail.open=true;
    const target=candidates.find(n=>n.getClientRects().length&&!n.disabled);
    if(target){

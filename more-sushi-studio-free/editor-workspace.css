@@ -1,0 +1,65 @@
+.ttk-toolbar177,.ttk-confirm177{display:none!important}
+@media screen{
+ #editor.ttk-work177.active>.ttk-toolbar177{display:flex!important;align-items:center;gap:7px;flex-wrap:wrap;flex:0 0 auto;margin:0 0 8px}
+ #editor.ttk-work177 .ttk-mini177{min-height:37px;padding:6px 12px;border:1px solid #809db9;border-radius:8px;color:#edf6ff;background:#223d5a;font-size:13px;font-weight:800;box-shadow:none}
+ #editor.ttk-work177 .ttk-mini177[aria-pressed=true]{border-color:#e389a1;background:#8e2d47;color:white}
+ #editor.ttk-work177 .ttk-check177[data-tone=warn]{border-color:#e2ba72;color:#ffdfa3;background:#493719}
+ #editor.ttk-work177 .ttk-check177[data-tone=error]{border-color:#e090a6;color:#ffd8e3;background:#54283a}
+ #editor.ttk-work177 .ttk-save177{color:#d3e3ef;font-size:11px;min-width:0;overflow-wrap:anywhere}
+ #editor.ttk-work177 :is(#allergyAssistant85,.editor-scroll41 > #status,.editor-scroll41 > #autosave28,[data-editor-tool177=duplicate],.document-help){display:none!important}
+ #editor.ttk-work177:not([data-section177=document]) [data-editor-tool177=document],
+ #editor.ttk-work177:not([data-section177=storage]) [data-editor-tool177=storage]{display:none!important}
+ #editor.ttk-work177[data-section177=document] [data-editor-tool177=document],
+ #editor.ttk-work177[data-section177=storage] [data-editor-tool177=storage]{display:block!important}
+ #editor.ttk-work177:not([data-section177=recipe]) [data-work47=recipe]:not([data-editor-tool177]){display:none!important}
+ #editor.ttk-work177:not([data-section177=technology]) [data-work47=technology]:not([data-editor-tool177]){display:none!important}
+ #editor.ttk-work177:not([data-section177=nutrition]) #nutritionStatus86,
+ #editor.ttk-work177:not([data-section177=nutrition]) [data-work47=nutrition]:not([data-editor-tool177]){display:none!important}
+ #editor.ttk-work177:not([data-section177=control]) [data-work47=control]:not([data-editor-tool177]){display:none!important}
+ #editor.ttk-work177 .sheetwrap:not(.fit) #paper:not(.print-check){display:flex!important;flex-direction:column;align-items:stretch;width:100%;min-height:0;max-width:100%;padding:0;gap:8px;background:transparent;box-shadow:none}
+ #editor.ttk-work177 .sheetwrap:not(.fit) #paper:not(.print-check)>.pair{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px;order:0}
+ #editor.ttk-work177 .sheetwrap:not(.fit) #paper:not(.print-check)>:is(#draftmark,#pfOutputs30){display:none!important}
+ #editor.ttk-work177[data-section177=recipe] .sheetwrap:not(.fit) #paper:not(.print-check) [data-panel177]:not([data-panel177=recipe]),
+ #editor.ttk-work177[data-section177=recipe] .sheetwrap:not(.fit) #paper:not(.print-check)>.pair:not([data-panels177~=recipe]){display:none!important}
+ #editor.ttk-work177[data-section177=recipe] .sheetwrap:not(.fit) #paper:not(.print-check) .block[data-panel177=recipe]{display:block!important}
+ #editor.ttk-work177[data-section177=technology] .sheetwrap:not(.fit) #paper:not(.print-check) [data-panel177]:not([data-panel177=technology]),
+ #editor.ttk-work177[data-section177=technology] .sheetwrap:not(.fit) #paper:not(.print-check)>.pair:not([data-panels177~=technology]){display:none!important}
+ #editor.ttk-work177[data-section177=technology] .sheetwrap:not(.fit) #paper:not(.print-check) .block[data-panel177=technology]{display:block!important}
+ #editor.ttk-work177[data-section177=nutrition] .sheetwrap:not(.fit) #paper:not(.print-check) [data-panel177]:not([data-panel177=nutrition]),
+ #editor.ttk-work177[data-section177=nutrition] .sheetwrap:not(.fit) #paper:not(.print-check)>.pair:not([data-panels177~=nutrition]){display:none!important}
+ #editor.ttk-work177[data-section177=nutrition] .sheetwrap:not(.fit) #paper:not(.print-check) .block[data-panel177=nutrition]{display:block!important}
+ #editor.ttk-work177[data-section177=storage] .sheetwrap:not(.fit) #paper:not(.print-check) [data-panel177]:not([data-panel177=storage]),
+ #editor.ttk-work177[data-section177=storage] .sheetwrap:not(.fit) #paper:not(.print-check)>.pair:not([data-panels177~=storage]){display:none!important}
+ #editor.ttk-work177[data-section177=storage] .sheetwrap:not(.fit) #paper:not(.print-check) .block[data-panel177=storage]{display:block!important}
+ #editor.ttk-work177[data-section177=control] .sheetwrap:not(.fit) #paper:not(.print-check) [data-panel177]:not([data-panel177=control]),
+ #editor.ttk-work177[data-section177=control] .sheetwrap:not(.fit) #paper:not(.print-check)>.pair:not([data-panels177~=control]){display:none!important}
+ #editor.ttk-work177[data-section177=control] .sheetwrap:not(.fit) #paper:not(.print-check) .block[data-panel177=control]{display:block!important}
+ #editor.ttk-work177[data-section177=document] .sheetwrap:not(.fit) #paper:not(.print-check) [data-panel177]:not([data-panel177=document]),
+ #editor.ttk-work177[data-section177=document] .sheetwrap:not(.fit) #paper:not(.print-check)>.pair:not([data-panels177~=document]){display:none!important}
+ #editor.ttk-work177[data-section177=document] .sheetwrap:not(.fit) #paper:not(.print-check) .block[data-panel177=document]{display:block!important}
+ #editor.ttk-work177[data-section177=recipe] .sheetwrap:not(.fit) #paper:not(.print-check)>.fields{order:-2!important}
+ #editor.ttk-work177[data-section177=recipe] .sheetwrap:not(.fit) #paper:not(.print-check)>.facts{order:3!important}
+ #editor.ttk-work177[data-section177=storage] .sheetwrap:not(.fit) #paper:not(.print-check) .storage-table{height:auto}
+ #editor.ttk-work177[data-section177=nutrition] .sheetwrap:not(.fit) #paper:not(.print-check)>.pair:has(.nutrition){order:-1}
+ #editor.ttk-work177[data-section177=nutrition] .editor-scroll41>.work-panel47[data-work47=nutrition]{order:0}
+ #editor.ttk-work177[data-section177=nutrition] .ttk-confirm177{display:inline-flex!important;align-items:center;margin:7px 0 2px;min-height:42px}
+ #editor.ttk-work177 .ttk-target177{outline:2px solid #a02d4e!important;outline-offset:2px}
+ body[data-skin=arctic] dialog.ttk-review177{width:min(590px,94vw);max-height:85dvh;padding:15px;border:1px solid #799dbb!important;background:#173452!important;color:#f5faff!important;border-radius:14px;box-sizing:border-box}
+ dialog.ttk-review177 h2{margin:0 0 6px;color:#fff!important}
+ dialog.ttk-review177>p{margin:0 0 9px;color:#d2e4f2;font-size:14px}
+ .ttk-review-list177{display:grid;gap:7px;margin:0 0 11px}
+ .ttk-review-row177{display:grid;grid-template-columns:28px minmax(0,1fr) 14px;gap:8px;align-items:center;min-height:47px;text-align:left;background:#f6f9fc!important;color:#182e44!important;border:1px solid #a6bfd3;border-radius:9px;padding:8px 10px;box-shadow:none}
+ .ttk-review-row177 strong,.ttk-review-row177 small{display:block;overflow-wrap:anywhere}
+ .ttk-review-row177 small{font-size:12px;margin-top:3px;color:#456077}
+ .ttk-review-icon177{display:grid;place-items:center;width:25px;height:25px;border-radius:6px;background:#ffe8b7;color:#704600;font-weight:900}
+ .ttk-review-row177[data-tone=error] .ttk-review-icon177{background:#ffdce4;color:#87163b}
+ .ttk-review-arrow177{font-size:21px;text-align:right}
+ @media(max-width:600px){
+  body[data-skin=arctic] #editor.ttk-work177.active>.editor-tabs34{grid-template-columns:repeat(3,minmax(0,1fr))}
+  body[data-skin=arctic] #editor.ttk-work177 #editorTabs34 button{font-size:12px!important;white-space:normal;line-height:1.16;padding-inline:4px}
+  #editor.ttk-work177 .ttk-mini177{min-height:42px}
+  body[data-skin=arctic] #editor.ttk-work177.phone-ttk #paper:not(.print-check) #rows>tr.phone-filled{grid-template-columns:1fr 1fr auto;gap:4px 6px}
+  body[data-skin=arctic] #editor.ttk-work177.phone-ttk #paper:not(.print-check) #rows>tr>td:first-child{grid-column:3;grid-row:2;align-self:end;gap:3px}
+  body[data-skin=arctic] #editor.ttk-work177.phone-ttk #paper:not(.print-check) #rows>tr>td:first-child .phone-mini{padding-inline:4px;font-size:11px}
+ }
+}
