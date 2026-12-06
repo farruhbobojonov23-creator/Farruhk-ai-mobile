@@ -109,8 +109,49 @@
  const exact=(arr,k)=>arr.find(b=>b.title===k);
  function cal(value,approx=false){return shown(value)&&Number.isFinite(+value)&&+value>=0?(approx?'≈ ':'')+Math.round(+value)+' ккал':'Не заполнено'}
  function grams(value){return shown(value)&&Number(value)>0?Number(value).toLocaleString('ru')+' г':'Не заполнено'}
+ const reducedMotion=matchMedia('(prefers-reduced-motion:reduce)');
+ const editor=$('editor'),editorBadge=make('div','mss-pro-entry-status');
+ editorBadge.hidden=true;$('editorCategory35').after(editorBadge);
+ function clearEntry(){editorBadge.hidden=true;editorBadge.replaceChildren()}
+ editor.addEventListener('input',clearEntry);
+ function statusModel(old,metrics){
+  if(old?.classList.contains('error'))return {tone:'error',label:'Ошибка в данных'};
+  if(metrics.some(([,value])=>value==='Не заполнено'))return {tone:'error',label:'Не заполнено'};
+  if(old?.classList.contains('ok'))return {tone:'ok',label:'Данные проверены'};
+  return {tone:'warn',label:'Требует внимания'};
+ }
+ function typeStatus(label){
+  if(reducedMotion.matches)return;
+  label.classList.remove('mss-type-on');
+  void label.offsetWidth;
+  label.classList.add('mss-type-on');
+ }
+ function chip(model,tappable){
+  const n=tappable?button('mss-pro-status','',()=>typeStatus(s)):make('span','mss-pro-status');
+  const s=make('span','mss-type-label',model.label);
+  s.style.setProperty('--mss-letters',Math.min(24,model.label.length));
+  n.dataset.tone=model.tone;
+  if(tappable)n.setAttribute('aria-label',model.label+' · повторить эффект');
+  s.addEventListener('animationend',()=>s.classList.remove('mss-type-on'));
+  n.append(make('span','mss-pro-dot'),s);
+  n.firstChild.setAttribute('aria-hidden','true');
+  return n;
+ }
+ function showEntry(model){
+  if(!editor.classList.contains('active'))return;
+  const n=chip(model,false);editorBadge.replaceChildren(n);editorBadge.hidden=false;
+  typeStatus(n.querySelector('.mss-type-label'));
+ }
  function renderPro(row,info,kind,name,metrics,allergens,reviewed,open,print){
   const native=[...row.querySelectorAll('.table-actions35 button')],photo=row.querySelector('.table-icon35');
+  const status=info.querySelector('.table-status35'),model=statusModel(status.querySelector('.status35'),metrics);
+  const badge=chip(model,true);
+  status.append(badge);
+  row._mssOpenPro=()=>{
+   open();
+   if(kind!=='raw'&&phone.matches&&editor.classList.contains('active'))showEntry(model);
+   else typeStatus(badge.querySelector('.mss-type-label'));
+  };
   const tag=make('span','mss-pro-tag',kind==='raw'?'Сырьё':kind==='pf'?'Полуфабрикат':'Готовое блюдо');
   tag.dataset.kind=kind;
   const summary=make('div','mss-pro-summary'),stats=make('dl','mss-pro-stats');
@@ -120,7 +161,7 @@
   const found=Array.isArray(allergens)?allergens.filter(Boolean):[];
   const allergy=make('p','mss-pro-allergy',found.length?'Аллергены: '+found.join(', '):reviewed?'По составу не указаны':'Аллергены не подтверждены');
   summary.append(stats,allergy);
-  const actions=make('div','mss-pro-actions'),primary=button('mss-pro-primary',kind==='raw'?'Открыть':'Открыть ТТК',open);
+  const actions=make('div','mss-pro-actions'),primary=button('mss-pro-primary',kind==='raw'?'Открыть':'Открыть ТТК',()=>row._mssOpenPro());
   primary.setAttribute('aria-label',(kind==='raw'?'Открыть сырьё: ':'Открыть ТТК: ')+name);
   actions.append(primary);
   if(print){
@@ -139,7 +180,7 @@
   });
   menu.setAttribute('aria-haspopup','dialog');menu.setAttribute('aria-label','Действия: '+name);actions.append(menu);
   row.classList.add('mss-pro-card');row.prepend(tag);
-  const status=info.querySelector('.table-status35');status.before(summary);info.append(actions);
+  status.before(summary);info.append(actions);
  }
  let detailId=0;
  const catalogOpen=new WeakMap();
@@ -175,7 +216,7 @@
   for(const [i,row] of [...saved.querySelectorAll('.ttkCard19')].entries()){
    const info=row.querySelector('.ttkInfo19'),name=info?.querySelector(':scope > b'),open=row.querySelector('.table-actions35 button');
    if(!name||!open||info.querySelector('.mss-tile-name'))continue;
-   const title=button('mss-tile-name',name.textContent,()=>open.click());
+   const title=button('mss-tile-name',name.textContent,()=>row._mssOpenPro?row._mssOpenPro():open.click());
    title.setAttribute('aria-label',open.getAttribute('aria-label'));name.after(title);
    [...info.querySelectorAll('.table-cell35')].find(e=>e.firstElementChild?.textContent==='Выход')?.classList.add('mss-show-yield');
    const d=list[i],f=d?.fields||{},pf=d&&typeOf30(d)==='pf',native=[...row.querySelectorAll('.table-actions35 button')],print=exact(native,'А4');
@@ -191,7 +232,7 @@
  render=function(){const v=prior();if(phone.matches&&library.classList.contains('active')){if(libraryFilter30!=='links')docsGrid();syncChain()}return v};
  // Older debounced handlers captured the previous render before this module loaded.
  search.oninput=debounce31(()=>render());
- go=function(id){const v=nav(id);if(id==='library'&&phone.matches){docsGrid();syncChain()}return v};
+ go=function(id){clearEntry();const v=nav(id);if(id==='library'&&phone.matches){docsGrid();syncChain()}return v};
  function resize(){
   if(phone.matches){catalog($('catalogList29'));catalog($('pfList30'));docsGrid()}
   syncChain();

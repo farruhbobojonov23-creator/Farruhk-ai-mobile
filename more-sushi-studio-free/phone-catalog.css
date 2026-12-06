@@ -192,3 +192,34 @@
  .mss-pro-menu{display:grid;gap:6px;margin:9px 0 12px}
  .mss-pro-menu button{min-height:42px}
 }
+
+/* Category glow is independent from the actual condition of the card's data. */
+.mss-pro-status,.mss-pro-entry-status{display:none!important}
+@keyframes mssStatusType156{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@media screen and (max-width:600px){
+ body[data-skin=arctic] #library[data-phone-layout=grid] #saved .mss-pro-tag[data-kind=dish]{
+  background:#102d23!important;color:#adffd0!important;border:1px solid #41ef92a1;
+  box-shadow:0 0 9px #38f08942,inset 0 0 8px #32d88422;
+ }
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ .mss-pro-card .table-status35>.status35{display:none!important}
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ .mss-pro-card .table-status35>.mss-pro-status,
+ body[data-skin=arctic] #editor.active .mss-pro-entry-status:not([hidden]){display:flex!important}
+ body[data-skin=arctic] #editor.active .mss-pro-entry-status .mss-pro-status{display:inline-flex!important}
+ body[data-skin=arctic] .mss-pro-status[data-tone=ok]{--mss-tone:#a3ffca;--mss-lit:#44fa98;--mss-tone-bg:#102e24}
+ body[data-skin=arctic] .mss-pro-status[data-tone=warn]{--mss-tone:#ffe095;--mss-lit:#ffc94b;--mss-tone-bg:#322817}
+ body[data-skin=arctic] .mss-pro-status[data-tone=error]{--mss-tone:#ffc3cd;--mss-lit:#ff667e;--mss-tone-bg:#3b1f2b}
+ body[data-skin=arctic] :is(#ingredients,#library,#editor) .mss-pro-status{
+  min-width:0!important;max-width:100%!important;align-items:center;gap:4px;
+  border:1px solid color-mix(in srgb,var(--mss-lit) 46%,transparent)!important;
+  border-radius:99px!important;background:var(--mss-tone-bg)!important;color:var(--mss-tone)!important;
+  box-shadow:none!important;text-shadow:none!important;text-align:left;
+  min-height:26px!important;height:auto!important;white-space:normal!important;padding:2px 6px!important;
+  font-size:10px!important;font-weight:850;line-height:1.15;
+ }
+ .mss-pro-dot{flex:0 0 5px;width:5px;height:5px;border-radius:50%;background:var(--mss-lit);box-shadow:0 0 5px var(--mss-lit)}
+ .mss-type-label{display:block;min-width:0;overflow-wrap:anywhere}
+ .mss-type-on{animation:mssStatusType156 .84s steps(var(--mss-letters,16),end) both}
+}
+@media (prefers-reduced-motion:reduce){.mss-type-on{animation:none!important}}
