@@ -2,7 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#151124">
 <title>FARRUH SUPPLY AI · Журнал поставок</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob:; style-src 'self'; connect-src 'self' https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; base-uri 'none'; object-src 'none'; form-action 'none'">
-<link rel="stylesheet" href="./journal.css?v=4">
+<link rel="stylesheet" href="./journal.css?v=5">
 </head><body>
 <header class="top"><div class="brand"><span class="mark" aria-hidden="true">↗</span><strong>FARRUH <span>SUPPLY AI</span></strong></div><span class="local">На этом устройстве</span></header>
 <main>
@@ -22,19 +22,19 @@
 <dialog id="editor" aria-labelledby="editorTitle"><div class="dialog-head"><div><p class="eyebrow">ПРИЁМКА ПО НАКЛАДНОЙ</p><h2 id="editorTitle">Сверить поставку</h2></div><button id="cancel" type="button" aria-label="Закрыть">✕</button></div>
 <form id="invoice" autocomplete="off"><div class="scan card"><figure id="figure" hidden><button type="button" id="zoomPhoto" aria-label="Увеличить фото накладной"><img id="preview" alt="Фото накладной"></button><figcaption id="photoName"></figcaption></figure>
 <div><div class="row"><button id="useCamera" type="button">Камера</button><button id="browsePhoto" type="button">Выбрать фото</button><button id="readPhoto" type="button" class="primary" hidden>Распознать</button></div>
-<label id="cropChoice" hidden>Область распознавания<select id="crop"><option value="auto">Весь лист, с повторной попыткой</option><option value="top72">Верхние 70% листа</option><option value="top55">Верхняя половина листа</option><option value="marr">Реализация · МАРР</option><option value="virgo">УПД · стандартный бланк</option><option value="upd">УПД · Шанхай-Торг</option></select></label>
+<div id="photoPages" class="row page-tabs" hidden></div><label id="cropChoice" hidden>Область распознавания<select id="crop"><option value="auto">Весь лист, с повторной попыткой</option><option value="top72">Верхние 70% листа</option><option value="top55">Верхняя половина листа</option><option value="alidi">АЛИДИ · все страницы</option><option value="marr">Реализация · МАРР</option><option value="virgo">УПД · стандартный бланк</option><option value="upd">УПД · Шанхай-Торг</option></select></label>
 <p id="scanStatus" class="sub" role="status">Фото обрабатывается на устройстве. Сверяйте распознанные строки.</p></div></div>
 <input id="camera" type="file" accept="image/*" capture="environment" hidden><input id="file" type="file" accept="image/*" hidden>
 <div class="fieldbar meta"><label>Поставщик<input id="vendor" list="vendors" maxlength="120" required><datalist id="vendors"></datalist></label><label>Номер накладной<input id="num" maxlength="90" required></label><label>Дата поставки<input id="date" type="date" required></label></div>
 <details id="ocrDetails" hidden><summary>Текст, распознанный на фото</summary><textarea id="rawText" rows="5" readonly></textarea></details>
 <div class="between"><h3>Позиции поставки</h3><button type="button" id="addRow">＋ Позиция</button></div>
-<div id="scanCandidates" class="card" hidden></div><div id="editorRows"></div>
+<p id="reviewSummary" class="sub" hidden></p><button type="button" id="toggleReliable" hidden>Показать все строки</button><div id="scanCandidates" class="card" hidden></div><div id="editorRows"></div>
 <div class="fieldbar totals card"><label>Итого по накладной, ₽ <small>Необязательно</small><input id="expected" inputmode="decimal"></label><div><small>Сумма строк</small><strong id="subtotal">0 ₽</strong></div></div>
-<p id="formStatus" role="status"></p><button type="button" id="checkImported" hidden>Я сверил все строки этой накладной</button><button type="submit" id="save" class="primary save">Сверить и сохранить поставку</button></form></dialog>
+<label id="pairConfirmation" class="reviewline" hidden><input type="checkbox" id="confirmPages">Я сверил, что итоговый лист относится к этой накладной</label><p id="formStatus" role="status"></p><button type="button" id="checkImported" hidden>Я сверил все строки этой накладной</button><button type="submit" id="save" class="primary save">Сверить и сохранить поставку</button></form></dialog>
 <dialog id="reviewImport" aria-labelledby="reviewTitle"><div class="dialog-head"><h2 id="reviewTitle">Вставить накладные</h2><button type="button" id="closeReview" aria-label="Закрыть импорт">✕</button></div>
 <label>Скопируйте и вставьте весь текст из файла «Саплая».<textarea id="reviewText" rows="5" spellcheck="false" maxlength="160000"></textarea></label>
 <p class="sub">Каждая накладная откроется для сверки. В журнал ничего не добавится, пока вы не нажмёте «Сохранить».</p>
 <button type="button" id="readReview">Показать накладные</button><p id="reviewStatus" class="sub" role="status"></p><div id="reviewList"></div></dialog>
 <dialog id="photoZoom" aria-label="Фото накладной"><button type="button" id="closeZoom">Закрыть фото</button><img id="zoomedPhoto" alt="Фото накладной крупно"></dialog>
-<script type="module" src="./journal.mjs?v=6"></script>
+<script type="module" src="./journal.mjs?v=7"></script>
 </body></html>

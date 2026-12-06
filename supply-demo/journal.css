@@ -22,3 +22,5 @@ dialog{box-sizing:border-box;width:min(790px,96vw);max-height:94dvh;overflow:aut
 .pack-result strong{color:var(--green);font-size:14px}
 #editorRows textarea{resize:vertical;min-height:58px}
 .bill li>span:first-child>small{white-space:normal}
+.page-tabs{margin-top:8px}.page-tabs button{font-size:12px;min-height:35px;padding:4px 9px}.page-tabs button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.saved-pages{display:grid;gap:7px;margin-top:8px}.saved-pages img{max-width:100%;min-width:0;object-fit:contain}

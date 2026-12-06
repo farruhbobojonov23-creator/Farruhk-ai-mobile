@@ -16,7 +16,7 @@ export function layoutNotice(s,landscape){
  return '';
 }
 export function layoutType(s,kind=''){
- if(kind==='marr'||/(?:марр|mapp)\s*(?:россия|рoссия)|(?:wms\s*new|реализация\s*№\s*\d+prr)/iu.test(s))return 'marr';
+ if(kind==='marr'||/(?:марр|mapp)\s*(?:р[оуo]сси[яи])|(?:wms\s*new|реализация\s*№\s*\d+prr)/iu.test(s))return 'marr';
  if(kind==='upd'||/шанхай[\s«"»—-]*торг|ш[тг]п[0о]?\d{5,}/iu.test(s))return 'shanhai';
  if(/восток[\s«"»—-]*запад|товарно.транспортная\s+накладная/iu.test(s))return 'east';
  if(kind==='virgo'||standardSeller(s))return 'standard';
@@ -47,7 +47,7 @@ const bounds={
  marr:{first:[.311,.362],pair:[17,40],name:[.203,.433],qty:[.568,.643],sum:[.818,.969],price:[.728,.815],unit:[.443,.482],header:[.55,.96,.035,.102],bottom:.998},
  standard:{first:[.219,.33],pair:[10,23],name:[.142,.317],qty:[.436,.477],sum:[.747,.819],price:[.487,.542],ex:[.55,.614],unit:[.361,.411],header:[.224,.449,.031,.093],bottom:.46},
 };
-function peaks(g,w,h){
+export function peaks(g,w,h){
  const image=g.getImageData(0,0,w,h).data;
  const at=(x,y)=>image[(y*w+x)*4];const u=h/2048;
  const xs=Array.from({length:112},(_,i)=>Math.round(w*(.09+.79*i/111)));

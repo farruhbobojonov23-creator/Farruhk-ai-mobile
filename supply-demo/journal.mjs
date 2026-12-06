@@ -3,8 +3,12 @@ import {parseInvoiceOcr, previewCandidate, wipeGrid, deskew, isEastWest} from '.
 import {looksLikeUpd, scanShanhai} from './scan-upd.mjs?v=6';
 import {packUnits,packaged,inferPack} from './pack-units.mjs?v=3';
 import {isVirgo,scanVirgo,standardSeller} from './scan-virgo.mjs?v=3';
-import {layoutNotice,layoutType,scanMoreLayouts} from './scan-grid-new.mjs?v=1';
+import {layoutNotice,layoutType,scanMoreLayouts} from './scan-grid-new.mjs?v=2';
 import {readImport} from './scan-import.mjs?v=1';
+import {scanAlidiPages} from './scan-alidi.mjs?v=1';
+import {scanShanghaiV2} from './scan-shanghai-v2.mjs?v=1';
+import {scanMarr} from './scan-marr.mjs?v=1';
+import {scanStandardV2} from './scan-standard-v2.mjs?v=1';
 const $=id=>document.getElementById(id);
 const elem=(tag,text='',cls='')=>{const x=document.createElement(tag);x.textContent=text;x.className=cls;return x;};
 const byIdb=(req)=>new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
@@ -16,7 +20,8 @@ const dbReady=new Promise((resolve,reject)=>{
  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
 });
 const getData=async()=>byIdb((await dbReady).transaction('invoices').objectStore('invoices').getAll());
-let cache=[],rows=[],photo=null,photoUrl='',generation=0,scanning=false,saving=false,ocrLib,activePage='journal';
+let cache=[],rows=[],photos=[],pageIndex=0,photoUrl='',generation=0,scanning=false,saving=false,ocrLib,activePage='journal';
+let pagesUnverified=false,lastScanHeader={},hideReliable=false,batchEligible=false;
 const full=()=>purchases(cache);
 const points=['journal','prices','buy'];
 const report=(msg)=>{$('appStatus').textContent=msg;};
@@ -30,7 +35,39 @@ function card(title,detail,klass='card'){
 function stat(host,label,value){const x=elem('div','','card');x.append(elem('small',label),elem('strong',value));host.append(x)}
 function summaryTotal(invoice){return invoice.rows.reduce((n,r)=>n+rowData(r).sum,0);}
 function currentPeriod(period){const start=windowFrom(period),today=localDate();return cache.filter(d=>!start||(d.date>=start&&d.date<=today));}
-const clearPhoto=()=>{if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl='';photo=null;$('preview').removeAttribute('src');$('zoomedPhoto').removeAttribute('src');};
+function paintPages(){
+ if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl='';
+ const page=photos[pageIndex],host=$('photoPages');
+ host.replaceChildren();host.hidden=!page;
+ $('figure').hidden=$('readPhoto').hidden=$('cropChoice').hidden=!page;
+ $('browsePhoto').textContent=page?'Добавить страницу':'Выбрать фото';
+ if(!page){
+  $('preview').removeAttribute('src');$('zoomedPhoto').removeAttribute('src');return;
+ }
+ photoUrl=URL.createObjectURL(page);$('preview').src=photoUrl;
+ $('photoName').textContent=photos.length>1?'Страница '+(pageIndex+1)+' из '+photos.length:page.name;
+ photos.forEach((_,i)=>{
+  const el=button('Стр. '+(i+1),()=>{pageIndex=i;paintPages();});
+  el.setAttribute('aria-pressed',String(i===pageIndex));host.append(el);
+ });
+ host.append(button('Убрать страницу',()=>{
+  if(saving)return;
+  photos.splice(pageIndex,1);pageIndex=Math.max(0,Math.min(pageIndex,photos.length-1));
+  invalidateScan();paintPages();
+  $('scanStatus').textContent=photos.length?'Набор страниц изменён. Нажмите «Распознать» ещё раз.':'Фото убрано. Добавьте его или заполните накладную вручную.';
+ }));
+}
+function clearPhoto(){$('pairConfirmation').hidden=true;$('confirmPages').checked=false;photos=[];pageIndex=0;pagesUnverified=false;lastScanHeader={};paintPages();}
+function invalidateScan(){
+ ++generation;
+ for(const [k,value] of Object.entries(lastScanHeader))if($(k).value===value)$(k).value='';
+ lastScanHeader={};batchEligible=false;
+ rows=rows.filter(r=>!r.scanOrigin);if(!rows.length)rows=[emptyRow()];
+ pagesUnverified=photos.length>1||(pagesUnverified&&photos.length>0);
+ $('pairConfirmation').hidden=true;$('confirmPages').checked=false;
+ $('scanCandidates').hidden=true;$('scanCandidates').replaceChildren();
+ $('ocrDetails').hidden=true;redrawRows();state('');
+}
 function refreshSuggestions(){
  const vendors=[...new Set(cache.map(d=>d.vendor))].sort((a,b)=>a.localeCompare(b,'ru'));
  $('vendors').replaceChildren();
@@ -45,10 +82,15 @@ function refreshSuggestions(){
 }
 async function viewPhoto(id,host,b){
  try{
-  const blob=await byIdb((await dbReady).transaction('photos').objectStore('photos').get(id));
-  if(!blob){b.textContent='Фото не сохранено';return;}
-  const img=elem('img','','thumb');img.alt='Фото сохранённой накладной';
-  const url=URL.createObjectURL(blob);img.src=url;img.onload=img.onerror=()=>URL.revokeObjectURL(url);host.append(img);b.remove();
+  const stored=await byIdb((await dbReady).transaction('photos').objectStore('photos').get(id));
+  const blobs=(Array.isArray(stored)?stored:[stored]).filter(v=>v instanceof Blob);
+  if(!blobs.length){b.textContent='Фото не сохранено';return;}
+  const gallery=elem('div','','saved-pages');
+  blobs.forEach((blob,i)=>{
+   const img=elem('img','','thumb');img.alt=blobs.length>1?'Фото страницы '+(i+1):'Фото сохранённой накладной';
+   const url=URL.createObjectURL(blob);img.src=url;img.onload=img.onerror=()=>URL.revokeObjectURL(url);gallery.append(img);
+  });
+  host.append(gallery);b.remove();
  }catch{report('Не удалось открыть сохранённое фото.');}
 }
 const qtyLabel=r=>r.pack ? fmt(r.qty)+' уп. × '+fmt(r.pack)+' '+r.packUnit : fmt(r.qty)+' '+r.unit;
@@ -68,7 +110,7 @@ function paintJournal(){
    const right=elem('span',money(r.sum));right.append(elem('small',unitRate(r)));if(r.pack)right.append(elem('small',money(r.invoicePrice)+'/уп.'));li.append(left,right);list.append(li);
   }
   details.append(summary,list);
-  if(d.hash){const b=button('Фото накладной',()=>viewPhoto(d.id,details,b));details.append(b);}
+  if(d.hash){const b=button(d.pageCount>1?'Фото накладной · '+d.pageCount+' стр.':'Фото накладной',()=>viewPhoto(d.id,details,b));details.append(b);}
   parent.append(details);
  }
 }
@@ -123,10 +165,22 @@ function field(host,name,opt={}){
  if(opt.max)input.maxLength=opt.max;
  input.value=opt.value??'';label.append(input);host.append(label);return input;
 }
+$('expected').addEventListener('input',reviewGuide);
+$('toggleReliable').onclick=()=>{hideReliable=!hideReliable;redrawRows();};
+function reviewGuide(){
+ const want=number($('expected').value);
+ const complete=rows.length>0&&Number.isFinite(want)&&Math.abs(want-rows.reduce((n,r)=>n+number(r.sum),0))<.02&&rows.every(r=>clean(r.name)&&number(r.qty)>0&&units.includes(r.unit)&&number(r.sum)>=0);
+ $('checkImported').hidden=!(batchEligible&&complete&&rows.some(r=>r.review));
+ const checked=rows.filter(r=>r.scanOrigin&&r.verified===true&&!r.review).length;
+ $('toggleReliable').hidden=$('reviewSummary').hidden=!checked;
+ $('toggleReliable').textContent=hideReliable?'Показать все строки':'Показать только спорные строки';
+ if(checked)$('reviewSummary').textContent='Автоматически сверено: '+checked+'. Требуют просмотра: '+rows.filter(r=>r.review).length+'.';
+}
 function redrawRows(){
  const parent=$('editorRows');parent.replaceChildren();
  rows.forEach((r,i)=>{
   const x=card('',null),head=elem('div','','linehead');
+  x.hidden=hideReliable&&r.scanOrigin&&r.verified===true&&!r.review;
   head.append(elem('strong','Позиция '+(i+1)),button('Убрать',()=>{rows.splice(i,1);if(!rows.length)rows.push(emptyRow());redrawRows();}));x.append(head);
   const name=field(x,'Товар',{value:r.name,max:180,multiline:true}),cells=elem('div','','linecalc');
   const qty=field(cells,'Количество',{value:r.qty,numeric:true}),unit=field(cells,'Единица в накладной',{value:r.unit,options:units});
@@ -143,10 +197,12 @@ function redrawRows(){
   if(r.nameNeedsReview)x.append(elem('p','Название не удалось прочитать уверенно. Сверьте и впишите его с фото.','warn sub'));
   if(r.qtyDerived)x.append(elem('p','Количество рассчитано по цене и сумме. Сверьте его с документом.','sub'));
   if(r.ttnGross)x.append(elem('p','Вес брутто в накладной: '+fmt(r.ttnGross)+' кг. В цену за единицу он не входит.','sub'));
+  r.ocr ||= !!r.review||!!r.scanOrigin;
   const confirm=elem('label','','reviewline'),check=elem('input');check.type='checkbox';check.checked=!r.review;
-  if(r.review||r.mismatch){
+  if(r.ocr||r.mismatch){
+   confirm.hidden=!r.review;
    confirm.append(check,document.createTextNode(r.mismatch?'В исходной строке суммы не сошлись. Я сверил цифры.':'Я сверил строку с накладной.'));x.append(confirm);
-   check.onchange=()=>{r.review=!check.checked;};
+   check.onchange=()=>{r.review=!check.checked;reviewGuide();};
   }
   function bind(event){
    if(event&&(event.target===pack||event.target===packUnit)){specified=true;if(event.target===packUnit&&!packUnit.value)pack.value='';}
@@ -155,7 +211,7 @@ function redrawRows(){
    }
    Object.assign(r,{name:name.value,qty:qty.value,unit:unit.value,sum:sum.value,
     packManual:specified,pack:packaged(unit.value)?pack.value:'',packUnit:packaged(unit.value)?packUnit.value:''});
-   if(event&&r.ocr){r.review=true;check.checked=false;}
+   if(event&&r.ocr){r.review=true;r.verified=false;check.checked=false;confirm.hidden=false;reviewGuide();}
    setup.hidden=!packaged(r.unit);unitWarning.hidden=!!r.unit;
    note.textContent=setup.hidden?'':!specified&&suggested?'Фасовка из названия. Сверьте перед сохранением.':'Если продаётся упаковками, укажите, сколько в одной.';
    const v=rowData(r);
@@ -166,10 +222,9 @@ function redrawRows(){
    }else info.textContent=v.unit?'Цена появится после ввода количества и суммы.':'Чтобы рассчитать цену, выберите единицу из накладной.';
    subtotal();
   }
-  r.ocr ||= !!r.review;
   for(const input of [name,qty,unit,sum,pack,packUnit])input.addEventListener('input',bind);
   parent.append(x);bind();
- });subtotal();
+ });subtotal();reviewGuide();
 }
 function subtotal(){
  $('subtotal').textContent=money(rows.reduce((s,r)=>{const v=rowData(r).sum;return s+(Number.isFinite(v)?v:0);},0));
@@ -180,7 +235,7 @@ $('checkImported').onclick=()=>{
  state('Строки отмечены сверенными. Нажмите «Сверить и сохранить поставку», чтобы добавить её в журнал.');
 };
 function reset(){
- $('checkImported').hidden=true;
+ $('checkImported').hidden=true;hideReliable=false;batchEligible=false;
  ++generation;clearPhoto();rows=[emptyRow()];$('invoice').reset();$('camera').value=$('file').value='';
  $('date').value=localDate();$('figure').hidden=true;$('ocrDetails').hidden=true;$('readPhoto').hidden=true;$('cropChoice').hidden=true;$('scanCandidates').hidden=true;$('scanCandidates').replaceChildren();
  $('scanStatus').textContent='Фото обрабатывается на устройстве. Сверяйте распознанные строки.';state('');redrawRows();
@@ -199,14 +254,19 @@ $('useCamera').onclick=()=>$('camera').click();
 $('browsePhoto').onclick=()=>$('file').click();
 $('addRow').onclick=()=>{rows.push(emptyRow());redrawRows();$('editorRows').lastElementChild?.querySelector('input')?.focus();};
 for(const id of ['camera','file'])$(id).addEventListener('change',e=>{
- const f=e.target.files?.[0];if(!f)return;
+ const f=e.target.files?.[0];e.target.value='';if(!f||saving)return;
  if(!/^image\/(?:jpeg|png|webp)$/i.test(f.type)||f.size>18*1024*1024){
   $('scanStatus').textContent='Выберите JPEG, PNG или WebP до 18 МБ.';return;
  }
- ++generation;clearPhoto();photo=f;photoUrl=URL.createObjectURL(photo);
+ if(photos.length>=8||photos.reduce((n,p)=>n+p.size,0)+f.size>60*1024*1024){
+  $('scanStatus').textContent='Можно добавить до 8 страниц, всего до 60 МБ.';return;
+ }
+ if(photos.some(p=>p.name===f.name&&p.size===f.size&&p.lastModified===f.lastModified)){
+  $('scanStatus').textContent='Это фото уже добавлено.';return;
+ }
+ photos.push(f);pageIndex=photos.length-1;invalidateScan();paintPages();
  if($('date').value===localDate())$('date').value='';
- $('preview').src=photoUrl;$('photoName').textContent=photo.name;$('figure').hidden=false;$('readPhoto').hidden=false;$('cropChoice').hidden=false;$('scanCandidates').hidden=true;$('scanCandidates').replaceChildren();
- $('scanStatus').textContent='Фото добавлено. Нажмите «Распознать» или заполните поля вручную.';
+ $('scanStatus').textContent=photos.length>1?'Добавлено страниц: '+photos.length+'. Нажмите «Распознать» для всей накладной.':'Фото добавлено. Если есть продолжение, нажмите «Добавить страницу», затем «Распознать».';
 });
 function library(){
  if(ocrLib)return ocrLib;
@@ -270,9 +330,35 @@ function candidateButtons(found){
   });target.append(b);
  }
 }
+function renderScan(got){
+ const incoming=Array.isArray(got.rows)?got.rows:[];
+ $('rawText').value=got.source||'';$('ocrDetails').hidden=!got.source;
+ const expected=number(got.expected),sum=incoming.reduce((n,r)=>n+number(r.sum),0);
+ const reconciled=incoming.length>0&&Number.isFinite(expected)&&Math.abs(sum-expected)<.02;
+ const candidates=got.candidates||[];
+ candidateButtons(reconciled?[]:candidates);
+ for(const k of ['vendor','num','date','expected']){
+  const previous=lastScanHeader[k];
+  if(got[k]&&(!$(k).value||$(k).value===previous||k==='date'&&$(k).value===localDate())){
+   $(k).value=got[k];lastScanHeader[k]=$(k).value;
+  }
+ }
+ if(incoming.length){
+  batchEligible=reconciled;
+  const manual=rows.filter(r=>!r.scanOrigin&&(clean(r.name)||clean(r.qty)||clean(r.sum)));
+  const seen=new Set(manual.map(r=>JSON.stringify([key(r.name),number(r.qty),number(r.sum)])));
+  const added=incoming.filter(r=>!seen.has(JSON.stringify([key(r.name),number(r.qty),number(r.sum)]))).map(r=>({
+   ...r,scanOrigin:true,review:!(reconciled&&r.verified===true)
+  }));
+  rows=[...manual,...added];hideReliable=added.some(r=>r.verified&&!r.review);redrawRows();
+  const reviewCount=added.filter(r=>r.review).length;
+  const summary='Найдено строк: '+incoming.length+'. '+(reconciled?'Итог сошёлся. ':'Проверьте итог. ');
+  $('scanStatus').textContent=(got.notice?got.notice+' ':'')+summary+(reviewCount?'Строк для сверки: '+reviewCount+'.':'Несверенных строк нет.');
+ }else $('scanStatus').textContent=got.notice||'Не удалось сверить таблицу с итогом. Попробуйте более ровное фото или приложите все страницы.';
+}
 $('readPhoto').onclick=async()=>{
- if(!photo||scanning)return;
- const gen=generation,source=photo;let worker,timer,expired=false;scanning=true;$('readPhoto').disabled=true;
+ if(!photos.length||scanning)return;
+ const gen=generation,snapshot=photos.slice(),source=snapshot[0];let worker,timer,expired=false;scanning=true;$('readPhoto').disabled=true;
  const current=()=>gen===generation&&$('editor').open&&!expired;
  $('scanStatus').textContent='Загружается распознавание. Фото не отправляется на сервер.';
  const run=async()=>{
@@ -283,11 +369,20 @@ $('readPhoto').onclick=async()=>{
   worker=await T.createWorker(['rus','eng'],1,{corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@6.0.0',workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/worker.min.js',
    logger:m=>{if(current()&&m.status==='recognizing text')$('scanStatus').textContent='Распознаю накладную: '+Math.floor(m.progress*100)+'%';}});
   if(!current()){await worker.terminate();worker=null;return;}
+  if(snapshot.length>1||choice==='alidi'){
+   $('scanStatus').textContent='Собираю страницы и проверяю общий итог…';
+   const gathered=await scanAlidiPages(worker,snapshot,current);
+   if(!current())return;
+   pagesUnverified=!(gathered&&gathered.rows?.length&&!gathered.incomplete);
+   $('pairConfirmation').hidden=pagesUnverified||!gathered?.pairNeedsReview;$('confirmPages').checked=false;
+   renderScan(gathered||{rows:[],notice:'Не удалось подтвердить, что страницы относятся к одной накладной.'});
+   return;
+  }
   const rec=async input=>(await worker.recognize(input,{}, {text:true,blocks:true})).data;
   const main=(choice==='upd'||choice==='virgo')?{text:'',blocks:[]}:await rec(image);
   if(!current())return;
   const notice=layoutNotice(main.text,image.width>image.height);
-  if(notice){candidateButtons([]);$('scanStatus').textContent=notice;return;}
+  if(notice){pagesUnverified=true;candidateButtons([]);$('scanStatus').textContent=notice;return;}
   let fields=null,got=parseInvoiceOcr(main);
   if(got.ttn&&isEastWest(main)){
    $('scanStatus').textContent='Проверяю сумму и количество по колонкам накладной…';
@@ -295,7 +390,13 @@ $('readPhoto').onclick=async()=>{
    if(!current())return;
    got=parseInvoiceOcr(main,fields);
   }
-  if(!got.ttn&&(choice==='virgo'||isVirgo(main.text))){
+  if(!got.rows.length&&!got.ttn&&(choice==='virgo'||isVirgo(main.text))){
+   $('scanStatus').textContent='Проверяю строки по цене без НДС, сумме налога и общему итогу…';
+   const alt=await scanStandardV2(worker,source,main.text,current);
+   if(!current())return;
+   if(alt?.rows?.length)got={...got,...alt,candidates:[]};
+  }
+  if(!got.rows.length&&!got.ttn&&(choice==='virgo'||isVirgo(main.text))){
    $('scanStatus').textContent='Читаю колонки УПД и сверяю сумму с НДС…';
    const upd=await scanVirgo(worker,source,main.text,current);
    if(!current())return;
@@ -306,6 +407,18 @@ $('readPhoto').onclick=async()=>{
    const upd=await scanShanhai(worker,source,main.text,current);
    if(!current())return;
    if(upd)got={...got,...upd,candidates:upd.rows.length?[]:got.candidates};
+  }
+  if(!got.rows.length&&!got.ttn&&(choice==='upd'||layoutType(main.text,choice)==='shanhai')){
+   $('scanStatus').textContent='Выравниваю таблицу «Шанхай-Торг» и сверяю строки с итогом…';
+   const angled=await scanShanghaiV2(worker,source,main.text,current);
+   if(!current())return;
+   if(angled)got={...got,...angled,candidates:angled.rows.length?[]:got.candidates};
+  }
+  if(!got.rows.length&&!got.ttn&&layoutType(main.text,choice)==='marr'){
+   $('scanStatus').textContent='Читаю таблицу «МАРР» и проверяю количество, цену и суммы…';
+   const alt=await scanMarr(worker,source,main.text,current);
+   if(!current())return;
+   if(alt?.rows?.length)got={...got,...alt,candidates:[]};
   }
   if(!got.rows.length&&layoutType(main.text,choice)){
    $('scanStatus').textContent='Подстраиваю колонки под фото и проверяю итог…';
@@ -328,19 +441,9 @@ $('readPhoto').onclick=async()=>{
    got=(alt.ttn||got.ttn)?(alt.ttn?alt:got):{vendor:got.vendor||alt.vendor,num:got.num||alt.num,date:got.date||alt.date,expected:got.expected||alt.expected,
     rows:alt.rows,source:alt.source||got.source,candidates:[...new Set([...alt.candidates,...got.candidates])].slice(0,14)};
   }
-  $('rawText').value=got.source;$('ocrDetails').hidden=!got.source;
-  const rowsSum=got.rows.reduce((n,r)=>n+number(r.sum),0);
-  if(!got.rows.length&&!got.ttn&&!standardSeller(got.vendor)&&!/^Шанхай-Торг$/iu.test(got.vendor))got.date='';
-  candidateButtons(got.rows.length&&Number.isFinite(number(got.expected))&&Math.abs(rowsSum-number(got.expected))<.02?[]:got.candidates);
-  for(const k of ['vendor','num','date','expected'])if(got[k]&&(!$(k).value||k==='date'&&$(k).value===localDate()))$(k).value=got[k];
-  if(got.rows.length){
-   const manual=rows.filter(r=>clean(r.name)||clean(r.qty)||clean(r.sum));
-   const seen=new Set(manual.map(r=>JSON.stringify([key(r.name),number(r.qty),number(r.sum)])));
-   rows=[...manual,...got.rows.filter(r=>!seen.has(JSON.stringify([key(r.name),number(r.qty),number(r.sum)])))];redrawRows();
-   $('scanStatus').textContent='Найдено строк: '+got.rows.length+'. Сверьте их с фото. Остальные позиции при необходимости добавьте вручную.';
-  }else $('scanStatus').textContent='Не удалось сверить таблицу с итогом. Попробуйте более ровное фото или воспользуйтесь «Вставить накладные» в журнале.';
+  renderScan(got);
  };
- try{await Promise.race([run(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('time')),145000);})]);}
+ try{await Promise.race([run(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('time')),235000);})]);}
  catch(e){if(current())$('scanStatus').textContent='С фото не удалось распознать позиции. Выберите более чёткое фото или введите строки вручную.';expired=true;}
  finally{clearTimeout(timer);if(worker)await worker.terminate().catch(()=>{});scanning=false;$('readPhoto').disabled=false;}
 };
@@ -354,7 +457,7 @@ function paintReview(){
   else item.append(button('Открыть для сверки',()=>{
    imports.close();openInvoice();
    for(const k of ['vendor','num','date','expected'])$(k).value=d[k];
-   rows=d.rows.map(r=>({...r}));redrawRows();$('checkImported').hidden=false;
+   rows=d.rows.map(r=>({...r}));batchEligible=true;redrawRows();
    $('scanStatus').textContent='Позиции загружены из текста. Сверьте их с оригиналом; при желании приложите фото.';
   }));
   list.append(item);
@@ -377,16 +480,22 @@ async function store(d,attachment){
 $('invoice').onsubmit=async(e)=>{
  e.preventDefault();if(saving)return;
  if(scanning){state('Дождитесь окончания распознавания.');return;}
+ if(pagesUnverified){state('Сначала добавьте недостающие страницы и распознайте их вместе.');return;}
+ if(!$('pairConfirmation').hidden&&!$('confirmPages').checked){state('Подтвердите, что итоговый лист относится к этой накладной.');return;}
  const d={vendor:clean($('vendor').value),num:clean($('num').value),date:$('date').value,expected:clean($('expected').value),rows:rows.map(r=>({...r,name:clean(r.name)})),created:Date.now()};
  const invalid=validate(d);if(invalid){state(invalid);return;}
  saving=true;$('save').disabled=true;$('cancel').disabled=true;state('');
  try{
   d.id=invoiceKey(d);
-  if(photo){
-   const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',await photo.arrayBuffer()));
-   d.hash=Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('');
+  const pages=photos.slice();
+  if(pages.length){
+   const hex=buf=>Array.from(new Uint8Array(buf),x=>x.toString(16).padStart(2,'0')).join('');
+   const fingerprints=await Promise.all(pages.map(async blob=>hex(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer()))));
+   if(new Set(fingerprints).size!==fingerprints.length){state('Одна страница добавлена дважды. Уберите повторное фото.');return;}
+   d.hash=pages.length===1?fingerprints[0]:hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(fingerprints.sort().join(':'))));
+   d.pageCount=pages.length;
   }
-  await store(d,photo);
+  await store(d,pages.length>1?pages:pages[0]||null);
   cache=await getData();$('editor').close();paint();switchPage('journal');report('Поставка '+d.num+' сохранена на этом устройстве.');
  }catch(e){
   state(e?.name==='ConstraintError'?'Такая накладная или фотография уже есть в журнале.':'Не удалось сохранить. Проверьте свободное место и доступ браузера к хранилищу.');
