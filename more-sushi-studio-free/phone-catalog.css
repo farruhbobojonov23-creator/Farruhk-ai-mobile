@@ -106,3 +106,40 @@
   }
  }
 }
+
+/* One phone tile for raw ingredients, prepared products and finished TTKs. */
+@media screen and (max-width:600px){
+ body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) #library #saved .ttkCard19[data-kind]{
+  border:1px solid var(--motion-border,#709bb9)!important;
+ }
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved){
+  --mss-tile-photo:clamp(148px,44vw,208px);
+  align-items:stretch!important;
+ }
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)>.table-row35:is(.agxCompact17,.ttkCard19){
+  grid-template-rows:var(--mss-tile-photo) minmax(min-content,1fr)!important;
+  align-self:stretch!important;gap:5px!important;padding:7px!important;
+ }
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ >.table-row35:is(.agxCompact17,.ttkCard19)>.table-icon35{
+  inline-size:100%!important;block-size:var(--mss-tile-photo)!important;
+  aspect-ratio:auto!important;align-self:stretch!important;display:grid!important;place-items:center;
+ }
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ >.table-row35:is(.agxCompact17,.ttkCard19)>.table-icon35:not(:has(>img)){
+  background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+ }
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ .table-icon35 :is(.agxNoPhoto,.ttkNoPhoto19){
+  inline-size:min(112px,100%);block-size:min(100px,100%);display:grid;place-content:center;gap:5px;
+  border:1px dashed #739cb582;border-radius:12px;background:#0c273974;color:#bfd8e9!important;font-size:11px!important;
+ }
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ .table-icon35 :is(.agxNoPhoto,.ttkNoPhoto19) svg{width:26px!important;height:26px!important}
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ :is(.agxInfo17,.ttkInfo19){align-self:stretch!important;align-items:stretch!important}
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ .mss-tile-name{align-content:start;min-height:42px!important}
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ :is(.agxInfo17,.ttkInfo19) .table-status35{margin-top:auto!important;align-self:flex-start}
+}
