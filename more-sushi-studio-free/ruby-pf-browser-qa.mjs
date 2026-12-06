@@ -85,6 +85,7 @@ try{
  const st=panel.locator('.ruby-pf-stage').first();
  await st.getByLabel('Название этапа',{exact:true}).fill('Подготовка');
  await st.getByLabel('Оборудование',{exact:true}).fill('Весы');
+ await st.getByLabel('Параметр / критерий',{exact:true}).fill('Контрольный параметр');
  await st.getByLabel('Факт / замер',{exact:true}).fill('471 г');
  await panel.getByRole('button',{name:'＋ Добавить этап',exact:true}).click();
  const st5=panel.locator('.ruby-pf-stages .ruby-pf-stage').last();
@@ -101,7 +102,7 @@ try{
  for(const x of ['QA ПФ универсальный','QA Площадка','P-31','Шеф-технолог','Константинопольская Александра Владимировна','Запись после четвёртого шага','471 г','<проверочный текст>','Подпись','Не подтверждено для этого ПФ'])assert.ok(printable.includes(x),'Missing from A4: '+x);
  assert.equal(await frame.locator('.rl-mast .rl-meta').count(),1);
  assert.equal(await frame.locator('.rl-stage-grid .rl-stage').count(),5);
- assert.match(printable,/НЕТТО[\s\S]*РАСЧЁТНЫЙ ВЫХОД[\s\S]*ФАКТИЧЕСКИЙ ВЫХОД/);
+ assert.match(printable,/Нетто[\s\S]*РАСЧЁТНЫЙ ВЫХОД[\s\S]*ФАКТИЧЕСКИЙ ВЫХОД/);
  assert.doesNotMatch(printable,/Черновик|Карта для подписания|Ruby Lacquer|ПФ\s*ТТК А4/i);
  // Critical text remains dark and table rules visible even without background graphics.
  const ink=await frame.locator('.rl-sheet').evaluate(el=>{
@@ -111,7 +112,7 @@ try{
    stageRule:parseFloat(sample('.rl-stage').borderLeftWidth)};
  });
  assert.equal(ink.body,'rgb(17, 17, 17)');
- assert.equal(ink.title,'rgb(23, 36, 71)');
+ assert.equal(ink.title,'rgb(32, 59, 120)');
  const side=await frame.locator('.rl-passport').evaluate(el=>{
   const k=el.querySelector('.rl-kpis').getBoundingClientRect(),h=el.querySelector('.rl-head').getBoundingClientRect();
   return k.right<=h.left&&Math.abs(k.top-h.top)<3;
@@ -139,6 +140,18 @@ try{
  });
  assert.ok(layout.route && layout.split==='12|34' && layout.stageColumns && layout.nextRow && layout.facts && layout.sign, JSON.stringify(layout));
  assert.ok(layout.headingColors>=5 && layout.badgeColors===4 && layout.badgeSize>=14, JSON.stringify(layout));
+ const details=await paper.evaluate(el=>{
+  const style=s=>[...el.querySelectorAll(s)].map(n=>getComputedStyle(n));
+  const distinct=s=>new Set(style(s).map(c=>c.color)).size;
+  const centered=s=>style(s).every(c=>c.textAlign==='center'&&c.verticalAlign==='middle');
+  return {
+   weights:distinct('.rl-kpis .rl-weight strong'), scope:distinct('.rl-passport .rl-info b'),
+   stages:distinct('.rl-stage-notes b'), storage:distinct('.rl-storage .rl-kv b'),
+   allergens:distinct('.rl-all th'), stageSize:parseFloat(style('.rl-stage h3')[0].fontSize),
+   tables:centered('.rl-recipe th,.rl-recipe td,.rl-all th,.rl-outputs th,.rl-outputs tr:not(:last-child) td')
+  };
+ });
+ assert.deepEqual(details,{weights:2,scope:4,stages:2,storage:4,allergens:3,stageSize:13,tables:true});
  assert.ok(layout.embedded, 'Embedded black weight is loaded before A4 measurement');
  assert.ok(layout.weights.every(w=>w>=850) && layout.minContrast>=6, JSON.stringify(layout));
  assert.match(printable,/Сведения о следах: тестовая этикетка/);

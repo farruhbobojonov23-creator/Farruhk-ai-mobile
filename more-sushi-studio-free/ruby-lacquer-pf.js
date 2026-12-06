@@ -157,8 +157,8 @@
  const P=v=>String(v??'').trim()?E(v):'—';
  const nameLine=(full,role,title,kind)=>'<section class="rl-box rl-sign '+kind+'"><h2>'+E(title)+'</h2><table><colgroup><col style="width:58%"><col style="width:24%"><col style="width:18%"></colgroup><thead><tr><th scope="col">ФИО / должность</th><th scope="col">Подпись</th><th scope="col">Дата</th></tr></thead><tbody><tr><td><strong>'+P(full)+'</strong>'+(role?'<small>'+P(role)+'</small>':'')+'</td><td></td><td></td></tr></tbody></table></section>';
  const grid=(title,headers,rows,cls='',note='')=>'<section class="rl-box '+cls+'"><h2>'+E(title)+'</h2><table><thead><tr>'+headers.map(x=>'<th scope="col">'+E(x)+'</th>').join('')+'</tr></thead><tbody>'+((rows.length?rows:[headers.map(()=>null)]).map(row=>'<tr>'+row.map(x=>'<td>'+P(x)+'</td>').join('')+'</tr>').join(''))+'</tbody></table>'+note+'</section>';
- const labelGrid=(title,rows,cls)=>'<section class="rl-box '+cls+'"><h2>'+E(title)+'</h2><table class="rl-label-grid"><tbody>'+rows.map(([label,value])=>'<tr><th scope="row">'+E(label)+'</th><td>'+P(value)+'</td></tr>').join('')+'</tbody></table></section>';
- const keyVal=(title,key)=>'<p class="rl-kv"><b>'+E(title)+'</b> '+P(key)+'</p>';
+ const labelGrid=(title,rows,cls)=>'<section class="rl-box '+cls+'"><h2>'+E(title)+'</h2><table class="rl-label-grid"><tbody>'+rows.map(([label,value,ink])=>'<tr><th scope="row"'+(ink?' class="rl-ink-'+E(ink)+'"':'')+'>'+E(label)+'</th><td>'+P(value)+'</td></tr>').join('')+'</tbody></table></section>';
+ const keyVal=(title,key,ink)=>'<p class="rl-kv"><b'+(ink?' class="rl-ink-'+E(ink)+'"':'')+'>'+E(title)+'</b> '+P(key)+'</p>';
  function render(d){
   const f=d.fields||{},r=normalize(d[KEY]),multi=d.outputMode30==='multi';
   const base=(d.rows||[]).filter(x=>x.name||x.gross||x.net), sum=base.reduce((acc,x)=>acc+(+x.gross||0),0);
@@ -176,22 +176,22 @@
   const lossText=loss===null?'—':Math.abs(loss).toLocaleString('ru-RU')+' %';
   const mass=num=>Number.isFinite(+num)&&num!==''&&num!=null?Number(num).toLocaleString('ru-RU')+' г':'—';
   const nutrition=multi?(d.outputs30||[]).filter(x=>x.name||x.mass).map(x=>[x.name,x.data?.kcal,x.data?.p,x.data?.f,x.data?.c]):[[f.title,f.kcal,f.p,f.f,f.c]];
-  const cards=(steps.length?steps:[[null,null,null,null]]).map(([label,action,param,fact],i)=>'<section class="rl-stage rl-stage-tone-'+(i%4+1)+'"><h3><span>'+String(i+1)+'</span>'+P(label)+'</h3><p class="rl-stage-action">'+P(action)+'</p>'+((param||fact)?'<div class="rl-stage-notes">'+(param?keyVal('Параметр:',param):'')+(fact?keyVal('Факт / замер:',fact):'')+'</div>':'')+'</section>');
+  const cards=(steps.length?steps:[[null,null,null,null]]).map(([label,action,param,fact],i)=>'<section class="rl-stage rl-stage-tone-'+(i%4+1)+'"><h3><span>'+String(i+1)+'</span>'+P(label)+'</h3><p class="rl-stage-action">'+P(action)+'</p>'+((param||fact)?'<div class="rl-stage-notes">'+(param?keyVal('Параметр:',param,'sapphire'):'')+(fact?keyVal('Факт / замер:',fact,'jade'):'')+'</div>':'')+'</section>');
   const stack=items=>'<div class="rl-stage-stack">'+items.join('')+'</div>';
   const main=cards.length<3?cards.map(c=>stack([c])).join(''):stack(cards.slice(0,2))+stack(cards.slice(2,4));
   const stages='<section class="rl-process"><h2>Технология и контроль</h2><div class="rl-stage-grid'+(cards.length===1?' rl-stage-single':'')+'">'+main+(cards.length>4?'<div class="rl-stage-extra">'+cards.slice(4).join('')+'</div>':'')+'</div></section>';
   return '<article class="rl-sheet"><div class="rl-mast"><div class="rl-brand">Море <em>Суши</em></div><div class="rl-party">'+keyVal('Партия:',[r.party,r.partyDate,r.partyTime].filter(Boolean).join(' · '))+'</div><div class="rl-meta"><strong>'+P(f.code)+'</strong><span>Дата '+P(f.date)+'</span></div></div><div class="rl-passport"><header class="rl-head"><div class="rl-passport-orbit" aria-hidden="true"><i></i><i></i><i></i></div><div class="rl-over">ТЕХНИКО-ТЕХНОЛОГИЧЕСКАЯ КАРТА · ПОЛУФАБРИКАТ</div><h1>'+P(f.title)+'</h1></header>'+
-   '<div class="rl-kpis"><div><small>БРУТТО</small><strong>'+mass(sum||'')+'</strong></div><div><small>НЕТТО</small><strong>'+mass(net)+'</strong></div><div><small>РАСЧЁТНЫЙ ВЫХОД</small><strong>'+mass(f.yield)+'</strong><span>'+(loss!=null&&loss<0?'Прирост: ':'Потери расчётные: ')+lossText+'</span></div><div><small>ФАКТИЧЕСКИЙ ВЫХОД</small><strong'+(multi?' class="rl-note-value"':'')+'>'+(multi?'По строкам выхода':mass(r.outputFact))+'</strong></div></div>'+
-   '<section class="rl-info">'+keyVal('Область применения:',f.scope)+keyVal('Предприятие / площадка:',r.facility)+keyVal('Требования к сырью:',f.raw)+keyVal('Маркировка и документы:',r.rawDocs)+'</section></div>'+
+   '<div class="rl-kpis"><div class="rl-weight rl-ink-sapphire"><small>Брутто</small><strong>'+mass(sum||'')+'</strong></div><div class="rl-weight rl-ink-jade"><small>Нетто</small><strong>'+mass(net)+'</strong></div><div><small>РАСЧЁТНЫЙ ВЫХОД</small><strong>'+mass(f.yield)+'</strong><span>'+(loss!=null&&loss<0?'Прирост: ':'Потери расчётные: ')+lossText+'</span></div><div><small>ФАКТИЧЕСКИЙ ВЫХОД</small><strong'+(multi?' class="rl-note-value"':'')+'>'+(multi?'По строкам выхода':mass(r.outputFact))+'</strong></div></div>'+
+   '<section class="rl-info">'+keyVal('Область применения:',f.scope,'sapphire')+keyVal('Предприятие / площадка:',r.facility,'plum')+keyVal('Требования к сырью:',f.raw,'jade')+keyVal('Маркировка и документы:',r.rawDocs,'ochre')+'</section></div>'+
    '<div class="rl-pair rl-production">'+
    grid('Рецептура',['Компонент','Брутто, г','Нетто, г'],base.map(x=>[x.name,x.gross,x.net]),'rl-recipe')+
-   (multi?grid('Выход и применение',['Продукт','Норма, г','Факт, г','Применение'],out,'rl-outputs'):labelGrid('Выход и применение',['Продукт','Норма, г','Факт, г','Применение'].map((label,i)=>[label,out[0][i]]),'rl-outputs'))+
+   (multi?grid('Выход и применение',['Продукт','Норма, г','Факт, г','Применение'],out,'rl-outputs'):labelGrid('Выход и применение',['Продукт','Норма, г','Факт, г','Применение'].map((label,i)=>[label,out[0][i],['plum','sapphire','jade','ochre'][i]]),'rl-outputs'))+
    '</div>'+stages+
-   '<div class="rl-pair rl-care"><section class="rl-box rl-storage"><h2>Оформление, отпуск и хранение</h2>'+keyVal('Упаковка и хранение:',f.storage)+keyVal('Температура / срок:',storageLine)+keyVal('Подача и реализация:',f.sale)+keyVal('Транспорт:',f.transport)+'</section>'+
-   '<section class="rl-box rl-safety"><h2>Качество и безопасность</h2>'+keyVal('Органолептика:',[f.organ0,f.organ1,f.organ2,f.organ3].filter(Boolean).join(' · '))+keyVal('Микробиология:',r.micro)+keyVal('Контроль:',[f.quality,f.safety,r.safetyBasis].filter(Boolean).join(' · '))+'</section></div>'+
+   '<div class="rl-pair rl-care"><section class="rl-box rl-storage"><h2>Оформление, отпуск и хранение</h2>'+keyVal('Упаковка и хранение:',f.storage,'jade')+keyVal('Температура / срок:',storageLine,'sapphire')+keyVal('Подача и реализация:',f.sale,'plum')+keyVal('Транспортировка:',f.transport,'ochre')+'</section>'+
+   '<section class="rl-box rl-safety"><h2>Качество и безопасность</h2>'+keyVal('Органолептика:',[f.organ0,f.organ1,f.organ2,f.organ3].filter(Boolean).join(' · '),'jade')+keyVal('Микробиология:',r.micro,'plum')+keyVal('Контроль:',[f.quality,f.safety,r.safetyBasis].filter(Boolean).join(' · '),'burgundy')+'</section></div>'+
    '<div class="rl-pair rl-facts">'+
-   grid('Пищевая ценность на 100 г',['Продукт','ккал','Б, г','Ж, г','У, г'],nutrition,'rl-nut','<div class="rl-table-note">'+keyVal('Источник КБЖУ:',r.nutritionSource)+'</div>')+
-   labelGrid('Аллергены',[['Содержит',(d.allergens||[]).join(', ')||'Не указаны; требуется сверка'],['Следы',f.traces],['Источник',r.allergenSource]],'rl-all')+'</div>'+
+   grid('Пищевая ценность на 100 г',['Продукт','ккал','Б, г','Ж, г','У, г'],nutrition,'rl-nut','<div class="rl-table-note">'+keyVal('Источник КБЖУ:',r.nutritionSource,'jade')+'</div>')+
+   labelGrid('Аллергены',[['Содержит',(d.allergens||[]).join(', ')||'Не указаны; требуется сверка','burgundy'],['Следы',f.traces,'ochre'],['Источник',r.allergenSource,'sapphire']],'rl-all')+'</div>'+
    '<div class="rl-pair rl-signs">'+nameLine(r.author||f.author,r.authorRole,'Разработал','rl-author')+nameLine(r.approver||f.approver,r.approverRole,'Утверждаю','rl-approver')+'</div>'+
    '<footer>Море Суши · ГОСТ 31987-2012, § 5.3 · СанПиН 2.3/2.4.4282-26</footer></article>';
  }
@@ -291,7 +291,7 @@ License: OFL-1.1
  .rl-head{grid-column:2;grid-row:1;overflow:hidden;padding:7px 12px 8px;border-radius:12px 30px 12px 12px}
  .rl-over,.rl-head h1{position:relative;z-index:1}.rl-passport-orbit{position:absolute;top:-112px;right:-16px;width:210px;height:210px;opacity:.72;pointer-events:none}.rl-passport-orbit i{position:absolute;display:block;border:1.6px solid #859cdb;border-radius:50%;inset:0}.rl-passport-orbit i:nth-child(2){inset:14px}.rl-passport-orbit i:nth-child(3){inset:29px}
  .rl-brand{color:#111111;font-size:23px;font-weight:850}.rl-brand em{color:#3859a0;font-style:normal}
- .rl-over{font-size:9.6px;letter-spacing:.07em;font-weight:800;color:#22315b}.rl-head h1{font:700 31px/1.06 Georgia,serif;color:#172447;margin:3px 0 0}
+ .rl-over{font-size:9.6px;letter-spacing:.07em;font-weight:800;color:#22315b}.rl-head h1{font:700 31px/1.06 Georgia,serif;color:#203b78;margin:3px 0 0}
  .rl-meta{display:grid;text-align:right;gap:1px;color:#22315b;font-size:10px}.rl-meta strong{font-size:12px}
  .rl-kpis,.rl-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-items:start}.rl-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
  .rl-passport{display:grid;grid-template-columns:168px minmax(0,1fr);grid-template-rows:auto 1fr;gap:5px 7px}.rl-kpis{grid-column:1;grid-row:1/3;align-items:stretch;grid-template-columns:minmax(0,1fr);gap:2px;background:#f1f5ff;border:1.25px solid #6e82af;border-radius:16px;padding:3px}.rl-passport>section.rl-info{grid-row:2;grid-column:2;border-radius:11px 25px 11px 11px;padding:3px 7px}
@@ -338,6 +338,26 @@ License: OFL-1.1
  .compact .rl-stage{padding:2px 6px}.compact .rl-stage-action,.compact .rl-stage-notes .rl-kv{font-size:10.4px}.compact .rl-stage h3{font-size:11.2px}.compact .rl-stage h3 span{width:21px;height:21px}
  .compact .rl-box h2,.compact .rl-process h2{padding:2px 5px}.compact .rl-box th,.compact .rl-box td{padding:2px 4px}
  .compact .rl-kv,.compact .rl-box table{font-size:10.5px}.compact .rl-kpis div{padding:1px 5px}.compact .rl-info,.compact .rl-party{padding-top:2px;padding-bottom:2px}.compact .rl-stage-notes{margin-top:2px}.compact .rl-sign tbody td{height:24px}
+ .rl-ink-sapphire{--field-ink:#23457c;--field-wash:#eaf1ff}
+ .rl-ink-jade{--field-ink:#155646;--field-wash:#e7f4ed}
+ .rl-ink-plum{--field-ink:#58316f;--field-wash:#f1eafa}
+ .rl-ink-ochre{--field-ink:#704509;--field-wash:#faf0df}
+ .rl-ink-burgundy{--field-ink:#7a2c3b;--field-wash:#f8e9ed}
+ .rl-kv b[class*="rl-ink-"],.rl-label-grid th[class*="rl-ink-"]{color:var(--field-ink);font-weight:800}
+ .rl-label-grid th[class*="rl-ink-"]{background:var(--field-wash)}
+ .rl-kpis .rl-weight{background:var(--field-wash);border-color:var(--field-ink)}
+ .rl-kpis .rl-weight small,.rl-kpis .rl-weight strong{color:var(--field-ink)}
+ .rl-kpis .rl-weight small{font-size:10px;font-weight:850}
+ .rl-kpis strong{font-variant-numeric:tabular-nums}
+ .rl-care h2,.rl-process h2{font-size:16px}
+ .rl-stage h3{font-size:13px;line-height:1.13}
+ .compact .rl-stage h3{font-size:12px}
+ .rl-recipe h2,.rl-outputs h2,.rl-all h2{text-align:center}
+ .rl-recipe th,.rl-recipe td,.rl-outputs th,.rl-outputs td,.rl-all th,.rl-all td{text-align:center;vertical-align:middle}
+ .rl-recipe thead th:nth-child(2),.rl-outputs thead th:nth-child(2){color:#23457c;background:#eaf1ff}
+ .rl-recipe thead th:nth-child(3),.rl-outputs thead th:nth-child(3){color:#155646;background:#e7f4ed}
+ .rl-outputs .rl-label-grid tr:last-child td,.rl-outputs table:not(.rl-label-grid) tbody td:last-child,.rl-all td{text-align:left}
+ .dense .rl-sheet{gap:2px}.dense .rl-stage-notes .rl-kv{margin-block:1px}.dense .rl-care .rl-kv{margin-block:2px}
  @media print{body{overflow:visible}.rl-sheet{margin:0}}
  `;
  addStyle(`
