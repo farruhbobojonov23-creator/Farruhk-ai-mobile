@@ -162,7 +162,6 @@
   const base=(d.rows||[]).filter(x=>x.name||x.gross||x.net), sum=base.reduce((acc,x)=>acc+(+x.gross||0),0);
   const steps=r.stages.map((s,i)=>[s.label||('Этап '+(i+1)),[i<4?f['step'+i]:s.action,s.equipment&&'Оборудование: '+s.equipment].filter(Boolean).join('\n'),s.param,s.fact]).filter((s,i)=>r.stages[i].label||s.slice(1).some(Boolean));
   const out=multi?(d.outputs30||[]).filter(x=>x.name||x.mass).map(x=>[x.name,x.mass,r.outputs[x.id]?.fact,r.outputs[x.id]?.use]):[[f.title,f.yield,r.outputFact,r.outputUse]];
-  const factMissing=multi?out.some(row=>!row[2]):!r.outputFact;
   const signedStorage=!!d.storageConfirmed;
   const temp=String(f.temp||'').trim(), life=String(f.life||'').trim();
   const tempPreset=/^\+2\s*[.…–-]+\s*\+6\s*°\s*[CС]$/i.test(temp);
@@ -172,11 +171,10 @@
   const planned=Number(f.yield);
   const loss=sum>0&&planned>0?Math.round((1-planned/sum)*1000)/10:null;
   const lossText=loss===null?'—':Math.abs(loss).toLocaleString('ru-RU')+' %';
-  const draft=!d.storageConfirmed||!d.allergyReviewed28||d.autoYield27||factMissing||!r.facility||!r.rawDocs;
   const mass=num=>Number.isFinite(+num)&&num!==''&&num!=null?Number(num).toLocaleString('ru-RU')+' г':'—';
   const nutrition=multi?(d.outputs30||[]).filter(x=>x.name||x.mass).map(x=>[x.name,x.data?.kcal,x.data?.p,x.data?.f,x.data?.c]):[[f.title,f.kcal,f.p,f.f,f.c]];
-  return '<article class="rl-sheet"><header class="rl-head"><div class="rl-brand">Море <em>Суши</em><small>RUBY LACQUER / PF</small></div><div class="rl-seal">ПФ<small>ТТК А4</small></div><div class="rl-over">ТЕХНИКО-ТЕХНОЛОГИЧЕСКАЯ КАРТА · ПОЛУФАБРИКАТ</div><h1>'+P(f.title)+'</h1></header>'+
-   '<div class="rl-meta"><strong>'+P(f.code)+'</strong><span>Дата '+P(f.date)+'</span><span class="rl-status">'+(draft?'Черновик · требуется проверка':'Карта для подписания')+'</span></div>'+
+  return '<article class="rl-sheet"><header class="rl-head"><div class="rl-brand">Море <em>Суши</em></div><div class="rl-over">ТЕХНИКО-ТЕХНОЛОГИЧЕСКАЯ КАРТА · ПОЛУФАБРИКАТ</div><h1>'+P(f.title)+'</h1></header>'+
+   '<div class="rl-meta"><strong>'+P(f.code)+'</strong><span>Дата '+P(f.date)+'</span></div>'+
    '<div class="rl-kpis"><div><small>БРУТТО</small><strong>'+mass(sum||'')+'</strong></div><div><small>ВЫХОД'+(d.autoYield27?' РАСЧЁТНЫЙ':'')+'</small><strong>'+mass(f.yield)+'</strong></div><div><small>ФАКТИЧЕСКИЙ ВЫХОД</small><strong>'+(multi?'По строкам выхода':mass(r.outputFact))+'</strong></div><div><small>'+(loss!=null&&loss<0?'ПРИРОСТ':'ПОТЕРИ')+(d.autoYield27?' РАСЧЁТНЫЕ':'')+'</small><strong>'+lossText+'</strong></div></div>'+
    '<section class="rl-info">'+keyVal('Область применения:',f.scope)+keyVal('Предприятие / площадка:',r.facility)+keyVal('Требования к сырью:',f.raw)+keyVal('Маркировка и документы:',r.rawDocs)+'</section>'+
    grid('Рецептура',['Компонент','Брутто, г','Нетто, г'],base.map(x=>[x.name,x.gross,x.net]),'rl-recipe')+
@@ -187,17 +185,16 @@
    grid('Пищевая ценность на 100 г',['Продукт','ккал','Б, г','Ж, г','У, г'],nutrition,'rl-nut')+
    '<div class="rl-info rl-sub">'+keyVal('Источник КБЖУ:',r.nutritionSource)+'</div><div class="rl-all">'+keyVal('Аллергены:',(d.allergens||[]).join(', ')||'Не указаны; требуется сверка')+keyVal('Следы / источник:',[f.traces,r.allergenSource].filter(Boolean).join(' · '))+'</div>'+
    '<div class="rl-party">'+keyVal('Партия:',[r.party,r.partyDate,r.partyTime].filter(Boolean).join(' · '))+'</div><div class="rl-pair rl-signs">'+nameLine(r.author||f.author,r.authorRole,'Разработал')+nameLine(r.approver||f.approver,r.approverRole,'Утверждаю')+'</div>'+
-   '<footer>Море Суши · Ruby Lacquer PF · ГОСТ 31987-2012, § 5.3 · СанПиН 2.3/2.4.4282-26</footer></article>';
+   '<footer>Море Суши · ГОСТ 31987-2012, § 5.3 · СанПиН 2.3/2.4.4282-26</footer></article>';
  }
  const printCss=`
  *{box-sizing:border-box} @page{size:A4;margin:0} html,body{margin:0;padding:0;background:#fff;color:#40232b}
  body{font:12px/1.26 system-ui,Arial,sans-serif;overflow-wrap:anywhere;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .rl-sheet{width:210mm;min-height:297mm;margin:0 auto;padding:7mm 8mm 6mm;display:flex;flex-direction:column;gap:7px}
- .rl-head{position:relative;padding:13px 114px 14px 15px;border:1px solid #dcb0b8;border-radius:8px;background:#fff9f4;min-height:94px}
- .rl-brand{color:#1d2129;font-size:19px;font-weight:850;margin-bottom:7px}.rl-brand em{color:#ce2047;font-style:normal}.rl-brand small{color:#982446;margin-left:12px;font-size:9px}
+ .rl-head{position:relative;padding:13px 15px 14px;border:1px solid #dcb0b8;border-radius:8px;background:#fff9f4;min-height:94px}
+ .rl-brand{color:#1d2129;font-size:19px;font-weight:850;margin-bottom:7px}.rl-brand em{color:#ce2047;font-style:normal}
  .rl-over{font-size:9px;font-weight:750;color:#982446}.rl-head h1{font:700 29px/1.03 Georgia,serif;color:#53172e;margin:3px 0 0}
- .rl-seal{position:absolute;inset:0 0 0 auto;width:97px;display:grid;align-content:center;justify-items:center;gap:3px;letter-spacing:.07em;color:#ffe1cb;font:700 23px/1 Georgia,serif;background:linear-gradient(145deg,#551328,#b6234b);border-radius:0 7px 7px 0}
- .rl-seal small{font:700 9px system-ui}.rl-meta{display:flex;gap:14px;align-items:center;color:#774653;font-size:10px}.rl-status{margin-left:auto;font-weight:700}
+ .rl-meta{display:flex;gap:14px;align-items:center;color:#774653;font-size:10px}
  .rl-kpis,.rl-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-items:start}.rl-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
  .rl-kpis div{padding:5px 8px;border:1px solid #ebcdd2;border-radius:5px;background:#fff8f8;display:grid}.rl-kpis div:nth-child(2){background:#f8e9ed}
  .rl-kpis small{color:#822442;font-size:8px;font-weight:750}.rl-kpis strong{font-size:16px;color:#52152d}
