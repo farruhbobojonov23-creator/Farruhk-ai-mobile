@@ -86,7 +86,7 @@ test('The only ready-dish A4 layout is Ruby; PF and legacy schema are preserved'
  assert.doesNotThrow(()=>new Function(sapphire));
  assert.match(ruby,/d\.docType30==='pf'/);
  assert.match(ruby,/if\(isPf\(\)\)/);
- assert.match(html,/ruby-lacquer-pf\.js\?v=169-sapphire-only/);
+ assert.match(html,/ruby-lacquer-pf\.js\?v=188/);
  assert.match(html,/sapphire-templates\.js\?v=\d+/);
  assert.match(sapphire,/Рубин на белом/);
  assert.doesNotMatch(sapphire,/Сапфировый паспорт блюда|existingDesign|sappDishDesign/);
