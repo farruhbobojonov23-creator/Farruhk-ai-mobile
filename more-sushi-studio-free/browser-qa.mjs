@@ -117,6 +117,18 @@ try{
   assert.equal(state.header,'none','Do not repeat the home banner on internal screens');
   assert.ok(state.gear,'Section settings must remain accessible');
   assert.ok(state.documentWidth<=state.viewport+2,'Workspace must not overflow horizontally');
+  // Inspect nested interactive surfaces, not just the outer page background.
+  if(name==='editor'){
+   const live=await page.evaluate(()=>{const field=document.querySelector('#paper [data-f=title]'),heading=document.querySelector('#paper .recipe-block>h3'),panel=document.querySelector('#editor .work-panel47');return {field:getComputedStyle(field).backgroundColor,ink:getComputedStyle(field).color,heading:getComputedStyle(heading).backgroundImage,panel:getComputedStyle(panel).backgroundColor}});
+   assert.equal(live.field,'rgb(11, 36, 59)');assert.equal(live.ink,'rgb(237, 248, 255)');assert.equal(live.heading,'linear-gradient(160deg, rgb(28, 61, 89), rgb(11, 37, 59) 70%, rgb(18, 46, 70))','Live recipe heading must use the full satin card gradient');assert.equal(live.panel,'rgb(16, 45, 69)');
+  }
+  if(name==='library'){
+   const draft=await page.evaluate(()=>{const fold=document.createElement('details');fold.className='ttkDrafts19';fold.open=true;const title=document.createElement('summary');title.textContent='QA draft';const card=document.createElement('div');card.className='recover28';const b=document.createElement('b');b.textContent='QA';card.append(b);fold.append(title,card);document.getElementById('recoverLibrary28').append(fold);const values=[getComputedStyle(fold).backgroundColor,getComputedStyle(card).backgroundColor,getComputedStyle(b).color];fold.remove();return values});
+   assert.deepEqual(draft,['rgb(16, 45, 69)','rgb(16, 45, 69)','rgb(237, 248, 255)']);
+  }
+  if(name==='ingredients'){
+   const folds=await page.evaluate(()=>[...document.querySelectorAll('#ingredients :is(#templates32,#starters32)')].map(e=>getComputedStyle(e).backgroundColor));for(const bg of folds)assert.equal(bg,'rgb(16, 45, 69)');
+  }
   workspaceStyles.push(state.main);
   await page.screenshot({path:resolve(out,'satin-'+name+'.png'),animations:'disabled'});
   if(name==='ingredients'){
