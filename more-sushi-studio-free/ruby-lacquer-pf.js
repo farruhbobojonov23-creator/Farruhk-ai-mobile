@@ -198,14 +198,26 @@
   const signedStorage=!!d.storageConfirmed;
   const temp=String(f.temp||'').trim(), life=String(f.life||'').trim();
   const tempPreset=/^\+2\s*[.…–-]+\s*\+6\s*°\s*[CС]$/i.test(temp);
-  const lifePreset=/^12\s*час(?:а|ов)?(?:\s+с момента приготовления)?$/i.test(life);
-  const storageText=(signedStorage?[temp,life]:[tempPreset?'':temp,lifePreset?'':life]).filter(Boolean).join(' / ');
-  const storageLine=storageText;
-  const planned=Number(f.yield);
-  const loss=sum>0&&planned>0?Math.round((1-planned/sum)*1000)/10:null;
-  const lossText=loss===null?'—':Math.abs(loss).toLocaleString('ru-RU')+' %';
+  const numericShelf=/^(?:не более\s+)?(?:12|24)\s*(?:ч\.?|час(?:а|ов)?)(?=\s|[.;]|$)/iu;
+  const draftShelf=/\b(?:12|24)\s*(?:ч\.?|час(?:а|ов)?)(?=\s|[.;]|$)/iu.test(life)&&/(?:заявлено|ранее указано|не подтвержд[её]н|требуется подтверждение)/iu.test(life);
+  const shelfLife=signedStorage||!(numericShelf.test(life)||draftShelf)?life:'';
+  const storageLine=[signedStorage||!tempPreset?temp:'',shelfLife].filter(Boolean).join(' / ');
+  const positive=num=>{
+   const raw=String(num??'').trim().replace(/\s+/g,'').replace(',','.');
+   return raw&&Number.isFinite(+raw)&&+raw>0?+raw:null;
+  };
+  const grossComplete=base.length>0&&base.every(x=>positive(x.gross)!==null);
+  const gross=grossComplete?base.reduce((n,x)=>n+positive(x.gross),0):null;
+  const percent=value=>gross!==null&&value!==null?Math.round((1-value/gross)*1000)/10:null;
+  const planned=positive(f.yield),loss=percent(planned);
+  const measured=out.map(row=>positive(row[2]));
+  const actual=measured.length&&measured.every(v=>v!==null)?measured.reduce((a,b)=>a+b,0):null;
+  const actualLoss=percent(actual);
+  const percentText=number=>number===null?'—':Math.abs(number).toLocaleString('ru-RU')+' %';
   const party=[r.party,r.partyDate,r.partyTime].filter(Boolean).join(' · ');
-  const mass=num=>Number.isFinite(+num)&&num!==''&&num!=null?Number(num).toLocaleString('ru-RU')+' г':'—';
+  const mass=num=>positive(num)!==null?positive(num).toLocaleString('ru-RU')+' г':'—';
+  const actualText=actual!==null?mass(actual):(multi?'По строкам выхода':'<span class="rl-measure-line" aria-hidden="true"></span> г');
+  const actualNote=actualLoss!==null?((actualLoss<0?'Прирост по замеру: ':'Потери по замеру: ')+percentText(actualLoss)):actual===null&&!multi?'Взвесить без тары':'';
   const nutrientsOrigin=String(f.quality||'').match(/(?:^|\n)Источник КБЖУ:\s*([^\n]+)/u);
   const kitchenQuality=nutrientsOrigin?String(f.quality).replace(nutrientsOrigin[0],'').trim():f.quality;
   const allergenList=[...new Set((d.allergens||[]).map(v=>String(v||'').trim()).filter(Boolean))];
@@ -225,7 +237,7 @@
   const brandMark=duo?'<span class="a4-brand-duo" style="'+vars+'">'+parts.map((part,i)=>part?'<span'+(brandLight(colors[i])?' class="a4-brand-invert"':'')+' style="color:'+colors[i]+'">'+E(part)+'</span>':'').filter(Boolean).join(' ')+'</span>':'';
   const headingBrand=brandMark||(brand==='Море Суши'&&!brandColor?'Море <em>Суши</em>':E(brand));
   return '<article class="rl-sheet"><div class="rl-mast"><div class="rl-brand"'+brandColor+'>'+headingBrand+'</div><div class="rl-meta"><strong>'+P(f.code)+'</strong><span class="rl-doc-date">Дата ТТК <strong>'+printDate(f.date)+'</strong></span></div></div><div class="rl-passport"><header class="rl-head"><div class="rl-passport-orbit" aria-hidden="true"><i></i><i></i><i></i></div><div class="rl-over">ТЕХНИКО-ТЕХНОЛОГИЧЕСКАЯ КАРТА · ПОЛУФАБРИКАТ</div><h1>'+P(f.title)+'</h1></header>'+
-   '<div class="rl-kpis"><div class="rl-weight rl-ink-sapphire"><small>Брутто</small><strong>'+mass(sum||'')+'</strong></div><div class="rl-weight rl-ink-jade"><small>Нетто</small><strong>'+mass(net)+'</strong></div><div><small>РАСЧЁТНЫЙ ВЫХОД</small><strong>'+mass(f.yield)+'</strong><span>'+(loss!=null&&loss<0?'Прирост: ':'Потери расчётные: ')+lossText+'</span></div><div><small>ФАКТИЧЕСКИЙ ВЫХОД</small><strong'+(multi?' class="rl-note-value"':'')+'>'+(multi?'По строкам выхода':mass(r.outputFact))+'</strong></div></div>'+
+   '<div class="rl-kpis"><div class="rl-weight rl-ink-sapphire"><small>Брутто</small><strong>'+mass(gross)+'</strong></div><div class="rl-weight rl-ink-jade"><small>Нетто</small><strong>'+mass(net)+'</strong></div><div><small>РАСЧЁТНЫЙ ВЫХОД</small><strong>'+mass(f.yield)+'</strong><span>'+(loss!=null&&loss<0?'Прирост: ':'Потери расчётные: ')+percentText(loss)+'</span></div><div class="rl-measured"><small>ФАКТИЧЕСКИЙ ВЫХОД</small><strong'+(multi&&actual===null?' class="rl-note-value"':'')+'>'+actualText+'</strong>'+(actualNote?'<span>'+E(actualNote)+'</span>':'')+'</div></div>'+
    '<section class="rl-info">'+keyVal('Область применения:',f.scope,'sapphire')+keyVal('Предприятие / площадка:',r.facility,'plum')+keyVal('Требования к сырью:',f.raw,'jade')+keyVal('Маркировка и документы:',r.rawDocs,'ochre')+'</section></div>'+
    '<div class="rl-pair rl-production">'+
    grid('Рецептура',['Компонент','Брутто, г','Нетто, г'],base.map(x=>[x.name,x.gross,x.net]),'rl-recipe')+
@@ -404,6 +416,7 @@ License: OFL-1.1
  .rl-kpis .rl-weight small,.rl-kpis .rl-weight strong{color:var(--field-ink)}
  .rl-kpis .rl-weight small{font-size:10px;font-weight:850}
  .rl-kpis strong{font-variant-numeric:tabular-nums}
+ .rl-kpis .rl-measure-line{display:inline-block;vertical-align:.16em;width:15px;border-bottom:1px solid #6e82af}
  .rl-care h2,.rl-process h2{font-size:16px}
  .rl-stage h3{font-size:13px;line-height:1.13}
  .compact .rl-stage h3{font-size:12px}

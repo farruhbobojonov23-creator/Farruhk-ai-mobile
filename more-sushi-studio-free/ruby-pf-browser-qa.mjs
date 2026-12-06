@@ -171,6 +171,7 @@ try{
  assert.equal(await frame.locator('script').count(),0);
  assert.ok(!printable.includes('12 часов с момента приготовления'),'Unconfirmed legacy default must not print as a PF shelf life');
  assert.match(printable,/Потери расчётные: 4 %/);
+ assert.match(printable,/Потери по замеру: 5,8 %/);
  await p.evaluate(()=>{const w=document.querySelector('#rubyPfView iframe').contentWindow; w.print=()=>window.__rubyPrintCalled=true;});
  await overlay.getByRole('button',{name:'PDF / печать'}).click();
  assert.equal(await p.evaluate(()=>window.__rubyPrintCalled),true,'Print control targets only the PF document');

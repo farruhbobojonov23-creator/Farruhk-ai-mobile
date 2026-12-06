@@ -24,7 +24,7 @@ const standard={
  life:'12 часов с момента приготовления при +2…+6 °C.',temp:'+2…+6 °C.',quality:'Обязательный контроль.\nИсточник КБЖУ: спецификация.',step0:'Отвесить 40 г мандарина.',step1:'130 г риса разложить на нори.',step2:'Покрыть форелью.',step3:'Оформить 8 одинаковых частей.',organ0:'Ровный срез.',traces:'Не подтверждены.',author:'Бободжонов Фаррухджон, шеф-повар',approver:'Эльнура Борисовна'},
  rows:[['Рис','130'],['Нори','1.5'],['Сыр сливочный','65'],['Мандарин','40'],['Форель','60']].map(([name,net])=>({name,net,gross:net}))
 };
-const oldPf={...standard,id:'example-pf',docType30:'pf',theme:'navy',rubyLacquerPf:{enabled:false},fields:{...standard.fields,title:'Сущидза',code:'ТТК-0003',category:'Полуфабрикаты',yield:'296.5',qty:''}};
+const oldPf={...standard,id:'example-pf',docType30:'pf',theme:'navy',rubyLacquerPf:{enabled:false},fields:{...standard.fields,title:'Сущидза',code:'ТТК-0003',category:'Полуфабрикаты',yield:'296.5',qty:'',temp:'+2…+6 °C',life:'24 часа с момента приготовления.'}};
 let browser;
 try{
  browser=await chromium.launch({executablePath:await binary.executablePath(),args:binary.args,headless:true});
@@ -63,6 +63,10 @@ try{
   await p.locator('#preview28').click();const pf=p.locator('#rubyPfPreview');
   await pf.locator('[role=status]').getByText(/1 лист А4/).waitFor();
   const pfFrame=pf.frameLocator('iframe');
+  assert.equal(await pfFrame.locator('.rl-measure-line').count(),1);
+  assert.match(await pfFrame.locator('.rl-measured').innerText(),/Взвесить без тары/);
+  assert.doesNotMatch(await pfFrame.locator('.rl-storage').innerText(),/24 часа/);
+
   for(const sel of ['.rl-brand','.rl-footer-brand']){
    const mark=pfFrame.locator(sel+' .a4-brand-duo');
    assert.equal(await mark.evaluate(e=>getComputedStyle(e).borderTopStyle),'double');
