@@ -376,3 +376,21 @@ body[data-skin=arctic]:has(#home.active):not(.focus28) #home :is(.iceActions29 b
 @media screen and (orientation:portrait) and (prefers-reduced-motion:reduce){
 body[data-skin=arctic]:has(#home.active):not(.focus28) #home .chef-banner363::after,body[data-skin=arctic]:has(#home.active):not(.focus28) #home .iceWater29 .arcticPhoto37{animation:none!important}
 }
+
+/* Portrait header: the original light artwork contained the logo and wordmark.
+   The dark background replaces it, so expose the existing semantic brand. */
+@media screen and (orientation:portrait){
+ body[data-skin=arctic]:has(#home.active):not(.focus28){--header35:clamp(54px,8.5vh,72px)!important}
+ body[data-skin=arctic]:has(#home.active):not(.focus28)>header{display:flex!important;align-items:center!important;justify-content:flex-start!important;min-height:var(--header35)!important;height:var(--header35)!important;flex:0 0 var(--header35)!important;padding:4px 54px 4px 9px!important;overflow:hidden!important;isolation:isolate!important}
+ body[data-skin=arctic]:has(#home.active):not(.focus28)>header::before,body[data-skin=arctic]:has(#home.active):not(.focus28)>header .ocean-layer3613{display:none!important;animation:none!important}
+ body[data-skin=arctic]:has(#home.active):not(.focus28)>header .brand{display:flex!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:3!important;align-items:center!important;justify-content:flex-start!important;gap:9px!important;width:100%!important;height:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+ body[data-skin=arctic]:has(#home.active):not(.focus28)>header .brand>.mark{display:grid!important;visibility:visible!important;opacity:1!important;place-items:center!important;width:clamp(43px,7vh,62px)!important;height:clamp(43px,7vh,62px)!important;flex:0 0 clamp(43px,7vh,62px)!important;position:relative!important;inset:auto!important;transform:none!important;animation:none!important;background:none!important}
+ body[data-skin=arctic]:has(#home.active):not(.focus28)>header .brand>.mark img{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;height:100%!important;object-fit:contain!important;clip-path:circle(49%)!important}
+ body[data-skin=arctic]:has(#home.active):not(.focus28)>header .brand>.mark>span,body[data-skin=arctic]:has(#home.active):not(.focus28)>header .brand-studio36,body[data-skin=arctic]:has(#home.active):not(.focus28)>header .brand .muted{display:none!important}
+ body[data-skin=arctic]:has(#home.active):not(.focus28)>header .brand>div:last-child{display:flex!important;visibility:visible!important;opacity:1!important;min-width:0!important;flex:1 1 auto!important;align-items:flex-start!important}
+ body[data-skin=arctic]:has(#home.active):not(.focus28)>header .brand strong{display:block!important;visibility:visible!important;opacity:1!important;font:850 clamp(19px,6.4vw,34px)/1.1 system-ui,sans-serif!important;letter-spacing:.025em!important;text-transform:uppercase!important;white-space:nowrap!important;filter:none!important}
+ body[data-skin=arctic]:has(#home.active):not(.focus28)>header .brand strong :is(.sea366,.sushi366){animation:none!important;filter:none!important}
+ body[data-skin=arctic]:has(#home.active):not(.focus28)>header .header-actions32{position:absolute!important;right:6px!important;top:50%!important;transform:translateY(-50%)!important;z-index:4!important}
+ body[data-skin=arctic]:has(#home.active):not(.focus28)>header .header-actions32 .icon-btn32{width:44px!important;height:44px!important;max-width:44px!important;max-height:44px!important;font-size:21px!important}
+ body[data-skin=arctic]:has(#home.active):not(.focus28) #home .chef-banner363 .chef-actions363::after{display:none!important;content:none!important;background:none!important}
+}
