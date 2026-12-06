@@ -289,7 +289,17 @@
    '<div class="rb-cat">'+rubyField('Категория',coldRoll181(f.category)?'Холодные роллы':txt(f.category))+'</div></div></header>';
  }
  const rubyTile=(label,value,empty='—')=>'<div class="rb-tile"><strong>'+esc(label)+'</strong><p>'+(given(value)?safeDecor(value):esc(empty))+'</p></div>';
- const screenOnly188='<style>.rb-review188{background:#fff8e7;border-color:#946620}.rb-print188{display:none}@media print{.rb-review188{display:none!important}.rb-print188{display:block!important}}</style>';
+ const printModes191=`<style>
+ .rb-review188{background:#fff8e7;border-color:#946620}.rb-print188,.rb-proof-banner191{display:none}
+ .rb-proof-banner191{margin:0 0 3px;text-align:center;font-size:10px;line-height:1.2;font-weight:850;color:#671631;border:1px solid #ad5265;padding:2px}
+ body.rb-proof191 .rb-proof-banner191{display:block}body.rb-proof191 .rb-sheet>.sign{visibility:hidden}
+ @media print{
+  body:not(.rb-proof191) .rb-review188{display:none!important}
+  body:not(.rb-proof191) .rb-print188{display:block!important}
+  body.rb-proof191 .rb-review188{display:block!important}
+  body.rb-proof191 .rb-print188{display:none!important}
+ }</style>`;
+ const proofBanner191='<p class="rb-proof-banner191">КОПИЯ ДЛЯ СОГЛАСОВАНИЯ · НЕ ДЛЯ ПРОИЗВОДСТВА</p>';
  const previewValue188=v=>first183(v).replace(/^На проверку(?:, только для охлаждённой продукции)?\s*:\s*/iu,'').trim();
  function rubyStorage(d){
   const f=d.fields||{},confirmed=canShowStorage182(f,d.storageConfirmed===true), mode=mode179(d.readyDispatchMode179);
@@ -314,10 +324,11 @@
    ['Температура компонентов',componentTemp179(f.temp)?first183(f.temp):''],
    ['Хранение компонентов',componentStorage179(f.storage)?first183(f.storage):'']
   ].filter(([,v])=>v).map(([k,v])=>para(k,v)).join('');
+  const working=storage||'<p>Срок и условия хранения — по утверждённой документации предприятия.</p>';
   const visibleStorage=review?
-   group('Хранение и срок годности',storage||'<p>—</p>',' rb-print188')+
+   group('Хранение и срок годности',working,' rb-print188')+
    group('Хранение и срок годности',storage+review,' rb-review188'):
-   group('Хранение и срок годности',storage||'<p>—</p>');
+   group('Хранение и срок годности',working);
   return inner('<div class="rb-grid rb-stack rb-service179">'+rubyTile('Отпуск',displaySale181(f,confirmed))+
    visibleStorage+
    (packaging&&transport?group('Упаковка и перевозка',para('Упаковка',packaging)+para('Перевозка',transport)):packaging?rubyTile('Упаковка',packaging):transport?rubyTile('Перевозка',transport):'')+'</div>');
@@ -351,7 +362,7 @@
   const brandMark=duo?brandDuoMarkup(brandParts(brand,f.brandTail),duoInk(f.brandColor1,'#ffffff'),duoInk(f.brandColor2,'#ff596b')):'';
   const headingBrand=brandMark||(brand==='Море Суши'&&!brandColor?'Море <span>Суши</span>':esc(brand));
   const rbBrand=!duo&&!brandColor&&/^суши бери$/iu.test(brand)?'Суши <span class="rb-brand-accent">Бери</span>':headingBrand;
-  return '<main class="sheet rb-sheet">'+rubyHeader(f,rbBrand,brandColor,output,count,!!d.autoYield27)+
+  return '<main class="sheet rb-sheet">'+proofBanner191+rubyHeader(f,rbBrand,brandColor,output,count,!!d.autoYield27)+
    '<div class="pair wide">'+section1+section2+'</div><h2 class="bar blue">Технология и контроль</h2><div class="pair tech">'+blocks+'</div>'+
    '<div class="pair rb-summary">'+keep+safety+'</div><div class="pair facts">'+kcal+all+'</div><div class="pair sign">'+sign('Разработал',f.author,stamp.developed,'violet')+sign('Утверждаю',f.approver,stamp.approved,'green')+'</div>'+
    '<footer class="footer"><span><b class="footer-brand"'+brandColor+'>'+ (brandMark||esc(brand))+'</b> · ГОСТ 31987-2012, разд. 5.3 · СанПиН 2.3/2.4.4282-26</span><span>'+txt(f.code)+' · Лист 1 / 1</span></footer></main>';
@@ -360,6 +371,7 @@
  const heading=e('h2','','Предпросмотр А4 · '+dishTemplate);heading.id='sapphireDishTitle';
  const status=e('p','sapp-print-status');status.setAttribute('role','status');
  const actions=e('div','row');const print=e('button','primary','PDF / печать'),close=e('button','secondary','Вернуться к редактированию');print.type=close.type='button';print.disabled=true;
+ const proof=e('button','secondary','Печать для согласования');proof.type='button';proof.hidden=true;proof.disabled=true;
  const dateControls=e('details','sapp-date-menu');dateControls.append(e('summary','','Даты документа и подписей'));const dateFields=e('div','sapp-date-fields');dateControls.append(dateFields);
  const dateInputs={};for(const [key,title] of [['doc','Дата ТТК'],['developed','Дата разработки'],['approved','Дата утверждения']]){
   const label=e('label','',title),input=e('input');input.type='date';dateInputs[key]=input;
@@ -371,20 +383,27 @@
   };
  }
  const viewer=e('div','sapp-print-view'),frame=e('iframe');frame.title=dishTemplate+' · печатный лист А4';
- frame.setAttribute('sandbox','allow-same-origin allow-modals');viewer.append(frame);actions.append(print,close);
+ frame.setAttribute('sandbox','allow-same-origin allow-modals');viewer.append(frame);actions.append(print,proof,close);
  dlg.append(heading,status,actions,dateControls,viewer);document.body.append(dlg);
  const fitWidth=()=>{const w=viewer.clientWidth;if(!w)return;const scale=Math.min(1,w/794);frame.style.transform='scale('+scale+')';const h=Math.max(1123,frame.contentDocument?.querySelector('.sheet')?.scrollHeight||0);frame.style.height=h+'px';viewer.style.height=h*scale+'px'};
  new ResizeObserver(fitWidth).observe(viewer);
- print.onclick=()=>{if(!print.disabled&&frame.contentWindow)frame.contentWindow.print()};
+ function printMode191(review){
+  const win=frame.contentWindow,body=frame.contentDocument?.body;
+  if(!win||!body||(review?proof.disabled:print.disabled))return;
+  body.classList.toggle('rb-proof191',review);
+  if(review)win.addEventListener('afterprint',()=>body.classList.remove('rb-proof191'),{once:true});
+  win.print();
+ }
+ print.onclick=()=>printMode191(false);proof.onclick=()=>printMode191(true);
  close.onclick=()=>dlg.close();
  let revision=0;
  async function update(){
   const run=++revision;
-  print.disabled=true;status.textContent='Проверяю размер листа…';
+  print.disabled=true;proof.disabled=true;proof.hidden=true;status.textContent='Проверяю размер листа…';
   const d=get();
   try{
    const styles=await css();if(run!==revision||!dlg.open)return;
-   frame.srcdoc='<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>'+esc(brandName(d.fields?.brand))+' · ТТК готового блюда</title><style>'+styles+'</style>'+screenOnly188+'</head><body data-sapp-version="'+run+'">'+renderDish(d)+'</body></html>';
+   frame.srcdoc='<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>'+esc(brandName(d.fields?.brand))+' · ТТК готового блюда</title><style>'+styles+'</style>'+printModes191+'</head><body data-sapp-version="'+run+'">'+renderDish(d)+'</body></html>';
   }catch(err){if(run===revision)status.textContent='Не удалось загрузить оформление А4. Закройте окно и попробуйте ещё раз.'}
  }
  frame.addEventListener('load',async()=>{
@@ -400,11 +419,23 @@
    doc.documentElement.classList.add(cls);mode=label;
   }
   const hasReview=!!sheet.querySelector('.rb-review188');
+  const proofHeight=()=>{
+   if(!hasReview)return Infinity;
+   body.classList.add('rb-proof191');
+   const h=height();body.classList.remove('rb-proof191');return h;
+  };
+  if(hasReview&&proofHeight()>budget){
+   for(const cls of ['compact-facts','compact','dense']){
+    if(proofHeight()<=budget)break;
+    doc.documentElement.classList.add(cls);
+   }
+  }
+  const proofFits=proofHeight()<=budget;
   if(hasReview){sheet.querySelectorAll('.rb-review188').forEach(n=>{n.style.display='none'});sheet.querySelectorAll('.rb-print188').forEach(n=>{n.style.display='block'});}
   const ok=height()<=budget;
   if(hasReview)sheet.querySelectorAll('.rb-review188,.rb-print188').forEach(n=>{n.style.removeProperty('display')});
-  print.disabled=!ok;fitWidth();
-  status.textContent=ok?'✓ 1 лист А4 · '+mode+(hasReview?' · рабочий PDF содержит только подтверждённые режимы':''):'⚠ Карта не помещается на один А4. Сократите длинные поля, не убирая обязательные сведения.';
+  print.disabled=!ok;proof.hidden=!hasReview;proof.disabled=!proofFits;fitWidth();
+  status.textContent=ok?'✓ 1 лист А4 · '+mode+(hasReview?(proofFits?' · значения из предпросмотра доступны в копии для согласования':' · копия для согласования не помещается на А4'):''):'⚠ Карта не помещается на один А4. Сократите длинные поля, не убирая обязательные сведения.';
  });
  function preview(){
   dateInputs.doc.value=iso(field('date').value);
