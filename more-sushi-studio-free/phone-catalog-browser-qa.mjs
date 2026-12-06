@@ -58,7 +58,7 @@ try{
   await noOverflow('#catalogList29 .agxCompact17:visible');
   assert.equal(await rawCard.locator('.table-actions35').isVisible(),false);
   await title.click();assert.equal(await title.getAttribute('aria-expanded'),'true');
-  await rawCard.getByText(/КБЖУ на 100 г/).waitFor();await rawCard.getByText(/Аллергены/).waitFor();assert.ok(await rawCard.getByRole('button',{name:/Изменить:/}).isVisible());
+  await rawCard.getByText(/КБЖУ на 100 г/).waitFor();await rawCard.locator('.table-details35').getByText(/Аллергены/).waitFor();await rawCard.getByRole('button',{name:/Действия:/}).click();const rawMenu=p.locator('.mss-pro-dialog[open]');assert.ok(await rawMenu.getByRole('button',{name:'Изменить',exact:true}).isVisible());await rawMenu.getByRole('button',{name:'Закрыть',exact:true}).click();
   await p.locator('#catalogSearch29').fill('огурец');await p.waitForFunction(()=>{const n=[...document.querySelectorAll('#catalogList29 .mss-tile-name')];return n.length>0&&n.every(e=>e.textContent.toLowerCase().includes('огурец'))});
   await p.locator('#catalogSearch29').fill('');await p.locator('#pfTab30').click();await two('#pfList30');
   const pfCard=p.locator('#pfList30 .agxCompact17').first();await pfCard.locator('.mss-tile-name').click();await pfCard.getByRole('button',{name:/Открыть ТТК:/}).click();await p.locator('#editor.active').waitFor();

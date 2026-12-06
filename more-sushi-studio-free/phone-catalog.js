@@ -100,9 +100,51 @@
   counter.textContent=q?'Найдено ТТК: '+hits.length:'ТТК в списке: '+hits.length;
   results.replaceChildren(...(hits.length?hits.map(x=>entry(x,lookup.byRef)):[make('p','mss-chain-empty',q?'По запросу ничего не найдено.':reviewOnly?'Связей, требующих проверки, нет.':'В сохранённых ТТК пока нет связей с ПФ.')]));
  }
+ const moreDialog=make('dialog','data-dialog mss-pro-dialog');
+ const moreHeading=make('h2',''),moreItems=make('div','mss-pro-menu');
+ moreHeading.id='mssProMenuTitle';moreDialog.setAttribute('aria-labelledby',moreHeading.id);
+ moreDialog.append(moreHeading,moreItems,button('secondary','Закрыть',()=>moreDialog.close()));document.body.append(moreDialog);
+ moreDialog.addEventListener('click',e=>{if(e.target===moreDialog)moreDialog.close()});
+ const shown=v=>v!=null&&String(v).trim()!=='';
+ const exact=(arr,k)=>arr.find(b=>b.title===k);
+ function cal(value,approx=false){return shown(value)&&Number.isFinite(+value)&&+value>=0?(approx?'≈ ':'')+Math.round(+value)+' ккал':'Не заполнено'}
+ function grams(value){return shown(value)&&Number(value)>0?Number(value).toLocaleString('ru')+' г':'Не заполнено'}
+ function renderPro(row,info,kind,name,metrics,allergens,reviewed,open,print){
+  const native=[...row.querySelectorAll('.table-actions35 button')],photo=row.querySelector('.table-icon35');
+  const tag=make('span','mss-pro-tag',kind==='raw'?'Сырьё':kind==='pf'?'Полуфабрикат':'Готовое блюдо');
+  tag.dataset.kind=kind;
+  const summary=make('div','mss-pro-summary'),stats=make('dl','mss-pro-stats');
+  for(const [label,value] of metrics){
+   const group=make('div','');group.append(make('dt','',label),make('dd','',value));stats.append(group);
+  }
+  const found=Array.isArray(allergens)?allergens.filter(Boolean):[];
+  const allergy=make('p','mss-pro-allergy',found.length?'Аллергены: '+found.join(', '):reviewed?'По составу не указаны':'Аллергены не подтверждены');
+  summary.append(stats,allergy);
+  const actions=make('div','mss-pro-actions'),primary=button('mss-pro-primary',kind==='raw'?'Открыть':'Открыть ТТК',open);
+  primary.setAttribute('aria-label',(kind==='raw'?'Открыть сырьё: ':'Открыть ТТК: ')+name);
+  actions.append(primary);
+  if(print){
+   const paper=button('mss-pro-icon','А4',print);paper.setAttribute('aria-label','Печать А4: '+name);actions.append(paper);
+  }
+  const menu=button('mss-pro-icon mss-pro-more','⋯',()=>{
+   moreHeading.textContent=name;moreItems.replaceChildren();
+   const add=(label,fn)=>moreItems.append(button('secondary',label,()=>{moreDialog.close();fn()}));
+   if(photo&&kind==='raw')add('Фото',()=>photo.click());
+   for(const b of native){
+    const label=b.title||b.textContent.trim();
+    if(label==='Открыть'||label==='Открыть ТТК'||label==='А4')continue;
+    add(label,()=>b.click());
+   }
+   moreDialog.showModal();
+  });
+  menu.setAttribute('aria-haspopup','dialog');menu.setAttribute('aria-label','Действия: '+name);actions.append(menu);
+  row.classList.add('mss-pro-card');row.prepend(tag);
+  const status=info.querySelector('.table-status35');status.before(summary);info.append(actions);
+ }
  let detailId=0;
  const catalogOpen=new WeakMap();
  function catalog(root){
+  const isRaw=root.id==='catalogList29',items=isRaw?catalogEntries28():pfCatalog30();
   for(const row of root.querySelectorAll('.agxCompact17')){
    const info=row.querySelector('.agxInfo17'),name=info?.querySelector(':scope > b'),detail=row.querySelector('.table-details35');
    if(!name||!detail||info.querySelector('.mss-tile-name'))continue;
@@ -117,15 +159,30 @@
    const sync=()=>title.setAttribute('aria-expanded',String(detail.open));
    title.setAttribute('aria-controls',detail.id);title.setAttribute('aria-label','Состав и параметры: '+name.textContent);
    detail.addEventListener('toggle',sync);sync();name.after(title);
+   const label=name.textContent,sub=info.querySelector(':scope > small')?.textContent||'';
+   const item=items.find(i=>i.name===label&&(isRaw||sub.startsWith(i.code+' · ')));
+   const data=item?.data||{},loss=shown(data.loss)?data.loss+'%':'Не указаны';
+   const direct=exact([...row.querySelectorAll('.table-actions35 button')],'Открыть ТТК');
+   const open=()=>direct?direct.click():title.click();
+   const print=direct&&item?()=>{direct.click();if(active===item.docId&&$('editor').classList.contains('active'))$('preview28').click()}:null;
+   const metrics=isRaw?[['На 100 г',cal(data.kcal,data.verified!==true)],['Потери',loss]]:
+    [['Выход партии',grams(item?.mass)],['Хранение',item?.storageConfirmed?([item.temp,item.life].filter(Boolean).join(' · ')||'Не указано'):'Срок не подтверждён']];
+   renderPro(row,info,isRaw?'raw':'pf',label,metrics,isRaw?data.allergens:item?.allergens,isRaw?!!data.verified:!!data.allergyReviewed,open,print);
   }
  }
  function docsGrid(){
-  for(const row of saved.querySelectorAll('.ttkCard19')){
+  const list=filteredDocs37(search.value.toLowerCase());
+  for(const [i,row] of [...saved.querySelectorAll('.ttkCard19')].entries()){
    const info=row.querySelector('.ttkInfo19'),name=info?.querySelector(':scope > b'),open=row.querySelector('.table-actions35 button');
    if(!name||!open||info.querySelector('.mss-tile-name'))continue;
    const title=button('mss-tile-name',name.textContent,()=>open.click());
    title.setAttribute('aria-label',open.getAttribute('aria-label'));name.after(title);
    [...info.querySelectorAll('.table-cell35')].find(e=>e.firstElementChild?.textContent==='Выход')?.classList.add('mss-show-yield');
+   const d=list[i],f=d?.fields||{},pf=d&&typeOf30(d)==='pf',native=[...row.querySelectorAll('.table-actions35 button')],print=exact(native,'А4');
+   const outputs=pf&&d.outputMode30==='multi'?cardOutputs30(d):null;
+   const output=outputs?(outputs.length?outputs.length+' выхода':'Не заполнено'):grams(f.yield);
+   const metrics=[[pf?'Выход партии':'Выход',output],pf?['Хранение',d.storageConfirmed?(f.life||'Не указано'):'Срок не подтверждён']:['На 100 г',cal(f.kcal,d?.nutritionPreliminary86===true)]];
+   renderPro(row,info,pf?'pf':'dish',name.textContent,metrics,d?.allergens,!!d?.allergyReviewed28,()=>open.click(),print?()=>print.click():null);
   }
  }
  const raw=renderCatalog29,pf=renderPf30,prior=render,nav=go;

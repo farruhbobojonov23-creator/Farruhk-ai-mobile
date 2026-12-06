@@ -71,7 +71,7 @@ try{
    await p.evaluate(k=>{go('ingredients');setBasePane30(k)},kind);
    const root=p.locator(id);assert.deepEqual(await grid(root),baseline);
    const item=root.locator('.agxCompact17').first();await item.locator('.mss-tile-name').click();
-   assert.ok(await item.getByText(/Аллергены/).isVisible());
+   assert.ok(await item.locator('.table-details35').getByText(/Аллергены/).isVisible());
   }
   assert.equal(await p.evaluate(()=>localStorage.getItem('mss-demo-v2')),seed['mss-demo-v2']);assert.deepEqual(errors,[]);
   console.log(width,'All/PF/Dishes/Raw: shared media, paired tile heights and aligned status; list actions intact');
