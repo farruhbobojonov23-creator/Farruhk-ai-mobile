@@ -106,8 +106,14 @@ try{
    stageRule:parseFloat(sample('.rl-stage').borderLeftWidth)};
  });
  assert.equal(ink.body,'rgb(17, 17, 17)');
- assert.equal(ink.title,'rgb(16, 16, 16)');
- assert.equal(ink.section,'rgb(87, 16, 42)');
+ assert.equal(ink.title,'rgb(23, 36, 71)');
+ const side=await frame.locator('.rl-passport').evaluate(el=>{
+  const k=el.querySelector('.rl-kpis').getBoundingClientRect(),h=el.querySelector('.rl-head').getBoundingClientRect();
+  return k.right<=h.left&&Math.abs(k.top-h.top)<3;
+ });
+ assert.equal(side,true,'PF passport quantities are pinned to the left of the title');
+
+ assert.equal(ink.section,'rgb(34, 49, 91)');
  assert.ok(ink.rule>=1 && ink.stageRule>=3);
  assert.equal(await frame.locator('script').count(),0);
  assert.ok(!printable.includes('12 часов с момента приготовления'),'Unconfirmed legacy default must not print as a PF shelf life');
