@@ -154,3 +154,41 @@ thead th:first-child{text-align:center}
 .dense .rb-summary .in{padding-block:.9mm}
 .dense .rb-tile{padding-block:.48mm}
 .rb-brand-accent{color:#983e49}
+
+/* Ruby print tuning: solid rules and dark ink stay distinct even with backgrounds off. */
+.rb-sheet{color:#171a1d}
+.rb-sheet .blue{--ink:#123365;--line:#355880;--wash:#cfdef3}
+.rb-sheet .green{--ink:#104938;--line:#36735f;--wash:#c9e6d7}
+.rb-sheet .violet{--ink:#462267;--line:#73548c;--wash:#e5d7f2}
+.rb-sheet .red{--ink:#681e36;--line:#934760;--wash:#f3cedb}
+.rb-sheet .gold{--ink:#5a320a;--line:#855819;--wash:#f8e0b3}
+.rb-sheet .teal{--ink:#134b5d;--line:#286f80;--wash:#c9e5eb}
+.rb-sheet .rb-head{--rb-ink:#24191c;--rb-muted:#563d44;--rb-accent:#811d3a;--rb-rule:#a66c79}
+.rb-sheet .rb-row>*{border-width:1.25px}
+.rb-sheet .rb-brand{border-left:3px solid #8f2946}
+.rb-sheet .rb-name{border-top:3px solid #922a47;background:#f8dfe6}
+.rb-sheet .rb-kicker{background:#f8e9ee;color:#6d2037}
+.rb-sheet .rb-name small{color:#67293b}
+.rb-sheet .rb-facts .rb-field:last-child,.rb-sheet .rb-doc .rb-field:last-child{border-left-color:#b5828d}
+.rb-sheet .rb-field b{font-weight:900}
+.rb-sheet .rb-brand-accent{color:#8a2847}
+.rb-sheet :is(.box,.bar,.step){border-width:2px}
+.rb-sheet :is(.box>h2,.bar){border-bottom:1.25px solid var(--line)}
+.rb-sheet :is(.box>h2,.bar,.step h3){font-weight:900}
+.rb-sheet .step{color:#191c20}
+.rb-sheet .step h3 i{border-width:1.2px}
+.rb-sheet th,.rb-sheet td{border-color:#6b7580}
+.rb-sheet th{background:#e9edf2;color:#202b39}
+.rb-sheet .rb-tile{border:1.25px solid var(--line);background:#fff;box-shadow:none}
+.rb-sheet .rb-tile strong{font-size:8pt;font-weight:900}
+.rb-sheet .rb-tile p{color:#191d22}
+.rb-sheet .rb-stack .rb-tile strong{font-size:8.65pt}
+.rb-sheet .rb-stack .rb-tile{background:#fff7f9}
+.rb-sheet .rb-grid:not(.rb-stack) .rb-tile{background:#f3f9fb}
+.rb-sheet .nutrition .nutrient-grid th{background:#deefe5;color:#173a2f}
+.rb-sheet .nutrition .nutrient-grid th small{color:#254b3b}
+.rb-sheet .nutrition .nutrient-grid td{color:#143d32;font-weight:900}
+.rb-sheet .nutrition .basis-portion{background:#e5f4ea}
+.rb-sheet .allergen-eyebrow{color:#681e36;font-weight:900}
+.rb-sheet .allergen-pills li{background:#f6e3ea;border-color:#98516a;color:#591c31}
+.rb-sheet .footer{border-color:#6b535b;color:#3a2e33}
