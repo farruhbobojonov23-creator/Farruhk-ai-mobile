@@ -40,12 +40,19 @@ try{
   const stage=p.locator('#editor.active .mss-pro-entry-status:not([hidden])');
   await stage.waitFor();const s=stage.locator('.mss-type-label');assert.ok(await s.innerText());
   assert.equal(await s.evaluate(n=>getComputedStyle(n).animationName),reduce?'none':'mssStatusType156');
-  assert.equal(await p.locator('#editorDish35').evaluate(n=>getComputedStyle(n).animationName),'none');
+  const editorTitle=p.locator('#editorDish35');
+  assert.ok(await editorTitle.innerText());
+  assert.equal(await editorTitle.evaluate(n=>getComputedStyle(n).animationName),reduce?'none':'mssTitleSweep157');
+  if(!reduce){assert.equal(await editorTitle.evaluate(n=>getComputedStyle(n).backgroundClip),'text');await p.waitForFunction(()=>!document.querySelector('#editorDish35.mss-title-sweep'))}
   await p.evaluate(()=>{go('ingredients');setBasePane30('raw')});
   const raw=p.locator('#catalogList29');
   assert.ok(await raw.getByRole('button',{name:/Данные проверены · повторить эффект/}).first().isVisible());
   assert.ok(await raw.getByRole('button',{name:/Не заполнено · повторить эффект/}).first().isVisible());
   assert.ok(await raw.getByRole('button',{name:/Требует внимания · повторить эффект/}).first().isVisible());
+  const rawTitle=raw.locator('.mss-tile-name').first(),text=await rawTitle.innerText();
+  await rawTitle.click();
+  assert.equal(await rawTitle.innerText(),text);
+  assert.equal(await rawTitle.evaluate(n=>getComputedStyle(n).animationName),reduce?'none':'mssTitleSweep157');
   const ok=raw.locator('.mss-pro-status[data-tone=ok]').first(),word=ok.locator('.mss-type-label');
   await ok.click();assert.equal(await word.evaluate(n=>getComputedStyle(n).animationName),reduce?'none':'mssStatusType156');
   if(!reduce){await p.waitForFunction(()=>!document.querySelector('#catalogList29 .mss-type-label.mss-type-on'));assert.equal(await word.innerText(),'Данные проверены')}

@@ -223,3 +223,20 @@
  .mss-type-on{animation:mssStatusType156 .84s steps(var(--mss-letters,16),end) both}
 }
 @media (prefers-reduced-motion:reduce){.mss-type-on{animation:none!important}}
+
+/* A single highlight moves through the letters; the text never disappears. */
+@keyframes mssTitleSweep157{
+ from{background-position:100% 50%}
+ to{background-position:0% 50%}
+}
+@supports ((background-clip:text) or (-webkit-background-clip:text)){
+ @media screen and (max-width:600px) and (prefers-reduced-motion:no-preference){
+  body[data-skin=arctic] :is(#ingredients,#library) .mss-tile-name.mss-title-sweep,
+  body[data-skin=arctic] #editor.active #editorDish35.mss-title-sweep{
+   background-image:linear-gradient(104deg,#f2f9ff 38%,#f2f9ff 43%,#90cff5 47%,#fff 50%,#ccecff 54%,#f2f9ff 59%)!important;
+   background-size:285% 100%!important;background-repeat:no-repeat!important;
+   -webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent;
+   animation:mssTitleSweep157 .54s ease-out both!important;
+  }
+ }
+}

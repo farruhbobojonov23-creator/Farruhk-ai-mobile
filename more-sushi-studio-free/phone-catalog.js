@@ -110,9 +110,16 @@
  function cal(value,approx=false){return shown(value)&&Number.isFinite(+value)&&+value>=0?(approx?'≈ ':'')+Math.round(+value)+' ккал':'Не заполнено'}
  function grams(value){return shown(value)&&Number(value)>0?Number(value).toLocaleString('ru')+' г':'Не заполнено'}
  const reducedMotion=matchMedia('(prefers-reduced-motion:reduce)');
- const editor=$('editor'),editorBadge=make('div','mss-pro-entry-status');
+ const editor=$('editor'),editorTitle=$('editorDish35'),editorBadge=make('div','mss-pro-entry-status');
  editorBadge.hidden=true;$('editorCategory35').after(editorBadge);
- function clearEntry(){editorBadge.hidden=true;editorBadge.replaceChildren()}
+ function playTitleSweep(label){
+  if(!label||!phone.matches||reducedMotion.matches||!(CSS.supports('background-clip','text')||CSS.supports('-webkit-background-clip','text')))return;
+  label.classList.remove('mss-title-sweep');
+  void label.offsetWidth;
+  label.classList.add('mss-title-sweep');
+ }
+ document.addEventListener('animationend',e=>{if(e.animationName==='mssTitleSweep157')e.target.classList.remove('mss-title-sweep')});
+ function clearEntry(){editorBadge.hidden=true;editorBadge.replaceChildren();editorTitle.classList.remove('mss-title-sweep')}
  editor.addEventListener('input',clearEntry);
  function statusModel(old,metrics){
   if(old?.classList.contains('error'))return {tone:'error',label:'Ошибка в данных'};
@@ -140,7 +147,7 @@
  function showEntry(model){
   if(!editor.classList.contains('active'))return;
   const n=chip(model,false);editorBadge.replaceChildren(n);editorBadge.hidden=false;
-  typeStatus(n.querySelector('.mss-type-label'));
+  typeStatus(n.querySelector('.mss-type-label'));playTitleSweep(editorTitle);
  }
  function renderPro(row,info,kind,name,metrics,allergens,reviewed,open,print){
   const native=[...row.querySelectorAll('.table-actions35 button')],photo=row.querySelector('.table-icon35');
@@ -194,7 +201,7 @@
    const title=button('mss-tile-name',name.textContent,()=>{
     if(detail.open){catalogOpen.delete(root);detail.open=false}
     else{catalogOpen.set(root,key);for(const other of root.querySelectorAll('.table-details35[open]'))other.open=false;detail.open=true}
-    sync();
+    sync();playTitleSweep(title);
    });
    if(catalogOpen.get(root)===key)detail.open=true;
    const sync=()=>title.setAttribute('aria-expanded',String(detail.open));
