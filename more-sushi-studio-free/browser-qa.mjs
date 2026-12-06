@@ -69,14 +69,16 @@ try{
    assert.ok(home.width<=home.viewport+2,'Wide home horizontal overflow '+JSON.stringify(home));
    await p.screenshot({path:resolve(out,'satin-wide-'+viewport.width+'-home.png'),animations:'disabled'});
    for(const name of ['editor','library','ingredients']){
-    await p.locator('.bottom [data-nav="'+name+'"]').first().click();
+    // Landscape intentionally replaces the mobile Base button with separate Raw and PF rail buttons.
+    const entry=name==='ingredients'?p.locator('.bottom :is([data-pane36="raw"],[data-nav="ingredients"]):visible').first():p.locator('.bottom [data-nav="'+name+'"]:visible').first();
+    await entry.click();
     await p.locator('#'+name+'.active').waitFor({state:'visible'});
     const state=await inspect();assert.equal(state.active,name);assert.match(state.main,/11, 42, 69/);assert.match(state.nav,/166, 64, 72/);assert.equal(state.header,'none');assert.ok(state.width<=state.viewport+2,'Wide workspace overflow '+JSON.stringify(state));
     await p.screenshot({path:resolve(out,'satin-wide-'+viewport.width+'-'+name+'.png'),animations:'disabled'});
     const gear=p.locator('#'+name+' .workspaceSettings135');assert.ok(await gear.isVisible());await gear.click();
     await p.locator('#settingsDialog32[open]').waitFor({state:'visible'});assert.equal(await p.locator('#settingsDialog32').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(16, 45, 69)');
     await p.locator('#closeSettings32').click();
-    if(name==='ingredients'){await p.evaluate(()=>setBasePane30('pf'));await p.locator('#pfPane30').waitFor({state:'visible'});await p.screenshot({path:resolve(out,'satin-wide-'+viewport.width+'-pf.png'),animations:'disabled'});}
+    if(name==='ingredients'){const pf=p.locator('.bottom [data-pane36="pf"]:visible');if(await pf.count())await pf.click();else await p.locator('#pfTab30:visible').click();await p.locator('#pfPane30').waitFor({state:'visible'});assert.match((await inspect()).nav,/166, 64, 72/);await p.screenshot({path:resolve(out,'satin-wide-'+viewport.width+'-pf.png'),animations:'disabled'});}
    }
    assert.deepEqual(wideErrors,[]);results.push('Satin landscape '+viewport.width+'x'+viewport.height+': home, editor, library, raw, PF and settings');
   }finally{await wide.close()}
