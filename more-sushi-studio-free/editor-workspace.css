@@ -63,3 +63,17 @@
   body[data-skin=arctic] #editor.ttk-work177.phone-ttk #paper:not(.print-check) #rows>tr>td:first-child .phone-mini{padding-inline:4px;font-size:11px}
  }
 }
+
+.ttk-alias179{display:none!important}
+@media screen{
+ #editor.ttk-work177 .storage-table .ttk-canonical179,#editor.ttk-work177 #paper .storage-table tr[hidden],
+ body[data-skin=arctic] #editor.ttk-work177.phone-ttk #paper:not(.print-check) .storage-table tr[hidden]{display:none!important}
+ #editor.ttk-work177 .storage-table .ttk-alias179{display:block!important}
+ #editor.ttk-work177 .storage-table .ttk-storage-group179 th{background:#235167!important;color:#fff!important;text-align:left;padding:7px 10px!important}
+ #editor.ttk-work177 .storage-table .ttk-legacy179{margin:0;font-size:13px;color:#3d5a6e}
+ #editor.ttk-work177 .storage-table .ttk-legacy179 p{margin:.35rem 0}
+ #editor.ttk-work177 .storage-table #ttkDispatch179{width:100%;min-height:39px;font-size:16px;color:#173854;background:#fff;border:1px solid #8aa8c5;border-radius:6px;padding:4px 6px}
+ @media(max-width:600px){
+  body[data-skin=arctic] #editor.ttk-work177.phone-ttk #paper .storage-table tr{grid-column:1/-1}
+ }
+}

@@ -140,7 +140,6 @@ thead th:first-child{text-align:center}
 .rb-summary{align-items:start}
 .rb-summary .in{padding:1.28mm 1.7mm}
 .rb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8mm}
-.rb-storage-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .rb-grid.rb-stack{grid-template-columns:1fr;gap:.87mm}
 .rb-tile{min-width:0;border:1px solid var(--line);border-radius:5px;padding:.67mm 1mm;line-height:1.16;background:linear-gradient(155deg,#fff 2%,color-mix(in srgb,var(--wash) 55%,#fff));box-shadow:inset 0 0 0 1px #fffb}
 .rb-tile strong{display:block;color:var(--ink);font-size:7.35pt;line-height:1.08;margin-bottom:.37mm}
@@ -192,3 +191,7 @@ thead th:first-child{text-align:center}
 .rb-sheet .allergen-eyebrow{color:#681e36;font-weight:900}
 .rb-sheet .allergen-pills li{background:#f6e3ea;border-color:#98516a;color:#591c31}
 .rb-sheet .footer{border-color:#6b535b;color:#3a2e33}
+
+.rb-sheet .rb-service179 .rb-tile{background:#f3f9fb}
+.rb-handling179 p strong{display:inline;font-size:inherit}
+.rb-summary .rb-handling179 p+p{margin-top:.6mm}

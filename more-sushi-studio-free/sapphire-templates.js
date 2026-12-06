@@ -1,16 +1,33 @@
 /* Ruby on White, template 3, is the only active ready-dish A4 layout. PF keeps its own renderer. */
 (() => {
  'use strict';
+ // Shared editor/PDF decisions. An old card without a channel keeps its written delivery instructions.
  const readyStorageHeading='Подача, реализация и хранение';
- const readyStorageFields=Object.freeze([
-  Object.freeze(['sale','Отпуск']),
-  Object.freeze(['life','Срок хранения']),
-  Object.freeze(['step3','Оформление']),
-  Object.freeze(['storage','Упаковка и хранение']),
-  Object.freeze(['temp','Температурный режим']),
-  Object.freeze(['transport','Перевозка'])
- ]);
- window.readyStorageSchema178=Object.freeze({heading:readyStorageHeading,fields:readyStorageFields});
+ const text179=v=>String(v??'').trim();
+ const mode179=v=>['hall','takeaway','delivery','both'].includes(v)?v:'';
+ const normal179=s=>text179(s).toLowerCase().replace(/[.!]+$/,'').replace(/\s+/g,' ');
+ const repeatsSale179=(life,sale)=>{
+  const l=normal179(life),r=normal179(sale);
+  if(!l||!r)return false;
+  if(l===r&&!/\d|не хранить|час|минут|сут/u.test(l))return true;
+  return /^(?:реализация|отпуск|подача) (?:непосредственно|сразу) после (?:сборки|приготовления)$/u.test(l)&&/сразу|непосредственно|под заказ/u.test(r);
+ };
+ const packagingOnly179=v=>/^(?:закрытая пищевая тара|закрытая пищевая упаковка|пищевая упаковка для доставки)\.?$/iu.test(text179(v));
+ const componentTemp179=v=>/для (?:охлажд[её]нных )?(?:компонентов|сырья|полуфабрикатов)(?:\s*[.!])?$/iu.test(text179(v))&&!/готового|готовую|ролл|блюдо/iu.test(text179(v));
+ const componentStorage179=v=>/^(?:охлажд[её]нные )?(?:компоненты|сырь[её]|полуфабрикаты)\s+хранить(?:\s|$)/iu.test(text179(v))&&!/готов(?!ить)|ролл|блюдо/iu.test(text179(v));
+ const showPack179=(mode,value)=>mode==='takeaway'||mode==='delivery'||mode==='both'||!mode&&!!text179(value);
+ const showTransport179=(mode,value)=>mode==='delivery'||mode==='both'||!mode&&!!text179(value);
+ const missing179=(f,mode)=>{
+  const notStored=/^(?:готов(?:ую|ый|ое) (?:порцию|ролл|блюдо) )?не хранить\.?$/iu.test(text179(f.life));
+  if(!text179(f.sale))return 'sale';
+  if(!notStored){
+   if(!text179(f.life)||repeatsSale179(f.life,f.sale))return 'life';
+   if(!text179(f.temp)||componentTemp179(f.temp))return 'temp';
+   if(!text179(f.storage)||componentStorage179(f.storage)||packagingOnly179(f.storage))return 'storage';
+  }
+  return (mode==='delivery'||mode==='both')&&!text179(f.transport)?'transport':'';
+ };
+ window.readyHandling179=Object.freeze({heading:readyStorageHeading,mode:mode179,repeatsSale:repeatsSale179,packagingOnly:packagingOnly179,componentTemp:componentTemp179,componentStorage:componentStorage179,showPack:showPack179,showTransport:showTransport179,missing:missing179});
  const theme=$('theme'), editor=$('editor'), tiles=$('tiles');
  if(!theme||!editor||!tiles)return;
  const picker=()=>document.querySelector('.template-picker48');
@@ -42,7 +59,7 @@
  const updateLabel=()=>{badge.textContent=type30.value==='pf'?pfTemplate:'Шаблон А4 · № 3 '+dishTemplate;};
  const onTypeChange=type30.onchange;type30.onchange=function(...args){const r=onTypeChange?.apply(this,args);updateLabel();return r};
  const priorGo=go;go=function(...args){const r=priorGo.apply(this,args);updateLabel();return r};
- const sheetLink=new URL('./ready-dish-print.css?v=178',document.baseURI);
+ const sheetLink=new URL('./ready-dish-print.css?v=179',document.baseURI);
  let printCss;
  const css=()=>printCss??=(fetch(sheetLink).then(r=>{if(!r.ok)throw Error('Не удалось загрузить оформление А4.');return r.text()}).catch(err=>{printCss=null;throw err}));
  const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -221,15 +238,23 @@
    '<div class="rb-cat">'+rubyField('Категория',txt(f.category))+'</div></div></header>';
  }
  const rubyTile=(label,value,empty='—')=>'<div class="rb-tile"><strong>'+esc(label)+'</strong><p>'+(given(value)?safeDecor(value):esc(empty))+'</p></div>';
- function rubyStorage(f,confirmed){
-  const life=given(f.life);
-  const noStorage=/^(?:готов(?:ую|ый|ое) (?:порцию|ролл|блюдо) )?не хранить\.?$/iu.test(life);
-  return inner('<div class="rb-grid rb-storage-grid">'+readyStorageFields.map(([key,label])=>{
-   const guarded=key==='life'||key==='temp';
-   const value=guarded&&!confirmed&&!(key==='life'&&noStorage)?'':f[key];
-   const empty=key==='life'?'Не утверждён':key==='temp'?'Не подтверждён':'—';
-   return rubyTile(label,value,empty);
-  }).join('')+'</div>');
+ function rubyStorage(d){
+  const f=d.fields||{},confirmed=d.storageConfirmed===true&&!missing179(f,'hall'), mode=mode179(d.readyDispatchMode179);
+  const life=given(f.life),noStorage=/^(?:готов(?:ую|ый|ое) (?:порцию|ролл|блюдо) )?не хранить\.?$/iu.test(life);
+  const term=!repeatsSale179(life,f.sale)&&(confirmed||noStorage)?life:'';
+  const temp=confirmed&&!noStorage&&!componentTemp179(f.temp)?given(f.temp):'';
+  const conditions=confirmed&&!noStorage&&!componentStorage179(f.storage)&&!packagingOnly179(f.storage)?given(f.storage):'';
+  const storage=[
+   term?para('Срок годности',term):'',
+   temp?para('Температура',temp):'',
+   conditions?para('Условия',conditions):''
+  ].filter(Boolean).join('');
+  const pack=Object.hasOwn(d,'readyPackaging179')?given(d.readyPackaging179):packagingOnly179(f.storage)?given(f.storage):'';
+  const transfer=(showPack179(mode,pack)&&pack?para('Упаковка',pack):'')+(showTransport179(mode,f.transport)&&given(f.transport)?para('Перевозка',f.transport):'');
+  const group=(title,body)=>'<div class="rb-tile rb-handling179"><strong>'+esc(title)+'</strong>'+body+'</div>';
+  return inner('<div class="rb-grid rb-stack rb-service179">'+rubyTile('Отпуск',f.sale)+
+   group('Хранение и срок годности',storage||'<p>—</p>')+
+   (transfer?group('Упаковка и перевозка',transfer):'')+'</div>');
  }
  function rubySafety(f){
   return inner('<div class="rb-grid rb-stack">'+rubyTile('Органолептика',[f.organ0,f.organ1,f.organ2,f.organ3].filter(given).join(' · '))+
@@ -246,9 +271,9 @@
   const roster=list.length?list.map(x=>markup([txt(x.name),esc(fmt(x.gross)),esc(fmt(x.net))])):[markup(['—','—','—'])];
   const section1=box('Рецептура на порцию','blue',table(['Компонент','Брутто, г','Нетто, г'],roster,[58,21,21]));
   const section2=box('Применение, сырьё и выход','violet',inner(para('Область применения',f.scope,[f.category,f.legal].filter(Boolean).join(' · ')||'Область применения не указана.')+para('Сырьё и ПФ',f.raw,'Проверять маркировку, сроки, документы и условия приёмки.')+para(d.autoYield27?'Расчётный выход':'Выход',[output,count].filter(x=>x!=='—').join(' / ')+(gapNote||warning?' · '+gapNote+warning:''),'Не указан.')));
-  const headings=['Подготовка','Приготовление и сборка','Формовка и нарезка','Оформление и отпуск'];
+  const headings=['Подготовка','Приготовление и сборка','Формовка и нарезка','Оформление и подача'];
   const blocks=[0,2,1,3].map(i=>'<section class="step '+['blue','green','gold','violet'][i]+'"><h3><i>'+String(i+1)+'</i>'+headings[i]+'</h3><p>'+safeDecor(f['step'+i])+'</p></section>').join('');
-  const keep=box(readyStorageHeading,'teal',rubyStorage(f,d.storageConfirmed===true));
+  const keep=box(readyStorageHeading,'teal',rubyStorage(d));
   const safety=box('Качество и безопасность','red',rubySafety(f));
   const values=nutrientKeys.map(k=>f[k]);
   const nutritionRows=[markup(['На 100 г',...values.map(v=>esc(fmt(v)))],'nutri basis-100')];

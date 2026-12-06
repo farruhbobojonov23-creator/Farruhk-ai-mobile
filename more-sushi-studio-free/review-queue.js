@@ -44,7 +44,7 @@
     const missing=links.some(i=>i.status==='missing');
     add(missing?0:35,'links',missing?'Восстановить связь с ПФ':'Проверить связи с ПФ','recipe','#linkReview31',missing);
    }
-   const missingStorage=storageKeys.find(k=>!has(f[k]));
+   const missingStorage=!pf&&window.readyHandling179?window.readyHandling179.missing(f,d.readyDispatchMode179):storageKeys.find(k=>!has(f[k]));
    if(missingStorage)add(pf?13:23,'storage','Указать условия хранения','control',fieldSel(missingStorage),pf);
    else if(!d.storageConfirmed)add(pf?10:21,'storage','Проверить срок хранения','control',fieldSel('life'),pf);
 
@@ -81,7 +81,7 @@
   // Let the editor finish showing its tab and recalculate field heights.
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
    const editor=$('editor');if(active!==doc.id||!editor.classList.contains('active'))return;
-   const candidates=[...editor.querySelectorAll(task.selector)];
+   const candidates=[...editor.querySelectorAll(task.selector)].map(n=>window.readyEditorTarget179?.(n)||n);
    if(typeOf30(doc)==='dish'&&candidates[0])window.revealTtkField177?.(candidates[0]);
    for(let detail=candidates[0]?.closest('details');detail;detail=detail.parentElement?.closest('details'))detail.open=true;
    const target=candidates.find(n=>n.getClientRects().length&&!n.disabled);

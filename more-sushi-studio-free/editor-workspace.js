@@ -51,36 +51,95 @@
  const originalRows=storageBody?[...storageBody.rows]:[];
  const storageRows=new Map(originalRows.map(row=>[row.querySelector('[data-f]')?.dataset.f,row]));
  const originalLabels=new Map(originalRows.map(row=>[row,row.cells[0].textContent]));
- const step4=field('step3'),mirror=make('textarea','ttk-formatting178'),formatRow=make('tr','screen-only');
- const formatTh=make('th','','Оформление'),formatTd=make('td');
- formatTh.scope='row';mirror.id='ttkFormatting178';mirror.rows=2;mirror.setAttribute('aria-label','Оформление');mirror.title='Тот же текст, что в шаге 4 вкладки «Технология»';
- formatTd.append(mirror);formatRow.append(formatTh,formatTd);
- const syncMirror=()=>{if(mirror.value!==step4.value)mirror.value=step4.value};
- step4.addEventListener('input',syncMirror);
- mirror.addEventListener('input',()=>{
-  if(step4.value===mirror.value)return;
-  step4.value=mirror.value;
-  step4.dispatchEvent(new Event('input',{bubbles:true}));
- });
- let storageView;
+ const handling=window.readyHandling179;
+ const row179=(label,control)=>{
+  const r=make('tr','screen-only'),th=make('th','',label),td=make('td','');
+  th.scope='row';td.append(control);r.append(th,td);return r;
+ };
+ const group179=label=>{
+  const r=make('tr','screen-only ttk-storage-group179'),th=make('th','',label);th.colSpan=2;
+  r.append(th);return r;
+ };
+ const groupStorage=group179('Хранение и срок годности');
+ const groupTransfer=group179('Упаковка и перевозка');
+ const modeSelect=make('select','');modeSelect.id='ttkDispatch179';modeSelect.setAttribute('aria-label','Способ отпуска');
+ for(const [value,label] of [['','По сохранённым данным'],['hall','Только в зале'],['takeaway','Навынос / самовывоз'],['delivery','Доставка'],['both','Навынос и доставка']]){
+  const option=make('option','',label);option.value=value;modeSelect.append(option);
+ }
+ const modeRow=row179('Способ отпуска',modeSelect);
+ const pack=make('textarea','');pack.rows=2;pack.id='ttkPackaging179';pack.setAttribute('aria-label','Упаковка');
+ const packRow=row179('Упаковка',pack);
+ const legacy=make('details','ttk-legacy179'),legacyBody=make('p','');
+ legacy.append(make('summary','','Прежняя запись о компонентах'),legacyBody);
+ const legacyRow=row179('Сведения о компонентах',legacy);
+ let savedPack=null,storageView;
+ const aliases=new Map();
+ for(const [key,label] of [['life','Срок годности'],['temp','Температура готового блюда'],['storage','Условия хранения готового блюда']]){
+  const canonical=field(key),alias=make('textarea','screen-only ttk-alias179');
+  alias.id='ttkStorage179-'+key;alias.rows=2;alias.setAttribute('aria-label',label);
+  canonical.after(alias);canonical.classList.add('ttk-canonical179');
+  alias.addEventListener('input',()=>{canonical.value=alias.value;canonical.dispatchEvent(new Event('input',{bubbles:true}));});
+  aliases.set(key,alias);
+ }
+ function aliasValue(key){
+  const value=field(key).value;
+  if(!handling)return value;
+  if(key==='life'&&handling.repeatsSale(value,field('sale').value))return '';
+  if(key==='temp'&&handling.componentTemp(value))return '';
+  if(key==='storage'&&(handling.componentStorage(value)||handling.packagingOnly(value)))return '';
+  return value;
+ }
+ function syncHandling(){
+  if(!handling||!isDish()||!storageView)return;
+  for(const [key,alias] of aliases){const value=aliasValue(key);if(document.activeElement!==alias&&alias.value!==value)alias.value=value}
+  const legacyStorage=field('storage').value, legacyTemp=field('temp').value;
+  const value=savedPack??(handling.packagingOnly(legacyStorage)?legacyStorage:'');
+  if(document.activeElement!==pack&&pack.value!==value)pack.value=value;
+  const mode=modeSelect.value, showPack=handling.showPack(mode,value),showTransport=handling.showTransport(mode,field('transport').value);
+  groupTransfer.hidden=packRow.hidden=!showPack;
+  storageRows.get('transport').hidden=!showTransport;
+  groupTransfer.hidden=!showPack&&!showTransport;
+  const components=[handling.componentTemp(legacyTemp)?legacyTemp:'',handling.componentStorage(legacyStorage)?legacyStorage:''].filter(Boolean).join(' ');
+  if(legacyBody.textContent!==components)legacyBody.textContent=components;
+  legacyRow.hidden=!components;
+ }
  function storageLayout(dish){
-  const schema=window.readyStorageSchema178;
-  if(!schema||!storageBody||storageView===dish)return;
+  if(!storageBody||storageView===dish)return;
   storageView=dish;
-  if(headingText)headingText.textContent=dish?schema.heading:originalHeading;
+  if(headingText)headingText.textContent=dish&&handling?handling.heading:originalHeading;
   if(!dish){
-   formatRow.remove();
-   for(const row of originalRows){row.cells[0].textContent=originalLabels.get(row);row.querySelector('textarea')?.removeAttribute('aria-label');storageBody.append(row)}
+   for(const row of [groupStorage,groupTransfer,modeRow,packRow,legacyRow])row.remove();
+   for(const row of originalRows){row.hidden=false;row.cells[0].textContent=originalLabels.get(row);storageBody.append(row)}
    return;
   }
-  for(const [key,label] of schema.fields){
-   const row=key==='step3'?formatRow:storageRows.get(key);
-   if(!row)continue;
-   row.cells[0].textContent=label;
-   const input=row.querySelector('textarea');if(input)input.setAttribute('aria-label',label);
-   storageBody.append(row);
-  }
+  const labels={sale:'Отпуск',life:'Срок годности',temp:'Температура готового блюда',storage:'Условия хранения готового блюда',transport:'Перевозка'};
+  for(const [key,label] of Object.entries(labels))storageRows.get(key).cells[0].textContent=label;
+  storageBody.append(storageRows.get('sale'),groupStorage,storageRows.get('life'),storageRows.get('temp'),storageRows.get('storage'),legacyRow,modeRow,groupTransfer,packRow,storageRows.get('transport'));
+  syncHandling();
  }
+ modeSelect.onchange=()=>{syncHandling();invalidateStorage28();calc();dirtyMark28()};
+ pack.oninput=()=>{savedPack=pack.value;dirtyMark28()};
+ window.readyDispatchCurrent179=()=>modeSelect.value;
+ window.readyEditorTarget179=n=>isDish()&&aliases.has(n?.dataset.f)?aliases.get(n.dataset.f):n;
+ const freshHandling=fresh;fresh=function(...args){
+  modeSelect.value='';savedPack=null;
+  const r=freshHandling.apply(this,args);syncHandling();return r;
+ };
+ const openHandling=openDoc;openDoc=function(d,...args){
+  const r=openHandling.call(this,d,...args);
+  modeSelect.value=handling?.mode(d?.readyDispatchMode179)||'';
+  savedPack=d&&Object.hasOwn(d,'readyPackaging179')?String(d.readyPackaging179??''):null;
+  legacy.open=false;syncHandling();
+  return r;
+ };
+ const getHandling=get;get=function(...args){
+  const d=getHandling.apply(this,args);
+  if(d.docType30!=='pf'){
+   if(modeSelect.value)d.readyDispatchMode179=modeSelect.value;
+   if(savedPack!==null)d.readyPackaging179=savedPack.trim();
+  }
+  return d;
+ };
  const allergyBlock=$('allergyEditor')?.closest('.block');
  const allergyConfirm=button('secondary ttk-confirm177','Подтвердить состав и аллергены');allergyConfirm.id='ttkAllergyConfirm177';
  if(allergyBlock)allergyBlock.querySelector('.inner').append(allergyConfirm);
@@ -91,6 +150,7 @@
  const baseTab=v=>v==='storage'?'control':v==='document'?'all':v;
  function refresh(){
   if(!isDish()||!ed.classList.contains('active'))return;
+  if(chosen==='storage')syncHandling();
   const tasks=readiness28().filter(x=>x[1]!=='ok');
   review.textContent=tasks.length?'На проверку · '+tasks.length:'На проверку';
   review.dataset.tone=tasks.some(x=>x[1]==='error')?'error':tasks.length?'warn':'ok';
@@ -110,7 +170,7 @@
  function state(tab){
   ed.classList.toggle('ttk-work177',isDish());
   setLabels();placeMass();storageLayout(isDish());
-  if(isDish()&&tab==='storage')syncMirror();
+  if(isDish()&&tab==='storage')syncHandling();
   if(!isDish()){delete ed.dataset.section177;return}
   ed.dataset.section177=tab;
   ed.classList.remove('phone-review-mode');
@@ -171,7 +231,7 @@
   },
   'КБЖУ':()=>['nutrition',missing(['kcal','p','f','c'])||$('ingredientData')],
   'Аллергены':()=>['nutrition',allergyConfirm],
-  'Условия хранения':()=>['storage',missing(['temp','life','storage','sale','transport'])||$('storageStatus').querySelector('button')||field('life')],
+  'Условия хранения':()=>{const key=activeStorageMissing179();return ['storage',key?field(key):$('storageStatus').querySelector('button')||field('life')]},
   'Ответственные лица':()=>['document',missing(['author','approver','date'])||field('author')],
   'Сырьё для проработки':()=>['recipe',$('ingredients28')],
   'Связанные полуфабрикаты':()=>['recipe',$('linkReview31')||$('ingredients28')],
@@ -192,6 +252,7 @@
  };
  function visible(n){return n?.isConnected}
  function focus(n){
+  n=window.readyEditorTarget179(n);
   if(!visible(n))return;
   window.revealTtkField177(n);
   requestAnimationFrame(()=>{
