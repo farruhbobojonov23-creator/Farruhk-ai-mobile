@@ -9,7 +9,7 @@ export function inferPack(name){
  const byUnit=new Map();
  for(const [n,u] of tokens){if(byUnit.has(u)&&byUnit.get(u)!==n)return null;byUnit.set(u,n);}
  // Prefer a stated net weight to a simultaneous volume (e.g. a bucket of sauce).
- if(byUnit.size>1&&!(byUnit.size===2&&byUnit.has('кг')&&byUnit.has('л')))return null;
+ if(byUnit.size>1&&!byUnit.has('кг')&&!byUnit.has('л'))return null;
  const unit=byUnit.has('кг')?'кг':byUnit.keys().next().value;
  return unit?{size:byUnit.get(unit),unit}:null;
 }

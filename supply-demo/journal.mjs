@@ -1,8 +1,10 @@
-import {clean,key,number,units,money,fmt,localDate,dateLabel,invoiceKey,itemKey,emptyRow,rowData,validate,parseScan,purchases,latestByVendor,vendorChanges,windowFrom} from './journal-core.mjs?v=4';
-import {parseInvoiceOcr, previewCandidate, wipeGrid, deskew, isEastWest} from './scan-table.mjs?v=5';
-import {looksLikeUpd, scanShanhai} from './scan-upd.mjs?v=5';
-import {packUnits,packaged,inferPack} from './pack-units.mjs?v=2';
-import {isVirgo,scanVirgo} from './scan-virgo.mjs?v=1';
+import {clean,key,number,units,money,fmt,localDate,dateLabel,invoiceKey,itemKey,emptyRow,rowData,validate,parseScan,purchases,latestByVendor,vendorChanges,windowFrom} from './journal-core.mjs?v=5';
+import {parseInvoiceOcr, previewCandidate, wipeGrid, deskew, isEastWest} from './scan-table.mjs?v=6';
+import {looksLikeUpd, scanShanhai} from './scan-upd.mjs?v=6';
+import {packUnits,packaged,inferPack} from './pack-units.mjs?v=3';
+import {isVirgo,scanVirgo,standardSeller} from './scan-virgo.mjs?v=3';
+import {layoutNotice,layoutType,scanMoreLayouts} from './scan-grid-new.mjs?v=1';
+import {readImport} from './scan-import.mjs?v=1';
 const $=id=>document.getElementById(id);
 const elem=(tag,text='',cls='')=>{const x=document.createElement(tag);x.textContent=text;x.className=cls;return x;};
 const byIdb=(req)=>new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
@@ -172,7 +174,13 @@ function redrawRows(){
 function subtotal(){
  $('subtotal').textContent=money(rows.reduce((s,r)=>{const v=rowData(r).sum;return s+(Number.isFinite(v)?v:0);},0));
 }
+$('checkImported').onclick=()=>{
+ for(const row of rows)row.review=false;
+ redrawRows();$('checkImported').hidden=true;
+ state('Строки отмечены сверенными. Нажмите «Сверить и сохранить поставку», чтобы добавить её в журнал.');
+};
 function reset(){
+ $('checkImported').hidden=true;
  ++generation;clearPhoto();rows=[emptyRow()];$('invoice').reset();$('camera').value=$('file').value='';
  $('date').value=localDate();$('figure').hidden=true;$('ocrDetails').hidden=true;$('readPhoto').hidden=true;$('cropChoice').hidden=true;$('scanCandidates').hidden=true;$('scanCandidates').replaceChildren();
  $('scanStatus').textContent='Фото обрабатывается на устройстве. Сверяйте распознанные строки.';state('');redrawRows();
@@ -278,6 +286,8 @@ $('readPhoto').onclick=async()=>{
   const rec=async input=>(await worker.recognize(input,{}, {text:true,blocks:true})).data;
   const main=(choice==='upd'||choice==='virgo')?{text:'',blocks:[]}:await rec(image);
   if(!current())return;
+  const notice=layoutNotice(main.text,image.width>image.height);
+  if(notice){candidateButtons([]);$('scanStatus').textContent=notice;return;}
   let fields=null,got=parseInvoiceOcr(main);
   if(got.ttn&&isEastWest(main)){
    $('scanStatus').textContent='Проверяю сумму и количество по колонкам накладной…';
@@ -286,18 +296,25 @@ $('readPhoto').onclick=async()=>{
    got=parseInvoiceOcr(main,fields);
   }
   if(!got.ttn&&(choice==='virgo'||isVirgo(main.text))){
-   $('scanStatus').textContent='Читаю колонки УПД «ВИРГО» и сверяю сумму с НДС…';
+   $('scanStatus').textContent='Читаю колонки УПД и сверяю сумму с НДС…';
    const upd=await scanVirgo(worker,source,main.text,current);
    if(!current())return;
    if(upd)got={...got,...upd,candidates:upd.rows.length?[]:got.candidates};
   }
-  if(!got.rows.length&&!got.ttn&&got.vendor!=='ВИРГО'&&(choice==='upd'||choice==='auto'||looksLikeUpd(main))){
+  if(!got.rows.length&&!got.ttn&&!standardSeller(got.vendor)&&choice!=='virgo'&&choice!=='marr'&&(choice==='upd'||choice==='auto'||looksLikeUpd(main))){
    $('scanStatus').textContent='Разбираю колонки УПД и сверяю НДС и итог…';
    const upd=await scanShanhai(worker,source,main.text,current);
    if(!current())return;
    if(upd)got={...got,...upd,candidates:upd.rows.length?[]:got.candidates};
   }
-  if(!got.rows.length&&choice==='auto'&&!/^(?:Шанхай-Торг|ВИРГО)$/iu.test(got.vendor)){
+  if(!got.rows.length&&layoutType(main.text,choice)){
+   $('scanStatus').textContent='Подстраиваю колонки под фото и проверяю итог…';
+   const better=await scanMoreLayouts(worker,source,main.text,choice,current);
+   if(!current())return;
+   if(better&&better.rows.length)got={...got,...better,candidates:[]};
+   else if(better?.vendor&&better.vendor==='Шанхай-Торг')got={...got,vendor:better.vendor,num:better.num,date:better.date};
+  }
+  if(!got.rows.length&&choice==='auto'&&!standardSeller(got.vendor)&&!/^Шанхай-Торг$/iu.test(got.vendor)){
    $('scanStatus').textContent='Проверяю колонки и убираю линии таблицы…';
    await worker.setParameters({tessedit_pageseg_mode:11,preserve_interword_spaces:'1',tessedit_char_whitelist:''});
    const extra=await rec(await ocrImage(source,.74,true));
@@ -313,7 +330,7 @@ $('readPhoto').onclick=async()=>{
   }
   $('rawText').value=got.source;$('ocrDetails').hidden=!got.source;
   const rowsSum=got.rows.reduce((n,r)=>n+number(r.sum),0);
-  if(!got.rows.length&&!got.ttn&&!/^(?:Шанхай-Торг|ВИРГО)$/iu.test(got.vendor))got.date='';
+  if(!got.rows.length&&!got.ttn&&!standardSeller(got.vendor)&&!/^Шанхай-Торг$/iu.test(got.vendor))got.date='';
   candidateButtons(got.rows.length&&Number.isFinite(number(got.expected))&&Math.abs(rowsSum-number(got.expected))<.02?[]:got.candidates);
   for(const k of ['vendor','num','date','expected'])if(got[k]&&(!$(k).value||k==='date'&&$(k).value===localDate()))$(k).value=got[k];
   if(got.rows.length){
@@ -321,11 +338,33 @@ $('readPhoto').onclick=async()=>{
    const seen=new Set(manual.map(r=>JSON.stringify([key(r.name),number(r.qty),number(r.sum)])));
    rows=[...manual,...got.rows.filter(r=>!seen.has(JSON.stringify([key(r.name),number(r.qty),number(r.sum)])))];redrawRows();
    $('scanStatus').textContent='Найдено строк: '+got.rows.length+'. Сверьте их с фото. Остальные позиции при необходимости добавьте вручную.';
-  }else $('scanStatus').textContent='Таблица не читается целиком. Попробуйте выбрать верхнюю часть листа или перенесите строки для сверки.';
+  }else $('scanStatus').textContent='Не удалось сверить таблицу с итогом. Попробуйте более ровное фото или воспользуйтесь «Вставить накладные» в журнале.';
  };
  try{await Promise.race([run(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('time')),145000);})]);}
  catch(e){if(current())$('scanStatus').textContent='С фото не удалось распознать позиции. Выберите более чёткое фото или введите строки вручную.';expired=true;}
  finally{clearTimeout(timer);if(worker)await worker.terminate().catch(()=>{});scanning=false;$('readPhoto').disabled=false;}
+};
+let pastedBills=[];
+const imports=$('reviewImport');
+function paintReview(){
+ const list=$('reviewList');list.replaceChildren();
+ for(const d of pastedBills){
+  const item=card(d.vendor+' · № '+d.num,dateLabel(d.date)+' · '+fmt(d.rows.length)+' поз. · '+money(summaryTotal(d)));
+  if(cache.some(x=>invoiceKey(x)===invoiceKey(d)))item.append(elem('p','Уже в журнале','sub'));
+  else item.append(button('Открыть для сверки',()=>{
+   imports.close();openInvoice();
+   for(const k of ['vendor','num','date','expected'])$(k).value=d[k];
+   rows=d.rows.map(r=>({...r}));redrawRows();$('checkImported').hidden=false;
+   $('scanStatus').textContent='Позиции загружены из текста. Сверьте их с оригиналом; при желании приложите фото.';
+  }));
+  list.append(item);
+ }
+}
+$('importReview').onclick=()=>{paintReview();imports.showModal();};
+$('closeReview').onclick=()=>imports.close();
+$('readReview').onclick=()=>{
+ try{pastedBills=readImport($('reviewText').value);$('reviewStatus').textContent='Накладных к сверке: '+pastedBills.length;paintReview();}
+ catch(e){$('reviewStatus').textContent=e.message;}
 };
 async function store(d,attachment){
  const db=await dbReady;

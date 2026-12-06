@@ -1,4 +1,4 @@
-import {packUnits,packaged,inferPack} from './pack-units.mjs?v=2';
+import {packUnits,packaged,inferPack} from './pack-units.mjs?v=3';
 export const clean=(v)=>String(v??'').trim();
 export const key=(v)=>clean(v).normalize('NFKC').toLowerCase().replaceAll('ё','е').replace(/\s+/g,' ');
 export const number=(v)=>{

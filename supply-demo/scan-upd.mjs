@@ -1,4 +1,4 @@
-import {clean,number} from './journal-core.mjs?v=4';
+import {clean,number} from './journal-core.mjs?v=5';
 
 const docLike=/сч[её]т.{0,4}фактур|универсальн.{0,12}передаточ|постановлени.{0,25}правительств|расходная накладная/iu;
 const sellerLike=/шанхай[\s«»"«‘'—-]*торг|(?:^|[^\p{L}])хай[\s-]*торг|шанхай/iu;

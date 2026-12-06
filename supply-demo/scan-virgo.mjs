@@ -1,7 +1,12 @@
-import {clean,number} from './journal-core.mjs?v=4';
+import {clean,number} from './journal-core.mjs?v=5';
 
-const vendor = /(?:^|[^\p{L}])в[ие]рго(?!\p{L})/iu;
-export const isVirgo = (s)=>vendor.test(String(s??''));
+const suppliers=[
+ [/(?:^|[^\p{L}])в[ие]рго(?!\p{L})/iu,'ВИРГО'],
+ [/(?:^|[«"\s])веста(?=[»"\s.,]|$)/iu,'ВЕСТА'],
+ [/чистякова\s+ирина(?:\s+юрьевна)?/iu,'ИП Чистякова И. Ю.'],
+];
+export const standardSeller=(s)=>suppliers.find(([m])=>m.test(String(s??'')))?.[1]||'';
+export const isVirgo=s=>!!standardSeller(s);
 const cents = n=>Math.round(n*100);
 const printed = s=>number(clean(s).replace(/\s/gu,''));
 const months = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
@@ -47,7 +52,7 @@ function pageGrid(g,w,h) {
  peaks.sort((a,b)=>a.y-b.y);
  const pair=peaks.findIndex((b,i)=>{
   const a=peaks[i-1],pre=peaks[i-2];
-  return a&&pre&&b.y>h*.245&&b.y<h*.33&&b.y-a.y>=10*sy&&b.y-a.y<=24*sy&&a.y-pre.y>70*sy&&Math.abs(b.slope-a.slope)<.007;
+  return a&&pre&&b.y>h*.22&&b.y<h*.36&&b.y-a.y>=10*sy&&b.y-a.y<=24*sy&&a.y-pre.y>70*sy&&Math.abs(b.slope-a.slope)<.007;
  });
  if(pair<0)return null;
  const {slope,y}=peaks[pair];
@@ -63,8 +68,14 @@ function pageGrid(g,w,h) {
   }
   return best>=28?loc:null;
  };
- const left=edge(.018,.078),right=edge(.90,.99);
- if(left===null||right===null||right-left<.80*w)return null;
+ const left=edge(.018,.092);
+ if(left===null)return null;
+ let right=edge(.92,.998);
+ if(right===null){
+  const amountEnd=edge(.784,.855);
+  if(amountEnd!==null)right=left+(amountEnd-left)/.817;
+ }
+ if(right===null||right-left<.77*w)return null;
  return {left,right,slope,lines:peaks.slice(pair).filter((a,i,all)=>i===0||a.y-all[i-1].y>13*sy).map(p=>p.y),sy};
 }
 export async function scanVirgo(worker,image,source,valid=()=>true){
@@ -129,9 +140,10 @@ export async function scanVirgo(worker,image,source,valid=()=>true){
    return clean((await worker.recognize(source)).data.text);
   };
   const fixed=(a,b,y,z,psm,only,binary)=>read(left+t*a,left+t*b,y,z,psm,only,binary);
-  if(!isVirgo(source)&&!isVirgo(await fixed(.195,.62,h*.080,h*.129,6)))return null;
-  const head=header(await fixed(.182,.429,h*.052,h*.086,6))||header(String(source).split('\n').filter(s=>/сч[её]т|передаточный документ/iu.test(s)).join('\n'));
-  const base={vendor:'ВИРГО',num:head?.num??'',date:head?.date??'',expected:'',rows:[],ttn:false};
+  const seller=standardSeller(await fixed(.194,.63,h*.061,h*.135,6))||standardSeller(source);
+  if(!seller)return null;
+  const head=header(await fixed(.174,.438,h*.031,h*.087,6))||header(String(source).split('\n').filter(s=>/сч[её]т|передаточный документ/iu.test(s)).join('\n'));
+  const base={vendor:seller,num:head?.num??'',date:head?.date??'',expected:'',rows:[],ttn:false};
   const rows=[];
   const nums='0123456789., ';
   for(let i=0;i<Math.min(24,lines.length-1);i++){
@@ -165,8 +177,20 @@ export async function scanVirgo(worker,image,source,valid=()=>true){
    if(!unit)unit=suffix(await fixed(.350,.395,top-.9*sy,Math.min(end,top+18*sy),13));
    if(!unit&&/(?:^|\s)(?:меш|упак)[.\/ ]/iu.test(name))unit='уп';
    if(!unit&&/(?:^|[,\s])вес(?=\s|\(|$)/iu.test(name))unit='кг';
+   let weightedGuess=false;
+   if(sum>0&&(!(qty>0)||/\p{L}/u.test(name))){
+    const exUnit=printed(await fixed(.453,.510,top+.5*sy,end,7,nums));
+    const exSum=printed(await fixed(.522,.592,top+.5*sy,end,7,nums));
+    if(exUnit>0&&exSum>0){
+     const v=Math.round(exSum/exUnit);
+     if(v>0&&v<10000&&unit!=='кг'&&Math.abs(v*exUnit-exSum)<=Math.max(.04,.0051*v)&&
+      (!(qty>0)||!Number.isInteger(qty)||Math.abs(qty-v)>=1)){
+      qty=v;weightedGuess=true;
+     }
+    }
+   }
    if(!(qty>0)||!(sum>0))return base;
-   rows.push({name,qty:String(qty),unit,sum:String(sum),pack:'',review:true,unitNeedsReview:!unit});
+   rows.push({name,qty:String(qty),unit,sum:String(sum),pack:'',review:true,qtyDerived:weightedGuess,unitNeedsReview:!unit});
   }
   return base;
  }finally{
