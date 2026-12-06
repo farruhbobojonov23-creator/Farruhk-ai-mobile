@@ -86,10 +86,10 @@ try{
  await overlay.getByRole('button',{name:'PDF / печать'}).click();
  assert.equal(await p.evaluate(()=>window.__rubyPrintCalled),true,'Print control targets only the PF document');
  await p.screenshot({path:'/tmp/mss-ruby-pf-mobile.png'});
- const srcdoc=await overlay.locator('iframe').getAttribute('srcdoc');
- const printCompact=await frame.locator('html').getAttribute('class');
+ const srcdoc=await overlay.locator('iframe').evaluate(e=>'<!doctype html>'+e.contentDocument.documentElement.outerHTML);
  const pdfNative=await browser.newPage({viewport:{width:794,height:1123}});
- await pdfNative.setContent(printCompact?.includes('compact')?srcdoc.replace('<html lang="ru">','<html lang="ru" class="compact">'):srcdoc);
+ await pdfNative.setContent(srcdoc);
+ await pdfNative.evaluate(()=>document.fonts.ready);
  const pdf=await pdfNative.pdf({preferCSSPageSize:true,printBackground:true,path:'/tmp/mss-ruby-pf.pdf'});
  assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,1,'Chromium export A4 page count');
  await pdfNative.close();

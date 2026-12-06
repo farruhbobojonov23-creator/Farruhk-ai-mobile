@@ -56,6 +56,33 @@ try{
   assert.match(report.first,/Форель/);assert.equal(report.kcal,'150');assert.equal(report.fish,true);assert.equal(report.manual,'Ручная проверка');assert.equal(report.missing,'');assert.match(report.organ,/Креветка/);
   assert.deepEqual(pilotErrors,[]);results.push('TTK intelligence: recipe text, manual edit, verified nutrition, missing source and allergens in isolated browser');
  }finally{await aiContext.close()}
+ // Test landscape phone and tablet using their real navigation; do not mutate production data.
+ for(const viewport of [{width:844,height:390},{width:1280,height:800}]){
+  const wide=await browser.newContext({viewport,deviceScaleFactor:1,isMobile:viewport.height<450,hasTouch:true,reducedMotion:'reduce'});
+  try{
+   const p=await wide.newPage(),wideErrors=[];p.on('pageerror',e=>wideErrors.push(String(e)));
+   await p.goto(url,{waitUntil:'load'});
+   await p.waitForFunction(()=>typeof window.homeState29==='function'&&document.querySelector('.iceCategories32'));
+   await p.locator('#mssCinema78').waitFor({state:'detached',timeout:10000});
+   const inspect=()=>p.evaluate(()=>{const active=document.querySelector('.page.active'),nav=document.querySelector('.bottom .nav.active');const css=e=>getComputedStyle(e);return {active:active?.id,main:css(document.querySelector('body>main')).backgroundImage,nav:nav?css(nav).backgroundImage:'',header:css(document.querySelector('body>header')).display,width:document.documentElement.scrollWidth,viewport:innerWidth,landscape:matchMedia('(orientation:landscape)').matches}});
+   const home=await inspect();assert.ok(home.landscape);assert.equal(home.active,'home');assert.match(home.main,/11, 42, 69/);assert.match(home.nav,/166, 64, 72/);
+   assert.ok(home.width<=home.viewport+2,'Wide home horizontal overflow '+JSON.stringify(home));
+   await p.screenshot({path:resolve(out,'satin-wide-'+viewport.width+'-home.png'),animations:'disabled'});
+   for(const name of ['editor','library','ingredients']){
+    // Landscape intentionally replaces the mobile Base button with separate Raw and PF rail buttons.
+    const entry=name==='ingredients'?p.locator('.bottom :is([data-pane36="raw"],[data-nav="ingredients"]):visible').first():p.locator('.bottom [data-nav="'+name+'"]:visible').first();
+    await entry.click();
+    await p.locator('#'+name+'.active').waitFor({state:'visible'});
+    const state=await inspect();assert.equal(state.active,name);assert.match(state.main,/11, 42, 69/);assert.match(state.nav,/166, 64, 72/);assert.equal(state.header,'none');assert.ok(state.width<=state.viewport+2,'Wide workspace overflow '+JSON.stringify(state));
+    await p.screenshot({path:resolve(out,'satin-wide-'+viewport.width+'-'+name+'.png'),animations:'disabled'});
+    const gear=p.locator('#'+name+' .workspaceSettings135');assert.ok(await gear.isVisible());await gear.click();
+    await p.locator('#settingsDialog32[open]').waitFor({state:'visible'});assert.equal(await p.locator('#settingsDialog32').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(16, 45, 69)');
+    await p.locator('#closeSettings32').click();
+    if(name==='ingredients'){const pf=p.locator('.bottom [data-pane36="pf"]:visible');if(await pf.count())await pf.click();else await p.locator('#pfTab30:visible').click();await p.locator('#pfPane30').waitFor({state:'visible'});assert.match((await inspect()).nav,/166, 64, 72/);await p.screenshot({path:resolve(out,'satin-wide-'+viewport.width+'-pf.png'),animations:'disabled'});}
+   }
+   assert.deepEqual(wideErrors,[]);results.push('Satin landscape '+viewport.width+'x'+viewport.height+': home, editor, library, raw, PF and settings');
+  }finally{await wide.close()}
+ }
  const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,acceptDownloads:true});
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('dialog',d=>d.accept());
  const templateRequests=[];page.on('request',r=>{if(r.url().endsWith('/template-previews.mjs'))templateRequests.push(r.url())});
@@ -64,6 +91,10 @@ try{
  const brand=await page.evaluate(()=>{const header=document.querySelector('body>header'),mark=header.querySelector('.brand>.mark img'),word=header.querySelector('.brand strong'),visible=e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return s.visibility==='visible'&&s.display!=='none'&&Number(s.opacity)>0&&r.width>0&&r.height>0};return {logo:visible(mark)&&mark.complete&&mark.naturalWidth>0,word:visible(word),text:word.textContent.trim(),height:header.getBoundingClientRect().height};});
  assert.ok(brand.logo,'Whale logo must be visible and loaded');assert.ok(brand.word,'Brand wordmark must be visible');assert.match(brand.text,/Море\s+суши/i);assert.ok(brand.height<=80,'Portrait header must remain compact');
  results.push('dark portrait header: visible logo, wordmark and compact height');
+ const satin=await page.evaluate(()=>{const warn=document.querySelector('#home .iceStatus29'),metric=document.querySelector('#metrics32 .metric32'),nav=document.querySelector('.bottom .nav'),water=document.querySelector('#home .arcticPhoto37');const hidden=(e,p)=>{const s=getComputedStyle(e,p);return s.display==='none'||s.content==='none'};return {status:!!warn&&hidden(warn,'::after'),metric:!!metric&&hidden(metric,'::before')&&hidden(metric,'::after'),nav:!!nav&&hidden(nav,'::before')&&hidden(nav,'::after'),water:!!water&&(/transparent|rgba\([^)]*,\s*0\s*\)/.test(getComputedStyle(water).maskImage||getComputedStyle(water).webkitMaskImage||'')&&/linear-gradient/.test(getComputedStyle(water).maskImage||getComputedStyle(water).webkitMaskImage||'')),reducedMotion:matchMedia('(prefers-reduced-motion:reduce)').matches,videoRequests:performance.getEntriesByType('resource').filter(e=>e.name.includes('chef-banner-motion-138.mp4')).length};});
+ assert.ok(satin.status&&satin.metric&&satin.nav,'Legacy glossy overlays must be suppressed');assert.ok(satin.water,'Panorama fade must be retained');if(satin.reducedMotion)assert.equal(satin.videoRequests,0,'Reduced-motion users must not download the banner video');
+ results.push('satin finish: no legacy glossy overlays, panorama blend, reduced-motion fallback');
+
 
  assert.equal(await page.locator('.iceCloud29 .mssSyncLine83').count(),2);
  assert.equal(await page.locator('.iceCloud29 .mssSyncLine83[data-sync="ok"]').count(),0);
@@ -71,6 +102,38 @@ try{
 
  // CHRONOS unified: preview, actual readiness, accessible skip and cleanup.
  await page.locator('#mssCinema78').waitFor({state:'detached'});
+
+ // Mobile workspace: verify the real navigation, shared surfaces and per-page settings.
+ const workspaceStyles=[];
+ for(const name of ['editor','library','ingredients']){
+  await page.locator('.bottom [data-nav="'+name+'"]').click();
+  await page.locator('#'+name+'.active').waitFor({state:'visible'});
+  const state=await page.evaluate(name=>{
+   const p=document.querySelector('#'+name),nav=document.querySelector('.bottom .nav.active'),gear=p.querySelector('.workspaceSettings135');
+   const c=e=>getComputedStyle(e);
+   return {active:nav?.dataset.nav,nav:c(nav).backgroundImage,main:c(document.querySelector('body>main')).backgroundImage,header:c(document.querySelector('body>header')).display,gear:gear?.getClientRects().length>0,documentWidth:document.documentElement.scrollWidth,viewport:innerWidth};
+  },name);
+  assert.equal(state.active,name);assert.match(state.nav,/166, 64, 72/);assert.match(state.main,/11, 42, 69/);
+  assert.equal(state.header,'none','Do not repeat the home banner on internal screens');
+  assert.ok(state.gear,'Section settings must remain accessible');
+  assert.ok(state.documentWidth<=state.viewport+2,'Workspace must not overflow horizontally');
+  workspaceStyles.push(state.main);
+  await page.screenshot({path:resolve(out,'satin-'+name+'.png'),animations:'disabled'});
+  if(name==='ingredients'){
+   await page.evaluate(()=>setBasePane30('pf'));
+   await page.locator('#pfPane30').waitFor({state:'visible'});
+   await page.screenshot({path:resolve(out,'satin-semi-finished.png'),animations:'disabled'});
+   await page.evaluate(()=>setBasePane30('raw'));
+  }
+  await page.locator('#'+name+' .workspaceSettings135').click();
+  await page.locator('#settingsDialog32[open]').waitFor({state:'visible'});
+  assert.equal(await page.locator('#settingsDialog32').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(16, 45, 69)');
+  if(name==='library')await page.screenshot({path:resolve(out,'satin-settings.png'),animations:'disabled'});
+  await page.locator('#closeSettings32').click();
+ }
+ assert.equal(new Set(workspaceStyles).size,1,'Work pages share one background');
+ await page.locator('.bottom [data-nav="home"]').click();
+ results.push('unified mobile workspace: editor, library, raw and PF, active navigation, section settings and no duplicate banner');
  const originalTheme=await page.evaluate(()=>document.querySelector('meta[name="theme-color"]')?.getAttribute('content')??null);
  const introSnapshot=await page.evaluate(()=>{window.MoreSushiIntro.play();const e=document.getElementById('mssCinema78');return {version:e.dataset.version,clock:e.querySelector('time').textContent,title:e.querySelector('.word').textContent,logo:e.querySelectorAll('.mark svg path').length,status:e.querySelector('.status').textContent,theme:document.querySelector('meta[name="theme-color"]').content}});
  assert.equal(introSnapshot.version,'chronos-unified-4');assert.match(introSnapshot.clock,/^\d{2}:\d{2}:\d{2}$/);assert.equal(introSnapshot.title,'МОРЕ СУШИ');assert.equal(introSnapshot.logo,2);assert.equal(introSnapshot.status,'Предпросмотр заставки');assert.equal(introSnapshot.theme,'#08090b');
