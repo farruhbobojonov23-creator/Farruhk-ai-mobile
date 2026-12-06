@@ -25,8 +25,8 @@ const seed=Object.fromEntries(Object.entries(local).filter(([k])=>['mss-demo-v2'
 const main='body>main';
 try{
  browser=await chromium.launch({executablePath:await binary.executablePath(),args:binary.args,headless:true});
- for(const [width,height,reduced,cols] of [[393,840,false,2],[820,1040,false,3],[960,660,false,4],[393,840,true,2],[1180,820,false,4],[1180,850,false,0]]){
-  const ctx=await browser.newContext({viewport:{width,height},isMobile:!!cols,hasTouch:!!cols,reducedMotion:reduced?'reduce':'no-preference'});
+ for(const [width,height,reduced,cols] of [[393,840,false,2],[820,1040,false,3],[960,660,false,4],[393,840,true,2],[1180,820,false,4],[1180,850,false,4],[1440,900,false,4]]){
+  const ctx=await browser.newContext({viewport:{width,height},isMobile:width<1180||height===820,hasTouch:width<1180||height===820,reducedMotion:reduced?'reduce':'no-preference'});
   await ctx.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());
   await ctx.addInitScript(s=>{if(window.top===window.self)for(const [k,v] of Object.entries(s))localStorage.setItem(k,v)},seed);
   const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(7000);
@@ -42,6 +42,11 @@ try{
    assert.equal(await tile.locator('.mss-tile-name').evaluate(e=>getComputedStyle(e).color),colors[kind]);
   };
   await check('#saved','dish');await check('#saved','pf');
+  if(width===1180&&height===850){
+   await p.locator('.bottom [data-pane36=pf]').waitFor({state:'visible'});
+   const overflow=await p.locator('#saved .mss-pro-card').evaluateAll(a=>a.filter(e=>e.scrollWidth>e.clientWidth+2).length);
+   assert.equal(overflow,0);
+  }
   const target=p.locator('#saved .mss-pro-card').nth(28),label=target.locator('.mss-tile-name'),name=await label.textContent();
   // Scroll until only part of the card is visible. No click on this card at any stage.
   await target.evaluate(e=>{const r=e.getBoundingClientRect(),m=document.querySelector('body>main');m.scrollTop+=r.top-m.getBoundingClientRect().bottom+r.height/2});

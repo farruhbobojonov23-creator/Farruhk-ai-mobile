@@ -2,7 +2,7 @@
 (() => {
  'use strict';
  if(!CSS.supports('width','1cqw'))return;
- const phone=matchMedia('(max-width:1049px), (pointer:coarse) and (max-width:1366px)');
+ const screen=matchMedia('screen');
  const selector='#ingredients :is(#catalogList29,#pfList30) .product-photo38>img,#library #saved .product-photo38>img';
  const sample=96,canvas=document.createElement('canvas'),cache=new Map();
  canvas.width=canvas.height=sample;
@@ -44,17 +44,17 @@
   drawn.set(img,src);
  }
  function flush(){
-  frame=0;if(!phone.matches){pending.clear();return}
+  frame=0;if(!screen.matches){pending.clear();return}
   // Spread a batch of newly loaded photos across frames.
   let budget=12;
   for(const img of pending){pending.delete(img);update(img);if(--budget===0)break}
   if(pending.size)frame=requestAnimationFrame(flush);
  }
  function queue(img){
-  if(!phone.matches||!(img instanceof HTMLImageElement)||!img.matches(selector))return;
+  if(!screen.matches||!(img instanceof HTMLImageElement)||!img.matches(selector))return;
   pending.add(img);if(!frame)frame=requestAnimationFrame(flush);
  }
- function scan(){if(phone.matches)document.querySelectorAll(selector).forEach(queue)}
+ function scan(){if(screen.matches)document.querySelectorAll(selector).forEach(queue)}
  document.addEventListener('load',e=>queue(e.target),true);
- phone.addEventListener('change',scan);scan();
+ screen.addEventListener('change',scan);scan();
 })();

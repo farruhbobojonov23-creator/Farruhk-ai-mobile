@@ -32,7 +32,7 @@ try{
   await p.goto(url,{waitUntil:'domcontentloaded'});await p.locator('#mssCinema78').waitFor({state:'detached'});
   await p.evaluate(()=>go('library'));
   const cards=p.locator('#saved .ttkCard19');
-  if(width>600){assert.equal(await p.locator('.mss-pro-actions:visible').count(),0);assert.ok(await cards.first().getByRole('button',{name:/А4:/}).isVisible());await ctx.close();continue}
+  if(width>600){assert.ok(await cards.first().locator('.mss-pro-actions').isVisible());assert.ok(await cards.first().getByRole('button',{name:/Печать А4:/}).isVisible());await p.getByRole('button',{name:'Список',exact:true}).click();assert.equal(await cards.first().locator('.mss-pro-actions').isVisible(),false);assert.ok(await cards.first().getByRole('button',{name:/А4:/}).isVisible());await ctx.close();continue}
   const dish=cards.filter({hasText:'Филадельфия с мандарином'}).first(),summary=dish.locator('.mss-pro-summary');
   assert.match(await summary.innerText(),/290 г/);assert.match(await summary.innerText(),/Рыба/);
   assert.ok(await dish.getByRole('button',{name:/Открыть ТТК:/}).isVisible());

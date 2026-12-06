@@ -1,7 +1,7 @@
-/* Compact on phones; keep the original tablet/desktop catalogs and TTK actions. */
+/* Shared screen catalog, with original list and TTK actions retained. */
 (() => {
  'use strict';
- const phone=matchMedia('(max-width:600px)'), catalogGrid=matchMedia('(max-width:1049px), (pointer:coarse) and (max-width:1366px)'), library=$('library'), saved=$('saved'), search=$('search');
+ const phone=matchMedia('(max-width:600px)'), catalogGrid=matchMedia('screen'), compactEditor=matchMedia('(max-width:1049px), (pointer:coarse) and (max-width:1366px)'), library=$('library'), saved=$('saved'), search=$('search');
  function make(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n}
  function button(cls,text,fn){const b=make('button',cls,text);b.type='button';b.onclick=fn;return b}
  const gridSwitch=make('div','mss-phone-bar mss-layout-switch');
@@ -89,6 +89,7 @@
  function syncChain(){
   const visible=phone.matches&&libraryFilter30==='links';
   library.classList.toggle('mss-show-phone-chain',visible);
+  library.classList.toggle('mss-link-filter',libraryFilter30==='links');
   search.placeholder=visible?'Название, номер, ПФ или сырьё':'Название, номер или ингредиент';
   if(!visible)return;
   const sameData=lastDocs===docs, lookup=collect(),q=normalized37(search.value);
@@ -150,8 +151,8 @@
   status.append(badge);
   row._mssOpenPro=()=>{
    open();
-   if(kind!=='raw'&&catalogGrid.matches&&editor.classList.contains('active'))showEntry(model);
-   else typeStatus(badge.querySelector('.mss-type-label'));
+   if(kind!=='raw'&&compactEditor.matches&&editor.classList.contains('active'))showEntry(model);
+   else if(kind==='raw')typeStatus(badge.querySelector('.mss-type-label'));
   };
   const tag=make('span','mss-pro-tag',kind==='raw'?'Сырьё':kind==='pf'?'Полуфабрикат':'Готовое блюдо');
   tag.dataset.kind=kind;

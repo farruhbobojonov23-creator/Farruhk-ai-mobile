@@ -1,21 +1,21 @@
 .mss-phone-bar,.mss-phone-chain,.mss-tile-name{display:none!important}
-@media screen and (max-width:1049px), screen and (pointer:coarse) and (max-width:1366px){
+@media screen{
  body #library .mss-phone-bar{display:flex!important;flex-wrap:wrap;gap:6px;margin:0 0 8px}
  body #library .mss-phone-bar button{flex:0 0 auto;min-height:40px;padding:5px 12px!important;border-radius:12px!important;background:#f2f9ff!important;color:#214c6e!important;border:1px solid #c9dfea!important;box-shadow:none!important;font-size:12px!important}
  body #library .mss-phone-bar button[aria-pressed=true]{background:#164c78!important;color:#fff!important;border-color:#164c78!important}
  body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30),
- body[data-skin=arctic] #library[data-phone-layout=grid] #saved{
+ body[data-skin=arctic] #library[data-phone-layout=grid]:not(.mss-link-filter) #saved{
   display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important;align-items:start!important
  }
  #ingredients :is(#catalogList29,#pfList30)>.table-empty35,#library #saved>.table-empty35{grid-column:1/-1}
  body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30) .table-row35.agxCompact17,
- body[data-skin=arctic] #library[data-phone-layout=grid] #saved .ttkCard19{
+ body[data-skin=arctic] #library[data-phone-layout=grid]:not(.mss-link-filter) #saved .ttkCard19{
   position:relative;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto!important;
   grid-auto-rows:auto!important;gap:3px!important;align-items:start!important;padding:7px!important;
   min-width:0!important;width:100%!important;min-height:0!important;height:auto!important;box-sizing:border-box;overflow:hidden!important
  }
  body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30) .agxCompact17>.table-icon35,
- body[data-skin=arctic] #library[data-phone-layout=grid] #saved .ttkCard19>.table-icon35{
+ body[data-skin=arctic] #library[data-phone-layout=grid]:not(.mss-link-filter) #saved .ttkCard19>.table-icon35{
   grid-area:1/1!important;justify-self:center;inline-size:min(100%,124px)!important;block-size:auto!important;aspect-ratio:1;
   min-width:0!important;min-height:0!important;padding:0!important;border:0!important;background:transparent!important
  }
@@ -23,15 +23,15 @@
   scale:1!important;object-fit:contain!important
  }
  body[data-skin=arctic] #ingredients .agxCompact17>.agxInfo17,
- body[data-skin=arctic] #library[data-phone-layout=grid] #saved .ttkInfo19{
+ body[data-skin=arctic] #library[data-phone-layout=grid]:not(.mss-link-filter) #saved .ttkInfo19{
   grid-area:2/1!important;padding:0!important;gap:2px!important;min-width:0!important
  }
  body[data-skin=arctic] #ingredients .agxInfo17:has(.mss-tile-name)>b,
- body[data-skin=arctic] #library[data-phone-layout=grid] .ttkInfo19:has(.mss-tile-name)>b{
+ body[data-skin=arctic] #library[data-phone-layout=grid]:not(.mss-link-filter) .ttkInfo19:has(.mss-tile-name)>b{
   display:none!important
  }
  body[data-skin=arctic] #ingredients .agxInfo17 .mss-tile-name,
- body[data-skin=arctic] #library[data-phone-layout=grid] .ttkInfo19 .mss-tile-name{
+ body[data-skin=arctic] #library[data-phone-layout=grid]:not(.mss-link-filter) .ttkInfo19 .mss-tile-name{
   display:block!important;width:100%;min-height:44px!important;height:auto!important;max-height:none!important;
   border:0!important;box-shadow:none!important;background:transparent!important;color:var(--satin-text,#f5fbff)!important;
   text-align:left;font-size:13px!important;font-weight:850;line-height:1.16;white-space:normal;overflow-wrap:anywhere;padding:3px 0!important
@@ -40,20 +40,20 @@
  #ingredients .mss-tile-name[aria-expanded=true]::after{content:' ⌃'}
  body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30) .agxCompact17 .agxRight17{display:contents!important}
  body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30) .agxCompact17 .agxProgress,
- body[data-skin=arctic] #library[data-phone-layout=grid] #saved .ttkRing19{
+ body[data-skin=arctic] #library[data-phone-layout=grid]:not(.mss-link-filter) #saved .ttkRing19{
   position:static!important;grid-area:2/1!important;align-self:end!important;justify-self:end!important;
   z-index:1;width:25px!important;height:25px!important;font-size:8px!important
  }
  body[data-skin=arctic] #ingredients .agxCompact17 .agxProgress span,
- body[data-skin=arctic] #library[data-phone-layout=grid] #saved .ttkRing19 span{width:20px!important;height:20px!important}
+ body[data-skin=arctic] #library[data-phone-layout=grid]:not(.mss-link-filter) #saved .ttkRing19 span{width:20px!important;height:20px!important}
  body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30) .agxCompact17 .agxInfo17 .table-status35,
- body[data-skin=arctic] #library[data-phone-layout=grid] #saved .ttkInfo19 .table-status35{
+ body[data-skin=arctic] #library[data-phone-layout=grid]:not(.mss-link-filter) #saved .ttkInfo19 .table-status35{
   display:flex!important;align-items:center;min-height:25px!important;max-width:calc(100% - 30px);margin:0!important
  }
  body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30) .agxCompact17:has(.mss-tile-name):not(:has(details[open])) :is(.table-cell35,.table-actions35,.table-details35),
  body[data-skin=arctic] #ingredients .agxCompact17:has(.mss-tile-name) .table-details35 summary,
- body[data-skin=arctic] #library[data-phone-layout=grid] #saved .ttkCard19:has(.mss-tile-name)>.table-actions35,
- body[data-skin=arctic] #library[data-phone-layout=grid] #saved .ttkCard19:has(.mss-tile-name) .table-cell35:not(.mss-show-yield){
+ body[data-skin=arctic] #library[data-phone-layout=grid]:not(.mss-link-filter) #saved .ttkCard19:has(.mss-tile-name)>.table-actions35,
+ body[data-skin=arctic] #library[data-phone-layout=grid]:not(.mss-link-filter) #saved .ttkCard19:has(.mss-tile-name) .table-cell35:not(.mss-show-yield){
   display:none!important
  }
  body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30) .agxCompact17>.table-details35{
@@ -90,14 +90,14 @@
 }
 
 @supports(width:1cqw){
- @media screen and (max-width:1049px), screen and (pointer:coarse) and (max-width:1366px){
+ @media screen{
   body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30) .agxCompact17>.table-icon35.product-photo38:has(>img),
-  body[data-skin=arctic] #library[data-phone-layout=grid] #saved .ttkCard19>.table-icon35.product-photo38:has(>img){
+  body[data-skin=arctic] #library[data-phone-layout=grid]:not(.mss-link-filter) #saved .ttkCard19>.table-icon35.product-photo38:has(>img){
    position:relative!important;container-type:size;overflow:hidden!important;
    inline-size:100%!important;block-size:clamp(148px,44vw,208px)!important;aspect-ratio:auto;
   }
   body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30) .agxCompact17>.table-icon35.product-photo38>img,
-  body[data-skin=arctic] #library[data-phone-layout=grid] #saved .ttkCard19>.table-icon35.product-photo38>img{
+  body[data-skin=arctic] #library[data-phone-layout=grid]:not(.mss-link-filter) #saved .ttkCard19>.table-icon35.product-photo38>img{
    --mss-focus-size:min(248px,calc((100cqw - 16px) * var(--mss-focus-inv-w,1)),calc((100cqh - 16px) * var(--mss-focus-inv-h,1)));
    position:absolute!important;inset:auto!important;left:50%!important;top:50%!important;
    width:var(--mss-focus-size)!important;height:var(--mss-focus-size)!important;min-width:0!important;max-width:none!important;
@@ -107,75 +107,75 @@
  }
 }
 
-/* One phone tile for raw ingredients, prepared products and finished TTKs. */
-@media screen and (max-width:1049px), screen and (pointer:coarse) and (max-width:1366px){
+/* One tile for raw ingredients, prepared products and finished TTKs. */
+@media screen{
  body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) #library #saved .ttkCard19[data-kind]{
   border:1px solid var(--motion-border,#709bb9)!important;
  }
- body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved){
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid]:not(.mss-link-filter) #saved){
   --mss-tile-photo:clamp(148px,44vw,208px);
   align-items:stretch!important;
  }
- body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)>.table-row35:is(.agxCompact17,.ttkCard19){
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid]:not(.mss-link-filter) #saved)>.table-row35:is(.agxCompact17,.ttkCard19){
   grid-template-rows:var(--mss-tile-photo) minmax(min-content,1fr)!important;
   align-self:stretch!important;gap:5px!important;padding:7px!important;
  }
- body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid]:not(.mss-link-filter) #saved)
  >.table-row35:is(.agxCompact17,.ttkCard19)>.table-icon35{
   inline-size:100%!important;block-size:var(--mss-tile-photo)!important;
   aspect-ratio:auto!important;align-self:stretch!important;display:grid!important;place-items:center;
  }
- body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid]:not(.mss-link-filter) #saved)
  >.table-row35:is(.agxCompact17,.ttkCard19)>.table-icon35:not(:has(>img)){
   background:transparent!important;border-color:transparent!important;box-shadow:none!important;
  }
- body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid]:not(.mss-link-filter) #saved)
  .table-icon35 :is(.agxNoPhoto,.ttkNoPhoto19){
   inline-size:min(112px,100%);block-size:min(100px,100%);display:grid;place-content:center;gap:5px;
   border:1px dashed #739cb582;border-radius:12px;background:#0c273974;color:#bfd8e9!important;font-size:11px!important;
  }
- body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid]:not(.mss-link-filter) #saved)
  .table-icon35 :is(.agxNoPhoto,.ttkNoPhoto19) svg{width:26px!important;height:26px!important}
- body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid]:not(.mss-link-filter) #saved)
  :is(.agxInfo17,.ttkInfo19){align-self:stretch!important;align-items:stretch!important}
- body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid]:not(.mss-link-filter) #saved)
  .mss-tile-name{align-content:start;min-height:42px!important}
- body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid]:not(.mss-link-filter) #saved)
  :is(.agxInfo17,.ttkInfo19) .table-status35{margin-top:auto!important;align-self:flex-start}
 }
 
 .mss-pro-tag,.mss-pro-summary,.mss-pro-actions{display:none!important}
-@media screen and (max-width:1049px), screen and (pointer:coarse) and (max-width:1366px){
- body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+@media screen{
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid]:not(.mss-link-filter) #saved)
  >.table-row35.mss-pro-card:is(.agxCompact17,.ttkCard19){
   grid-template-rows:22px var(--mss-tile-photo) minmax(min-content,1fr)!important;gap:3px!important
  }
- body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid]:not(.mss-link-filter) #saved)
  >.table-row35.mss-pro-card>.table-icon35{grid-area:2/1!important}
- body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid]:not(.mss-link-filter) #saved)
  >.table-row35.mss-pro-card>:is(.agxInfo17,.ttkInfo19){grid-area:3/1!important}
  body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30) .agxCompact17.mss-pro-card>.table-details35{grid-area:4/1!important}
  body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30) .agxCompact17.mss-pro-card .agxRight17 .table-actions35{display:none!important}
- body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid]:not(.mss-link-filter) #saved)
  .mss-pro-card :is(.agxProgress,.ttkRing19,.ttkInfo19 .table-cell35,.ttkInfo19>small),
- body[data-skin=arctic] #library[data-phone-layout=grid] #saved .ttkCard19.mss-pro-card .ttkInfo19 .table-cell35{display:none!important}
- body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ body[data-skin=arctic] #library[data-phone-layout=grid]:not(.mss-link-filter) #saved .ttkCard19.mss-pro-card .ttkInfo19 .table-cell35{display:none!important}
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid]:not(.mss-link-filter) #saved)
  .mss-pro-tag{
   display:block!important;grid-area:1/1;justify-self:start;align-self:center;
   border-radius:6px;padding:3px 6px;font-size:10px;font-weight:800;color:#c7eaff;background:#31556e
  }
- body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved) .mss-pro-tag[data-kind=pf]{color:#ffe4b7;background:#51432e}
- body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved) .mss-pro-tag[data-kind=dish]{color:#ffdaea;background:#52354c}
- body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid]:not(.mss-link-filter) #saved) .mss-pro-tag[data-kind=pf]{color:#ffe4b7;background:#51432e}
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid]:not(.mss-link-filter) #saved) .mss-pro-tag[data-kind=dish]{color:#ffdaea;background:#52354c}
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid]:not(.mss-link-filter) #saved)
  .mss-pro-summary{display:block!important;color:#eaf6ff;min-width:0}
  .mss-pro-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:5px 0;margin:0;gap:5px;border-block:1px solid #7194ac52}
  .mss-pro-stats>div+div{padding-inline-start:5px;border-inline-start:1px solid #7194ac52}
  .mss-pro-stats dt{color:#aec8da;font-weight:650;font-size:10px;line-height:1.18;margin:0 0 3px}
  .mss-pro-stats dd{font-weight:850;font-size:12px;line-height:1.18;margin:0;overflow-wrap:anywhere}
  .mss-pro-allergy{font-size:10px!important;line-height:1.22;color:#e4c8ee!important;margin:4px 0!important;overflow-wrap:anywhere}
- body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid]:not(.mss-link-filter) #saved)
  .mss-pro-card :is(.agxInfo17,.ttkInfo19) .table-status35{max-width:100%;min-height:23px!important}
- body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid]:not(.mss-link-filter) #saved)
  .mss-pro-actions{display:flex!important;gap:3px;margin-top:3px;align-items:stretch;min-width:0}
  body[data-skin=arctic] :is(#ingredients,#library) .mss-pro-actions button{
   min-height:40px!important;height:auto!important;border-radius:8px!important;min-width:0!important;
@@ -196,14 +196,14 @@
 /* Category glow is independent from the actual condition of the card's data. */
 .mss-pro-status,.mss-pro-entry-status{display:none!important}
 @keyframes mssStatusType156{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
-@media screen and (max-width:1049px), screen and (pointer:coarse) and (max-width:1366px){
- body[data-skin=arctic] #library[data-phone-layout=grid] #saved .mss-pro-tag[data-kind=dish]{
+@media screen{
+ body[data-skin=arctic] #library[data-phone-layout=grid]:not(.mss-link-filter) #saved .mss-pro-tag[data-kind=dish]{
   background:#102d23!important;color:#adffd0!important;border:1px solid #41ef92a1;
   box-shadow:0 0 9px #38f08942,inset 0 0 8px #32d88422;
  }
- body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid]:not(.mss-link-filter) #saved)
  .mss-pro-card .table-status35>.status35{display:none!important}
- body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid]:not(.mss-link-filter) #saved)
  .mss-pro-card .table-status35>.mss-pro-status,
  body[data-skin=arctic] #editor.active .mss-pro-entry-status:not([hidden]){display:flex!important}
  body[data-skin=arctic] #editor.active .mss-pro-entry-status .mss-pro-status{display:inline-flex!important}
@@ -225,31 +225,35 @@
 @media (prefers-reduced-motion:reduce){.mss-type-on{animation:none!important}}
 
 /* Preserve the full title's layout while the viewport reveal types its letters. */
-@media screen and (max-width:1049px) and (prefers-reduced-motion:no-preference), screen and (pointer:coarse) and (max-width:1366px) and (prefers-reduced-motion:no-preference){
+@media screen and (prefers-reduced-motion:no-preference){
  .mss-tile-name[data-mss-typing] .mss-title-letter[data-pending]{visibility:hidden}
 }
 
 
-@media screen and (max-width:1049px), screen and (pointer:coarse) and (max-width:1366px){
- body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+@media screen{
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid]:not(.mss-link-filter) #saved)
  .mss-pro-card[data-mss-catalog-kind=raw] .mss-tile-name{color:#a5deff!important;text-shadow:0 0 10px #48b9f544}
- body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid]:not(.mss-link-filter) #saved)
  .mss-pro-card[data-mss-catalog-kind=pf] .mss-tile-name{color:#ffe0a1!important;text-shadow:0 0 10px #ffb84c48}
- body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid]:not(.mss-link-filter) #saved)
  .mss-pro-card[data-mss-catalog-kind=dish] .mss-tile-name{color:#aef8d2!important;text-shadow:0 0 10px #52e89f46}
 }
-@media screen and (min-width:601px) and (max-width:1049px), screen and (min-width:1050px) and (max-width:1366px) and (pointer:coarse){
+@media screen and (min-width:601px){
  body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30),
- body[data-skin=arctic] #library[data-phone-layout=grid] #saved{
+ body[data-skin=arctic] #library[data-phone-layout=grid]:not(.mss-link-filter) #saved{
   --mss-tablet-cols:3;display:grid!important;grid-template-columns:repeat(var(--mss-tablet-cols),minmax(0,1fr))!important;
   --mss-tile-photo:clamp(138px,22vh,188px);gap:9px!important;
  }
- body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid]:not(.mss-link-filter) #saved)
  >.table-row35.mss-pro-card>.table-icon35.product-photo38:has(>img){block-size:var(--mss-tile-photo)!important}
  body[data-skin=arctic] :is(#ingredients,#library) .mss-pro-actions .mss-pro-icon{flex-basis:38px}
  body[data-skin=arctic] :is(#ingredients,#library) .mss-pro-actions button{font-size:11px!important}
 }
-@media screen and (min-width:901px) and (max-width:1049px), screen and (min-width:1050px) and (max-width:1366px) and (pointer:coarse){
+@media screen and (min-width:901px){
  body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30),
- body[data-skin=arctic] #library[data-phone-layout=grid] #saved{--mss-tablet-cols:4}
+ body[data-skin=arctic] #library[data-phone-layout=grid]:not(.mss-link-filter) #saved{--mss-tablet-cols:4}
+}
+
+@media screen{
+ body #library.mss-link-filter .mss-layout-switch{display:none!important}
 }

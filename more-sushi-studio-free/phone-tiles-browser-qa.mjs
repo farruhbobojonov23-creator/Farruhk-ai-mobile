@@ -41,7 +41,7 @@ try{
   await p.evaluate(async set=>{await loadPhotos40();for(const v of set)photoCache40.set(v.id,{mode:v.mode,data:v.data});go('library')},photos);
   const saved=p.locator('#saved'),rows=await stat(saved);
   if(width>600){
-   await p.locator('#libraryTabs30 [data-filter=pf]').click();assert.notEqual((await stat(saved))[0].border,rows[0].border,'Tablet category styling unchanged');
+   await p.locator('#libraryTabs30 [data-filter=pf]').click();assert.equal((await stat(saved))[0].border,rows[0].border,'Desktop cards share the same frame');assert.equal(await saved.evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(/\s+/).length),4);
    assert.deepEqual(errors,[]);await ctx.close();continue;
   }
   assert.ok(rows.some(r=>r.has)&&rows.some(r=>!r.has));

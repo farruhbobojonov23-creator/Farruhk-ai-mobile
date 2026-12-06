@@ -31,7 +31,7 @@ try{
   const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(6500);
   await p.goto(url,{waitUntil:'domcontentloaded'});await p.locator('#mssCinema78').waitFor({state:'detached'});
   await p.evaluate(()=>go('library'));const saved=p.locator('#saved'),dish=saved.locator('[data-kind=dish]').first();
-  if(width>600){assert.equal(await p.locator('.mss-pro-status:visible').count(),0);assert.ok(await dish.locator('.table-status35>.status35').isVisible());await ctx.close();continue}
+  if(width>600){assert.ok(await dish.locator('.mss-pro-status').isVisible());assert.equal(await dish.locator('.table-status35>.status35').isVisible(),false);await ctx.close();continue}
   assert.match(await dish.locator('.mss-pro-tag').evaluate(e=>getComputedStyle(e).boxShadow),/0\.26|0\.25/);
   const dishBadge=dish.locator('.mss-pro-status');
   assert.notEqual(await dishBadge.getAttribute('data-tone'),'ok','A dish category is not a readiness check');
