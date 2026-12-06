@@ -9,7 +9,6 @@
  const el=(tag,label='',className='')=>Object.assign(document.createElement(tag),{textContent:label,className});
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
  const fileLabel=v=>String(v||'Карта').replace(/[<>:"/\\|?*\x00-\x1f]/g,' ').replace(/\s+/g,' ').trim().replace(/^[. ]+|[. ]+$/g,'').slice(0,100)||'Карта';
- const approve='КОПИЯ ДЛЯ СОГЛАСОВАНИЯ · НЕ ДЛЯ ПРОИЗВОДСТВА';
  const by=(id)=>document.getElementById(id);
  const ui=el('style');ui.textContent=`
  #rawA4Image{box-sizing:border-box;width:min(825px,96vw);max-width:96vw;max-height:94vh;padding:12px;border:1px solid #719bc0;border-radius:14px;background:#153650;color:#fff;overflow:auto}
@@ -105,17 +104,7 @@
  }
  async function capture(doc,sheet){
   await doc.fonts.ready;
-  const readyProof=!!sheet.querySelector('.rb-review188'), pfProof=!!sheet.querySelector('.rl-review188');
   const inner=sheet.cloneNode(true);
-  let extra=0;
-  const bodyClass=readyProof?'rb-proof191':'';
-  if(readyProof){
-   extra=getComputedStyle(sheet.querySelector('.rb-proof-banner191')).display==='none'?22:0;
-  }
-  if(pfProof){
-   const mark=el('p',approve,'a4-pf-proof');inner.prepend(mark);extra=22;
-   inner.querySelectorAll('.rl-sign').forEach(n=>n.style.display='none');
-  }
   const name=sheet.querySelector('h1')?.textContent||doc.title;
   const code=sheet.querySelector('.rb-doc>b,.rl-meta>strong')?.textContent?.trim()||sheet.querySelector('.rb-doc .rb-field b')?.textContent?.trim()||'';
   const wrap=document.createElementNS(xmlns,'div');
@@ -123,14 +112,13 @@
   style.textContent=[...doc.head.querySelectorAll('style')].map(s=>s.textContent).join('\n')+`
    .a4-svg-root{position:relative;width:${PW}px;height:${PH}px;background:#fff;color:#172539;overflow:hidden}
    .a4-svg-body{position:absolute;top:0;left:0;transform-origin:0 0;width:${PW}px;background:white}
-   .a4-pf-proof{margin:0;text-align:center;font-size:11px;line-height:1.3;font-weight:bold;color:#671631;padding:3px;border:1px solid #ad5265}
    .a4-svg-body>.sheet,.a4-svg-body>.rl-sheet{margin-inline:0}
-  `+ (readyProof?'.a4-svg-body.rb-proof191 .rb-proof-banner191{display:block}.a4-svg-body.rb-proof191 .rb-sheet>.sign{display:none}':'');
+  `;
   wrap.className=doc.documentElement.className+' a4-svg-root';
-  const stage=el('div','','a4-svg-body '+bodyClass);
+  const stage=el('div','','a4-svg-body');
   const styling=doc.defaultView.getComputedStyle(doc.body);
   for(const prop of ['fontFamily','fontSize','lineHeight','color','fontWeight'])stage.style[prop]=styling[prop];
-  const natural=Math.max(1,sheet.getBoundingClientRect().height+extra);
+  const natural=Math.max(1,sheet.getBoundingClientRect().height);
   const scale=Math.min(1,(PH-2)/natural);
   stage.style.transform='translateX('+((1-scale)*PW/2)+'px) scale('+scale+')';
   inner.querySelectorAll('script,iframe,object,embed').forEach(n=>n.remove());
@@ -149,7 +137,7 @@
   if(!hasInk)throw Error('Браузер не смог отрисовать лист.');
   const b=await new Promise(ok=>canvas.toBlob(ok,'image/png'));canvas.width=canvas.height=1;
   if(!b)throw Error('Файл PNG не сформирован.');
-  return {blob:await dpi300(b),name:fileLabel([code,name].filter(Boolean).join(' '))+(readyProof||pfProof?' — на согласование':'')+' — А4.png',proof:readyProof||pfProof};
+  return {blob:await dpi300(b),name:fileLabel([code,name].filter(Boolean).join(' '))+' — А4.png'};
  }
  for(const [id,selector,title] of forms){
   const d=by(id),frame=d?.querySelector('iframe'),bar=d?.querySelector('.row');if(!frame||!bar)continue;
@@ -163,10 +151,10 @@
    const doc=frame.contentDocument,sheet=doc?.querySelector(selector);if(!sheet||busy)return;
    busy=true;refresh();message.textContent='Подготавливаю PNG…';button.setAttribute('aria-busy','true');
    try{
-    const {blob,name,proof}=await capture(doc,sheet);if(!d.open||doc!==frame.contentDocument)return;
+    const {blob,name}=await capture(doc,sheet);if(!d.open||doc!==frame.contentDocument)return;
     if(revoke)URL.revokeObjectURL(revoke);
     const link=el('a','скачать ещё раз');link.href=revoke=URL.createObjectURL(blob);link.download=name;
-    message.replaceChildren(document.createTextNode(proof?'PNG 300 dpi · копия для согласования · ':'PNG 300 dpi · '),link);
+    message.replaceChildren(document.createTextNode('PNG 300 dpi · '),link);
     link.click();
    }catch(err){if(d.open)message.textContent='Не удалось скачать PNG. '+(err.message||'Попробуйте ещё раз.')}
    finally{busy=false;button.removeAttribute('aria-busy');refresh()}
