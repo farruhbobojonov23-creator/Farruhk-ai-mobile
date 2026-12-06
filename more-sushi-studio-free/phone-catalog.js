@@ -1,7 +1,7 @@
 /* Compact on phones; keep the original tablet/desktop catalogs and TTK actions. */
 (() => {
  'use strict';
- const phone=matchMedia('(max-width:600px)'), library=$('library'), saved=$('saved'), search=$('search');
+ const phone=matchMedia('(max-width:600px)'), catalogGrid=matchMedia('(max-width:1049px), (pointer:coarse) and (max-width:1366px)'), library=$('library'), saved=$('saved'), search=$('search');
  function make(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n}
  function button(cls,text,fn){const b=make('button',cls,text);b.type='button';b.onclick=fn;return b}
  const gridSwitch=make('div','mss-phone-bar mss-layout-switch');
@@ -12,6 +12,7 @@
   layout=mode;library.dataset.phoneLayout=mode;
   grid.setAttribute('aria-pressed',String(mode==='grid'));list.setAttribute('aria-pressed',String(mode==='list'));
   try{localStorage.setItem('mss-phone-library-layout',mode)}catch{}
+  requestAnimationFrame(retryVisibleTitles);
  }
  const grid=button('secondary','Сетка',()=>setLayout('grid')),list=button('secondary','Список',()=>setLayout('list'));
  gridSwitch.append(grid,list);$('librarySummary37').before(gridSwitch);setLayout(layout);
@@ -110,16 +111,9 @@
  function cal(value,approx=false){return shown(value)&&Number.isFinite(+value)&&+value>=0?(approx?'≈ ':'')+Math.round(+value)+' ккал':'Не заполнено'}
  function grams(value){return shown(value)&&Number(value)>0?Number(value).toLocaleString('ru')+' г':'Не заполнено'}
  const reducedMotion=matchMedia('(prefers-reduced-motion:reduce)');
- const editor=$('editor'),editorTitle=$('editorDish35'),editorBadge=make('div','mss-pro-entry-status');
+ const editor=$('editor'),editorBadge=make('div','mss-pro-entry-status');
  editorBadge.hidden=true;$('editorCategory35').after(editorBadge);
- function playTitleSweep(label){
-  if(!label||!phone.matches||reducedMotion.matches||!(CSS.supports('background-clip','text')||CSS.supports('-webkit-background-clip','text')))return;
-  label.classList.remove('mss-title-sweep');
-  void label.offsetWidth;
-  label.classList.add('mss-title-sweep');
- }
- document.addEventListener('animationend',e=>{if(e.animationName==='mssTitleSweep157')e.target.classList.remove('mss-title-sweep')});
- function clearEntry(){editorBadge.hidden=true;editorBadge.replaceChildren();editorTitle.classList.remove('mss-title-sweep')}
+ function clearEntry(){editorBadge.hidden=true;editorBadge.replaceChildren()}
  editor.addEventListener('input',clearEntry);
  function statusModel(old,metrics){
   if(old?.classList.contains('error'))return {tone:'error',label:'Ошибка в данных'};
@@ -147,7 +141,7 @@
  function showEntry(model){
   if(!editor.classList.contains('active'))return;
   const n=chip(model,false);editorBadge.replaceChildren(n);editorBadge.hidden=false;
-  typeStatus(n.querySelector('.mss-type-label'));playTitleSweep(editorTitle);
+  typeStatus(n.querySelector('.mss-type-label'));
  }
  function renderPro(row,info,kind,name,metrics,allergens,reviewed,open,print){
   const native=[...row.querySelectorAll('.table-actions35 button')],photo=row.querySelector('.table-icon35');
@@ -156,7 +150,7 @@
   status.append(badge);
   row._mssOpenPro=()=>{
    open();
-   if(kind!=='raw'&&phone.matches&&editor.classList.contains('active'))showEntry(model);
+   if(kind!=='raw'&&catalogGrid.matches&&editor.classList.contains('active'))showEntry(model);
    else typeStatus(badge.querySelector('.mss-type-label'));
   };
   const tag=make('span','mss-pro-tag',kind==='raw'?'Сырьё':kind==='pf'?'Полуфабрикат':'Готовое блюдо');
@@ -178,7 +172,8 @@
    moreHeading.textContent=name;moreItems.replaceChildren();
    const add=(label,fn)=>moreItems.append(button('secondary',label,()=>{moreDialog.close();fn()}));
    if(photo&&kind==='raw')add('Фото',()=>photo.click());
-   for(const b of native){
+   const order=['Фото','Изменить','ТТК ПФ','Копировать','Копия','Удалить'];
+   for(const b of native.slice().sort((a,b)=>order.indexOf(a.title)-order.indexOf(b.title))){
     const label=b.title||b.textContent.trim();
     if(label==='Открыть'||label==='Открыть ТТК'||label==='А4')continue;
     add(label,()=>b.click());
@@ -186,12 +181,61 @@
    moreDialog.showModal();
   });
   menu.setAttribute('aria-haspopup','dialog');menu.setAttribute('aria-label','Действия: '+name);actions.append(menu);
-  row.classList.add('mss-pro-card');row.prepend(tag);
+  row.classList.add('mss-pro-card');row.dataset.mssCatalogKind=kind;row.prepend(tag);
   status.before(summary);info.append(actions);
  }
+ // Browse motion is triggered by geometry, not by opening a TTK or tapping a status.
+ const titleRoot=document.querySelector('body>main'),titleKeys=new WeakMap(),titleRows=new Set(),titlePlayed=new Set(),pendingPhotos=new WeakSet();
+ const gridRow=row=>row.closest('#ingredients.active')||(layout==='grid'&&row.closest('#library.active'));
+ const titleObserver=typeof IntersectionObserver==='function'&&titleRoot?new IntersectionObserver(entries=>{
+  for(const entry of entries){
+   const row=entry.target,key=titleKeys.get(row);
+   if(!row.isConnected||!key||titlePlayed.has(key)){titleObserver.unobserve(row);titleRows.delete(row);continue}
+   if(!catalogGrid.matches||reducedMotion.matches||!gridRow(row)||!entry.isIntersecting||entry.intersectionRatio<.99)continue;
+   const img=row.querySelector('.table-icon35>img');
+   if(img&&!img.complete){
+    if(!pendingPhotos.has(img)){
+     pendingPhotos.add(img);
+     const retry=()=>{if(titleRows.has(row)&&row.isConnected){titleObserver.unobserve(row);titleObserver.observe(row)}};
+     img.addEventListener('load',retry,{once:true});img.addEventListener('error',retry,{once:true});
+    }
+    continue;
+   }
+   titleObserver.unobserve(row);titleRows.delete(row);titlePlayed.add(key);
+   const label=row.querySelector('.mss-tile-name');if(label)animateName(label);
+  }
+ },{root:titleRoot,threshold:[0,.99,1]}):null;
+ function animateName(label){
+  const value=label.textContent,parts=Array.from(value);if(parts.length<2)return;
+  const run=parts.map(c=>{const node=make('span','mss-title-letter',c);node.dataset.pending='';return node});
+  label.replaceChildren(...run);label.dataset.mssTyping='true';
+  const start=performance.now(),interval=Math.max(24,Math.min(47,1100/run.length));let shown=0;
+  function finish(){label.textContent=value;delete label.dataset.mssTyping}
+  function step(now){
+   if(!label.isConnected||reducedMotion.matches||!gridRow(label)){finish();return}
+   const target=Math.min(run.length,Math.floor((now-start)/interval)+1);
+   while(shown<target)delete run[shown++].dataset.pending;
+   if(shown<run.length)requestAnimationFrame(step);else finish();
+  }
+  requestAnimationFrame(step);
+ }
+ function sweepTitleRows(){
+  for(const row of titleRows)if(!row.isConnected){titleObserver.unobserve(row);titleRows.delete(row)}
+ }
+ function observeTitle(row,key){
+  if(!titleObserver||titlePlayed.has(key))return;
+  titleKeys.set(row,key);titleRows.add(row);titleObserver.observe(row);
+ }
+ function retryVisibleTitles(){
+  if(!titleObserver)return;
+  sweepTitleRows();
+  for(const row of titleRows)if(gridRow(row)){titleObserver.unobserve(row);titleObserver.observe(row)}
+ }
+ reducedMotion.addEventListener('change',retryVisibleTitles);
  let detailId=0;
  const catalogOpen=new WeakMap();
  function catalog(root){
+  sweepTitleRows();
   const isRaw=root.id==='catalogList29',items=isRaw?catalogEntries28():pfCatalog30();
   for(const row of root.querySelectorAll('.agxCompact17')){
    const info=row.querySelector('.agxInfo17'),name=info?.querySelector(':scope > b'),detail=row.querySelector('.table-details35');
@@ -201,7 +245,7 @@
    const title=button('mss-tile-name',name.textContent,()=>{
     if(detail.open){catalogOpen.delete(root);detail.open=false}
     else{catalogOpen.set(root,key);for(const other of root.querySelectorAll('.table-details35[open]'))other.open=false;detail.open=true}
-    sync();playTitleSweep(title);
+    sync();
    });
    if(catalogOpen.get(root)===key)detail.open=true;
    const sync=()=>title.setAttribute('aria-expanded',String(detail.open));
@@ -216,9 +260,11 @@
    const metrics=isRaw?[['На 100 г',cal(data.kcal,data.verified!==true)],['Потери',loss]]:
     [['Выход партии',grams(item?.mass)],['Хранение',item?.storageConfirmed?([item.temp,item.life].filter(Boolean).join(' · ')||'Не указано'):'Срок не подтверждён']];
    renderPro(row,info,isRaw?'raw':'pf',label,metrics,isRaw?data.allergens:item?.allergens,isRaw?!!data.verified:!!data.allergyReviewed,open,print);
+   observeTitle(row,root.id+':'+(item?.ref||key));
   }
  }
  function docsGrid(){
+  sweepTitleRows();
   const list=filteredDocs37(search.value.toLowerCase());
   for(const [i,row] of [...saved.querySelectorAll('.ttkCard19')].entries()){
    const info=row.querySelector('.ttkInfo19'),name=info?.querySelector(':scope > b'),open=row.querySelector('.table-actions35 button');
@@ -231,18 +277,19 @@
    const output=outputs?(outputs.length?outputs.length+' выхода':'Не заполнено'):grams(f.yield);
    const metrics=[[pf?'Выход партии':'Выход',output],pf?['Хранение',d.storageConfirmed?(f.life||'Не указано'):'Срок не подтверждён']:['На 100 г',cal(f.kcal,d?.nutritionPreliminary86===true)]];
    renderPro(row,info,pf?'pf':'dish',name.textContent,metrics,d?.allergens,!!d?.allergyReviewed28,()=>open.click(),print?()=>print.click():null);
+   observeTitle(row,'saved:'+(d?.id||name.textContent));
   }
  }
  const raw=renderCatalog29,pf=renderPf30,prior=render,nav=go;
- renderCatalog29=function(){const v=raw();if(phone.matches)catalog($('catalogList29'));return v};
- renderPf30=function(){const v=pf();if(phone.matches)catalog($('pfList30'));return v};
- render=function(){const v=prior();if(phone.matches&&library.classList.contains('active')){if(libraryFilter30!=='links')docsGrid();syncChain()}return v};
+ renderCatalog29=function(){const v=raw();if(catalogGrid.matches)catalog($('catalogList29'));return v};
+ renderPf30=function(){const v=pf();if(catalogGrid.matches)catalog($('pfList30'));return v};
+ render=function(){const v=prior();if(library.classList.contains('active')){if(catalogGrid.matches&&libraryFilter30!=='links')docsGrid();syncChain()}return v};
  // Older debounced handlers captured the previous render before this module loaded.
  search.oninput=debounce31(()=>render());
- go=function(id){clearEntry();const v=nav(id);if(id==='library'&&phone.matches){docsGrid();syncChain()}return v};
+ go=function(id){clearEntry();const v=nav(id);if(id==='library'){if(catalogGrid.matches)docsGrid();syncChain()}return v};
  function resize(){
-  if(phone.matches){catalog($('catalogList29'));catalog($('pfList30'));docsGrid()}
-  syncChain();
+  if(catalogGrid.matches){catalog($('catalogList29'));catalog($('pfList30'));docsGrid()}
+  syncChain();retryVisibleTitles();
  }
- phone.addEventListener('change',resize);resize();
+ phone.addEventListener('change',resize);catalogGrid.addEventListener('change',resize);resize();
 })();

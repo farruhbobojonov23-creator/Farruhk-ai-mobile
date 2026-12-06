@@ -1,5 +1,5 @@
 .mss-phone-bar,.mss-phone-chain,.mss-tile-name{display:none!important}
-@media screen and (max-width:600px){
+@media screen and (max-width:1049px), screen and (pointer:coarse) and (max-width:1366px){
  body #library .mss-phone-bar{display:flex!important;flex-wrap:wrap;gap:6px;margin:0 0 8px}
  body #library .mss-phone-bar button{flex:0 0 auto;min-height:40px;padding:5px 12px!important;border-radius:12px!important;background:#f2f9ff!important;color:#214c6e!important;border:1px solid #c9dfea!important;box-shadow:none!important;font-size:12px!important}
  body #library .mss-phone-bar button[aria-pressed=true]{background:#164c78!important;color:#fff!important;border-color:#164c78!important}
@@ -90,7 +90,7 @@
 }
 
 @supports(width:1cqw){
- @media screen and (max-width:600px){
+ @media screen and (max-width:1049px), screen and (pointer:coarse) and (max-width:1366px){
   body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30) .agxCompact17>.table-icon35.product-photo38:has(>img),
   body[data-skin=arctic] #library[data-phone-layout=grid] #saved .ttkCard19>.table-icon35.product-photo38:has(>img){
    position:relative!important;container-type:size;overflow:hidden!important;
@@ -108,7 +108,7 @@
 }
 
 /* One phone tile for raw ingredients, prepared products and finished TTKs. */
-@media screen and (max-width:600px){
+@media screen and (max-width:1049px), screen and (pointer:coarse) and (max-width:1366px){
  body[data-skin=arctic]:not(.focus28):not(:has(#home.active)) #library #saved .ttkCard19[data-kind]{
   border:1px solid var(--motion-border,#709bb9)!important;
  }
@@ -145,7 +145,7 @@
 }
 
 .mss-pro-tag,.mss-pro-summary,.mss-pro-actions{display:none!important}
-@media screen and (max-width:600px){
+@media screen and (max-width:1049px), screen and (pointer:coarse) and (max-width:1366px){
  body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
  >.table-row35.mss-pro-card:is(.agxCompact17,.ttkCard19){
   grid-template-rows:22px var(--mss-tile-photo) minmax(min-content,1fr)!important;gap:3px!important
@@ -196,7 +196,7 @@
 /* Category glow is independent from the actual condition of the card's data. */
 .mss-pro-status,.mss-pro-entry-status{display:none!important}
 @keyframes mssStatusType156{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
-@media screen and (max-width:600px){
+@media screen and (max-width:1049px), screen and (pointer:coarse) and (max-width:1366px){
  body[data-skin=arctic] #library[data-phone-layout=grid] #saved .mss-pro-tag[data-kind=dish]{
   background:#102d23!important;color:#adffd0!important;border:1px solid #41ef92a1;
   box-shadow:0 0 9px #38f08942,inset 0 0 8px #32d88422;
@@ -224,19 +224,32 @@
 }
 @media (prefers-reduced-motion:reduce){.mss-type-on{animation:none!important}}
 
-/* A single highlight moves through the letters; the text never disappears. */
-@keyframes mssTitleSweep157{
- from{background-position:100% 50%}
- to{background-position:0% 50%}
+/* Preserve the full title's layout while the viewport reveal types its letters. */
+@media screen and (max-width:1049px) and (prefers-reduced-motion:no-preference), screen and (pointer:coarse) and (max-width:1366px) and (prefers-reduced-motion:no-preference){
+ .mss-tile-name[data-mss-typing] .mss-title-letter[data-pending]{visibility:hidden}
 }
-@supports ((background-clip:text) or (-webkit-background-clip:text)){
- @media screen and (max-width:600px) and (prefers-reduced-motion:no-preference){
-  body[data-skin=arctic] :is(#ingredients,#library) .mss-tile-name.mss-title-sweep,
-  body[data-skin=arctic] #editor.active #editorDish35.mss-title-sweep{
-   background-image:linear-gradient(104deg,#f2f9ff 38%,#f2f9ff 43%,#90cff5 47%,#fff 50%,#ccecff 54%,#f2f9ff 59%)!important;
-   background-size:285% 100%!important;background-repeat:no-repeat!important;
-   -webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent;
-   animation:mssTitleSweep157 .54s ease-out both!important;
-  }
+
+
+@media screen and (max-width:1049px), screen and (pointer:coarse) and (max-width:1366px){
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ .mss-pro-card[data-mss-catalog-kind=raw] .mss-tile-name{color:#a5deff!important;text-shadow:0 0 10px #48b9f544}
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ .mss-pro-card[data-mss-catalog-kind=pf] .mss-tile-name{color:#ffe0a1!important;text-shadow:0 0 10px #ffb84c48}
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ .mss-pro-card[data-mss-catalog-kind=dish] .mss-tile-name{color:#aef8d2!important;text-shadow:0 0 10px #52e89f46}
+}
+@media screen and (min-width:601px) and (max-width:1049px), screen and (min-width:1050px) and (max-width:1366px) and (pointer:coarse){
+ body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30),
+ body[data-skin=arctic] #library[data-phone-layout=grid] #saved{
+  --mss-tablet-cols:3;display:grid!important;grid-template-columns:repeat(var(--mss-tablet-cols),minmax(0,1fr))!important;
+  --mss-tile-photo:clamp(138px,22vh,188px);gap:9px!important;
  }
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30,#library[data-phone-layout=grid] #saved)
+ >.table-row35.mss-pro-card>.table-icon35.product-photo38:has(>img){block-size:var(--mss-tile-photo)!important}
+ body[data-skin=arctic] :is(#ingredients,#library) .mss-pro-actions .mss-pro-icon{flex-basis:38px}
+ body[data-skin=arctic] :is(#ingredients,#library) .mss-pro-actions button{font-size:11px!important}
+}
+@media screen and (min-width:901px) and (max-width:1049px), screen and (min-width:1050px) and (max-width:1366px) and (pointer:coarse){
+ body[data-skin=arctic] #ingredients :is(#catalogList29,#pfList30),
+ body[data-skin=arctic] #library[data-phone-layout=grid] #saved{--mss-tablet-cols:4}
 }

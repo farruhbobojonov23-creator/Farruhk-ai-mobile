@@ -22,7 +22,7 @@ const dir=process.env.MSS_LINK_FIXTURES;
 if(!dir){server.close();process.exit(0)}
 try{
  browser=await chromium.launch({executablePath:await binary.executablePath(),args:binary.args,headless:true});
- for(const [width,file,needed] of [[320,'after-nutrition.json',0],[360,'latest.json',3],[393,'after-nutrition.json',0],[844,'after-nutrition.json',0]]){
+ for(const [width,file,needed] of [[320,'after-nutrition.json',0],[360,'latest.json',3],[393,'after-nutrition.json',0],[1180,'after-nutrition.json',0]]){
   const raw=JSON.parse(await readFile(resolve(dir,file),'utf8')).local['mss-demo-v2'];
   const ctx=await browser.newContext({viewport:{width,height:830},isMobile:width<600,hasTouch:width<600,reducedMotion:'reduce'});
   await ctx.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());

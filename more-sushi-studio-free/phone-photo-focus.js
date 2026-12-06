@@ -2,7 +2,7 @@
 (() => {
  'use strict';
  if(!CSS.supports('width','1cqw'))return;
- const phone=matchMedia('(max-width:600px)');
+ const phone=matchMedia('(max-width:1049px), (pointer:coarse) and (max-width:1366px)');
  const selector='#ingredients :is(#catalogList29,#pfList30) .product-photo38>img,#library #saved .product-photo38>img';
  const sample=96,canvas=document.createElement('canvas'),cache=new Map();
  canvas.width=canvas.height=sample;

@@ -24,7 +24,7 @@ const {local}=JSON.parse(await readFile(resolve(dir,'after-nutrition.json'),'utf
 const seed=Object.fromEntries(Object.entries(local).filter(([k])=>['mss-demo-v2','mss-ingredients-v28','mss-ingredients-hidden-v29'].includes(k)));
 try{
  browser=await chromium.launch({executablePath:await binary.executablePath(),args:binary.args,headless:true});
- for(const width of [320,393,520,844]){
+ for(const width of [320,393,520,1180]){
   const ctx=await browser.newContext({viewport:{width,height:835},isMobile:width<600,hasTouch:width<600,reducedMotion:'reduce'});
   await ctx.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());
   await ctx.addInitScript(s=>{if(window.top===window.self)for(const [k,v] of Object.entries(s))localStorage.setItem(k,v)},seed);

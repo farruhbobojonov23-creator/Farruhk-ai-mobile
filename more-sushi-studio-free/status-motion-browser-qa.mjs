@@ -24,7 +24,7 @@ const {local}=JSON.parse(await readFile(resolve(dir,'after-nutrition.json'),'utf
 const seed=Object.fromEntries(Object.entries(local).filter(([k])=>['mss-demo-v2','mss-ingredients-v28','mss-ingredients-hidden-v29'].includes(k)));
 try{
  browser=await chromium.launch({executablePath:await binary.executablePath(),args:binary.args,headless:true});
- for(const [width,reduce] of [[320,false],[393,false],[393,true],[844,false]]){
+ for(const [width,reduce] of [[320,false],[393,false],[393,true],[1180,false]]){
   const ctx=await browser.newContext({viewport:{width,height:840},isMobile:width<600,hasTouch:width<600,reducedMotion:reduce?'reduce':'no-preference'});
   await ctx.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());
   await ctx.addInitScript(s=>{if(window.top===window.self)for(const [k,v] of Object.entries(s))localStorage.setItem(k,v)},seed);
@@ -42,17 +42,16 @@ try{
   assert.equal(await s.evaluate(n=>getComputedStyle(n).animationName),reduce?'none':'mssStatusType156');
   const editorTitle=p.locator('#editorDish35');
   assert.ok(await editorTitle.innerText());
-  assert.equal(await editorTitle.evaluate(n=>getComputedStyle(n).animationName),reduce?'none':'mssTitleSweep157');
-  if(!reduce){assert.equal(await editorTitle.evaluate(n=>getComputedStyle(n).backgroundClip),'text');await p.waitForFunction(()=>!document.querySelector('#editorDish35.mss-title-sweep'))}
+  assert.equal(await editorTitle.evaluate(n=>getComputedStyle(n).animationName),'none');
   await p.evaluate(()=>{go('ingredients');setBasePane30('raw')});
   const raw=p.locator('#catalogList29');
   assert.ok(await raw.getByRole('button',{name:/Данные проверены · повторить эффект/}).first().isVisible());
   assert.ok(await raw.getByRole('button',{name:/Не заполнено · повторить эффект/}).first().isVisible());
   assert.ok(await raw.getByRole('button',{name:/Требует внимания · повторить эффект/}).first().isVisible());
-  const rawTitle=raw.locator('.mss-tile-name').first(),text=await rawTitle.innerText();
+  const rawTitle=raw.locator('.mss-tile-name').first(),text=await rawTitle.textContent();
   await rawTitle.click();
-  assert.equal(await rawTitle.innerText(),text);
-  assert.equal(await rawTitle.evaluate(n=>getComputedStyle(n).animationName),reduce?'none':'mssTitleSweep157');
+  assert.equal(await rawTitle.textContent(),text);
+  assert.equal(await rawTitle.evaluate(n=>getComputedStyle(n).animationName),'none');
   const ok=raw.locator('.mss-pro-status[data-tone=ok]').first(),word=ok.locator('.mss-type-label');
   await ok.click();assert.equal(await word.evaluate(n=>getComputedStyle(n).animationName),reduce?'none':'mssStatusType156');
   if(!reduce){await p.waitForFunction(()=>!document.querySelector('#catalogList29 .mss-type-label.mss-type-on'));assert.equal(await word.innerText(),'Данные проверены')}
