@@ -70,7 +70,14 @@
    }));
   }
  }
- makeFields(card('Документ и партия','Площадка, этикетки, дата и время'),['facility','rawDocs','party','partyDate','partyTime']);
+ const docArea=card('Документ и партия','Дата ТТК, площадка и реквизиты партии');
+ makeFields(docArea,['facility','rawDocs','party','partyDate','partyTime']);
+ const nativeDate=field('date'),docGrid=docArea.querySelector('.ruby-pf-grid');
+ const docDate=input(docGrid,'Дата ТТК','',nativeDate.value,v=>{
+  if(nativeDate.value!==v){nativeDate.value=v;nativeDate.dispatchEvent(new Event('input',{bubbles:true}));}
+ },{type:'date'});
+ docGrid.prepend(docDate.closest('label'));
+ nativeDate.addEventListener('input',()=>{docDate.value=nativeDate.value;});
  const stageArea=card('Технология и фактические замеры','Свободные этапы, параметры и оборудование');
  const stageNotice=make('p','ruby-pf-note','Первые четыре описания берутся из раздела «Технология». Здесь можно назвать этапы и указать параметры; дополнительные операции заполняются ниже.');
  const stageList=make('div','ruby-pf-stages');
@@ -127,6 +134,7 @@
   panel.hidden=!active;areas.hidden=!on;ed.classList.toggle('ruby-pf-editor',on);
   toggle.textContent=on?'Шаблон: Ruby Lacquer':'Шаблон: стандартный А4';
   toggle.setAttribute('aria-pressed',String(on));
+  nativeDate.readOnly=!on;docDate.value=nativeDate.value;
   if(active)refreshOutputs();
  }
  function hydrate(){
@@ -155,10 +163,22 @@
 
  const E=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
  const P=v=>String(v??'').trim()?E(v):'—';
+ // Emphasize only existing measurements and whole control instructions; never rewrite recipe text.
+ const keyPattern=/(?<![\p{L}\p{N}])(?:[+−-]?\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,]\d+)?(?:\s*(?:…|–|—|\.\.\.|-)\s*[+−-]?\d+(?:[.,]\d+)?)?\s*(?:°\s*[CС]|кг|мл|мин(?:ут(?:а|ы)?)?|час(?:а|ов)?|сек(?:унд(?:а|ы)?)?|г|л|ч|с|%)|не\s+(?:кипятить|использовать|добавлять|размораживать|замораживать|сливать)|требуется\s+(?:(?:повторное\s+)?подтверждение|сверка)|не\s+подтвержден[оы]?|взвесить\s+без\s+тары|после\s+взвешивания|без\s+кристаллов|по\s+этикетк[а-яё]*|до\s+полного\s+растворения)(?![\p{L}\p{N}])/giu;
+ const printText=v=>{
+  const raw=String(v??'');if(!raw.trim())return '—';
+  let html='',end=0;
+  for(const match of raw.matchAll(keyPattern)){
+   html+=E(raw.slice(end,match.index))+'<strong class="rl-key">'+E(match[0])+'</strong>';
+   end=match.index+match[0].length;
+  }
+  return html+E(raw.slice(end));
+ };
+ const printDate=v=>{const parts=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||'');return parts?E(parts.slice(1).reverse().join('.')):P(v);};
  const nameLine=(full,role,title,kind)=>'<section class="rl-box rl-sign '+kind+'"><h2>'+E(title)+'</h2><table><colgroup><col style="width:58%"><col style="width:24%"><col style="width:18%"></colgroup><thead><tr><th scope="col">ФИО / должность</th><th scope="col">Подпись</th><th scope="col">Дата</th></tr></thead><tbody><tr><td><strong>'+P(full)+'</strong>'+(role?'<small>'+P(role)+'</small>':'')+'</td><td></td><td></td></tr></tbody></table></section>';
  const grid=(title,headers,rows,cls='',note='')=>'<section class="rl-box '+cls+'"><h2>'+E(title)+'</h2><table><thead><tr>'+headers.map(x=>'<th scope="col">'+E(x)+'</th>').join('')+'</tr></thead><tbody>'+((rows.length?rows:[headers.map(()=>null)]).map(row=>'<tr>'+row.map(x=>'<td>'+P(x)+'</td>').join('')+'</tr>').join(''))+'</tbody></table>'+note+'</section>';
- const labelGrid=(title,rows,cls)=>'<section class="rl-box '+cls+'"><h2>'+E(title)+'</h2><table class="rl-label-grid"><tbody>'+rows.map(([label,value,ink])=>'<tr><th scope="row"'+(ink?' class="rl-ink-'+E(ink)+'"':'')+'>'+E(label)+'</th><td>'+P(value)+'</td></tr>').join('')+'</tbody></table></section>';
- const keyVal=(title,key,ink)=>'<p class="rl-kv"><b'+(ink?' class="rl-ink-'+E(ink)+'"':'')+'>'+E(title)+'</b> '+P(key)+'</p>';
+ const labelGrid=(title,rows,cls)=>'<section class="rl-box '+cls+'"><h2>'+E(title)+'</h2><table class="rl-label-grid"><tbody>'+rows.map(([label,value,ink],i)=>'<tr><th scope="row"'+(ink?' class="rl-ink-'+E(ink)+'"':'')+'>'+E(label)+'</th><td>'+(cls==='rl-all'&&i===0?'<strong class="rl-key">'+P(value)+'</strong>':printText(value))+'</td></tr>').join('')+'</tbody></table></section>';
+ const keyVal=(title,key,ink)=>'<p class="rl-kv"><b'+(ink?' class="rl-ink-'+E(ink)+'"':'')+'>'+E(title)+'</b> '+printText(key)+'</p>';
  function render(d){
   const f=d.fields||{},r=normalize(d[KEY]),multi=d.outputMode30==='multi';
   const base=(d.rows||[]).filter(x=>x.name||x.gross||x.net), sum=base.reduce((acc,x)=>acc+(+x.gross||0),0);
@@ -174,13 +194,14 @@
   const planned=Number(f.yield);
   const loss=sum>0&&planned>0?Math.round((1-planned/sum)*1000)/10:null;
   const lossText=loss===null?'—':Math.abs(loss).toLocaleString('ru-RU')+' %';
+  const party=[r.party,r.partyDate,r.partyTime].filter(Boolean).join(' · ');
   const mass=num=>Number.isFinite(+num)&&num!==''&&num!=null?Number(num).toLocaleString('ru-RU')+' г':'—';
   const nutrition=multi?(d.outputs30||[]).filter(x=>x.name||x.mass).map(x=>[x.name,x.data?.kcal,x.data?.p,x.data?.f,x.data?.c]):[[f.title,f.kcal,f.p,f.f,f.c]];
-  const cards=(steps.length?steps:[[null,null,null,null]]).map(([label,action,param,fact],i)=>'<section class="rl-stage rl-stage-tone-'+(i%4+1)+'"><h3><span>'+String(i+1)+'</span>'+P(label)+'</h3><p class="rl-stage-action">'+P(action)+'</p>'+((param||fact)?'<div class="rl-stage-notes">'+(param?keyVal('Параметр:',param,'sapphire'):'')+(fact?keyVal('Факт / замер:',fact,'jade'):'')+'</div>':'')+'</section>');
+  const cards=(steps.length?steps:[[null,null,null,null]]).map(([label,action,param,fact],i)=>'<section class="rl-stage rl-stage-tone-'+(i%4+1)+'"><h3><span>'+String(i+1)+'</span>'+P(label)+'</h3><p class="rl-stage-action">'+printText(action)+'</p>'+((param||fact)?'<div class="rl-stage-notes">'+(param?keyVal('Параметр:',param,'sapphire'):'')+(fact?keyVal('Факт / замер:',fact,'jade'):'')+'</div>':'')+'</section>');
   const stack=items=>'<div class="rl-stage-stack">'+items.join('')+'</div>';
   const main=cards.length<3?cards.map(c=>stack([c])).join(''):stack(cards.slice(0,2))+stack(cards.slice(2,4));
   const stages='<section class="rl-process"><h2>Технология и контроль</h2><div class="rl-stage-grid'+(cards.length===1?' rl-stage-single':'')+'">'+main+(cards.length>4?'<div class="rl-stage-extra">'+cards.slice(4).join('')+'</div>':'')+'</div></section>';
-  return '<article class="rl-sheet"><div class="rl-mast"><div class="rl-brand">Море <em>Суши</em></div><div class="rl-party">'+keyVal('Партия:',[r.party,r.partyDate,r.partyTime].filter(Boolean).join(' · '))+'</div><div class="rl-meta"><strong>'+P(f.code)+'</strong><span>Дата '+P(f.date)+'</span></div></div><div class="rl-passport"><header class="rl-head"><div class="rl-passport-orbit" aria-hidden="true"><i></i><i></i><i></i></div><div class="rl-over">ТЕХНИКО-ТЕХНОЛОГИЧЕСКАЯ КАРТА · ПОЛУФАБРИКАТ</div><h1>'+P(f.title)+'</h1></header>'+
+  return '<article class="rl-sheet"><div class="rl-mast"><div class="rl-brand">Море <em>Суши</em></div><div class="rl-meta"><strong>'+P(f.code)+'</strong><span class="rl-doc-date">Дата ТТК <strong>'+printDate(f.date)+'</strong></span></div></div><div class="rl-passport"><header class="rl-head"><div class="rl-passport-orbit" aria-hidden="true"><i></i><i></i><i></i></div><div class="rl-over">ТЕХНИКО-ТЕХНОЛОГИЧЕСКАЯ КАРТА · ПОЛУФАБРИКАТ</div><h1>'+P(f.title)+'</h1></header>'+
    '<div class="rl-kpis"><div class="rl-weight rl-ink-sapphire"><small>Брутто</small><strong>'+mass(sum||'')+'</strong></div><div class="rl-weight rl-ink-jade"><small>Нетто</small><strong>'+mass(net)+'</strong></div><div><small>РАСЧЁТНЫЙ ВЫХОД</small><strong>'+mass(f.yield)+'</strong><span>'+(loss!=null&&loss<0?'Прирост: ':'Потери расчётные: ')+lossText+'</span></div><div><small>ФАКТИЧЕСКИЙ ВЫХОД</small><strong'+(multi?' class="rl-note-value"':'')+'>'+(multi?'По строкам выхода':mass(r.outputFact))+'</strong></div></div>'+
    '<section class="rl-info">'+keyVal('Область применения:',f.scope,'sapphire')+keyVal('Предприятие / площадка:',r.facility,'plum')+keyVal('Требования к сырью:',f.raw,'jade')+keyVal('Маркировка и документы:',r.rawDocs,'ochre')+'</section></div>'+
    '<div class="rl-pair rl-production">'+
@@ -193,7 +214,7 @@
    grid('Пищевая ценность на 100 г',['Продукт','ккал','Б, г','Ж, г','У, г'],nutrition,'rl-nut','<div class="rl-table-note">'+keyVal('Источник КБЖУ:',r.nutritionSource,'jade')+'</div>')+
    labelGrid('Аллергены',[['Содержит',(d.allergens||[]).join(', ')||'Не указаны; требуется сверка','burgundy'],['Следы',f.traces,'ochre'],['Источник',r.allergenSource,'sapphire']],'rl-all')+'</div>'+
    '<div class="rl-pair rl-signs">'+nameLine(r.author||f.author,r.authorRole,'Разработал','rl-author')+nameLine(r.approver||f.approver,r.approverRole,'Утверждаю','rl-approver')+'</div>'+
-   '<footer>Море Суши · ГОСТ 31987-2012, § 5.3 · СанПиН 2.3/2.4.4282-26</footer></article>';
+   '<footer><span>Море Суши · ГОСТ 31987-2012, § 5.3 · СанПиН 2.3/2.4.4282-26</span>'+(party?'<span class="rl-party-record"><b>Партия:</b> '+E(party)+'</span>':'')+'</footer></article>';
  }
  /* Subset of Lato Black used for print headings and step numbers.
 Copyright: (c) 2010-2011, Łukasz Dziedzic
@@ -286,32 +307,33 @@ License: OFL-1.1
  *{box-sizing:border-box} @page{size:A4;margin:0} html,body{margin:0;padding:0;background:#fff;color:#111111}
  body{font:12px/1.22 system-ui,Arial,sans-serif;overflow-wrap:anywhere;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .rl-sheet{width:210mm;min-height:296mm;margin:0 auto;padding:7mm 8mm 6mm;display:flex;flex-direction:column;gap:7px}
- .rl-mast{display:grid;grid-template-columns:1fr minmax(0,1.8fr) 1fr;align-items:center;gap:8px}.rl-mast .rl-party{justify-self:center;max-width:100%;text-align:center}
+ .rl-mast{display:flex;justify-content:space-between;align-items:center;gap:8px}
  .rl-head,.rl-sign{position:relative;background:#f1f5ff;border:1.25px solid #6e82af;border-radius:12px}
  .rl-head{grid-column:2;grid-row:1;overflow:hidden;padding:7px 12px 8px;border-radius:12px 30px 12px 12px}
  .rl-over,.rl-head h1{position:relative;z-index:1}.rl-passport-orbit{position:absolute;top:-112px;right:-16px;width:210px;height:210px;opacity:.72;pointer-events:none}.rl-passport-orbit i{position:absolute;display:block;border:1.6px solid #859cdb;border-radius:50%;inset:0}.rl-passport-orbit i:nth-child(2){inset:14px}.rl-passport-orbit i:nth-child(3){inset:29px}
  .rl-brand{color:#111111;font-size:23px;font-weight:850}.rl-brand em{color:#3859a0;font-style:normal}
  .rl-over{font-size:9.6px;letter-spacing:.07em;font-weight:800;color:#22315b}.rl-head h1{font:700 31px/1.06 Georgia,serif;color:#203b78;margin:3px 0 0}
- .rl-meta{display:grid;text-align:right;gap:1px;color:#22315b;font-size:10px}.rl-meta strong{font-size:12px}
+ .rl-meta{display:flex;align-items:center;gap:6px;color:#22315b;font-size:10px}.rl-meta>strong{font-size:12px}
+ .rl-doc-date{display:inline-flex;align-items:center;gap:4px;padding:3px 6px;border:1.35px solid #405379;border-radius:6px;font-size:9.5px;font-weight:700;white-space:nowrap}.rl-doc-date strong{font-size:11.5px;color:#142747;font-variant-numeric:tabular-nums}
  .rl-kpis,.rl-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-items:start}.rl-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
  .rl-passport{display:grid;grid-template-columns:168px minmax(0,1fr);grid-template-rows:auto 1fr;gap:5px 7px}.rl-kpis{grid-column:1;grid-row:1/3;align-items:stretch;grid-template-columns:minmax(0,1fr);gap:2px;background:#f1f5ff;border:1.25px solid #6e82af;border-radius:16px;padding:3px}.rl-passport>section.rl-info{grid-row:2;grid-column:2;border-radius:11px 25px 11px 11px;padding:3px 7px}
  .rl-kpis div{padding:2px 6px;border:0;border-bottom:1px solid #6e82af;border-radius:10px;background:#f1f5ff;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:baseline;gap:0 4px;min-width:0}.rl-kpis div:last-child{border-bottom:0}
  .rl-kpis div:nth-child(3){background:#dbe3f8;border-color:#3859a0}
  .rl-kpis small{color:#22315b;font-size:8px;font-weight:850}.rl-kpis strong{font-size:15px;line-height:1.08;color:#111111;text-align:right}.rl-kpis span{grid-column:1/-1;color:#22315b;font-size:7.7px;font-weight:650;margin-top:1px}.rl-kpis .rl-note-value{font-size:11px;margin-top:1px}
  .rl-production{align-items:stretch}
- .rl-info,.rl-party{padding:4px 7px;border:1.2px solid #526185;border-radius:10px;background:#fff}
+ .rl-info{padding:4px 7px;border:1.2px solid #526185;border-radius:10px;background:#fff}
  .rl-box,.rl-process{--ink:#203b78;--line:#4668aa;--wash:#e5edfc;min-width:0}
  .rl-outputs,.rl-author{--ink:#4e2e68;--line:#784e91;--wash:#f0e9f8}
  .rl-process{--ink:#1d3568;--line:#4668aa;--wash:#e5edfc}
  .rl-storage{--ink:#204b5a;--line:#397489;--wash:#e7f2f6}
  .rl-safety,.rl-all{--ink:#722e36;--line:#9a4149;--wash:#f8e9eb}
  .rl-nut,.rl-approver{--ink:#175145;--line:#367263;--wash:#e6f4ee}
- .rl-box{border:1.25px solid var(--line);border-radius:11px;overflow:hidden;background:#fff}
+ .rl-box{border:1.5px solid var(--line);border-radius:11px;overflow:hidden;background:#fff}
  .rl-box h2,.rl-process h2{margin:0;padding:4px 7px;background:var(--wash);color:var(--ink);border-bottom:1.25px solid var(--line);border-left:4px solid var(--line);font-family:PF-Black,system-ui,Arial,sans-serif;font-size:15px;font-weight:900;letter-spacing:.008em;line-height:1.15}
  .rl-box table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:11.5px}
- .rl-box th,.rl-box td{text-align:left;vertical-align:top;padding:3px 5px;border-right:1.15px solid #525252;border-bottom:1.15px solid #525252;white-space:pre-line}
+ .rl-box th,.rl-box td{text-align:left;vertical-align:top;padding:3px 5px;border-right:2px solid #383d46;border-bottom:2px solid #383d46;white-space:pre-line}
  .rl-box th{background:#f3f5f8;color:#161616;font-weight:800}.rl-box td:last-child,.rl-box th:last-child{border-right:0}.rl-box tr:last-child td,.rl-box tr:last-child th[scope=row]{border-bottom:0}
- .rl-box .rl-label-grid th{width:30%;border-right:1.15px solid #525252}
+ .rl-box .rl-label-grid th{width:30%;border-right:2px solid #383d46}
  .rl-recipe th:first-child{width:49%}.rl-nut th:first-child{width:39%}
  .rl-recipe td:not(:first-child),.rl-nut td:not(:first-child){font-variant-numeric:tabular-nums;font-weight:700}
  .rl-process h2{border:1.25px solid var(--line);border-left-width:4px;border-radius:10px;margin-bottom:5px;font-size:15px}
@@ -325,13 +347,13 @@ License: OFL-1.1
  .rl-stage h3{margin:0 0 2px;color:var(--s-ink);font-size:12px;font-weight:850;display:flex;align-items:center;gap:6px}
  .rl-stage h3 span{color:var(--s-ink);font-family:PF-Black,system-ui,Arial,sans-serif;font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;border:1.3px solid var(--s-line);display:inline-grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--s-wash);line-height:1}
  .rl-stage-action{margin:0;font-size:11.3px;white-space:pre-line}
- .rl-stage-notes{margin-top:3px;padding-top:1px;border-top:1px solid #626262;color:#1b2334}.rl-stage-notes .rl-kv{font-size:10.7px}
+ .rl-stage-notes{margin-top:3px;padding-top:1px;border-top:1.35px solid #454d5b;color:#1b2334}.rl-stage-notes .rl-kv{font-size:10.7px}
  .rl-outputs thead th:first-child{width:26%}.rl-outputs thead th:nth-child(2),.rl-outputs thead th:nth-child(3){width:18%}
  .rl-kv{margin:2px 0;font-size:11px;white-space:pre-line}.rl-pair .rl-kv{margin:3px 6px}
- .rl-facts,.rl-signs{align-items:stretch}.rl-table-note{border-top:1.15px solid #525252}
+ .rl-facts,.rl-signs{align-items:stretch}.rl-table-note{border-top:2px solid #383d46}
  .rl-sign{background:#fff;display:flex;flex-direction:column}.rl-sign table{flex:1}.rl-sign strong{font-size:12px;color:#111;display:block}.rl-sign small{font-size:10.5px;color:#242424;display:block;margin-top:1px}
  .rl-sign tbody td{height:28px}.rl-sign th:not(:first-child){text-align:center}
- footer{margin-top:auto;padding-top:4px;border-top:1px solid #686868;color:#333333;font-size:8px}
+ footer{margin-top:auto;padding-top:4px;border-top:1.35px solid #434951;color:#30353d;font-size:8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.rl-party-record{font-size:9px;color:#202936}
  .compact .rl-sheet{gap:3px;padding-top:4mm;padding-bottom:4mm}.compact .rl-head{padding-top:5px;padding-bottom:5px}
  .dense .rl-sheet{line-height:1.16}.dense .rl-passport .rl-info .rl-kv{margin-block:1px}
  .compact .rl-head h1{font-size:28px}.compact .rl-stage-grid,.compact .rl-stage-stack,.compact .rl-stage-extra{row-gap:3px}
@@ -357,7 +379,9 @@ License: OFL-1.1
  .rl-recipe thead th:nth-child(2),.rl-outputs thead th:nth-child(2){color:#23457c;background:#eaf1ff}
  .rl-recipe thead th:nth-child(3),.rl-outputs thead th:nth-child(3){color:#155646;background:#e7f4ed}
  .rl-outputs .rl-label-grid tr:last-child td,.rl-outputs table:not(.rl-label-grid) tbody td:last-child,.rl-all td{text-align:left}
+ .rl-key{font-weight:800;color:#17233a}
  .dense .rl-sheet{gap:2px}.dense .rl-stage-notes .rl-kv{margin-block:1px}.dense .rl-care .rl-kv{margin-block:2px}
+ .dense .rl-box th,.dense .rl-box td,.dense .rl-table-note{border-width:1px}
  @media print{body{overflow:visible}.rl-sheet{margin:0}}
  `;
  addStyle(`
@@ -371,6 +395,7 @@ License: OFL-1.1
  .ruby-pf-label input,.ruby-pf-label textarea{border:1px solid #ead0d9;background:#fff;border-radius:7px;padding:7px 8px;width:100%;min-width:0;color:#422237;font-size:13px}
  .ruby-pf-label textarea{resize:vertical}.ruby-pf-label input,.ruby-pf-label textarea{scroll-margin-block:14px 28px}.ruby-pf-label input:focus-visible,.ruby-pf-label textarea:focus-visible{outline:2px solid #a93c66}
  .ruby-pf-stagebar{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.ruby-pf-stage{margin-bottom:6px}.ruby-pf-note{font-size:11px;margin:0 0 7px;color:#624658}
+ #editor.ruby-pf-editor #paper input[data-f=date]{cursor:pointer}
  #editor.ruby-pf-editor #paper .block{border:1px solid #e4c2cc!important;border-radius:10px!important;box-shadow:0 4px 15px #77133913}
  #editor.ruby-pf-editor #paper .block>h3{background:linear-gradient(120deg,#7f2146,#a73961)!important;color:#fff7fa!important}
  #editor.ruby-pf-editor #paper .fields label,#editor.ruby-pf-editor #paper .facts label{border-color:#e3bac8!important;border-radius:8px!important;background:#fff7f9!important;color:#612440!important}

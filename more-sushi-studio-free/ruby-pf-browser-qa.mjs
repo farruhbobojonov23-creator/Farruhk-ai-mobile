@@ -37,7 +37,7 @@ try{
   field('title').value='QA ПФ универсальный';
   field('raw').value='Сверять маркировку';
   field('scope').value='Кухня: <проверочный текст>';
-  field('step0').value='Подготовить сырьё и весы';
+  field('step0').value='Подготовить сырьё и весы. Взвесить без тары: 480 г. Не кипятить.';
   field('step1').value='Смешать компоненты в ёмкости. Перемешать до однородности.';
   field('step2').value='Проверить смесь, фасовать и взвесить каждую ёмкость.';
   field('step3').value='Маркировать ёмкости и передать на хранение.';
@@ -71,6 +71,10 @@ try{
  assert.ok(Math.abs(barAfter.y-topBar.y)<2,'Main action bar remains visible and stationary');
  assert.equal(await panel.evaluate(el=>el.parentElement.classList.contains('editor-scroll41')),true);
  await cdp.detach();
+ const editDate=panel.getByLabel('Дата ТТК',{exact:true});
+ assert.equal(await p.locator('[data-f=date]').evaluate(x=>x.readOnly),false);
+ await editDate.fill('2026-11-28');
+ assert.equal(await p.locator('[data-f=date]').inputValue(),'2026-11-28');
  const fields=[
   ['Предприятие, цех или филиал','QA Площадка'],
   ['Номер партии','P-31'],
@@ -101,6 +105,11 @@ try{
  const printable=await paper.innerText();
  for(const x of ['QA ПФ универсальный','QA Площадка','P-31','Шеф-технолог','Константинопольская Александра Владимировна','Запись после четвёртого шага','471 г','<проверочный текст>','Подпись','Не подтверждено для этого ПФ'])assert.ok(printable.includes(x),'Missing from A4: '+x);
  assert.equal(await frame.locator('.rl-mast .rl-meta').count(),1);
+ assert.match(await frame.locator('.rl-doc-date').innerText(),/Дата ТТК\s+28\.11\.2026/);
+ assert.doesNotMatch(await frame.locator('.rl-mast').innerText(),/Партия/);
+ assert.match(await frame.locator('footer').innerText(),/Партия: P-31/);
+ const marked=await frame.locator('.rl-stage-action .rl-key').allTextContents();
+ assert.deepEqual(marked,['Взвесить без тары','480 г','Не кипятить']);
  assert.equal(await frame.locator('.rl-stage-grid .rl-stage').count(),5);
  assert.match(printable,/Нетто[\s\S]*РАСЧЁТНЫЙ ВЫХОД[\s\S]*ФАКТИЧЕСКИЙ ВЫХОД/);
  assert.doesNotMatch(printable,/Черновик|Карта для подписания|Ruby Lacquer|ПФ\s*ТТК А4/i);
@@ -156,7 +165,7 @@ try{
  assert.ok(layout.weights.every(w=>w>=850) && layout.minContrast>=6, JSON.stringify(layout));
  assert.match(printable,/Сведения о следах: тестовая этикетка/);
  assert.match(printable,/Маркировка поставщика/);
- assert.ok(ink.rule>=1 && ink.stageRule>=3);
+ assert.ok(ink.rule>=1.3 && ink.stageRule>=3);
  assert.equal(await frame.locator('script').count(),0);
  assert.ok(!printable.includes('12 часов с момента приготовления'),'Unconfirmed legacy default must not print as a PF shelf life');
  assert.match(printable,/Потери расчётные: 4 %/);
@@ -182,12 +191,14 @@ try{
  await p.locator('#mssCinema78').waitFor({state:'detached',timeout:15000});
  await reopen(pfId);
  assert.equal(await panel.isVisible(),true);
+ assert.equal(await p.locator('[data-f=date]').inputValue(),'2026-11-28');
  await panel.getByText('Подписи на А4',{exact:true}).click();
  assert.equal(await panel.getByLabel('ФИО разработчика',{exact:true}).inputValue(),'Константинопольская Александра Владимировна');
  const oldData=await p.evaluate(id=>docs.find(d=>d.id===id),seed.dishId);
  assert.equal(oldData.rubyLacquerPf,undefined,'Ordinary dishes must be unmodified');
  await reopen(seed.dishId);
  assert.equal(await panel.isVisible(),false);
+ assert.equal(await p.locator('[data-f=date]').evaluate(x=>x.readOnly),true);
  await p.locator('#preview28').click();
  assert.equal(await overlay.isVisible(),false);
  await p.locator('#previewDialog28, .preview-dialog28[open]').waitFor({state:'visible'});
