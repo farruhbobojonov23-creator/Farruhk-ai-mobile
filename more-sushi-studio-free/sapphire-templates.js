@@ -27,7 +27,23 @@
   }
   return (mode==='delivery'||mode==='both')&&!text179(f.transport)?'transport':'';
  };
- window.readyHandling179=Object.freeze({heading:readyStorageHeading,mode:mode179,repeatsSale:repeatsSale179,packagingOnly:packagingOnly179,componentTemp:componentTemp179,componentStorage:componentStorage179,showPack:showPack179,showTransport:showTransport179,missing:missing179});
+ const coldRoll181=category=>/^холодные\s+роллы$/iu.test(text179(category));
+ const coldImmediate181='Собрать под заказ и отпустить сразу. Соблюдать холодовую цепь.';
+ const coldRelease181='Реализовать в пределах срока годности с соблюдением холодовой цепи.';
+ const coldTransport181='Закрытая пищевая упаковка и изотермическая тара по процедуре предприятия.';
+ function coldSale181(f,confirmed){
+  const existing=text179(f.sale);
+  if(!confirmed||!text179(f.life)||missing179(f,'hall'))return coldImmediate181;
+  if(/не хранить/iu.test(f.life)||repeatsSale179(f.life,existing))return coldImmediate181;
+  if(!existing||normal179(existing)===normal179(coldRelease181))return coldRelease181;
+  // The standard language never erases a more restrictive instruction already written on the card.
+  const extra=existing.replace(/реализовать в пределах (?:установленного )?срока годности с соблюдением холодовой цепи[.!]?/giu,'').trim();
+  return [coldRelease181,extra].filter(Boolean).join(' ');
+ }
+ function displaySale181(f,confirmed){
+  return coldRoll181(f.category)?coldSale181(f,confirmed):text179(f.sale);
+ }
+ window.readyHandling179=Object.freeze({heading:readyStorageHeading,mode:mode179,repeatsSale:repeatsSale179,packagingOnly:packagingOnly179,componentTemp:componentTemp179,componentStorage:componentStorage179,isCold:coldRoll181,displaySale:displaySale181,coldTransport:coldTransport181,showPack:showPack179,showTransport:showTransport179,missing:missing179});
  const theme=$('theme'), editor=$('editor'), tiles=$('tiles');
  if(!theme||!editor||!tiles)return;
  const picker=()=>document.querySelector('.template-picker48');
@@ -235,7 +251,7 @@
    '<div class="rb-doc">'+rubyField('№ ТТК',txt(given(f.code).replace(/^ТТК[-–— ]+(?=[0-9])/iu,'')))+rubyField('Дата ТТК',txt(dateRu(f.date)))+'</div></div>'+
    '<div class="rb-row rb-bottom"><div class="rb-facts">'+rubyField(estimated?'Расчётный выход':'Выход порции',esc(output).replace(' г','&nbsp;г'))+rubyField('Количество',esc(count).replace(' шт.','&nbsp;шт.'))+'</div>'+
    '<div class="rb-name"><small>Наименование блюда</small><h1>'+txt(f.title,'Без названия')+'</h1></div>'+
-   '<div class="rb-cat">'+rubyField('Категория',txt(f.category))+'</div></div></header>';
+   '<div class="rb-cat">'+rubyField('Категория',coldRoll181(f.category)?'Холодные роллы':txt(f.category))+'</div></div></header>';
  }
  const rubyTile=(label,value,empty='—')=>'<div class="rb-tile"><strong>'+esc(label)+'</strong><p>'+(given(value)?safeDecor(value):esc(empty))+'</p></div>';
  function rubyStorage(d){
@@ -250,9 +266,10 @@
    conditions?para('Условия',conditions):''
   ].filter(Boolean).join('');
   const pack=Object.hasOwn(d,'readyPackaging179')?given(d.readyPackaging179):packagingOnly179(f.storage)?given(f.storage):'';
-  const packaging=showPack179(mode,pack)?pack:'', transport=showTransport179(mode,f.transport)?given(f.transport):'';
+  const cold=coldRoll181(f.category);
+  const packaging=showPack179(mode,pack)?pack:'', transport=showTransport179(mode,f.transport)?given(f.transport)||(cold?coldTransport181:''):'';
   const group=(title,body)=>'<div class="rb-tile rb-handling179"><strong>'+esc(title)+'</strong>'+body+'</div>';
-  return inner('<div class="rb-grid rb-stack rb-service179">'+rubyTile('Отпуск',f.sale)+
+  return inner('<div class="rb-grid rb-stack rb-service179">'+rubyTile('Отпуск',displaySale181(f,confirmed))+
    group('Хранение и срок годности',storage||'<p>—</p>')+
    (packaging&&transport?group('Упаковка и перевозка',para('Упаковка',packaging)+para('Перевозка',transport)):packaging?rubyTile('Упаковка',packaging):transport?rubyTile('Перевозка',transport):'')+'</div>');
  }

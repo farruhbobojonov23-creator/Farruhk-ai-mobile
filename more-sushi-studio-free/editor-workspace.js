@@ -61,6 +61,9 @@
   r.append(th);return r;
  };
  const groupStorage=group179('Хранение и срок годности');
+ const coldPrint=make('small','ttk-legacy179');
+ coldPrint.id='ttkColdSale181';coldPrint.hidden=true;storageRows.get('sale')?.cells[1].append(coldPrint);
+
  const groupTransfer=group179('Упаковка и перевозка');
  const modeSelect=make('select','');modeSelect.id='ttkDispatch179';modeSelect.setAttribute('aria-label','Способ отпуска');
  for(const [value,label] of [['','По сохранённым данным'],['hall','Только в зале'],['takeaway','Навынос / самовывоз'],['delivery','Доставка'],['both','Навынос и доставка']]){
@@ -92,6 +95,13 @@
  function syncHandling(){
   if(!handling||!isDish()||!storageView)return;
   for(const [key,alias] of aliases){const value=aliasValue(key);if(document.activeElement!==alias&&alias.value!==value)alias.value=value}
+  if(handling.isCold&&coldPrint){
+   const f=Object.fromEntries(['category','sale','life','temp','storage','transport'].map(k=>[k,field(k).value]));
+   const cold=handling.isCold(f.category), printed=handling.displaySale(f,storageConfirmed);
+   coldPrint.hidden=!cold||printed===f.sale.trim();
+   const label=cold?'В А4: '+printed:'';
+   if(coldPrint.textContent!==label)coldPrint.textContent=label;
+  }
   const legacyStorage=field('storage').value, legacyTemp=field('temp').value;
   const value=savedPack??(handling.packagingOnly(legacyStorage)?legacyStorage:'');
   if(document.activeElement!==pack&&pack.value!==value)pack.value=value;
