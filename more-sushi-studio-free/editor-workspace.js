@@ -96,9 +96,9 @@
   const value=savedPack??(handling.packagingOnly(legacyStorage)?legacyStorage:'');
   if(document.activeElement!==pack&&pack.value!==value)pack.value=value;
   const mode=modeSelect.value, showPack=handling.showPack(mode,value),showTransport=handling.showTransport(mode,field('transport').value);
-  groupTransfer.hidden=packRow.hidden=!showPack;
+  packRow.hidden=!showPack;
   storageRows.get('transport').hidden=!showTransport;
-  groupTransfer.hidden=!showPack&&!showTransport;
+  groupTransfer.hidden=!(showPack&&showTransport);
   const components=[handling.componentTemp(legacyTemp)?legacyTemp:'',handling.componentStorage(legacyStorage)?legacyStorage:''].filter(Boolean).join(' ');
   if(legacyBody.textContent!==components)legacyBody.textContent=components;
   legacyRow.hidden=!components;

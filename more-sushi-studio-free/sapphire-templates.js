@@ -250,11 +250,11 @@
    conditions?para('Условия',conditions):''
   ].filter(Boolean).join('');
   const pack=Object.hasOwn(d,'readyPackaging179')?given(d.readyPackaging179):packagingOnly179(f.storage)?given(f.storage):'';
-  const transfer=(showPack179(mode,pack)&&pack?para('Упаковка',pack):'')+(showTransport179(mode,f.transport)&&given(f.transport)?para('Перевозка',f.transport):'');
+  const packaging=showPack179(mode,pack)?pack:'', transport=showTransport179(mode,f.transport)?given(f.transport):'';
   const group=(title,body)=>'<div class="rb-tile rb-handling179"><strong>'+esc(title)+'</strong>'+body+'</div>';
   return inner('<div class="rb-grid rb-stack rb-service179">'+rubyTile('Отпуск',f.sale)+
    group('Хранение и срок годности',storage||'<p>—</p>')+
-   (transfer?group('Упаковка и перевозка',transfer):'')+'</div>');
+   (packaging&&transport?group('Упаковка и перевозка',para('Упаковка',packaging)+para('Перевозка',transport)):packaging?rubyTile('Упаковка',packaging):transport?rubyTile('Перевозка',transport):'')+'</div>');
  }
  function rubySafety(f){
   return inner('<div class="rb-grid rb-stack">'+rubyTile('Органолептика',[f.organ0,f.organ1,f.organ2,f.organ3].filter(given).join(' · '))+
