@@ -75,6 +75,38 @@ try{
 
  // CHRONOS unified: preview, actual readiness, accessible skip and cleanup.
  await page.locator('#mssCinema78').waitFor({state:'detached'});
+
+ // Mobile workspace: verify the real navigation, shared surfaces and per-page settings.
+ const workspaceStyles=[];
+ for(const name of ['editor','library','ingredients']){
+  await page.locator('.bottom [data-nav="'+name+'"]').click();
+  await page.locator('#'+name+'.active').waitFor({state:'visible'});
+  const state=await page.evaluate(name=>{
+   const p=document.querySelector('#'+name),nav=document.querySelector('.bottom .nav.active'),gear=p.querySelector('.workspaceSettings135');
+   const c=e=>getComputedStyle(e);
+   return {active:nav?.dataset.nav,nav:c(nav).backgroundImage,main:c(document.querySelector('body>main')).backgroundImage,header:c(document.querySelector('body>header')).display,gear:gear?.getClientRects().length>0,documentWidth:document.documentElement.scrollWidth,viewport:innerWidth};
+  },name);
+  assert.equal(state.active,name);assert.match(state.nav,/166, 64, 72/);assert.match(state.main,/11, 42, 69/);
+  assert.equal(state.header,'none','Do not repeat the home banner on internal screens');
+  assert.ok(state.gear,'Section settings must remain accessible');
+  assert.ok(state.documentWidth<=state.viewport+2,'Workspace must not overflow horizontally');
+  workspaceStyles.push(state.main);
+  await page.screenshot({path:resolve(out,'satin-'+name+'.png'),animations:'disabled'});
+  if(name==='ingredients'){
+   await page.evaluate(()=>setBasePane30('pf'));
+   await page.locator('#pfPane30').waitFor({state:'visible'});
+   await page.screenshot({path:resolve(out,'satin-semi-finished.png'),animations:'disabled'});
+   await page.evaluate(()=>setBasePane30('raw'));
+  }
+  await page.locator('#'+name+' .workspaceSettings135').click();
+  await page.locator('#settingsDialog32[open]').waitFor({state:'visible'});
+  assert.equal(await page.locator('#settingsDialog32').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(16, 45, 69)');
+  if(name==='library')await page.screenshot({path:resolve(out,'satin-settings.png'),animations:'disabled'});
+  await page.locator('#closeSettings32').click();
+ }
+ assert.equal(new Set(workspaceStyles).size,1,'Work pages share one background');
+ await page.locator('.bottom [data-nav="home"]').click();
+ results.push('unified mobile workspace: editor, library, raw and PF, active navigation, section settings and no duplicate banner');
  const originalTheme=await page.evaluate(()=>document.querySelector('meta[name="theme-color"]')?.getAttribute('content')??null);
  const introSnapshot=await page.evaluate(()=>{window.MoreSushiIntro.play();const e=document.getElementById('mssCinema78');return {version:e.dataset.version,clock:e.querySelector('time').textContent,title:e.querySelector('.word').textContent,logo:e.querySelectorAll('.mark svg path').length,status:e.querySelector('.status').textContent,theme:document.querySelector('meta[name="theme-color"]').content}});
  assert.equal(introSnapshot.version,'chronos-unified-4');assert.match(introSnapshot.clock,/^\d{2}:\d{2}:\d{2}$/);assert.equal(introSnapshot.title,'МОРЕ СУШИ');assert.equal(introSnapshot.logo,2);assert.equal(introSnapshot.status,'Предпросмотр заставки');assert.equal(introSnapshot.theme,'#08090b');
