@@ -292,7 +292,7 @@
  const printModes191=`<style>
  .rb-review188{background:#fff8e7;border-color:#946620}.rb-print188,.rb-proof-banner191{display:none}
  .rb-proof-banner191{margin:0 0 3px;text-align:center;font-size:10px;line-height:1.2;font-weight:850;color:#671631;border:1px solid #ad5265;padding:2px}
- body.rb-proof191 .rb-proof-banner191{display:block}body.rb-proof191 .rb-sheet>.sign{visibility:hidden}
+ body.rb-proof191 .rb-proof-banner191{display:block}body.rb-proof191 .rb-sheet>.sign{display:none}
  @media print{
   body:not(.rb-proof191) .rb-review188{display:none!important}
   body:not(.rb-proof191) .rb-print188{display:block!important}
