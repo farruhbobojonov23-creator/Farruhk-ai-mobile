@@ -198,10 +198,13 @@
   const signedStorage=!!d.storageConfirmed;
   const temp=String(f.temp||'').trim(), life=String(f.life||'').trim();
   const tempPreset=/^\+2\s*[.…–-]+\s*\+6\s*°\s*[CС]$/i.test(temp);
-  const numericShelf=/^(?:не более\s+)?(?:12|24)\s*(?:ч\.?|час(?:а|ов)?)(?=\s|[.;]|$)/iu;
-  const draftShelf=/\b(?:12|24)\s*(?:ч\.?|час(?:а|ов)?)(?=\s|[.;]|$)/iu.test(life)&&/(?:заявлено|ранее указано|не подтвержд[её]н|требуется подтверждение)/iu.test(life);
-  const shelfLife=signedStorage||!(numericShelf.test(life)||draftShelf)?life:'';
-  const storageLine=[signedStorage||!tempPreset?temp:'',shelfLife].filter(Boolean).join(' / ');
+  const numericShelf=/^(?:не более\s+)?(?:12|24|48|72)\s*(?:ч\.?|час(?:а|ов)?)(?=\s|[.;]|$)/iu;
+  const draftShelf=/\b(?:12|24|48|72)\s*(?:ч\.?|час(?:а|ов)?)(?=\s|[.;]|$)/iu.test(life)&&/(?:заявлено|ранее указано|не подтвержд[её]н|требуется подтверждение)/iu.test(life);
+  const editorialOnly=/^(?:срок(?: годности)?\s+)?не (?:утвержд[её]н|установлен|подтвержд[её]н)(?=\s|[.;]|$)/iu.test(life);
+  const shelfLife=!editorialOnly&&(signedStorage||!(numericShelf.test(life)||draftShelf))?life:'';
+  const storageTemp=signedStorage||!tempPreset?temp:'';
+  const shelfLine=shelfLife?keyVal('Срок годности:',shelfLife,'sapphire'):'<p class="rl-kv"><b class="rl-ink-sapphire">Срок годности:</b> <span class="rl-shelf-line" aria-label="Место для срока годности"></span></p>';
+
   const positive=num=>{
    const raw=String(num??'').trim().replace(/\s+/g,'').replace(',','.');
    return raw&&Number.isFinite(+raw)&&+raw>0?+raw:null;
@@ -243,7 +246,7 @@
    grid('Рецептура',['Компонент','Брутто, г','Нетто, г'],base.map(x=>[x.name,x.gross,x.net]),'rl-recipe')+
    (multi?grid('Выход и применение',['Продукт','Норма, г','Факт, г','Применение'],out,'rl-outputs'):labelGrid('Выход и применение',['Продукт','Норма, г','Факт, г','Применение'].map((label,i)=>[label,out[0][i],['plum','sapphire','jade','ochre'][i]]),'rl-outputs'))+
    '</div>'+stages+
-   '<div class="rl-pair rl-care"><section class="rl-box rl-storage"><h2>Оформление, отпуск и хранение</h2>'+keyVal('Упаковка и хранение:',f.storage,'jade')+keyVal('Температура / срок:',storageLine,'sapphire')+keyVal('Подача и реализация:',f.sale,'plum')+keyVal('Транспортировка:',f.transport,'ochre')+'</section>'+
+   '<div class="rl-pair rl-care"><section class="rl-box rl-storage"><h2>Оформление, отпуск и хранение</h2>'+keyVal('Упаковка и хранение:',f.storage,'jade')+keyVal('Температура:',storageTemp,'sapphire')+shelfLine+keyVal('Подача и реализация:',f.sale,'plum')+keyVal('Транспортировка:',f.transport,'ochre')+'</section>'+
    '<section class="rl-box rl-safety"><h2>Качество и безопасность</h2>'+keyVal('Органолептика:',[f.organ0,f.organ1,f.organ2,f.organ3].filter(Boolean).join(' · '),'jade')+keyVal('Микробиология:',r.micro,'plum')+keyVal('Контроль:',[kitchenQuality,f.safety,r.safetyBasis].filter(Boolean).join(' · '),'burgundy')+'</section></div>'+
    '<div class="rl-pair rl-facts">'+
    grid('Пищевая ценность на 100 г',['Продукт','ккал','Б, г','Ж, г','У, г'],nutrition,'rl-nut')+
@@ -416,11 +419,13 @@ License: OFL-1.1
  .rl-kpis .rl-weight small,.rl-kpis .rl-weight strong{color:var(--field-ink)}
  .rl-kpis .rl-weight small{font-size:10px;font-weight:850}
  .rl-kpis strong{font-variant-numeric:tabular-nums}
+ .rl-shelf-line{display:inline-block;min-width:56px;border-bottom:1px solid #6e82af}
  .rl-kpis .rl-measure-line{display:inline-block;vertical-align:.16em;width:15px;border-bottom:1px solid #6e82af}
  .rl-care h2,.rl-process h2{font-size:16px}
  .rl-stage h3{font-size:13px;line-height:1.13}
  .compact .rl-stage h3{font-size:12px}
- .rl-recipe h2,.rl-outputs h2,.rl-all h2{text-align:center}
+ .rl-box>h2,.rl-process>h2{text-align:center}
+ .rl-stage h3{justify-content:center;text-align:center}
  .rl-recipe th,.rl-recipe td,.rl-outputs th,.rl-outputs td,.rl-all th,.rl-all td{text-align:center;vertical-align:middle}
  .rl-recipe thead th:nth-child(2),.rl-outputs thead th:nth-child(2){color:#23457c;background:#eaf1ff}
  .rl-recipe thead th:nth-child(3),.rl-outputs thead th:nth-child(3){color:#155646;background:#e7f4ed}
