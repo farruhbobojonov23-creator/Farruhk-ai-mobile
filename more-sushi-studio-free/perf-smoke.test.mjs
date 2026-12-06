@@ -79,6 +79,16 @@ test('TTK storage rejects stale tabs and malformed input without changing the ra
  assert.throws(()=>broken.writeDocs65([]),/восстановления/);assert.equal(values.get(key),'{broken');
 });
 
+test('Ruby Lacquer PF ships without replacing the four ready-dish templates',()=>{
+ const ruby=readFileSync(new URL('./ruby-lacquer-pf.js',import.meta.url),'utf8');
+ assert.doesNotThrow(()=>new Function(ruby));
+ assert.match(ruby,/d\.docType30==='pf'/);
+ assert.match(ruby,/type30\.value==='pf'/);
+ assert.match(ruby,/if\(isPf\(\)&&data\.enabled\)/);
+ assert.match(readFileSync(new URL('./index.html',import.meta.url),'utf8'),/ruby-lacquer-pf\.js\?v=139/);
+ assert.equal((js.match(/const themes=\[\['gold','White Gold'/g)||[]).length,1);
+});
+
 test('Chromium mobile workflow and actual PDF page count',{timeout:600000,skip:process.env.MSS_FULL_QA!=='1'?'Full browser/PDF regression runs separately in GitHub Actions':false},async()=>{
  const {execFile}=await import('node:child_process');
  const {promisify}=await import('node:util');
@@ -88,6 +98,7 @@ test('Chromium mobile workflow and actual PDF page count',{timeout:600000,skip:p
    const install=await run('npm',['install','--no-save','--package-lock=false','--no-audit','--no-fund','playwright-core','@sparticuz/chromium'],opts);
    console.log(install.stdout);
    const result=await run(process.execPath,['more-sushi-studio-free/browser-qa.mjs'],opts);console.log(result.stdout);
+   const ruby=await run(process.execPath,['more-sushi-studio-free/ruby-pf-browser-qa.mjs'],opts);console.log(ruby.stdout);
  }catch(e){console.error(e.stdout||'',e.stderr||'');throw e}
 });
 
