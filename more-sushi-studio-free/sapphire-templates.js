@@ -316,7 +316,7 @@
   ].filter(([,v])=>v).map(([k,v])=>para(k,v)).join('');
   const visibleStorage=review?
    group('Хранение и срок годности',storage||'<p>—</p>',' rb-print188')+
-   group('Хранение · для сверки, не для печати',storage+review,' rb-review188'):
+   group('Хранение и срок годности',storage+review,' rb-review188'):
    group('Хранение и срок годности',storage||'<p>—</p>');
   return inner('<div class="rb-grid rb-stack rb-service179">'+rubyTile('Отпуск',displaySale181(f,confirmed))+
    visibleStorage+
@@ -404,7 +404,7 @@
   const ok=height()<=budget;
   if(hasReview)sheet.querySelectorAll('.rb-review188,.rb-print188').forEach(n=>{n.style.removeProperty('display')});
   print.disabled=!ok;fitWidth();
-  status.textContent=ok?'✓ 1 лист А4 · '+mode+(hasReview?' · жёлтый блок только для сверки':''):'⚠ Карта не помещается на один А4. Сократите длинные поля, не убирая обязательные сведения.';
+  status.textContent=ok?'✓ 1 лист А4 · '+mode+(hasReview?' · рабочий PDF содержит только подтверждённые режимы':''):'⚠ Карта не помещается на один А4. Сократите длинные поля, не убирая обязательные сведения.';
  });
  function preview(){
   dateInputs.doc.value=iso(field('date').value);

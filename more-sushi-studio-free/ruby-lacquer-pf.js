@@ -214,7 +214,7 @@
   const storageTemp=!pending188(temp)&&(signedStorage||!numericTemp188)?temp:'';
   const checkedShelf188=pending188(life)?'':shelfLife;
   const extraStorage188=(!checkedShelf188&&life?keyVal('Срок годности:',life,'sapphire'):'')+(!storageTemp&&temp?keyVal('Температура:',temp,'sapphire'):'');
-  const reviewStorage188=extraStorage188?'<div class="rl-review188"><p class="rl-kv"><b>Для сверки, не для печати</b></p>'+extraStorage188+'</div>':'';
+  const reviewStorage188=extraStorage188?'<div class="rl-review188">'+extraStorage188+'</div>':'';
   const shelfLine=checkedShelf188?keyVal('Срок годности:',checkedShelf188,'sapphire'):'<p class="rl-kv"><b class="rl-ink-sapphire">Срок годности:</b> <span class="rl-shelf-line" aria-label="Место для срока годности"></span></p>';
 
   const positive=num=>{
@@ -506,7 +506,7 @@ License: OFL-1.1
   const ok=height()<=pageBudget;
   sheet.querySelectorAll('.rl-review188,.rl-print188').forEach(n=>{n.style.removeProperty('display')});
   bp.disabled=!ok;resize();
-  stat.textContent=ok?'✓ 1 лист А4 · '+(doc.documentElement.classList.contains('compact')?'компактный':'обычный')+(review?' · жёлтый блок только для сверки':''):'⚠ Текст не помещается на один А4. Сократите длинные поля или лишние строки.';
+  stat.textContent=ok?'✓ 1 лист А4 · '+(doc.documentElement.classList.contains('compact')?'компактный':'обычный')+(review?' · рабочий PDF содержит только подтверждённые режимы':''):'⚠ Текст не помещается на один А4. Сократите длинные поля или лишние строки.';
  });
  const openPreview=()=>{
   const d=get();
