@@ -160,6 +160,7 @@
  function render(d){
   const f=d.fields||{},r=normalize(d[KEY]),multi=d.outputMode30==='multi';
   const base=(d.rows||[]).filter(x=>x.name||x.gross||x.net), sum=base.reduce((acc,x)=>acc+(+x.gross||0),0);
+  const net=base.length&&base.every(x=>String(x.net??'').trim()!==''&&Number.isFinite(+x.net))?base.reduce((acc,x)=>acc+(+x.net||0),0):'';
   const steps=r.stages.map((s,i)=>[s.label||('Этап '+(i+1)),[i<4?f['step'+i]:s.action,s.equipment&&'Оборудование: '+s.equipment].filter(Boolean).join('\n'),s.param,s.fact]).filter((s,i)=>r.stages[i].label||s.slice(1).some(Boolean));
   const out=multi?(d.outputs30||[]).filter(x=>x.name||x.mass).map(x=>[x.name,x.mass,r.outputs[x.id]?.fact,r.outputs[x.id]?.use]):[[f.title,f.yield,r.outputFact,r.outputUse]];
   const signedStorage=!!d.storageConfirmed;
@@ -173,12 +174,12 @@
   const lossText=loss===null?'—':Math.abs(loss).toLocaleString('ru-RU')+' %';
   const mass=num=>Number.isFinite(+num)&&num!==''&&num!=null?Number(num).toLocaleString('ru-RU')+' г':'—';
   const nutrition=multi?(d.outputs30||[]).filter(x=>x.name||x.mass).map(x=>[x.name,x.data?.kcal,x.data?.p,x.data?.f,x.data?.c]):[[f.title,f.kcal,f.p,f.f,f.c]];
-  return '<article class="rl-sheet"><header class="rl-head"><div class="rl-brand">Море <em>Суши</em></div><div class="rl-over">ТЕХНИКО-ТЕХНОЛОГИЧЕСКАЯ КАРТА · ПОЛУФАБРИКАТ</div><h1>'+P(f.title)+'</h1></header>'+
-   '<div class="rl-meta"><strong>'+P(f.code)+'</strong><span>Дата '+P(f.date)+'</span></div>'+
-   '<div class="rl-kpis"><div><small>БРУТТО</small><strong>'+mass(sum||'')+'</strong></div><div><small>ВЫХОД'+(d.autoYield27?' РАСЧЁТНЫЙ':'')+'</small><strong>'+mass(f.yield)+'</strong></div><div><small>ФАКТИЧЕСКИЙ ВЫХОД</small><strong>'+(multi?'По строкам выхода':mass(r.outputFact))+'</strong></div><div><small>'+(loss!=null&&loss<0?'ПРИРОСТ':'ПОТЕРИ')+(d.autoYield27?' РАСЧЁТНЫЕ':'')+'</small><strong>'+lossText+'</strong></div></div>'+
+  const stages='<section class="rl-process"><h2>Технология и контроль</h2><div class="rl-stage-grid">'+(steps.length?steps:[[null,null,null,null]]).map(([label,action,param,fact],i)=>'<section class="rl-stage"><h3><span>'+String(i+1).padStart(2,'0')+'</span>'+P(label)+'</h3><p class="rl-stage-action">'+P(action)+'</p>'+((param||fact)?'<div class="rl-stage-notes">'+(param?keyVal('Параметр:',param):'')+(fact?keyVal('Факт / замер:',fact):'')+'</div>':'')+'</section>').join('')+'</div></section>';
+  return '<article class="rl-sheet"><div class="rl-mast"><div class="rl-brand">Море <em>Суши</em></div><div class="rl-meta"><strong>'+P(f.code)+'</strong><span>Дата '+P(f.date)+'</span></div></div><header class="rl-head"><div class="rl-over">ТЕХНИКО-ТЕХНОЛОГИЧЕСКАЯ КАРТА · ПОЛУФАБРИКАТ</div><h1>'+P(f.title)+'</h1></header>'+
+   '<div class="rl-kpis"><div><small>БРУТТО</small><strong>'+mass(sum||'')+'</strong></div><div><small>НЕТТО</small><strong>'+mass(net)+'</strong></div><div><small>РАСЧЁТНЫЙ ВЫХОД</small><strong>'+mass(f.yield)+'</strong><span>'+(loss!=null&&loss<0?'Прирост: ':'Потери расчётные: ')+lossText+'</span></div><div><small>ФАКТИЧЕСКИЙ ВЫХОД</small><strong'+(multi?' class="rl-note-value"':'')+'>'+(multi?'По строкам выхода':mass(r.outputFact))+'</strong></div></div>'+
    '<section class="rl-info">'+keyVal('Область применения:',f.scope)+keyVal('Предприятие / площадка:',r.facility)+keyVal('Требования к сырью:',f.raw)+keyVal('Маркировка и документы:',r.rawDocs)+'</section>'+
    grid('Рецептура',['Компонент','Брутто, г','Нетто, г'],base.map(x=>[x.name,x.gross,x.net]),'rl-recipe')+
-   grid('Технология и контроль',['Этап','Операция / оборудование','Параметр','Факт'],steps,'rl-tech')+
+   stages+
    grid('Выходы полуфабриката',['Продукт','Норма, г','Факт, г','Применение'],out,'rl-outputs')+
    '<div class="rl-pair"><section class="rl-box"><h2>Оформление, отпуск и хранение</h2>'+keyVal('Упаковка и хранение:',f.storage)+keyVal('Температура / срок:',storageLine)+keyVal('Подача и реализация:',f.sale)+keyVal('Транспорт:',f.transport)+'</section>'+
    '<section class="rl-box"><h2>Качество и безопасность</h2>'+keyVal('Органолептика:',[f.organ0,f.organ1,f.organ2,f.organ3].filter(Boolean).join(' · '))+keyVal('Микробиология:',r.micro)+keyVal('Контроль:',[f.quality,f.safety,r.safetyBasis].filter(Boolean).join(' · '))+'</section></div>'+
@@ -190,28 +191,38 @@
  const printCss=`
  *{box-sizing:border-box} @page{size:A4;margin:0} html,body{margin:0;padding:0;background:#fff;color:#40232b}
  body{font:12px/1.26 system-ui,Arial,sans-serif;overflow-wrap:anywhere;-webkit-print-color-adjust:exact;print-color-adjust:exact}
- .rl-sheet{width:210mm;min-height:297mm;margin:0 auto;padding:7mm 8mm 6mm;display:flex;flex-direction:column;gap:7px}
- .rl-head{position:relative;padding:13px 15px 14px;border:1px solid #dcb0b8;border-radius:8px;background:#fff9f4;min-height:94px}
- .rl-brand{color:#1d2129;font-size:19px;font-weight:850;margin-bottom:7px}.rl-brand em{color:#ce2047;font-style:normal}
- .rl-over{font-size:9px;font-weight:750;color:#982446}.rl-head h1{font:700 29px/1.03 Georgia,serif;color:#53172e;margin:3px 0 0}
- .rl-meta{display:flex;gap:14px;align-items:center;color:#774653;font-size:10px}
+ .rl-sheet{width:210mm;min-height:296.8mm;margin:0 auto;padding:7mm 8mm 6mm;display:flex;flex-direction:column;gap:7px}
+ .rl-mast{display:flex;justify-content:space-between;align-items:center;gap:8px}
+ .rl-head,.rl-sign{position:relative;background:#fffcf6;border:1px solid #c9b8a2;border-radius:0}
+ .rl-head{padding:10px 15px 12px;border-left:7px solid #aa8b64}
+ .rl-head:before,.rl-sign:before{content:"";position:absolute;inset:3px;border:1px solid #cbbba288;pointer-events:none}
+ .rl-brand{color:#231d20;font-size:23px;font-weight:850}.rl-brand em{color:#8e1634;font-style:normal}
+ .rl-over{font-size:9px;letter-spacing:.075em;font-weight:750;color:#695841}.rl-head h1{font:700 33px/1.06 Georgia,serif;color:#221a18;margin:3px 0 0}
+ .rl-meta{display:grid;text-align:right;gap:1px;color:#6b263c;font-size:10px}.rl-meta strong{font-size:12px}
  .rl-kpis,.rl-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-items:start}.rl-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
- .rl-kpis div{padding:5px 8px;border:1px solid #ebcdd2;border-radius:5px;background:#fff8f8;display:grid}.rl-kpis div:nth-child(2){background:#f8e9ed}
- .rl-kpis small{color:#822442;font-size:8px;font-weight:750}.rl-kpis strong{font-size:16px;color:#52152d}
+ .rl-kpis{align-items:stretch}
+ .rl-kpis div{padding:5px 8px;border:1px solid #debac4;border-top:2px solid #7d203a;border-radius:4px;background:#f9eef1;display:grid;align-content:start}
+ .rl-kpis div:nth-child(3){background:#f3e7ed;border-color:#8b5870}
+ .rl-kpis small{color:#711b39;font-size:8.7px;font-weight:850}.rl-kpis strong{font-size:23px;line-height:1.04;color:#52152d}.rl-kpis span{font-size:8px;margin-top:3px}.rl-kpis .rl-note-value{font-size:13px;margin-top:2px}
  .rl-info,.rl-all,.rl-party{padding:4px 7px;border:1px solid #ebd5d9;border-radius:4px;background:#fffdfa}.rl-sub{padding:2px 6px}
- .rl-box{border:1px solid #ebcdd2;border-radius:5px;overflow:hidden}.rl-box h2{margin:0;padding:4px 7px;background:#89203f;color:#fff;font-size:10.5px;letter-spacing:.01em}
+ .rl-box{border:1px solid #ebcdd2;border-radius:5px;overflow:hidden}.rl-box h2{margin:0;padding:4px 7px;background:#f2e3e9;color:#60233a;font-size:11px;letter-spacing:.01em}
  .rl-box table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:10.5px}.rl-box th,.rl-box td{text-align:left;vertical-align:top;padding:3px 5px;border-right:1px solid #ecd7db;border-bottom:1px solid #ecd7db;white-space:pre-line}
  .rl-box th{background:#f7e9ed}.rl-box td:last-child,.rl-box th:last-child{border-right:0}.rl-box tr:last-child td{border-bottom:0}
  .rl-box tbody tr:nth-child(even){background:#fffafa}.rl-recipe th:first-child,.rl-nut th:first-child{width:48%}
- .rl-tech th:first-child{width:16%}.rl-tech th:nth-child(2){width:38%}.rl-tech th:nth-child(3){width:23%}.rl-tech th:last-child,.rl-tech td:last-child{width:23%;background:#faf0f3}
+ .rl-process h2{color:#65142b;font-size:14px;margin:0 0 4px;line-height:1.15}
+ .rl-stage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .rl-stage{border:1px solid #e1c4ce;border-left:2px solid #8b2642;border-radius:5px;background:#fffafb;padding:5px 7px;break-inside:avoid}
+ .rl-stage:last-child:nth-child(odd){grid-column:1/-1}
+ .rl-stage h3{margin:0 0 2px;color:#50192a;font-size:11.5px}.rl-stage h3 span{color:#932b48;font-size:9px;letter-spacing:.04em;margin-right:6px}
+ .rl-stage-action{margin:0;font-size:10.4px;white-space:pre-line}.rl-stage-notes{margin-top:3px;padding-top:2px;border-top:1px solid #ecd8df;color:#68162f}.rl-stage-notes .rl-kv{font-size:9.6px}
  .rl-outputs th:first-child{width:35%}.rl-outputs th:nth-child(2),.rl-outputs th:nth-child(3){width:15%}
  .rl-kv{margin:2px 0;font-size:10.5px;white-space:pre-line}.rl-pair .rl-kv{margin:3px 6px}.rl-all{background:#fff4f5;color:#761d38}.rl-party{background:#fbecf0}
- .rl-signs{align-items:stretch}.rl-sign{border:1px solid #e8c7ce;border-radius:5px;padding:5px 7px;display:flex;flex-direction:column;min-width:0;background:#fffaf7;min-height:64px}
- .rl-sign>b{font-size:9px;color:#8f2748}.rl-sign strong{font-size:13px;color:#4d1830}.rl-sign span{font-size:9.5px;color:#68414d}.rl-sign div{margin-top:auto;display:grid;grid-template-columns:auto 1fr auto minmax(38px,.55fr);align-items:end;gap:5px}
+ .rl-signs{align-items:stretch}.rl-sign{padding:6px 9px;display:flex;flex-direction:column;min-width:0;min-height:66px}
+ .rl-sign>b{font-size:9px;color:#8f2748}.rl-sign strong{font-size:13px;color:#4d1830}.rl-sign span{font-size:9.5px;color:#68414d}.rl-sign div{margin-top:auto;padding-top:3px;display:grid;grid-template-columns:auto 1fr auto minmax(38px,.55fr);align-items:end;gap:5px}
  .rl-sign i{font-style:normal;font-size:9px}.rl-sign em{height:11px;border-bottom:1px solid #8e5265}
  footer{margin-top:auto;padding-top:4px;border-top:1px solid #e9cdd2;color:#784758;font-size:8px}
- .compact .rl-sheet{gap:4px;padding-top:5mm;padding-bottom:5mm}.compact .rl-head{padding-top:8px;padding-bottom:8px;min-height:78px}
- .compact .rl-head h1{font-size:25px}.compact .rl-box h2{padding:3px 5px}.compact .rl-box th,.compact .rl-box td{padding:2px 4px}
+ .compact .rl-sheet{gap:4px;padding-top:5mm;padding-bottom:5mm}.compact .rl-head{padding-top:6px;padding-bottom:6px}
+ .compact .rl-head h1{font-size:28px}.compact .rl-stage{padding:3px 5px}.compact .rl-stage-grid{gap:3px}.compact .rl-stage-action,.compact .rl-stage-notes .rl-kv{font-size:9px}.compact .rl-stage h3{font-size:10.5px}.compact .rl-kpis strong:not(.rl-note-value){font-size:20px}.compact .rl-box h2{padding:3px 5px}.compact .rl-box th,.compact .rl-box td{padding:2px 4px}
  .compact .rl-kv,.compact .rl-box table{font-size:9.5px}.compact .rl-sign{min-height:58px}.compact .rl-kpis div{padding:3px 6px}
  @media print{body{overflow:visible}.rl-sheet{margin:0}}
  `;
@@ -249,8 +260,8 @@
  fr.addEventListener('load',()=>{
   const doc=fr.contentDocument,sheet=doc?.querySelector('.rl-sheet');if(!sheet)return;
   const height=()=>sheet.getBoundingClientRect().height;
-  if(height()>1123.7)doc.documentElement.classList.add('compact');
-  const ok=height()<=1123.7;bp.disabled=!ok;resize();
+  if(height()>1123)doc.documentElement.classList.add('compact');
+  const ok=height()<=1123;bp.disabled=!ok;resize();
   stat.textContent=ok?'✓ 1 лист А4 · '+(doc.documentElement.classList.contains('compact')?'компактный':'обычный'):'⚠ Текст не помещается на один А4. Сократите длинные поля или лишние строки.';
  });
  const openPreview=()=>{
