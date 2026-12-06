@@ -1,4 +1,4 @@
-import {clean,number} from './journal-core.mjs?v=2';
+import {clean,number} from './journal-core.mjs?v=3';
 
 const docLike=/сч[её]т.{0,4}фактур|универсальн.{0,12}передаточ|постановлени.{0,25}правительств|расходная накладная/iu;
 const sellerLike=/шанхай[\s«»"«‘'—-]*торг|(?:^|[^\p{L}])хай[\s-]*торг|шанхай/iu;
@@ -11,6 +11,25 @@ const date=(s)=>{
 const numeric=(s)=>number(clean(s).replace(/[^\d., \u00a0\u202f]/gu,''));
 const firstNum=(s)=>clean(s).match(/(?:^|[^\d])([0-9][0-9 ,.\u00a0\u202f]{0,13})(?=$|[^\d])/u)?.[1]||'';
 const code=(s)=>clean(s).toUpperCase().replace(/\s/g,'').match(/(?:ШТП|ШТЛ|WTP)[0О]?(\d{6,9})/u)?.[0]?.replace(/^(?:ШТЛ|WTP)/u,'ШТП').replace('О','0')||'';
+const nameScore=(name)=>{
+ const words=name.toLowerCase().match(/[а-яё]{3,}/gu)||[];
+ const reliable=words.filter(w=>/^(сыр|майонез|кунжут|водоросли|нори|палочки|бамбуковые|крабовые|жареный|белый|творожный|савушкин|печагин|бремор|снежный)$/u.test(w)).length;
+ return Math.min(words.length,5)+reliable*3+(/\d+\s*(?:кг|листов|пар)(?!\p{L})/iu.test(name)?4:0)+(/kaminary/iu.test(name)?3:0);
+};
+function normalizeProduct(raw){
+ let name=clean(raw.split(/\n+/).map(s=>clean(s).replace(/^[|_\-]+|[|_]+$/g,'')).filter(s=>/[\p{L}\d]{2}/u.test(s)).join(' ').replace(/\s+/g,' '));
+ name=name.replace(/(\d)\s+(?:kr|кr|kг|κг|xr|wr)(?=\s|[.),]|$)/giu,'$1 кг');
+ if(/водоросли.*нори/iu.test(name)){
+  name=name.replace(/(\d+)\s+(?:ere|еге|necro|листов)\s+(?:nar|kamnary|kaminary)(?=\s+premium)/iu,'$1 листов KAMINARY');
+ }
+ if(/палочки бамбуковые/iu.test(name)){
+  name=name.replace(/(\d+)\s*(?:па[оор]|nan|nap|nao)\s*\/\s*(?:уп|мп|vn|yn)\.?/iu,'$1 пар/уп.');
+ }
+ if(/крабовые палочки.*санта/iu.test(name))name=name
+  .replace(/Бремо[ою](?=\s|,|$)/iu,'Бремор')
+  .replace(/[\[«"]?(?:сежный|снежный)\s+(?:кро|краб)(?=\s+санта)/iu,'«Снежный краб»');
+ return name;
+}
 // Supplier-specific revision is applied only if the seller field is recognized on the source;
 // all six exact columns must reconcile with the printed VAT-inclusive total.
 export async function scanShanhai(worker,file,documentText='',hasTime=()=>true){
@@ -28,18 +47,18 @@ export async function scanShanhai(worker,file,documentText='',hasTime=()=>true){
   imageData=await worker.recognize(can);
   return clean(imageData.data.text);
  };
- const readProduct=async (index)=>{
+ const readProduct=async (index,variant=0)=>{
   if(!hasTime())throw Error('cancelled');
-  const edges=[787,850,882,929,977,1025,1072],stretch=3, x0=116,x1=250;
+  const edges=[787,850,882,929,977,1025,1072],stretch=variant===2?3:4, x0=116,x1=250;
   const above=edges[index]+4,below=edges[index+1]-4,step=input.width/1303,vert=input.height/2048;
   const c=document.createElement('canvas');c.width=(x1-x0)*stretch+40;c.height=(below-above)*stretch+40;
   const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
-  g.imageSmoothingQuality='high';g.filter='grayscale(1) contrast(1.18)';
+  g.imageSmoothingQuality='high';g.filter=variant===1?'grayscale(1)':'grayscale(1) contrast(1.18)';
   const slope=index<2?-.09:-.075;
   g.beginPath();g.rect(20,20,(x1-x0)*stretch,(below-above)*stretch);g.clip();
   g.setTransform(stretch/step,-stretch*slope/step,0,stretch/vert,20-stretch*x0,20-stretch*above+stretch*slope*181);
   g.drawImage(input,0,0);
-  await worker.setParameters({tessedit_pageseg_mode:6,tessedit_char_whitelist:''});
+  await worker.setParameters({tessedit_pageseg_mode:6,tessedit_char_whitelist:'',preserve_interword_spaces:'0'});
   const r=await worker.recognize(c);return clean(r.data.text);
  };
  try{
@@ -85,12 +104,16 @@ export async function scanShanhai(worker,file,documentText='',hasTime=()=>true){
    nums.push({qty,price,sum,qtyDerived});
   }
   if(nums.reduce((n,x)=>n+allCents(x.sum),0)!==allCents(expected))return base;
+  const candidates=[];
+  for(let i=0;i<nums.length;i++)candidates.push([await readProduct(i)]);
+  await worker.reinitialize('rus').catch(()=>{});
   const rows=[];
   for(const [idx,n] of nums.entries()){
-   let name=await readProduct(idx);
-   name=clean(name.split(/\n+/).map(s=>clean(s).replace(/^[|_\-]+|[|_]+$/g,'')).filter(s=>/[\p{L}\d]{2}/u.test(s)).join(' ').replace(/\s+/g,' '));
-   if(name.length<8||!/[а-яё]{3,}/iu.test(name))name='';
-   rows.push({name,qty:String(n.qty),unit:'шт',sum:String(n.sum),pack:'',review:true,mismatch:false,qtyDerived:n.qtyDerived});
+   const matched=candidates[idx];matched.push(await readProduct(idx,1),await readProduct(idx,2));
+   let name=matched.map(normalizeProduct).sort((a,b)=>nameScore(b)-nameScore(a))[0];
+   const sane=nameScore(name)>=5;
+   if(!sane)name='';
+   rows.push({name,nameNeedsReview:!sane,qty:String(n.qty),unit:'шт',sum:String(n.sum),pack:'',review:true,mismatch:false,qtyDerived:n.qtyDerived});
   }
   return {...base,rows};
  }finally{input.close();await worker.setParameters({tessedit_pageseg_mode:11,tessedit_char_whitelist:''}).catch(()=>{});}

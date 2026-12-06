@@ -1,4 +1,4 @@
-import {clean, key, number, parseScan} from './journal-core.mjs?v=2';
+import {clean, key, number, parseScan} from './journal-core.mjs?v=3';
 
 const knownUnit=/^(кг|kg|kг|л|шт|ш[тt]|уп|упак)\.?$/iu;
 function unit(v){

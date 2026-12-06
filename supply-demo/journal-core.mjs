@@ -1,3 +1,4 @@
+import {packUnits,packaged,inferPack} from './pack-units.mjs?v=1';
 export const clean=(v)=>String(v??'').trim();
 export const key=(v)=>clean(v).normalize('NFKC').toLowerCase().replaceAll('ё','е').replace(/\s+/g,' ');
 export const number=(v)=>{
@@ -14,11 +15,14 @@ export const localDate=(d=new Date())=>[d.getFullYear(),d.getMonth()+1,d.getDate
 export const dateLabel=(v)=>/^\d{4}-\d{2}-\d{2}$/.test(v)?v.split('-').reverse().join('.'):v;
 export const invoiceKey=(d)=>JSON.stringify([key(d.vendor),key(d.num),d.date]);
 export const itemKey=(r)=>JSON.stringify([key(r.name),r.base]);
-export const emptyRow=()=>({name:'',qty:'',unit:'кг',pack:'',sum:'',review:false});
+export const emptyRow=()=>({name:'',qty:'',unit:'кг',pack:'',packUnit:'',packManual:false,sum:'',review:false});
 export function rowData(r){
- const qty=number(r.qty),sum=number(r.sum),pack=number(r.pack);
- const isPack=r.unit==='уп',base=isPack?(pack>0?'кг':'уп'):r.unit,converted=isPack&&pack>0?qty*pack:qty;
- return {name:clean(r.name),qty,unit:r.unit,pack:isPack&&pack>0?pack:null,sum:Math.round(sum*100)/100,converted,base,price:sum/converted};
+ const qty=number(r.qty),sum=Math.round(number(r.sum)*100)/100;
+ const inferred=packaged(r.unit)&&r.packUnit==null&&!clean(r.pack)?inferPack(r.name):null;
+ const pack=inferred?.size??number(r.pack), chosen=inferred?.unit??(r.packUnit || (r.packUnit==null&&r.unit==='уп'?'кг':''));
+ const hasPack=packaged(r.unit)&&pack>0&&packUnits.includes(chosen);
+ const base=hasPack?chosen:r.unit, converted=hasPack?qty*pack:qty;
+ return {name:clean(r.name),qty,unit:r.unit,pack:hasPack?pack:null,packUnit:hasPack?chosen:null,sum,converted,base,price:sum/converted,invoicePrice:sum/qty};
 }
 function validIso(s){return /^\d{4}-\d{2}-\d{2}$/.test(s)&&!isNaN(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s}
 export function validate(d){
@@ -26,7 +30,7 @@ export function validate(d){
  if(!d.rows.length)return 'Добавьте хотя бы одну позицию.';
  for(const [i,r] of d.rows.entries()){
   const n=rowData(r);
-  if(!n.name||!(n.qty>0)||!(n.sum>=0)||!units.includes(r.unit)||(r.unit==='уп'&&clean(r.pack)&&!(n.pack>0)))
+  if(!n.name||!(n.qty>0)||!(n.sum>=0)||!units.includes(r.unit)||(packaged(r.unit)&&((clean(r.pack)||r.packUnit)&&(!(n.pack>0)||(['шт','лист','пар'].includes(n.packUnit)&&!Number.isInteger(n.pack))))))
    return 'Позиция '+(i+1)+': проверьте название, количество, единицу и сумму.';
   if(r.review)return 'Сверьте позицию '+(i+1)+' с накладной и отметьте её проверенной.';
  }

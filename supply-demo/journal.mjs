@@ -1,6 +1,7 @@
-import {clean,key,number,units,money,fmt,localDate,dateLabel,invoiceKey,itemKey,emptyRow,rowData,validate,parseScan,purchases,latestByVendor,vendorChanges,windowFrom} from './journal-core.mjs?v=2';
-import {parseInvoiceOcr, previewCandidate, wipeGrid, deskew, isEastWest} from './scan-table.mjs?v=3';
-import {looksLikeUpd, scanShanhai} from './scan-upd.mjs?v=3';
+import {clean,key,number,units,money,fmt,localDate,dateLabel,invoiceKey,itemKey,emptyRow,rowData,validate,parseScan,purchases,latestByVendor,vendorChanges,windowFrom} from './journal-core.mjs?v=3';
+import {parseInvoiceOcr, previewCandidate, wipeGrid, deskew, isEastWest} from './scan-table.mjs?v=4';
+import {looksLikeUpd, scanShanhai} from './scan-upd.mjs?v=4';
+import {packUnits,packaged,inferPack} from './pack-units.mjs?v=1';
 const $=id=>document.getElementById(id);
 const elem=(tag,text='',cls='')=>{const x=document.createElement(tag);x.textContent=text;x.className=cls;return x;};
 const byIdb=(req)=>new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
@@ -47,6 +48,8 @@ async function viewPhoto(id,host,b){
   const url=URL.createObjectURL(blob);img.src=url;img.onload=img.onerror=()=>URL.revokeObjectURL(url);host.append(img);b.remove();
  }catch{report('Не удалось открыть сохранённое фото.');}
 }
+const qtyLabel=r=>r.pack ? fmt(r.qty)+' уп. × '+fmt(r.pack)+' '+r.packUnit : fmt(r.qty)+' '+r.unit;
+const unitRate=(r)=>money(r.price)+'/'+r.base;
 function paintJournal(){
  const list=currentPeriod($('journalPeriod').value).sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created),parent=$('bills'),s=$('journalStats');
  s.replaceChildren();stat(s,'Накладные',fmt(list.length));stat(s,'Поставщики',fmt(new Set(list.map(d=>key(d.vendor))).size));stat(s,'Закупки',money(list.reduce((n,d)=>n+summaryTotal(d),0)));
@@ -57,8 +60,9 @@ function paintJournal(){
   const wrap=elem('span');wrap.append(elem('strong',d.vendor),elem('p',dateLabel(d.date)+' · № '+d.num,'sub'));summary.append(wrap,elem('b',money(summaryTotal(d))));
   const list=elem('ul');
   for(const r of d.rows.map(rowData)){
-   const li=elem('li'),left=elem('span',r.name);left.append(elem('small',fmt(r.qty)+' '+r.unit+(r.pack?' × '+fmt(r.pack)+' кг':'')));
-   const right=elem('span',money(r.sum));right.append(elem('small',money(r.price)+'/'+r.base));li.append(left,right);list.append(li);
+   const li=elem('li'),left=elem('span',r.name);left.append(elem('small',qtyLabel(r)));
+   if(r.pack)left.append(elem('small','Всего '+fmt(r.converted)+' '+r.base));
+   const right=elem('span',money(r.sum));right.append(elem('small',unitRate(r)));if(r.pack)right.append(elem('small',money(r.invoicePrice)+'/уп.'));li.append(left,right);list.append(li);
   }
   details.append(summary,list);
   if(d.hash){const b=button('Фото накладной',()=>viewPhoto(d.id,details,b));details.append(b);}
@@ -108,9 +112,10 @@ for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>switchPage
 $('journalPeriod').onchange=paintJournal;$('pricePeriod').onchange=$('priceItem').onchange=paintPrices;$('buyItem').onchange=$('buyQty').oninput=paintBuy;
 
 function field(host,name,opt={}){
- const label=elem('label',name);const input=opt.options?elem('select'):elem('input');
+ const label=elem('label',name);const input=opt.options?elem('select'):elem(opt.multiline?'textarea':'input');
+ if(opt.multiline)input.rows=2;
  input.setAttribute('aria-label',name);
- if(opt.options){if(opt.value==='')option(input,'','Выберите');for(const n of opt.options)option(input,n,n);}
+ if(opt.options){if(opt.empty||opt.value==='')option(input,'','Без пересчёта');for(const n of opt.options)option(input,n,n);}
  if(opt.numeric)input.inputMode='decimal';
  if(opt.max)input.maxLength=opt.max;
  input.value=opt.value??'';label.append(input);host.append(label);return input;
@@ -120,10 +125,17 @@ function redrawRows(){
  rows.forEach((r,i)=>{
   const x=card('',null),head=elem('div','','linehead');
   head.append(elem('strong','Позиция '+(i+1)),button('Убрать',()=>{rows.splice(i,1);if(!rows.length)rows.push(emptyRow());redrawRows();}));x.append(head);
-  const name=field(x,'Товар',{value:r.name,max:180}),cells=elem('div','','linecalc');
-  const qty=field(cells,'Количество',{value:r.qty,numeric:true}),unit=field(cells,'Единица',{value:r.unit,options:units});
-  const sum=field(cells,'Сумма строки, ₽',{value:r.sum,numeric:true}),pack=field(cells,'Вес одной упаковки, кг',{value:r.pack,numeric:true});
-  const info=elem('p','','sub');x.append(cells,info);
+  const name=field(x,'Товар',{value:r.name,max:180,multiline:true}),cells=elem('div','','linecalc');
+  const qty=field(cells,'Количество',{value:r.qty,numeric:true}),unit=field(cells,'Единица в накладной',{value:r.unit,options:units});
+  const sum=field(cells,'Сумма строки, ₽',{value:r.sum,numeric:true});
+  const setup=elem('div','','linecalc pack-setup');
+  let specified=r.packManual??(r.packUnit!=null), suggested=inferPack(r.name);
+  const legacy=clean(r.pack)&&r.unit==='уп';
+  const packUnit=field(setup,'Единица внутри упаковки',{value:r.packUnit??(legacy?'кг':suggested?.unit??''),options:packUnits,empty:true});
+  const pack=field(setup,'В одной упаковке',{value:specified||legacy?r.pack:suggested?.size,numeric:true});
+  const note=elem('p','','sub');
+  const info=elem('p','','pack-result');x.append(cells,setup,note,info);
+  if(r.nameNeedsReview)x.append(elem('p','Название не удалось прочитать уверенно. Сверьте и впишите его с фото.','warn sub'));
   if(r.qtyDerived)x.append(elem('p','Количество рассчитано по цене и сумме. Сверьте его с документом.','sub'));
   if(r.ttnGross)x.append(elem('p','Вес брутто в накладной: '+fmt(r.ttnGross)+' кг. В цену за единицу он не входит.','sub'));
   const confirm=elem('label','','reviewline'),check=elem('input');check.type='checkbox';check.checked=!r.review;
@@ -131,14 +143,26 @@ function redrawRows(){
    confirm.append(check,document.createTextNode(r.mismatch?'В исходной строке суммы не сошлись. Я сверил цифры.':'Я сверил строку с накладной.'));x.append(confirm);
    check.onchange=()=>{r.review=!check.checked;};
   }
-  function bind(){
-   Object.assign(r,{name:name.value,qty:qty.value,unit:unit.value,sum:sum.value,pack:pack.value});
-   pack.parentElement.hidden=r.unit!=='уп';
+  function bind(event){
+   if(event&&(event.target===pack||event.target===packUnit)){specified=true;if(event.target===packUnit&&!packUnit.value)pack.value='';}
+   if(event?.target===name&&!specified&&!legacy){
+    suggested=inferPack(name.value);pack.value=suggested?.size??'';packUnit.value=suggested?.unit??'';
+   }
+   Object.assign(r,{name:name.value,qty:qty.value,unit:unit.value,sum:sum.value,
+    packManual:specified,pack:packaged(unit.value)?pack.value:'',packUnit:packaged(unit.value)?packUnit.value:''});
+   if(event&&r.ocr){r.review=true;check.checked=false;}
+   setup.hidden=!packaged(r.unit);
+   note.textContent=setup.hidden?'':!specified&&suggested?'Фасовка из названия. Сверьте перед сохранением.':'Если продаётся упаковками, укажите, сколько в одной.';
    const v=rowData(r);
-   info.textContent=v.base&&Number.isFinite(v.price)&&v.converted>0?(fmt(v.converted)+' '+v.base+' · '+money(v.price)+'/'+v.base):'Цена за единицу появится после ввода количества и суммы.';
+   info.replaceChildren();
+   if(Number.isFinite(v.price)&&v.converted>0){
+    info.append(elem('span',qtyLabel(v)+' · '+money(v.invoicePrice)+'/'+(v.pack?'уп.':v.unit)));
+    if(v.pack)info.append(elem('strong','Всего '+fmt(v.converted)+' '+v.base+' · '+unitRate(v)));
+   }else info.textContent='Цена появится после ввода количества и суммы.';
    subtotal();
   }
-  for(const input of [name,qty,unit,sum,pack])input.addEventListener('input',bind);
+  r.ocr ||= !!r.review;
+  for(const input of [name,qty,unit,sum,pack,packUnit])input.addEventListener('input',bind);
   parent.append(x);bind();
  });subtotal();
 }
