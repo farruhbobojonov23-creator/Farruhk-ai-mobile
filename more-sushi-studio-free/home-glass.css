@@ -521,7 +521,21 @@ body[data-skin=arctic]:has(#home.active):not(.focus28) #home .chef-banner363::af
  body[data-skin=arctic] :is(#ingredients #templates32 .tile,#ingredients #starters32 .starter-card31,.picker-grid48 .tile) :is(h3,b,.pick){color:var(--satin-text)!important}
  body[data-skin=arctic] :is(#ingredients #templates32 .tile,#ingredients #starters32 .starter-card31,.picker-grid48 .tile) :is(small,.starter-text48 small){color:var(--satin-soft)!important}
  body[data-skin=arctic] .picker-grid48 .tile .thumb{background:var(--satin-inset)!important}
- body[data-skin=arctic] .photo-preview40{border-color:var(--satin-line);background:#dcebf4;color:#254965}
+ /* Use the card itself behind transparent photos. Keep an identifiable tile only when no photo exists. */
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30) .agxCompact17>.table-icon35:not(:has(>img)),
+ body[data-skin=arctic] :is(#library #saved .ttkCard19,#home #recent) .table-icon35:not(:has(>img)),
+ body[data-skin=arctic] .photo-preview40:not(:has(>img)){background:var(--satin-inset)!important;border-color:var(--satin-line)!important;color:var(--satin-soft)!important;box-shadow:none!important}
+ body[data-skin=arctic] :is(.agxNoPhoto,.ttkNoPhoto19){color:var(--satin-soft)!important}
+ body[data-skin=arctic] :is(#ingredients #catalogList29,#ingredients #pfList30) .agxCompact17>.table-icon35:has(>img),
+ body[data-skin=arctic] #home #recent .table-icon35.product-photo38:has(>img),
+ body[data-skin=arctic] #library #saved .ttkCard19>.table-icon35.product-photo38:has(>img),
+ body[data-skin=arctic] #editor .editor-hero35 .editor-symbol35.product-photo38:has(>img),
+ body[data-skin=arctic] .photo-preview40:has(>img),
+ body[data-skin=arctic] #ingredients #starters32 .starter-photo48:has(>img){
+  background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+ }
+ body[data-skin=arctic] :is(.product-photo38,.photo-preview40,.starter-photo48)>img{background:transparent!important;mix-blend-mode:normal!important}
+ body[data-skin=arctic] :is(#ingredients,#library,#editor) .product-photo38[role=button]:focus-visible{outline:2px solid #9adfff;outline-offset:2px}
  body[data-skin=arctic] .photo-status40{color:var(--satin-soft)!important}
  body[data-skin=arctic] .photo-status40.error{color:#ffc3cd!important}
  body[data-skin=arctic] .photo-status40.ok{color:#a7f1ce!important}

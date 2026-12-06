@@ -35,6 +35,25 @@ try{
    fresh('gold');type30.value='pf';type30.onchange();go('editor');field('title').value='QA ПФ';
    const raw=$('rows').rows[0].querySelectorAll('input');raw[0].value='Кунжут';raw[1].value='10';raw[2].value='10';calc();save();
   });
+  const fixture=await p.evaluate(async()=>{
+   await loadPhotos40();
+   const c=document.createElement('canvas');c.width=c.height=64;
+   const ctx=c.getContext('2d');ctx.fillStyle='#ff995d';ctx.fillRect(16,16,32,32);
+   const data=c.toDataURL('image/png');
+   const dish=docs.find(d=>d.fields.title==='QA Маки'),pf=docs.find(d=>d.fields.title==='QA ПФ'),raw=catalogEntries28()[0].name;
+   for(const [kind,title,ref] of [['dish',dish.fields.title,'doc:'+dish.id],['pf',pf.fields.title,pf.id+'/single'],['raw',raw,null]])photoCache40.set(photoId40(kind,title,ref),{mode:'custom',data});
+   render();renderCatalog29();renderPf30();return {data,raw};
+  });
+  const seamless=async(s,label)=>{
+   const node=p.locator(s).first();await node.waitFor({state:'visible'});
+   const info=await node.evaluate(async el=>{
+    const i=el.querySelector('img');await i.decode();
+    const st=getComputedStyle(el),fs=getComputedStyle(i);
+    const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.drawImage(i,0,0,64,64);
+    return {bg:st.backgroundColor,picture:st.backgroundImage,alpha:g.getImageData(0,0,1,1).data[3],src:i.getAttribute('src'),blend:fs.mixBlendMode};
+   });
+   assert.deepEqual(info,{bg:'rgba(0, 0, 0, 0)',picture:'none',alpha:0,src:fixture.data,blend:'normal'},label+' keeps original transparent image with no white tile');
+  };
   const fingerprint=await p.evaluate(()=>JSON.stringify(docs));
   for (const [label,title] of menu){
    await nav('Главная');
@@ -56,7 +75,9 @@ try{
    await p.locator('.template-picker48 .picker-head48 button').click();
   }
   await nav('Главная');await p.locator('.iceCategories32').getByRole('button',{name:'Маки',exact:true}).click();
+  await seamless('#saved .ttkCard19>.table-icon35:has(>img)','Ready dish');
   await p.getByRole('button',{name:'Фото: QA Маки',exact:true}).click();await visible('.photo-dialog40[open]');
+  await seamless('.photo-dialog40 .photo-preview40','Photo editor');
   assert.match((await color('.photo-dialog40 .photo-panel40'))[2],/rgb\(28, 61, 89\)/);
   await p.locator('.photo-dialog40').getByRole('button',{name:'Отмена',exact:true}).click();
   await p.getByRole('button',{name:'А4: QA Маки',exact:true}).click();await visible('.preview-dialog28[open]');
@@ -65,6 +86,7 @@ try{
   await p.locator('#previewClose28').click();
   await p.evaluate(()=>openDoc(docs.find(d=>d.fields.title==='QA ПФ')));
   await visible('#rubyPfPanel');await visible('#allergyAssistant85');
+  await seamless('#editor .editor-hero35 .editor-symbol35:has(>img)','PF editor');
   assert.match((await color('#rubyPfPanel .ruby-pf-top'))[2],/rgb\(28, 61, 89\)/);
   assert.equal((await color('#allergyAssistant85 label'))[0],'rgb(237, 248, 255)');
   for (const label of ['Технология','КБЖУ','Контроль','Всё','Рецептура']){
@@ -78,7 +100,13 @@ try{
   assert.equal(await pf.evaluate(e=>getComputedStyle(e).color),'rgb(17, 17, 17)','A4 remains untouched');
   await p.locator('#rubyPfPreview').getByRole('button',{name:'Вернуться к редактированию',exact:true}).click();
   if(viewport.width>=1050)await nav('Сырьё');else await nav('База');
-  await p.locator('#rawTab30').click();await p.getByRole('button',{name:'Фильтры сырья',exact:true}).click();await visible('#rawFilters31');
+  await p.locator('#pfTab30').click();
+  await seamless('#pfList30 .table-icon35:has(>img)','PF card');
+  await p.locator('#rawTab30').click();
+  const rawPhoto=p.getByRole('button',{name:'Изменить фото: '+fixture.raw,exact:true});
+  await rawPhoto.waitFor({state:'visible'});const rawLabel=await rawPhoto.getAttribute('aria-label');
+  await seamless('#catalogList29 [aria-label="'+rawLabel+'"]','Raw material');
+  await p.getByRole('button',{name:'Фильтры сырья',exact:true}).click();await visible('#rawFilters31');
   for(const name of ['Проработка','Без обработки','Уточнить','Все']){
    const b=p.locator('#rawFilters31').getByRole('button',{name,exact:true});await b.click();assert.equal(await b.getAttribute('aria-pressed'),'true');
   }
