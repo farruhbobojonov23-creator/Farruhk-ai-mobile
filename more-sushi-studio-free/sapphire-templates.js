@@ -73,14 +73,14 @@
   const headings=['Подготовка','Приготовление и сборка','Формовка и нарезка','Оформление и отпуск'];
   const blocks=[0,2,1,3].map(i=>'<section class="step '+['blue','green','gold','violet'][i]+'"><h3><i>'+String(i+1)+'</i>'+headings[i]+'</h3><p>'+safeDecor(f['step'+i])+'</p></section>').join('');
   const settings=[f.temp,f.life].filter(given).join(' / ');
-  const keep=box('Подача, реализация и хранение','teal',inner(para('Отпуск',f.sale)+para('Упаковка и хранение',f.storage)+para('Температура / срок',d.storageConfirmed?settings:[settings,'Для этой карты не подтверждены.'].filter(Boolean).join(' · '))+para('Перевозка',f.transport)));
+  const keep=box('Подача, реализация и хранение','teal',inner(para('Отпуск',f.sale)+para('Упаковка и хранение',f.storage)+para('Температура / срок',d.readyProcedureRevision===1?settings:d.storageConfirmed?settings:[settings,'Для этой карты не подтверждены.'].filter(Boolean).join(' · '))+para('Перевозка',f.transport)));
   const safety=box('Качество и безопасность','red',inner(para('Органолептика',[f.organ0,f.organ1,f.organ2,f.organ3].filter(given).join(' · '))+para('Контроль',f.quality)+para('Безопасность',f.safety,'Контроль по программе предприятия и применимым требованиям ТР ТС 021/2011.')));
-  const kcal=box('Пищевая ценность на 100 г','green nutrition',table(['ккал','Белки, г','Жиры, г','Углеводы, г'],['<tr class="nutri">'+['kcal','p','f','c'].map(k=>'<td class="num">'+esc(fmt(f[k]))+'</td>').join('')+'</tr>'])+'<div class="table-note">'+(d.nutritionPreliminary86!==false?'Расчётные показатели; сверить по сырью и выходу.':'По проверенным данным сырья и выхода.')+'</div>');
+  const kcal=box('Пищевая ценность на 100 г','green nutrition',table(['ккал','Белки, г','Жиры, г','Углеводы, г'],['<tr class="nutri">'+['kcal','p','f','c'].map(k=>'<td class="num">'+esc(fmt(f[k]))+'</td>').join('')+'</tr>'])+'<div class="table-note">'+(d.nutritionPreliminary86!==false?(['kcal','p','f','c'].every(k=>given(f[k]))?'Расчётные значения':'Данных для полного расчёта нет'):'По данным сырья и выхода')+'</div>');
   const allergens=(d.allergens||[]).filter(given).join(', ');
   const all=box('Аллергены','red', '<table class="all"><colgroup><col style="width:28%"><col></colgroup><tbody>'+[
    ['Содержит',allergens||(d.allergyReviewed28?'Не выявлены при сверке состава':'Состав требуется сверить')],
    ['Следы',f.traces||'Не подтверждены'],
-   ['Источник',d.allergyReviewed28?'Проверка состава ингредиентов':'Рецептура; маркировку и возможные следы уточнить']
+   ['Источник',d.allergyReviewed28?'Проверка состава ингредиентов':'Рецептура; данные по составным компонентам могут быть неполными']
   ].map(([key,v],i)=>'<tr><th scope="row">'+esc(key)+'</th><td>'+(i===0?'<b>'+txt(v)+'</b>':safeDecor(v))+'</td></tr>').join('')+'</tbody></table>');
   return '<main class="sheet"><header class="top"><div class="brand">Море <span>Суши</span></div><div class="doc"><span>'+txt(f.code)+'</span><span class="pill">Дата ТТК <strong>'+txt(dateRu(f.date))+'</strong></span></div></header>'+
    '<section class="hero"><i class="orbit"></i><p class="kicker">ТЕХНИКО-ТЕХНОЛОГИЧЕСКАЯ КАРТА · ГОТОВОЕ БЛЮДО</p><h1>'+txt(f.title,'Без названия')+'</h1><p class="sub">'+txt([f.category,f.legal].filter(given).join(' · '))+'</p></section>'+
