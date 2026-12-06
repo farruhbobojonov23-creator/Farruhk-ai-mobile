@@ -21,8 +21,8 @@ const menu=[['Холодные','Холодные роллы'],['Запечён�
 let browser;
 try{
  browser=await chromium.launch({executablePath:await binary.executablePath(),args:binary.args,headless:true});
- for(const viewport of [{width:390,height:844},{width:1180,height:820}]){
-  const px=await browser.newContext({viewport,hasTouch:viewport.width<500,isMobile:viewport.width<500,reducedMotion:'reduce'});
+ for(const viewport of [{width:360,height:800},{width:844,height:390},{width:1024,height:768},{width:1180,height:820}]){
+  const px=await browser.newContext({viewport,hasTouch:viewport.width<=1024,isMobile:viewport.width<=1024,reducedMotion:'reduce'});
   await px.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());
   const p=await px.newPage(),errors=[];p.on('pageerror',err=>errors.push(err.message));
   await p.goto(url);await p.locator('#rubyPfPanel').waitFor({state:'attached'});await p.locator('#mssCinema78').waitFor({state:'detached',timeout:15000});
@@ -92,7 +92,17 @@ try{
   for (const label of ['Технология','КБЖУ','Контроль','Всё','Рецептура']){
    const b=p.locator('.editor-tabs34').getByRole('button',{name:label,exact:true});
    await b.click();assert.equal(await b.getAttribute('aria-pressed'),'true');
+   if(label==='Рецептура'){
+    assert.equal((await color('#editor .production-tools30 label'))[1],'rgb(11, 36, 59)');
+    assert.equal((await color('#editor .mass-settings .yield-tools'))[1],'rgb(11, 36, 59)');
+   }
+   if(label==='Технология')assert.equal((await color('#editor .pf-mode115'))[1],'rgb(11, 36, 59)');
+   if(label==='КБЖУ')assert.match((await color('#ingredientData'))[2],/rgb\(36, 68, 95\)/);
   }
+  await p.locator('#ttkDesignQuick50').click();await visible('#ttkDesigner50[open]');
+  assert.equal((await color('#d50Theme'))[1],'rgb(11, 36, 59)');
+  assert.match((await color('#ttkDesigner50 .d50-number button'))[2],/rgb\(36, 68, 95\)/);
+  await p.locator('#d50Close').click();
   await p.getByText('Документ и партия',{exact:true}).click();await p.locator('#rubyPfPanel').getByLabel('Дата ТТК',{exact:true}).waitFor({state:'visible'});
   await p.locator('#preview28').click();await visible('#rubyPfPreview[open]');
   assert.equal((await color('#rubyPfPreview'))[1],'rgb(16, 45, 69)');

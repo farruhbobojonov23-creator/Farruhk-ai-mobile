@@ -562,6 +562,18 @@ body[data-skin=arctic]:has(#home.active):not(.focus28) #home .chef-banner363::af
  body[data-skin=arctic] #ttkDesigner50[open] button.secondary{background:var(--satin-control)!important;border-color:var(--satin-line)!important;color:var(--satin-text)!important}
  body[data-skin=arctic] #ttkDesigner50[open] #d50Status[data-ok=true]{color:#a7f1ce}
  body[data-skin=arctic] #ttkDesigner50[open] #d50Status[data-ok=false]{color:#ffc3cd}
+ /* Legacy controls mounted outside the printable sheet must use the same Satin palette. */
+ body[data-skin=arctic] #editor :is(.production-tools30 label,.mass-settings .yield-tools){background:var(--satin-inset)!important;color:var(--satin-text)!important;border-color:var(--satin-line)!important;box-shadow:none!important}
+ body[data-skin=arctic] #editor :is(.mass-settings summary,.yield-tools label,.yield-tools #yieldHint){color:var(--satin-soft)!important}
+ body[data-skin=arctic] #editor :is(.work-panel47 select,.mass-settings .yield-tools input:not([type=checkbox]),.production-tools30 select),
+ body[data-skin=arctic] #ttkDesigner50[open] :is(#d50Theme,#d50Section,.d50-fields select){background:var(--satin-inset)!important;color:var(--satin-text)!important;border:1px solid var(--satin-line)!important;border-radius:8px;color-scheme:dark}
+ body[data-skin=arctic] #editor :is(.editor-hero35 .editor-symbol35:not(.product-photo38),.work-panel47 button:not(.primary),.mass-settings .yield-tools button:not(.primary),#ingredientData,#useNet),
+ body[data-skin=arctic] #ttkDesigner50[open] :is(#d50Tabs button,.d50-number button,.d50-color-reset,.d50-row button){background:var(--satin-control)!important;color:var(--satin-text)!important;border:1px solid var(--satin-line)!important;box-shadow:none!important}
+ body[data-skin=arctic] #editor .editor-hero35 .editor-symbol35 svg{color:#c3e6fb;stroke:currentColor}
+ body[data-skin=arctic] #editor .yield-tools input[type=checkbox]{background:var(--satin-inset)!important;accent-color:#58b7e5;color-scheme:dark}
+ body[data-skin=arctic] #ttkDesigner50[open] #d50Tabs button[aria-pressed=true]{background:var(--satin-active)!important;border-color:#d67a82!important;color:white!important}
+ body[data-skin=arctic]:has(#home.active):not(.focus28) #home .iceLatest32{background:var(--satin-control)!important;color:var(--satin-text)!important;border-color:var(--satin-line)!important;box-shadow:none!important}
+ body[data-skin=arctic]:has(#home.active):not(.focus28) #home .iceLatest32 :is(b,small){color:var(--satin-text)!important;text-shadow:none!important}
  body[data-skin=arctic] dialog[open] :is(button,input,select,textarea):focus-visible{outline:2px solid #9adfff;outline-offset:2px}
 }
 
