@@ -79,7 +79,7 @@ test('TTK storage rejects stale tabs and malformed input without changing the ra
  assert.throws(()=>broken.writeDocs65([]),/восстановления/);assert.equal(values.get(key),'{broken');
 });
 
-test('Two sapphire layouts preserve the legacy TTK data schema',()=>{
+test('The only ready-dish A4 layout is Ruby; PF and legacy schema are preserved',()=>{
  const ruby=readFileSync(new URL('./ruby-lacquer-pf.js',import.meta.url),'utf8');
  const sapphire=readFileSync(new URL('./sapphire-templates.js',import.meta.url),'utf8');
  assert.doesNotThrow(()=>new Function(ruby));
@@ -88,7 +88,9 @@ test('Two sapphire layouts preserve the legacy TTK data schema',()=>{
  assert.match(ruby,/if\(isPf\(\)\)/);
  assert.match(html,/ruby-lacquer-pf\.js\?v=169-sapphire-only/);
  assert.match(html,/sapphire-templates\.js\?v=\d+/);
- assert.match(sapphire,/Сапфировый паспорт блюда/);
+ assert.match(sapphire,/Рубин на белом/);
+ assert.doesNotMatch(sapphire,/Сапфировый паспорт блюда|existingDesign|sappDishDesign/);
+ assert.match(sapphire,/return '<main class="sheet rb-sheet">'/);
  assert.match(sapphire,/Сапфировый паспорт ПФ/);
  assert.equal((js.match(/const themes=\[\['gold','White Gold'/g)||[]).length,1);
 });
