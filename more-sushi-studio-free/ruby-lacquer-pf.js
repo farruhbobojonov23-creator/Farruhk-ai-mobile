@@ -190,12 +190,16 @@
   const tempPreset=/^\+2\s*[.…–-]+\s*\+6\s*°\s*[CС]$/i.test(temp);
   const lifePreset=/^12\s*час(?:а|ов)?(?:\s+с момента приготовления)?$/i.test(life);
   const storageText=(signedStorage?[temp,life]:[tempPreset?'':temp,lifePreset?'':life]).filter(Boolean).join(' / ');
-  const storageLine=signedStorage?storageText:[storageText,'Не подтверждено для этого ПФ'].filter(Boolean).join(' · ');
+  const storageLine=storageText;
   const planned=Number(f.yield);
   const loss=sum>0&&planned>0?Math.round((1-planned/sum)*1000)/10:null;
   const lossText=loss===null?'—':Math.abs(loss).toLocaleString('ru-RU')+' %';
   const party=[r.party,r.partyDate,r.partyTime].filter(Boolean).join(' · ');
   const mass=num=>Number.isFinite(+num)&&num!==''&&num!=null?Number(num).toLocaleString('ru-RU')+' г':'—';
+  const nutrientsOrigin=String(f.quality||'').match(/(?:^|\n)Источник КБЖУ:\s*([^\n]+)/u);
+  const kitchenQuality=nutrientsOrigin?String(f.quality).replace(nutrientsOrigin[0],'').trim():f.quality;
+  const allergenList=(d.allergens||[]).join(', ');
+  const declaredTraces=String(f.traces||'').match(/(?:^|\n)\s*(?:Может содержать следы|Заявленные следы)\s*:\s*([^\n]+)/iu)?.[1]?.trim();
   const nutrition=multi?(d.outputs30||[]).filter(x=>x.name||x.mass).map(x=>[x.name,x.data?.kcal,x.data?.p,x.data?.f,x.data?.c]):[[f.title,f.kcal,f.p,f.f,f.c]];
   const cards=(steps.length?steps:[[null,null,null,null]]).map(([label,action,param,fact],i)=>'<section class="rl-stage rl-stage-tone-'+(i%4+1)+'"><h3><span>'+String(i+1)+'</span>'+P(label)+'</h3><p class="rl-stage-action">'+printText(action)+'</p>'+((param||fact)?'<div class="rl-stage-notes">'+(param?keyVal('Параметр:',param,'sapphire'):'')+(fact?keyVal('Факт / замер:',fact,'jade'):'')+'</div>':'')+'</section>');
   const stack=items=>'<div class="rl-stage-stack">'+items.join('')+'</div>';
@@ -209,10 +213,10 @@
    (multi?grid('Выход и применение',['Продукт','Норма, г','Факт, г','Применение'],out,'rl-outputs'):labelGrid('Выход и применение',['Продукт','Норма, г','Факт, г','Применение'].map((label,i)=>[label,out[0][i],['plum','sapphire','jade','ochre'][i]]),'rl-outputs'))+
    '</div>'+stages+
    '<div class="rl-pair rl-care"><section class="rl-box rl-storage"><h2>Оформление, отпуск и хранение</h2>'+keyVal('Упаковка и хранение:',f.storage,'jade')+keyVal('Температура / срок:',storageLine,'sapphire')+keyVal('Подача и реализация:',f.sale,'plum')+keyVal('Транспортировка:',f.transport,'ochre')+'</section>'+
-   '<section class="rl-box rl-safety"><h2>Качество и безопасность</h2>'+keyVal('Органолептика:',[f.organ0,f.organ1,f.organ2,f.organ3].filter(Boolean).join(' · '),'jade')+keyVal('Микробиология:',r.micro,'plum')+keyVal('Контроль:',[f.quality,f.safety,r.safetyBasis].filter(Boolean).join(' · '),'burgundy')+'</section></div>'+
+   '<section class="rl-box rl-safety"><h2>Качество и безопасность</h2>'+keyVal('Органолептика:',[f.organ0,f.organ1,f.organ2,f.organ3].filter(Boolean).join(' · '),'jade')+keyVal('Микробиология:',r.micro,'plum')+keyVal('Контроль:',[kitchenQuality,f.safety,r.safetyBasis].filter(Boolean).join(' · '),'burgundy')+'</section></div>'+
    '<div class="rl-pair rl-facts">'+
-   grid('Пищевая ценность на 100 г',['Продукт','ккал','Б, г','Ж, г','У, г'],nutrition,'rl-nut','<div class="rl-table-note">'+keyVal('Источник КБЖУ:',r.nutritionSource,'jade')+'</div>')+
-   labelGrid('Аллергены',[['Содержит',(d.allergens||[]).join(', ')||'Не указаны; требуется сверка','burgundy'],['Следы',f.traces,'ochre'],['Источник',r.allergenSource,'sapphire']],'rl-all')+'</div>'+
+   grid('Пищевая ценность на 100 г',['Продукт','ккал','Б, г','Ж, г','У, г'],nutrition,'rl-nut','<div class="rl-table-note">'+keyVal('Источник КБЖУ:',r.nutritionSource||nutrientsOrigin?.[1]||'Расчёт по рецептуре и пищевой ценности ингредиентов.','jade')+'</div>')+
+   labelGrid('Аллергены',[['Содержит',allergenList,'burgundy'],['Может содержать следы',declaredTraces,'ochre'],['Источник',r.allergenSource||'Состав ингредиентов.','sapphire']].filter(([,value])=>String(value||'').trim()),'rl-all')+'</div>'+
    '<div class="rl-pair rl-signs">'+nameLine(r.author||f.author,r.authorRole,'Разработал','rl-author')+nameLine(r.approver||f.approver,r.approverRole,'Утверждаю','rl-approver')+'</div>'+
    '<footer><span>Море Суши · ГОСТ 31987-2012, § 5.3 · СанПиН 2.3/2.4.4282-26</span>'+(party?'<span class="rl-party-record"><b>Партия:</b> '+E(party)+'</span>':'')+'</footer></article>';
  }

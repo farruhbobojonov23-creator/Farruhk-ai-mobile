@@ -48,11 +48,16 @@ try{
   await pf.locator('[role=status]').getByText(/1 лист А4/).waitFor();
   await pf.getByRole('button',{name:'Вернуться к редактированию'}).click();
   await p.evaluate(()=>openDoc(docs.find(d=>d.id==='example-dish')));
-  await p.locator('#printQuick37').click();
+  await p.locator('#preview28').click();
   const modal=p.locator('#sapphireDishPreview'),frame=modal.frameLocator('iframe');
   await modal.getByRole('status').getByText(/1 лист А4/).waitFor();
   assert.match(await frame.locator('h1').innerText(),/Филадельфия/);
   assert.deepEqual(await frame.locator('.metric b').allTextContents(),['290 г','8 шт.','296,5 г']);
+  assert.deepEqual(await frame.locator('.basis-100 td').allTextContents(),['На 100 г','207','7,1','8,9','25,2']);
+  assert.deepEqual(await frame.locator('.basis-portion td').allTextContents(),['На порцию (290 г)','600,3','20,59','25,81','73,08']);
+  assert.equal(await frame.getByText('Следы',{exact:true}).count(),0);
+  assert.doesNotMatch(await frame.locator('body').innerText(),/не подтверждены|могут быть неполными/i);
+
   assert.equal(await frame.locator('.box h2').first().evaluate(e=>getComputedStyle(e).textAlign),'center');
   assert.ok(!(await frame.locator('body').innerText()).match(/черновик/i));
   assert.equal(await p.evaluate(()=>localStorage.getItem('mss-demo-v2')),raw,'Viewing old documents must not mutate storage');
