@@ -115,3 +115,42 @@ thead th:first-child{text-align:center}
 .a4-brand-duo{display:inline-block;max-width:100%;box-sizing:border-box;padding:0 1.5mm;border:3px double var(--brand-edge,#315989);border-radius:999px;background:var(--brand-wash,#f3f7fc);line-height:1.15;overflow-wrap:anywhere;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 .a4-brand-duo > .a4-brand-invert{display:inline-block;border-radius:999px;padding:0 .26em .025em;background:var(--brand-fill,#264570);print-color-adjust:exact;-webkit-print-color-adjust:exact}
 .footer-brand .a4-brand-duo{padding:0 .7mm;border-width:2px;line-height:1.1}
+
+/* Ruby on white: three mirrored frames, edition 3 for ready dishes only. */
+.rb-head{--rb-ink:#292122;--rb-muted:#71545a;--rb-accent:#892c40;--rb-rule:#dec6c7;display:grid;gap:1.65mm;color:var(--rb-ink);font-family:Lato,"DejaVu Sans",sans-serif}
+.rb-row{display:grid;grid-template-columns:1fr 1.62fr 1.05fr;gap:1.65mm;align-items:stretch}
+.rb-row>*{min-width:0;display:grid;align-content:center;padding:1.8mm 2.3mm;border:1px solid var(--rb-rule);border-radius:5px;background:#fff}
+.rb-row small,.rb-kicker{display:block;color:var(--rb-muted);font-size:7.8pt;line-height:1.15;font-weight:800}
+.rb-brand{border-left:2.5px solid #943649}
+.rb-brand>span{line-height:1.06;letter-spacing:-.025em;font-size:14pt;font-weight:900}
+.rb-brand>small{margin-top:1mm}
+.rb-kicker{place-content:center;text-align:center;background:#fff8f8;color:#822d40;letter-spacing:.08em;text-transform:uppercase}
+.rb-bottom>*{min-height:16.5mm}
+.rb-name{text-align:center;border-top:2.5px solid #a13a50;background:#fff5f5;padding:1.25mm 3mm 1.55mm}
+.rb-name small{font-size:7.2pt;letter-spacing:.06em;color:#8c3548}
+.rb-name h1{font:900 25pt/1 Lato,"DejaVu Sans",sans-serif;margin:1.35mm 0 0;letter-spacing:-.05em}
+.rb-doc,.rb-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5mm}
+.rb-facts{grid-template-columns:1.22fr .78fr}
+.rb-facts small{font-size:7.2pt}
+.rb-field b{display:block;margin-top:.55mm;font-size:10pt;line-height:1.12;font-variant-numeric:tabular-nums}
+.rb-facts b{font-size:12pt;font-weight:900}
+.rb-facts .rb-field:last-child,.rb-doc .rb-field:last-child{border-left:1px solid #efd9dc;padding-left:1.4mm}
+.rb-cat{text-align:right}
+.rb-facts b,.rb-cat b{color:var(--rb-accent)}
+.rb-summary{align-items:start}
+.rb-summary .in{padding:1.28mm 1.7mm}
+.rb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8mm}
+.rb-grid:not(.rb-stack)>:last-child{grid-column:1/-1}
+.rb-grid.rb-stack{grid-template-columns:1fr;gap:.87mm}
+.rb-tile{min-width:0;border:1px solid var(--line);border-radius:5px;padding:.67mm 1mm;line-height:1.16;background:linear-gradient(155deg,#fff 2%,color-mix(in srgb,var(--wash) 55%,#fff));box-shadow:inset 0 0 0 1px #fffb}
+.rb-tile strong{display:block;color:var(--ink);font-size:7.35pt;line-height:1.08;margin-bottom:.37mm}
+.rb-tile p{color:#203749;font-size:8.2pt;line-height:1.16}
+.rb-stack .rb-tile strong{font-size:8.65pt;padding-bottom:.22mm}
+.rb-stack .rb-tile p{font-size:8.4pt;line-height:1.14}
+.dense .rb-head,.dense .rb-row{gap:1.2mm}
+.dense .rb-row>*{padding-block:1mm}
+.dense .rb-bottom>*{min-height:13mm}
+.dense .rb-name h1{font-size:21pt;margin-top:.8mm}
+.dense .rb-summary .in{padding-block:.9mm}
+.dense .rb-tile{padding-block:.48mm}
+.rb-brand-accent{color:#983e49}

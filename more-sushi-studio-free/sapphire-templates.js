@@ -1,4 +1,4 @@
-/* Exactly two print designs. Stored theme identifiers remain readable for older documents. */
+/* Three A4 designs. Existing document and PF templates keep their previous IDs and layout. */
 (() => {
  'use strict';
  const theme=$('theme'), editor=$('editor'), tiles=$('tiles');
@@ -7,7 +7,8 @@
  const e=(tag,cls,s)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(s!==undefined)n.textContent=s;return n};
  const options=[
   ['dish','Сапфировый паспорт блюда','Готовое блюдо · выход, порции и подача'],
-  ['pf','Сапфировый паспорт ПФ','Полуфабрикат · партия, замеры и выход']
+  ['pf','Сапфировый паспорт ПФ','Полуфабрикат · партия, замеры и выход'],
+  ['ruby','Рубин на белом','Готовое блюдо · три рамки и карточки контроля']
  ];
  const mini='<span class="sapp-mini" aria-hidden="true"><i></i><b></b><div><em></em><em></em><em></em></div><div><span></span><span></span></div><div><span></span><span></span></div><div><em></em><em></em></div></span>';
  function tile([type,title,sub]){
@@ -18,18 +19,28 @@
   b.onclick=()=>{
    picker()?.close();
    if(type==='pf')$('newPf30').click();
-   else{fresh('gold');go('editor');field('title').focus({preventScroll:true});}
+   else{fresh('gold');setDesign(type);go('editor');field('title').focus({preventScroll:true});}
   };
   return b;
  }
  tiles.replaceChildren(...options.map(tile));
  theme.hidden=true;theme.setAttribute('aria-hidden','true');
  for(const id of ['ttkDesign50','ttkDesignQuick50'])if($(id)){$(id).hidden=true;$(id).setAttribute('aria-hidden','true');}
- const badge=e('span','sapp-active-template');theme.after(badge);
- const updateLabel=()=>{badge.textContent=options[type30.value==='pf'?1:0][1]};
+ const badge=e('span','sapp-active-template');
+ const designLabel=e('label','sapp-dish-choice','Шаблон А4');
+ const designSelect=e('select');designSelect.id='sappDishDesign';
+ for(const [value,title] of options.filter(([id])=>id!=='pf')){const o=e('option','',title);o.value=value;designSelect.append(o)}
+ designLabel.append(designSelect);theme.after(badge,designLabel);
+ let design='dish';
+ const setDesign=value=>{design=value==='ruby'?'ruby':'dish';designSelect.value=design};
+ designSelect.onchange=()=>{setDesign(designSelect.value);dirtyMark28()};
+ const updateLabel=()=>{
+  const pf=type30.value==='pf';badge.hidden=!pf;designLabel.hidden=pf;
+  badge.textContent=options[1][1];designSelect.value=design;
+ };
  type30.addEventListener('change',updateLabel);
  const priorGo=go;go=function(...args){const r=priorGo.apply(this,args);updateLabel();return r};
- const sheetLink=new URL('./ready-dish-print.css?v=166',document.baseURI);
+ const sheetLink=new URL('./ready-dish-print.css?v=172',document.baseURI);
  let printCss;
  const css=()=>printCss??=(fetch(sheetLink).then(r=>{if(!r.ok)throw Error('Не удалось загрузить оформление А4.');return r.text()}).catch(err=>{printCss=null;throw err}));
  const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -195,12 +206,42 @@
  function iso(s){return /^\d{4}-\d{2}-\d{2}$/.test(s||'')?s:''}
  let dates=normalizeDates();
  const prevFresh=fresh;
- fresh=function(...args){const r=prevFresh.apply(this,args);dates=normalizeDates();refreshBrandPicker();return r};
+ fresh=function(...args){const r=prevFresh.apply(this,args);dates=normalizeDates();setDesign('dish');refreshBrandPicker();return r};
  const prevOpen=openDoc;
- openDoc=function(d,...args){const r=prevOpen.call(this,d,...args);dates=normalizeDates(d?.sapphireDishDates);refreshBrandPicker();return r};
+ openDoc=function(d,...args){const r=prevOpen.call(this,d,...args);dates=normalizeDates(d?.sapphireDishDates);setDesign(d?.readyDishPrintDesign);refreshBrandPicker();return r};
  const prevGet=get;
- get=function(...args){const d=prevGet.apply(this,args);if(d.docType30!=='pf'&&(dates.developed||dates.approved||docs.find(x=>x.id===d.id)?.sapphireDishDates))d.sapphireDishDates={...dates};return d};
+ get=function(...args){
+  const d=prevGet.apply(this,args);
+  if(d.docType30!=='pf'){
+   if(dates.developed||dates.approved||docs.find(x=>x.id===d.id)?.sapphireDishDates)d.sapphireDishDates={...dates};
+   if(design==='ruby')d.readyDishPrintDesign='ruby';
+  }
+  return d;
+ };
+ const rubyField=(label,value)=>'<div class="rb-field"><small>'+esc(label)+'</small><b>'+value+'</b></div>';
+ function rubyHeader(f,headingBrand,brandColor,output,count,estimated){
+  return '<header class="rb-head"><div class="rb-row">'+
+   '<div class="rb-brand"><span'+brandColor+'>'+headingBrand+'</span><small>'+txt(f.legal)+'</small></div>'+
+   '<div class="rb-kicker">Технико-технологическая карта</div>'+
+   '<div class="rb-doc">'+rubyField('№ ТТК',txt(given(f.code).replace(/^ТТК[-–— ]+(?=[0-9])/iu,'')))+rubyField('Дата ТТК',txt(dateRu(f.date)))+'</div></div>'+
+   '<div class="rb-row rb-bottom"><div class="rb-facts">'+rubyField(estimated?'Расчётный выход':'Выход порции',esc(output).replace(' г','&nbsp;г'))+rubyField('Количество',esc(count).replace(' шт.','&nbsp;шт.'))+'</div>'+
+   '<div class="rb-name"><small>Наименование блюда</small><h1>'+txt(f.title,'Без названия')+'</h1></div>'+
+   '<div class="rb-cat">'+rubyField('Категория',txt(f.category))+'</div></div></header>';
+ }
+ const rubyTile=(label,value,empty='—')=>'<div class="rb-tile"><strong>'+esc(label)+'</strong><p>'+(given(value)?safeDecor(value):esc(empty))+'</p></div>';
+ function rubyStorage(f,confirmed){
+  const life=given(f.life),temp=given(f.temp);
+  const noStorage=/^(?:готов(?:ую|ый|ое) (?:порцию|ролл|блюдо) )?не хранить\.?$/iu.test(life);
+  const terms=noStorage?life:confirmed?[life,/[°][CС]/iu.test(life)?'':temp].filter(Boolean).join(' · '):'';
+  return inner('<div class="rb-grid">'+rubyTile('Отпуск',f.sale)+rubyTile('Срок хранения',terms,'Не утверждён')+
+   rubyTile('Оформление',f.step3)+rubyTile('Упаковка и хранение',f.storage)+rubyTile('Перевозка',f.transport)+'</div>');
+ }
+ function rubySafety(f){
+  return inner('<div class="rb-grid rb-stack">'+rubyTile('Органолептика',[f.organ0,f.organ1,f.organ2,f.organ3].filter(given).join(' · '))+
+   rubyTile('Контроль',kitchenQuality(f.quality))+rubyTile('Безопасность',f.safety,'Контроль по программе предприятия и применимым требованиям ТР ТС 021/2011.')+'</div>');
+ }
  function renderDish(d){
+  const ruby=d.readyDishPrintDesign==='ruby';
   const f=d.fields||{},stamp=d.sapphireDishDates||{},list=(d.rows||[]).filter(x=>x&&(given(x.name)||given(x.gross)||given(x.net)));
   const weights=list.map(r=>val(r.net)),net=weights.length&&weights.every(x=>x!==null)?weights.reduce((a,b)=>a+b,0):null;
   const y=val(f.yield),q=val(f.qty);
@@ -210,11 +251,11 @@
   const warning=d.autoYield27?'Фактический выход проверить взвешиванием.':'';
   const roster=list.length?list.map(x=>markup([txt(x.name),esc(fmt(x.gross)),esc(fmt(x.net))])):[markup(['—','—','—'])];
   const section1=box('Рецептура на порцию','blue',table(['Компонент','Брутто, г','Нетто, г'],roster,[58,21,21]));
-  const section2=box('Применение, сырьё и выход','violet',inner(para('Область применения',f.scope,[f.category,f.legal].filter(Boolean).join(' · ')||'Область применения не указана.')+para('Сырьё и ПФ',f.raw,'Проверять маркировку, сроки, документы и условия приёмки.')+para('Выход',[output,count].filter(x=>x!=='—').join(' / ')+(gapNote||warning?' · '+gapNote+warning:''),'Не указан.')));
+  const section2=box('Применение, сырьё и выход','violet',inner(para('Область применения',f.scope,[f.category,f.legal].filter(Boolean).join(' · ')||'Область применения не указана.')+para('Сырьё и ПФ',f.raw,'Проверять маркировку, сроки, документы и условия приёмки.')+para(ruby&&d.autoYield27?'Расчётный выход':'Выход',[output,count].filter(x=>x!=='—').join(' / ')+(gapNote||warning?' · '+gapNote+warning:''),'Не указан.')));
   const headings=['Подготовка','Приготовление и сборка','Формовка и нарезка','Оформление и отпуск'];
   const blocks=[0,2,1,3].map(i=>'<section class="step '+['blue','green','gold','violet'][i]+'"><h3><i>'+String(i+1)+'</i>'+headings[i]+'</h3><p>'+safeDecor(f['step'+i])+'</p></section>').join('');
-  const keep=box('Подача, реализация и хранение','teal',storagePanel(f));
-  const safety=box('Качество и безопасность','red',inner(para('Органолептика',[f.organ0,f.organ1,f.organ2,f.organ3].filter(given).join(' · '))+para('Контроль',kitchenQuality(f.quality))+para('Безопасность',f.safety,'Контроль по программе предприятия и применимым требованиям ТР ТС 021/2011.')));
+  const keep=box('Подача, реализация и хранение','teal',ruby?rubyStorage(f,d.storageConfirmed===true):storagePanel(f));
+  const safety=box('Качество и безопасность','red',ruby?rubySafety(f):inner(para('Органолептика',[f.organ0,f.organ1,f.organ2,f.organ3].filter(given).join(' · '))+para('Контроль',kitchenQuality(f.quality))+para('Безопасность',f.safety,'Контроль по программе предприятия и применимым требованиям ТР ТС 021/2011.')));
   const values=nutrientKeys.map(k=>f[k]);
   const nutritionRows=[markup(['На 100 г',...values.map(v=>esc(fmt(v)))],'nutri basis-100')];
   if(y!==null&&y>0)nutritionRows.push(markup(['На порцию ('+esc(output)+')',...portion(values,y).map(esc)],'nutri basis-portion'));
@@ -224,11 +265,13 @@
   const brand=brandName(f.brand), duo=f.brandLayout==='duo', brandColor=duo?'':colorAttr(f.brandColor);
   const brandMark=duo?brandDuoMarkup(brandParts(brand,f.brandTail),duoInk(f.brandColor1,'#ffffff'),duoInk(f.brandColor2,'#ff596b')):'';
   const headingBrand=brandMark||(brand==='Море Суши'&&!brandColor?'Море <span>Суши</span>':esc(brand));
-  return '<main class="sheet"><header class="top"><div class="brand"'+brandColor+'>'+headingBrand+'</div><div class="doc"><span>'+txt(f.code)+'</span><span class="pill">Дата ТТК <strong>'+txt(dateRu(f.date))+'</strong></span></div></header>'+
+  const rbBrand=!duo&&!brandColor&&/^суши бери$/iu.test(brand)?'Суши <span class="rb-brand-accent">Бери</span>':headingBrand;
+  const legacyHeader='<header class="top"><div class="brand"'+brandColor+'>'+headingBrand+'</div><div class="doc"><span>'+txt(f.code)+'</span><span class="pill">Дата ТТК <strong>'+txt(dateRu(f.date))+'</strong></span></div></header>'+
    '<section class="hero"><i class="orbit"></i><p class="kicker">ТЕХНИКО-ТЕХНОЛОГИЧЕСКАЯ КАРТА · ГОТОВОЕ БЛЮДО</p><h1>'+txt(f.title,'Без названия')+'</h1><p class="sub">'+txt([f.category,f.legal].filter(given).join(' · '))+'</p></section>'+
-   '<div class="metrics">'+metric('Выход порции',output,'blue')+metric('Количество',count,'green')+metric('Масса закладки',net!==null?ru(net)+' г':'—','violet')+'</div>'+
+   '<div class="metrics">'+metric('Выход порции',output,'blue')+metric('Количество',count,'green')+metric('Масса закладки',net!==null?ru(net)+' г':'—','violet')+'</div>';
+  return '<main class="sheet'+(ruby?' rb-sheet':'')+'">'+(ruby?rubyHeader(f,rbBrand,brandColor,output,count,!!d.autoYield27):legacyHeader)+
    '<div class="pair wide">'+section1+section2+'</div><h2 class="bar blue">Технология и контроль</h2><div class="pair tech">'+blocks+'</div>'+
-   '<div class="pair">'+keep+safety+'</div><div class="pair facts">'+kcal+all+'</div><div class="pair sign">'+sign('Разработал',f.author,stamp.developed,'violet')+sign('Утверждаю',f.approver,stamp.approved,'green')+'</div>'+
+   '<div class="pair'+(ruby?' rb-summary':'')+'">'+keep+safety+'</div><div class="pair facts">'+kcal+all+'</div><div class="pair sign">'+sign('Разработал',f.author,stamp.developed,'violet')+sign('Утверждаю',f.approver,stamp.approved,'green')+'</div>'+
    '<footer class="footer"><span><b class="footer-brand"'+brandColor+'>'+ (brandMark||esc(brand))+'</b> · ГОСТ 31987-2012, разд. 5.3 · СанПиН 2.3/2.4.4282-26</span><span>'+txt(f.code)+' · Лист 1 / 1</span></footer></main>';
  }
  const dlg=e('dialog','data-dialog sapp-print');dlg.id='sapphireDishPreview';dlg.setAttribute('aria-labelledby','sapphireDishTitle');
@@ -259,6 +302,8 @@
   const d=get();
   try{
    const styles=await css();if(run!==revision||!dlg.open)return;
+   const name=options[d.readyDishPrintDesign==='ruby'?2:0][1];
+   heading.textContent='Предпросмотр А4 · '+name;frame.title=name+' · печатный лист А4';
    frame.srcdoc='<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>'+esc(brandName(d.fields?.brand))+' · ТТК готового блюда</title><style>'+styles+'</style></head><body data-sapp-version="'+run+'">'+renderDish(d)+'</body></html>';
   }catch(err){if(run===revision)status.textContent='Не удалось загрузить оформление А4. Закройте окно и попробуйте ещё раз.'}
  }
