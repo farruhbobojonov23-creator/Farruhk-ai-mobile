@@ -40,10 +40,34 @@
   const extra=existing.replace(/реализовать в пределах (?:установленного )?срока годности с соблюдением холодовой цепи[.!]?/giu,'').trim();
   return [coldRelease181,extra].filter(Boolean).join(' ');
  }
- function displaySale181(f,confirmed){
-  return coldRoll181(f.category)?coldSale181(f,confirmed):text179(f.sale);
+ const heated182=category=>/^(?:запеч[её]нные\s+роллы|темпура|горячие\s+роллы|роллы\s+темпура)$/iu.test(text179(category));
+ const gunkan182=category=>/^гунканы$/iu.test(text179(category));
+ const hotRelease182='Отпускать горячим сразу после приготовления.';
+ const hotTransport182='Перевозить в закрытой пищевой таре по установленному режиму. Горячую и охлаждённую продукцию перевозить раздельно.';
+ function profile182(f){
+  if(coldRoll181(f.category))return 'cold';
+  const sale=text179(f.sale);
+  const chilled=/^(?:отпуск(?:ать|ается)?|реализ(?:овать|уется)|пода(?:вать|ётся))\s+(?:[а-яё]+\s+){0,2}(?:охлажд[её]нн|холодн)|^(?:отпуск(?:ать|ается)?|реализ(?:овать|уется)|пода(?:вать|ётся))\s+(?:[а-яё]+\s+){0,2}в охлажд[её]нном виде/iu.test(sale);
+  if(heated182(f.category))return chilled?'cold':'hot';
+  if(gunkan182(f.category))return !chilled&&(/горяч(?:им|ими)\s+(?:сразу|после|под заказ)|^(?:отпускать|подавать)\s+горяч/iu.test(sale)||/запеч[её]нн|темпур/iu.test(text179(f.title)))?'hot':'cold';
+  return '';
  }
- window.readyHandling179=Object.freeze({heading:readyStorageHeading,mode:mode179,repeatsSale:repeatsSale179,packagingOnly:packagingOnly179,componentTemp:componentTemp179,componentStorage:componentStorage179,isCold:coldRoll181,displaySale:displaySale181,coldTransport:coldTransport181,showPack:showPack179,showTransport:showTransport179,missing:missing179});
+ function canShowStorage182(f,confirmed){
+  if(!confirmed||missing179(f,'hall'))return false;
+  if(profile182(f)!=='hot')return true;
+  const temp=text179(f.temp),cond=text179(f.storage);
+  if(!/охлажд|охладить/iu.test(temp+' '+cond)||/горяч/iu.test(text179(f.life)))return false;
+  const values=(temp.match(/[+−-]?\d+(?:[.,]\d+)?/g)||[]).map(x=>Number(x.replace('−','-').replace(',','.')));
+  return values.length>0&&values.every(x=>x>=0&&x<=6)&&!/мармит|хранить в горячем виде/iu.test(cond);
+ }
+ function displaySale181(f,confirmed){
+  const profile=profile182(f);
+  if(profile==='cold')return coldSale181(f,confirmed);
+  if(profile!=='hot')return text179(f.sale);
+  const saved=text179(f.sale),extra=saved.replace(/^отпускать горячим сразу(?: после приготовления)?[.!]?/iu,'').trim();
+  return extra&&/^(?:не |проверьте|проверить|пода(?:вать|ть) отдельно)/iu.test(extra)?hotRelease182+' '+extra:hotRelease182;
+ }
+ window.readyHandling179=Object.freeze({heading:readyStorageHeading,mode:mode179,repeatsSale:repeatsSale179,packagingOnly:packagingOnly179,componentTemp:componentTemp179,componentStorage:componentStorage179,isCold:coldRoll181,profile:profile182,canShowStorage:canShowStorage182,displaySale:displaySale181,coldTransport:coldTransport181,showPack:showPack179,showTransport:showTransport179,missing:missing179});
  const theme=$('theme'), editor=$('editor'), tiles=$('tiles');
  if(!theme||!editor||!tiles)return;
  const picker=()=>document.querySelector('.template-picker48');
@@ -255,9 +279,10 @@
  }
  const rubyTile=(label,value,empty='—')=>'<div class="rb-tile"><strong>'+esc(label)+'</strong><p>'+(given(value)?safeDecor(value):esc(empty))+'</p></div>';
  function rubyStorage(d){
-  const f=d.fields||{},confirmed=d.storageConfirmed===true&&!missing179(f,'hall'), mode=mode179(d.readyDispatchMode179);
+  const f=d.fields||{},confirmed=canShowStorage182(f,d.storageConfirmed===true), mode=mode179(d.readyDispatchMode179);
   const life=given(f.life),noStorage=/^(?:готов(?:ую|ый|ое) (?:порцию|ролл|блюдо) )?не хранить\.?$/iu.test(life);
-  const term=!repeatsSale179(life,f.sale)&&(confirmed||noStorage)?life:'';
+  const printableTerm=!repeatsSale179(life,f.sale)&&(confirmed||noStorage)?life:'';
+  const profile=profile182(f),term=profile==='hot'&&confirmed&&printableTerm&&!noStorage?'Для охлаждённой продукции: '+printableTerm:printableTerm;
   const temp=confirmed&&!noStorage&&!componentTemp179(f.temp)?given(f.temp):'';
   const conditions=confirmed&&!noStorage&&!componentStorage179(f.storage)&&!packagingOnly179(f.storage)?given(f.storage):'';
   const storage=[
@@ -266,8 +291,8 @@
    conditions?para('Условия',conditions):''
   ].filter(Boolean).join('');
   const pack=Object.hasOwn(d,'readyPackaging179')?given(d.readyPackaging179):packagingOnly179(f.storage)?given(f.storage):'';
-  const cold=coldRoll181(f.category);
-  const packaging=showPack179(mode,pack)?pack:'', transport=showTransport179(mode,f.transport)?given(f.transport)||(cold?coldTransport181:''):'';
+  const fallback=profile==='hot'?hotTransport182:profile==='cold'?coldTransport181:'';
+  const packaging=showPack179(mode,pack)?pack:'', transport=showTransport179(mode,f.transport)?given(f.transport)||fallback:'';
   const group=(title,body)=>'<div class="rb-tile rb-handling179"><strong>'+esc(title)+'</strong>'+body+'</div>';
   return inner('<div class="rb-grid rb-stack rb-service179">'+rubyTile('Отпуск',displaySale181(f,confirmed))+
    group('Хранение и срок годности',storage||'<p>—</p>')+

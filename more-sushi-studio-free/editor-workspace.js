@@ -95,11 +95,11 @@
  function syncHandling(){
   if(!handling||!isDish()||!storageView)return;
   for(const [key,alias] of aliases){const value=aliasValue(key);if(document.activeElement!==alias&&alias.value!==value)alias.value=value}
-  if(handling.isCold&&coldPrint){
-   const f=Object.fromEntries(['category','sale','life','temp','storage','transport'].map(k=>[k,field(k).value]));
-   const cold=handling.isCold(f.category), printed=handling.displaySale(f,storageConfirmed);
-   coldPrint.hidden=!cold||printed===f.sale.trim();
-   const label=cold?'В А4: '+printed:'';
+  if(handling.profile&&coldPrint){
+   const f=Object.fromEntries(['title','category','sale','life','temp','storage','transport'].map(k=>[k,field(k).value]));
+   const profile=handling.profile(f), printed=handling.displaySale(f,handling.canShowStorage(f,storageConfirmed));
+   coldPrint.hidden=!profile||printed===f.sale.trim();
+   const label=profile?'В А4: '+printed:'';
    if(coldPrint.textContent!==label)coldPrint.textContent=label;
   }
   const legacyStorage=field('storage').value, legacyTemp=field('temp').value;
