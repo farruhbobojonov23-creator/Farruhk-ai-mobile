@@ -637,3 +637,46 @@ body[data-skin=arctic]:has(#home.active):not(.focus28)>header{background:transpa
  body[data-skin=arctic]:has(#home.active):not(.focus28)>.bottom{border-top-color:#83aec438!important;box-shadow:inset 0 1px 0 #c9e4f31a!important}
 }
 
+
+/* Phone only: secondary windows and nested catalog surfaces use the current Satin theme. */
+@media screen and (max-width:600px), screen and (orientation:landscape) and (max-height:430px) and (pointer:coarse){
+ body[data-skin=arctic] #ingredientDialog42 .pick-row42{
+  background:var(--satin-control)!important;color:var(--satin-text)!important;border-color:var(--satin-line)!important;box-shadow:none;
+ }
+ body[data-skin=arctic] #ingredientDialog42 .pick-row42.selected42{background:#1b405a!important;border-color:#80c8ee!important;box-shadow:inset 0 0 0 1px #80c8ee}
+ body[data-skin=arctic] #ingredientDialog42 .pick-row42.unavailable42{opacity:1;background:var(--satin-inset)!important}
+ body[data-skin=arctic] #ingredientDialog42 .pick-row42.unavailable42 .pick-text42>b{color:var(--satin-soft)!important}
+ body[data-skin=arctic] #ingredientDialog42 :is(.pick-text42 b,.pick-summary42,.picker-hint42){color:var(--satin-text)!important}
+ body[data-skin=arctic] #ingredientDialog42 :is(.pick-text42 small,.pick-empty42){color:var(--satin-soft)!important}
+ body[data-skin=arctic] #ingredientDialog42 #ingredientSearch28::placeholder{color:var(--satin-soft)!important}
+ body[data-skin=arctic] #ingredientDialog42 .pick-text42 small.warn42{color:#ffe0a2!important}
+ body[data-skin=arctic] #ingredientDialog42 .pick-icon42{background:var(--satin-inset);border-color:var(--satin-line);color:#bae6fd}
+ body[data-skin=arctic] #ingredientDialog42 .pick-icon42:has(>img){background:transparent;border-color:transparent}
+ body[data-skin=arctic] #ingredientDialog42 .pick-icon42>svg{filter:brightness(0) invert(.84)}
+ body[data-skin=arctic] #ingredientDialog42 .pick-check42{accent-color:#58b7e5}
+ body[data-skin=arctic] #ingredientDialog42 .production-tabs30 button[aria-pressed=true]{background:var(--satin-active)!important;border-color:#d67a82!important;color:white!important}
+ body[data-skin=arctic] #arcticCloud133 :is(.mssSyncDetail83,.cloud-footer75,.cloud-local133>div:not(.cloud-local-title133),#cloudActions66>.cloud-toggle75){
+  background:var(--satin-panel)!important;border:1px solid var(--satin-line)!important;box-shadow:none!important;color:var(--satin-text)!important;
+ }
+ body[data-skin=arctic] #arcticCloud133 :is(.cloud-info133,.cloud-info133 summary,.cloud-info133 p,.cloud-local-title133,.cloud-local133 small,.cloud-copy75 small,#cloudStatus66){color:var(--satin-soft)!important}
+ body[data-skin=arctic] #arcticCloud133 :is(.cloud-local133 strong,.cloud-copy75 strong){color:var(--satin-text)!important}
+ body[data-skin=arctic] #arcticCloud133 .cloud-footer75>.cloud-icon75{color:#a8ddfa!important}
+ body[data-skin=arctic] :is(#arcticCloud133,#home) :is(.mssCloudLed132,.mssSyncLine83)[data-cloud-led=ok],body[data-skin=arctic] #home .mssSyncLine83[data-sync=ok]{color:#a7f1ce!important}
+ body[data-skin=arctic] :is(#arcticCloud133,#home) .mssCloudLed132[data-cloud-led=warn],body[data-skin=arctic] :is(#arcticCloud133,#home) .mssSyncLine83[data-sync=warn]{color:#ffe0a2!important}
+ body[data-skin=arctic] :is(#arcticCloud133,#home) .mssCloudLed132[data-cloud-led=error],body[data-skin=arctic] :is(#arcticCloud133,#home) .mssSyncLine83[data-sync=error]{color:#ffc3cd!important}
+ body[data-skin=arctic] :is(#arcticCloud133,#home) .mssCloudLed132[data-cloud-led=busy],body[data-skin=arctic] :is(#arcticCloud133,#home) .mssSyncLine83[data-sync=busy]{color:#9adfff!important}
+ body[data-skin=arctic] #arcticCloud133 .mssCloudLed132[data-cloud-led=pending]{color:var(--satin-soft)!important}
+ body[data-skin=arctic] :is(#settingsDialog32,#home .iceCloud29) .cloud-icon75,body[data-skin=arctic] #home .iceCloud29 .iceIcon29{background:var(--satin-inset)!important;border-color:var(--satin-line)!important;color:#bae6fd!important;box-shadow:none!important}
+ body[data-skin=arctic] #library :is(.ttkDrafts19,.ttkDrafts19 .recover28){
+  background:var(--satin-panel)!important;border:1px solid var(--satin-line)!important;color:var(--satin-text)!important;box-shadow:none!important;
+ }
+ body[data-skin=arctic] #library :is(.ttkDrafts19>summary,.ttkDrafts19 .recover28 p){color:var(--satin-soft)!important}
+ body[data-skin=arctic] :is(#library,#ingredients) :is(.table-cell35 small,.ttkInfo19>small,.agxInfo17>small,.table-details35){color:var(--satin-soft)!important}
+ body[data-skin=arctic] #ingredients .table-details35{border-top-color:var(--satin-line)!important}
+ body[data-skin=arctic] :is(#library .ttkRing19,#ingredients .agxProgress)>span{background:var(--satin-inset)!important;color:var(--satin-text)!important}
+ body[data-skin=arctic] #library .ttkRing19{background:conic-gradient(var(--ringColor19) var(--ringPct19),#315470 0)!important}
+ body[data-skin=arctic] #ingredients .agxProgress{background:conic-gradient(var(--agxProgressColor) var(--agxPct),#315470 0)!important}
+ body[data-skin=arctic]:not(.focus28) #ingredients.active{display:flex;flex-direction:column;align-items:stretch}
+ body[data-skin=arctic]:not(.focus28) #ingredients.active>.agxTitle{order:-1;padding:5px 54px 5px 10px!important;min-height:52px!important;display:flex;align-items:center}
+ body[data-skin=arctic]:not(.focus28) #ingredients.active>.workspaceSettings135{inset:4px 4px auto auto;z-index:2}
+}

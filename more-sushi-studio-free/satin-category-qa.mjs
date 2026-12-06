@@ -123,6 +123,27 @@ try{
   await p.locator('#catalogAdd29').click();await visible('.catalog-editor29[open]');
   await p.locator('.catalog-editor29').getByRole('button',{name:'Отмена',exact:true}).click();
   assert.equal(await p.evaluate(()=>JSON.stringify(docs)),fingerprint,'Navigating and viewing styles must not alter saved TTK data');
+  const phone=await p.evaluate(()=>matchMedia('(max-width:600px), (orientation:landscape) and (max-height:430px) and (pointer:coarse)').matches);
+  if(phone){
+   const unset=await p.locator('#ingredients>.workspaceSettings135').evaluate(e=>{
+    const a=e.getBoundingClientRect(),b=document.querySelector('#ingredients>.agxTitle').getBoundingClientRect(),c=document.querySelector('#ingredients #templates32').getBoundingClientRect();
+    return a.top>=b.top&&a.bottom<=b.bottom&&c.top>=a.bottom;
+   });
+   assert.equal(unset,true,'Settings gear must not cover templates on phones');
+   await p.locator('#catalogList29 .table-details35 summary').first().click();
+   assert.equal((await color('#catalogList29 .table-details35 p'))[0],'rgb(191, 216, 233)');
+   await nav('Главная');await p.locator('.iceCloud29 .iceConnect29').click();await visible('#arcticCloud133[open]');
+   assert.match((await color('#arcticCloud133 .mssSyncDetail83'))[2],/rgb\(28, 61, 89\)/);
+   await p.locator('#cloudClose66').click();
+   await p.evaluate(()=>openDoc(docs.find(d=>d.fields.title==='QA Маки')));
+   await p.locator('#rows tr:first-child input[aria-haspopup=dialog]').click();
+   await p.locator('#ingredientDialog42[open] .pick-row42').first().waitFor({state:'visible'});
+   assert.match((await color('#ingredientDialog42 .pick-row42'))[2],/rgb\(36, 68, 95\)/);
+   await p.locator('#ingredientClose28').click();
+   await p.evaluate(()=>{fresh('gold');type30.value='pf';type30.onchange();go('editor');field('title').value='QA черновик';dirtyMark28();flushDraft28();go('library');});
+   await visible('#library .ttkDrafts19');
+   assert.match((await color('#library .ttkDrafts19'))[2],/rgb\(28, 61, 89\)/);
+  }
   assert.deepEqual(errors,[]);
   console.log(viewport.width+' px: 12 category paths, selected rail, template picker, preview shells, photo, filters, editor tabs and read-only data checks passed');
   await px.close();
