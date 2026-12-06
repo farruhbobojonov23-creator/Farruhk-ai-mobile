@@ -141,7 +141,10 @@ export function parseInvoiceOcr(data, extra={}){
  const probable=[],seen=new Set();
  for(const row of [...lines,...src.split(/\n/u)]){
   const s=clean(row),flat=label(s),k=candidateSig(s);
-  if(!s||skip.test(flat)||seen.has(k)||!/[0-9]/u.test(s)||!/\p{L}{3}/u.test(s)||s.length<8||s.length>230)continue;
+  if(!s||skip.test(flat)||seen.has(k)||!/[а-яё]{3}/iu.test(s)||s.length<8||s.length>180)continue;
+  if(/(?:инн|кпп|бик|банке|адрес|покупател|поставщик|плательщик|отправител|получател|договор|товарный раздел|в том числе|прописью|постановлен|правительств|документ|транспортная|штрихкод|наименование|код по океи|код товара|регистрацион)/iu.test(s))continue;
+  const amounts=s.match(/(?<![\p{L}\d])\d+(?:[ ,.]\d{3})*[.,]\d{2}(?!\d)/gu)||[];
+  if(amounts.length<2&&!/\d+(?:[.,]\d+)?\s*(?:кг|шт|уп)\.?(?=[\s|]|$)/iu.test(s))continue;
   if(picked.some(r=>key(flat).includes(key(r.name))))continue;
   seen.add(k);probable.push(s);
   if(probable.length===14)break;

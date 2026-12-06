@@ -1,5 +1,6 @@
 import {clean,key,number,units,money,fmt,localDate,dateLabel,invoiceKey,itemKey,emptyRow,rowData,validate,parseScan,purchases,latestByVendor,vendorChanges,windowFrom} from './journal-core.mjs?v=2';
-import {parseInvoiceOcr, previewCandidate, wipeGrid, deskew, isEastWest} from './scan-table.mjs?v=2';
+import {parseInvoiceOcr, previewCandidate, wipeGrid, deskew, isEastWest} from './scan-table.mjs?v=3';
+import {looksLikeUpd, scanShanhai} from './scan-upd.mjs?v=3';
 const $=id=>document.getElementById(id);
 const elem=(tag,text='',cls='')=>{const x=document.createElement(tag);x.textContent=text;x.className=cls;return x;};
 const byIdb=(req)=>new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
@@ -123,6 +124,7 @@ function redrawRows(){
   const qty=field(cells,'Количество',{value:r.qty,numeric:true}),unit=field(cells,'Единица',{value:r.unit,options:units});
   const sum=field(cells,'Сумма строки, ₽',{value:r.sum,numeric:true}),pack=field(cells,'Вес одной упаковки, кг',{value:r.pack,numeric:true});
   const info=elem('p','','sub');x.append(cells,info);
+  if(r.qtyDerived)x.append(elem('p','Количество рассчитано по цене и сумме. Сверьте его с документом.','sub'));
   if(r.ttnGross)x.append(elem('p','Вес брутто в накладной: '+fmt(r.ttnGross)+' кг. В цену за единицу он не входит.','sub'));
   const confirm=elem('label','','reviewline'),check=elem('input');check.type='checkbox';check.checked=!r.review;
   if(r.review||r.mismatch){
@@ -167,6 +169,7 @@ for(const id of ['camera','file'])$(id).addEventListener('change',e=>{
   $('scanStatus').textContent='Выберите JPEG, PNG или WebP до 18 МБ.';return;
  }
  ++generation;clearPhoto();photo=f;photoUrl=URL.createObjectURL(photo);
+ if($('date').value===localDate())$('date').value='';
  $('preview').src=photoUrl;$('photoName').textContent=photo.name;$('figure').hidden=false;$('readPhoto').hidden=false;$('cropChoice').hidden=false;$('scanCandidates').hidden=true;$('scanCandidates').replaceChildren();
  $('scanStatus').textContent='Фото добавлено. Нажмите «Распознать» или заполните поля вручную.';
 });
@@ -239,14 +242,14 @@ $('readPhoto').onclick=async()=>{
  $('scanStatus').textContent='Загружается распознавание. Фото не отправляется на сервер.';
  const run=async()=>{
   const T=await library(), choice=$('crop').value;
-  const portion=choice==='top72'?.72:choice==='top55'?.55:1;
+  const portion=choice==='top72'?.72:choice==='top55'?.55:choice==='upd'?.65:1;
   const image=await ocrImage(source,portion,choice!=='auto');
   if(!current())return;
   worker=await T.createWorker(['rus','eng'],1,{corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@6.0.0',workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/worker.min.js',
    logger:m=>{if(current()&&m.status==='recognizing text')$('scanStatus').textContent='Распознаю накладную: '+Math.floor(m.progress*100)+'%';}});
   if(!current()){await worker.terminate();worker=null;return;}
   const rec=async input=>(await worker.recognize(input,{}, {text:true,blocks:true})).data;
-  const main=await rec(image);
+  const main=choice==='upd'?{text:'',blocks:[]}:await rec(image);
   if(!current())return;
   let fields=null,got=parseInvoiceOcr(main);
   if(got.ttn&&isEastWest(main)){
@@ -255,7 +258,13 @@ $('readPhoto').onclick=async()=>{
    if(!current())return;
    got=parseInvoiceOcr(main,fields);
   }
-  if(!got.rows.length&&choice==='auto'){
+  if(!got.rows.length&&!got.ttn&&(choice==='upd'||choice==='auto'||looksLikeUpd(main))){
+   $('scanStatus').textContent='Разбираю колонки УПД и сверяю НДС и итог…';
+   const upd=await scanShanhai(worker,source,main.text,current);
+   if(!current())return;
+   if(upd)got={...got,...upd,candidates:upd.rows.length?[]:got.candidates};
+  }
+  if(!got.rows.length&&choice==='auto'&&!/^Шанхай-Торг$/iu.test(got.vendor)){
    $('scanStatus').textContent='Проверяю колонки и убираю линии таблицы…';
    await worker.setParameters({tessedit_pageseg_mode:11,preserve_interword_spaces:'1',tessedit_char_whitelist:''});
    const extra=await rec(await ocrImage(source,.74,true));
@@ -270,7 +279,9 @@ $('readPhoto').onclick=async()=>{
     rows:alt.rows,source:alt.source||got.source,candidates:[...new Set([...alt.candidates,...got.candidates])].slice(0,14)};
   }
   $('rawText').value=got.source;$('ocrDetails').hidden=!got.source;
-  candidateButtons(got.candidates);
+  const rowsSum=got.rows.reduce((n,r)=>n+number(r.sum),0);
+  if(!got.rows.length&&!got.ttn&&!/^Шанхай-Торг$/iu.test(got.vendor))got.date='';
+  candidateButtons(got.rows.length&&Number.isFinite(number(got.expected))&&Math.abs(rowsSum-number(got.expected))<.02?[]:got.candidates);
   for(const k of ['vendor','num','date','expected'])if(got[k]&&(!$(k).value||k==='date'&&$(k).value===localDate()))$(k).value=got[k];
   if(got.rows.length){
    const manual=rows.filter(r=>clean(r.name)||clean(r.qty)||clean(r.sum));
