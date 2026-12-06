@@ -2,7 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#151124">
 <title>FARRUH SUPPLY AI · Журнал поставок</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob:; style-src 'self'; connect-src 'self' https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; base-uri 'none'; object-src 'none'; form-action 'none'">
-<link rel="stylesheet" href="./journal.css?v=5">
+<link rel="stylesheet" href="./journal.css?v=6">
 </head><body>
 <header class="top"><div class="brand"><span class="mark" aria-hidden="true">↗</span><strong>FARRUH <span>SUPPLY AI</span></strong></div><span class="local">На этом устройстве</span></header>
 <main>
@@ -11,11 +11,11 @@
 <div class="stats" id="journalStats"></div>
 <div class="between"><h2>Накладные</h2><label class="compact">Период<select id="journalPeriod"><option value="all">Весь журнал</option><option value="week">Эта неделя</option><option value="month">Этот месяц</option></select></label></div>
 <div id="bills"></div></section>
-<section id="prices" class="screen" hidden><div class="hero"><p class="eyebrow">АНАЛИТИКА ПО НАКЛАДНЫМ</p><h1>Пульс цен</h1><p>Сравнение последних поставок одного поставщика.</p></div>
-<div class="fieldbar"><label>Период<select id="pricePeriod"><option value="week">Эта неделя</option><option value="month">Этот месяц</option><option value="all">За всё время</option></select></label><label>Товар<select id="priceItem"></select></label></div>
-<div class="stats" id="priceStats"></div><div id="pricesList"></div></section>
+<section id="prices" class="screen" hidden><div class="hero"><p class="eyebrow">АНАЛИТИКА ПО НАКЛАДНЫМ</p><h1>Пульс цен</h1><p>Сравнение фактических цен по накладным, с датой каждой поставки.</p></div>
+<div class="fieldbar"><label>Период<select id="pricePeriod"><option value="all">За всё время</option><option value="week">Эта неделя</option><option value="month">Этот месяц</option></select></label><label>Товар<select id="priceItem"></select></label></div>
+<div class="match-bar"><label>Найти товар<input type="search" id="priceSearch" placeholder="Например, Снежный краб"></label><button type="button" id="priceLink">Связать названия</button></div><div class="stats" id="priceStats"></div><div id="pricesList"></div></section>
 <section id="buy" class="screen" hidden><div class="hero"><p class="eyebrow">СЛЕДУЮЩАЯ ЗАКУПКА</p><h1>У кого заказать</h1><p>По последним учтённым накладным. Цену следующей поставки уточняйте.</p></div>
-<div class="fieldbar"><label>Товар<select id="buyItem"></select></label><label id="buyQtyLabel">Сколько нужно<input id="buyQty" inputmode="decimal" value="10"></label></div><div id="buyList"></div></section>
+<div class="fieldbar"><label>Товар<select id="buyItem"></select></label><label id="buyQtyLabel">Сколько нужно<input id="buyQty" inputmode="decimal" value="10"></label></div><div class="match-bar"><label>Найти товар<input type="search" id="buySearch" placeholder="Например, Снежный краб"></label><button type="button" id="buyLink">Связать названия</button></div><div id="buyList"></div></section>
 <p id="appStatus" role="status"></p>
 </main>
 <nav class="bottom" aria-label="Разделы"><button type="button" data-page="journal" aria-current="page"><span>01</span> Приёмка</button><button type="button" data-page="prices"><span>02</span> Цены</button><button type="button" data-page="buy"><span>03</span> Закупка</button></nav>
@@ -35,6 +35,10 @@
 <label>Скопируйте и вставьте весь текст из файла «Саплая».<textarea id="reviewText" rows="5" spellcheck="false" maxlength="160000"></textarea></label>
 <p class="sub">Каждая накладная откроется для сверки. В журнал ничего не добавится, пока вы не нажмёте «Сохранить».</p>
 <button type="button" id="readReview">Показать накладные</button><p id="reviewStatus" class="sub" role="status"></p><div id="reviewList"></div></dialog>
+<dialog id="productLinks" aria-labelledby="linkTitle"><div class="dialog-head"><h2 id="linkTitle">Связать названия</h2><button type="button" id="closeLinks" aria-label="Закрыть связи">✕</button></div>
+<p class="sub">Выбирай только один и тот же товар. Связь влияет на сравнение цен, а исходные накладные не меняются.</p>
+<div class="fieldbar"><label>Первое написание<select id="linkA"></select></label><label>Второе написание<select id="linkB"></select></label></div>
+<button type="button" id="applyLink" class="primary">Это один товар</button><p id="linkStatus" class="sub" role="status"></p><div id="linksList"></div></dialog>
 <dialog id="photoZoom" aria-label="Фото накладной"><button type="button" id="closeZoom">Закрыть фото</button><img id="zoomedPhoto" alt="Фото накладной крупно"></dialog>
-<script type="module" src="./journal.mjs?v=7"></script>
+<script type="module" src="./journal.mjs?v=8"></script>
 </body></html>

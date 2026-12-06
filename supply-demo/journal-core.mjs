@@ -14,11 +14,11 @@ export const fmt=(v)=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:3}).f
 export const localDate=(d=new Date())=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map((x,i)=>String(x).padStart(i?2:4,'0')).join('-');
 export const dateLabel=(v)=>/^\d{4}-\d{2}-\d{2}$/.test(v)?v.split('-').reverse().join('.'):v;
 export const invoiceKey=(d)=>JSON.stringify([key(d.vendor),key(d.num),d.date]);
-export const itemKey=(r)=>JSON.stringify([key(r.name),r.base]);
+export const itemKey=(r)=>r.productKey||JSON.stringify([key(r.name),r.base]);
 export const emptyRow=()=>({name:'',qty:'',unit:'кг',pack:'',packUnit:'',packManual:false,sum:'',review:false});
 export function rowData(r){
  const qty=number(r.qty),sum=Math.round(number(r.sum)*100)/100;
- const inferred=packaged(r.unit)&&r.packUnit==null&&!clean(r.pack)?inferPack(r.name):null;
+ const inferred=packaged(r.unit)&&(r.packUnit==null||r.packManual===false&&!r.packUnit)&&!clean(r.pack)?inferPack(r.name):null;
  const pack=inferred?.size??number(r.pack), chosen=inferred?.unit??(r.packUnit || (r.packUnit==null&&r.unit==='уп'?'кг':''));
  const hasPack=packaged(r.unit)&&pack>0&&packUnits.includes(chosen);
  const base=hasPack?chosen:r.unit, converted=hasPack?qty*pack:qty;

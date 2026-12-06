@@ -24,3 +24,8 @@ dialog{box-sizing:border-box;width:min(790px,96vw);max-height:94dvh;overflow:aut
 .bill li>span:first-child>small{white-space:normal}
 .page-tabs{margin-top:8px}.page-tabs button{font-size:12px;min-height:35px;padding:4px 9px}.page-tabs button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
 .saved-pages{display:grid;gap:7px;margin-top:8px}.saved-pages img{max-width:100%;min-width:0;object-fit:contain}
+.match-bar{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:8px;align-items:end;margin:0 0 10px}
+.match-bar button{font-size:12px;padding-inline:9px;white-space:nowrap}
+.match-result{border-color:var(--accent)}
+#productLinks .fieldbar{margin-top:10px}
+#productLinks #linkStatus{margin-block:7px}

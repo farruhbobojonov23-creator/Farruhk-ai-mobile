@@ -1,4 +1,4 @@
-import {clean,key,number,units,money,fmt,localDate,dateLabel,invoiceKey,itemKey,emptyRow,rowData,validate,parseScan,purchases,latestByVendor,vendorChanges,windowFrom} from './journal-core.mjs?v=5';
+import {clean,key,number,units,money,fmt,localDate,dateLabel,invoiceKey,itemKey,emptyRow,rowData,validate,parseScan,purchases,latestByVendor,vendorChanges,windowFrom} from './journal-core.mjs?v=6';
 import {parseInvoiceOcr, previewCandidate, wipeGrid, deskew, isEastWest} from './scan-table.mjs?v=6';
 import {looksLikeUpd, scanShanhai} from './scan-upd.mjs?v=6';
 import {packUnits,packaged,inferPack} from './pack-units.mjs?v=3';
@@ -9,6 +9,7 @@ import {scanAlidiPages} from './scan-alidi.mjs?v=1';
 import {scanShanghaiV2} from './scan-shanghai-v2.mjs?v=1';
 import {scanMarr} from './scan-marr.mjs?v=1';
 import {scanStandardV2} from './scan-standard-v2.mjs?v=1';
+import {productGraph,validLinks,productCompare} from './product-match.mjs?v=1';
 const $=id=>document.getElementById(id);
 const elem=(tag,text='',cls='')=>{const x=document.createElement(tag);x.textContent=text;x.className=cls;return x;};
 const byIdb=(req)=>new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
@@ -22,7 +23,10 @@ const dbReady=new Promise((resolve,reject)=>{
 const getData=async()=>byIdb((await dbReady).transaction('invoices').objectStore('invoices').getAll());
 let cache=[],rows=[],photos=[],pageIndex=0,photoUrl='',generation=0,scanning=false,saving=false,ocrLib,activePage='journal';
 let pagesUnverified=false,lastScanHeader={},hideReliable=false,batchEligible=false;
-const full=()=>purchases(cache);
+const LINK_STORE='farruh-supply-product-links-v1';
+let links=[];try{links=validLinks(JSON.parse(localStorage.getItem(LINK_STORE)||'[]'));}catch{}
+function graph(){return productGraph(purchases(cache),links);}
+const full=()=>graph().rows(purchases(cache));
 const points=['journal','prices','buy'];
 const report=(msg)=>{$('appStatus').textContent=msg;};
 const state=(msg)=>{$('formStatus').textContent=msg;};
@@ -72,12 +76,19 @@ function refreshSuggestions(){
  const vendors=[...new Set(cache.map(d=>d.vendor))].sort((a,b)=>a.localeCompare(b,'ru'));
  $('vendors').replaceChildren();
  for(const v of vendors)option($('vendors'),v,v);
- const names=new Map(full().map(r=>[itemKey(r),r.name+' · ₽/'+r.base]));
- for(const id of ['priceItem','buyItem']){
-  const sel=$(id),old=sel.value;sel.replaceChildren();
-  if(!names.size)option(sel,'','Нет сохранённых товаров');
-  for(const [id,txt] of [...names].sort((a,b)=>a[1].localeCompare(b[1],'ru')))option(sel,id,txt);
-  if(names.has(old))sel.value=old;
+ const g=graph(),all=purchases(cache);
+ for(const tuple of [['priceItem','priceSearch'],['buyItem','buySearch']]){
+  const [id,search]=tuple,sel=$(id),old=g.root(sel.value),q=key($(search)?.value||'');
+  const shown=new Set();
+  for(const r of g.rows(all)){
+   const p=g.products.get(r.productKey);
+   if(!q||key(p.label).includes(q)||key(r.name).includes(q))shown.add(r.productKey);
+  }
+  const names=[...shown].map(id=>g.products.get(id)).sort((a,b)=>a.label.localeCompare(b.label,'ru'));
+  sel.replaceChildren();
+  if(!names.length)option(sel,'',q?'Нет совпадений':'Нет сохранённых товаров');
+  for(const p of names)option(sel,p.id,p.label+' · ₽/'+p.base);
+  if(shown.has(old))sel.value=old;
  }
 }
 async function viewPhoto(id,host,b){
@@ -116,20 +127,27 @@ function paintJournal(){
 }
 function paintPrices(){
  const out=$('pricesList'),stats=$('priceStats'),which=$('priceItem').value,period=$('pricePeriod').value;
- const rows=purchases(currentPeriod(period)).filter(r=>itemKey(r)===which);
+ const rows=graph().rows(purchases(currentPeriod(period))).filter(r=>itemKey(r)===which);
  out.replaceChildren();stats.replaceChildren();
- if(!rows.length){out.append(card('Нет данных за этот период','Выберите другой период или добавьте накладную.'));return;}
+ if(!rows.length){out.append(card('Нет данных','Проверьте период, название товара и сохранённые накладные.'));return;}
  const qty=rows.reduce((n,r)=>n+r.converted,0),sum=rows.reduce((n,r)=>n+r.sum,0);
  stat(stats,'Куплено',fmt(qty)+' '+rows[0].base);stat(stats,'Потрачено',money(sum));stat(stats,'Средняя',money(sum/qty)+'/'+rows[0].base);
+ const vendors=latestByVendor(rows,which),comparison=productCompare(vendors);
+ if(comparison)out.append(compareCard(comparison));
+ for(const r of vendors)out.append(card(r.vendor+' · '+money(r.price)+'/'+r.base,dateLabel(r.date)+' · № '+r.docs.join(', ')));
  const changes=vendorChanges(rows,which);
- if(!changes.length)out.append(card('Нужны две поставки от одного поставщика','Пока показываем суммы и последние фактические цены, без выдуманной динамики.'));
+ if(!changes.length&&vendors.length===1)out.append(card('Пока один поставщик','Если товар уже есть под другим названием, свяжите написания.'));
  for(const x of changes){
   const pct=x.pct===null?'':(x.pct>0?'+':'')+fmt(x.pct)+'%';
   const node=card(x.vendor+(pct?' · '+pct:''),money(x.earlier)+' → '+money(x.latest)+' за '+rows[0].base);
   node.append(elem('p',dateLabel(x.prevDate)+' → '+dateLabel(x.lastDate),'sub'));
   out.append(node);
  }
- for(const r of latestByVendor(rows,which))out.append(card(r.vendor+' · '+money(r.price)+'/'+r.base,dateLabel(r.date)+' · № '+r.docs.join(', ')));
+
+}
+function compareCard(c){
+ return card(c.gap>0?'Разница: '+money(c.gap)+'/'+c.unit:'Последние цены одинаковые',
+  c.gap>0?'По накладным дешевле у «'+c.a.vendor+'». Сравниваются последние сохранённые цены.':'Сравниваются последние сохранённые цены.','card match-result');
 }
 function paintBuy(){
  const out=$('buyList'),which=$('buyItem').value,qty=number($('buyQty').value);
@@ -143,8 +161,8 @@ function paintBuy(){
   const cost=elem('div','','metric-line');
   cost.append(elem('span',money(r.price)+'/'+r.base),elem('b',money(r.price*qty),'price'));x.append(cost);out.append(x);
  });
- if(vendors.length>1)out.prepend(card('Разница с ближайшим вариантом: '+money((vendors[1].price-vendors[0].price)*qty),'За '+fmt(qty)+' '+vendors[0].base+' без доставки и минимального заказа.'));
- else out.prepend(card('Пока один поставщик','После второй сопоставимой закупки здесь появится сравнение.'));
+ if(vendors.length>1){const c=productCompare(vendors);out.prepend(compareCard(c),card('На объём '+fmt(qty)+' '+c.unit+': разница '+money(c.gap*qty),'Без доставки и минимального заказа.'));}
+ else out.prepend(card('Пока один поставщик','Добавьте вторую накладную или свяжите написания одного товара.'));
 }
 function paint(){refreshSuggestions();paintJournal();paintPrices();paintBuy();}
 function switchPage(k){
@@ -155,6 +173,47 @@ function switchPage(k){
 }
 for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>switchPage(b.dataset.page);
 $('journalPeriod').onchange=paintJournal;$('pricePeriod').onchange=$('priceItem').onchange=paintPrices;$('buyItem').onchange=$('buyQty').oninput=paintBuy;
+
+for(const [id,fn] of [['priceSearch',paintPrices],['buySearch',paintBuy]]){
+ $(id)?.addEventListener('input',()=>{refreshSuggestions();fn();});
+}
+const linkModal=$('productLinks');
+function linkOptions(first){
+ const g=graph(),selA=$('linkA'),selB=$('linkB');
+ const entries=[...g.products.values()].sort((a,b)=>a.label.localeCompare(b.label,'ru'));
+ const label=p=>p.label+' · '+p.base+' · '+[...p.vendors].join(', ');
+ selA.replaceChildren();option(selA,'','Выберите товар');for(const p of entries)option(selA,p.id,label(p));
+ if(g.products.has(first))selA.value=first;
+ const p=g.products.get(selA.value);selB.replaceChildren();option(selB,'','Выберите написание');
+ if(p)for(const q of entries){if(q.base===p.base&&g.root(q.id)!==g.root(p.id))option(selB,q.id,label(q));}
+ const list=$('linksList');list.replaceChildren();
+ for(const l of links){
+  const a=g.products.get(l.a),b=g.products.get(l.b);if(!a||!b)continue;
+  const line=card('',a.label+' ↔ '+b.label);
+  line.append(button('Удалить связь',()=>{
+   if(saveLinks(links.filter(x=>x!==l))){linkOptions(selA.value);$('linkStatus').textContent='Связь удалена.';paint();}
+  }));list.append(line);
+ }
+ $('applyLink').disabled=!p||selB.options.length<2;
+}
+function saveLinks(next){
+ try{localStorage.setItem(LINK_STORE,JSON.stringify(next));links=next;return true;}
+ catch{$('linkStatus').textContent='Не удалось сохранить связь на устройстве.';return false;}
+}
+if(linkModal){
+ const open=id=>{$('linkStatus').textContent='';linkOptions($(id).value);linkModal.showModal();};
+ $('priceLink').onclick=()=>open('priceItem');$('buyLink').onclick=()=>open('buyItem');
+ $('closeLinks').onclick=()=>linkModal.close();
+ $('linkA').onchange=()=>linkOptions($('linkA').value);
+ $('applyLink').onclick=()=>{
+  const g=graph(),a=g.products.get($('linkA').value),b=g.products.get($('linkB').value);
+  if(!a||!b||a.base!==b.base||g.root(a.id)===g.root(b.id)){$('linkStatus').textContent='Выберите два разных написания с одинаковой единицей цены.';return;}
+  if(links.length>=400){$('linkStatus').textContent='Достигнут предел сохранённых связей.';return;}
+  if(saveLinks([...links,{a:a.id,b:b.id}])){
+   linkOptions(a.id);$('linkStatus').textContent='Связано. Теперь цены сравниваются вместе.';paint();
+  }
+ };
+}
 
 function field(host,name,opt={}){
  const label=elem('label',name);const input=opt.options?elem('select'):elem(opt.multiline?'textarea':'input');
