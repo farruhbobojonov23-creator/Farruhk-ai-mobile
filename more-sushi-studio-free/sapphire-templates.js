@@ -1,4 +1,4 @@
-/* Three A4 designs. Existing document and PF templates keep their previous IDs and layout. */
+/* Three A4 designs. Ruby on White is the standard for new ready dishes and the default for legacy rolls. */
 (() => {
  'use strict';
  const theme=$('theme'), editor=$('editor'), tiles=$('tiles');
@@ -8,7 +8,7 @@
  const options=[
   ['dish','Сапфировый паспорт блюда','Готовое блюдо · выход, порции и подача'],
   ['pf','Сапфировый паспорт ПФ','Полуфабрикат · партия, замеры и выход'],
-  ['ruby','Рубин на белом','Готовое блюдо · три рамки и карточки контроля']
+  ['ruby','Рубин на белом','Готовое блюдо · шаблон по умолчанию']
  ];
  const mini='<span class="sapp-mini" aria-hidden="true"><i></i><b></b><div><em></em><em></em><em></em></div><div><span></span><span></span></div><div><span></span><span></span></div><div><em></em><em></em></div></span>';
  function tile([type,title,sub]){
@@ -31,7 +31,22 @@
  const designSelect=e('select');designSelect.id='sappDishDesign';
  for(const [value,title] of options.filter(([id])=>id!=='pf')){const o=e('option','',title);o.value=value;designSelect.append(o)}
  designLabel.append(designSelect);theme.after(badge,designLabel);
- let design='dish';
+ // Resolve older rolls centrally; never bulk-edit cloud records or recipe data.
+ const defaultDishDesign='ruby';
+ const isRoll=d=>{
+  const f=d?.fields||{};
+  const category=String(f.category||'').trim().toLowerCase().replace(/ё/g,'е');
+  const title=String(f.title||'').trim().toLowerCase().replace(/ё/g,'е');
+  return /(?:^|[^а-я])(?:ролл(?:а|ы|ов)?|маки)(?:[^а-я]|$)/iu.test(category) ||
+   /^(?:темпура|запеченные|холодные)$/u.test(category) ||
+   /(?:^|[^а-я])(?:ролл(?:а|ы|ов)?|маки)(?:[^а-я]|$)/iu.test(title);
+ };
+ const existingDesign=d=>{
+  if(d?.docType30==='pf')return 'dish';
+  if(d?.readyDishPrintDesign==='ruby'||d?.readyDishPrintDesign==='dish')return d.readyDishPrintDesign;
+  return isRoll(d)?defaultDishDesign:'dish';
+ };
+ let design=defaultDishDesign;
  const setDesign=value=>{design=value==='ruby'?'ruby':'dish';designSelect.value=design};
  designSelect.onchange=()=>{setDesign(designSelect.value);dirtyMark28()};
  const updateLabel=()=>{
@@ -206,15 +221,15 @@
  function iso(s){return /^\d{4}-\d{2}-\d{2}$/.test(s||'')?s:''}
  let dates=normalizeDates();
  const prevFresh=fresh;
- fresh=function(...args){const r=prevFresh.apply(this,args);dates=normalizeDates();setDesign('dish');refreshBrandPicker();return r};
+ fresh=function(...args){const r=prevFresh.apply(this,args);dates=normalizeDates();setDesign(defaultDishDesign);refreshBrandPicker();return r};
  const prevOpen=openDoc;
- openDoc=function(d,...args){const r=prevOpen.call(this,d,...args);dates=normalizeDates(d?.sapphireDishDates);setDesign(d?.readyDishPrintDesign);refreshBrandPicker();return r};
+ openDoc=function(d,...args){const r=prevOpen.call(this,d,...args);dates=normalizeDates(d?.sapphireDishDates);setDesign(existingDesign(d));refreshBrandPicker();return r};
  const prevGet=get;
  get=function(...args){
   const d=prevGet.apply(this,args);
   if(d.docType30!=='pf'){
    if(dates.developed||dates.approved||docs.find(x=>x.id===d.id)?.sapphireDishDates)d.sapphireDishDates={...dates};
-   if(design==='ruby')d.readyDishPrintDesign='ruby';
+   d.readyDishPrintDesign=design;
   }
   return d;
  };
