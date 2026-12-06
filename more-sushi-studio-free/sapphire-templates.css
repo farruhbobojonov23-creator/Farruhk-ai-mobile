@@ -104,3 +104,10 @@ dialog.sapp-print h2{margin:0 0 4px;color:#f4fbff!important;font-size:18px}
 #editor .sapp-nutrient-portion .nutrient-grid :is(th,td){font-size:clamp(9px,2.4vw,12px);padding:4px 2px;text-align:center;line-height:1.2;overflow-wrap:anywhere}
 #editor .sapp-nutrient-portion .nutrient-grid th small{display:block;font-size:.8em;margin-top:1px}
 #editor .sapp-nutrient-portion .nutrient-grid td{font-weight:750}
+
+.sapp-brand-dialog{width:min(420px,94vw)}
+.sapp-brand-dialog #sappBrandName{display:block;width:100%;margin:5px 0 8px;padding:8px;font-size:16px}
+.sapp-brand-controls{display:flex;align-items:center;justify-content:flex-start;gap:6px;flex-wrap:wrap;padding:3px 0 10px;color:#274967;font:600 12px/1.2 system-ui,sans-serif}
+.sapp-brand-controls input[type=color]{width:38px!important;min-width:34px!important;height:28px!important;min-height:28px!important;padding:2px!important;cursor:pointer}
+.sapp-brand-reset{color:#295580;background:#e8f2fc;padding:5px 7px;border-radius:5px;font-size:11px}
+.sapp-brand-reset:disabled{opacity:.52;cursor:default}

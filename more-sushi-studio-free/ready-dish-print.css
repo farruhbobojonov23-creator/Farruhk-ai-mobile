@@ -6,9 +6,9 @@ body{font:10.7pt/1.27 Lato,"DejaVu Sans",sans-serif;color:#172539}
 .sheet{width:210mm;min-height:287mm;padding:9mm 10mm 8mm;display:flex;flex-direction:column;gap:2mm;background:#fff;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 h1,h2,h3,p{margin:0} b,strong{font-weight:800}
 .top{display:flex;justify-content:space-between;align-items:center}
-.brand{font-size:19pt;font-weight:900;letter-spacing:-.025em;color:#172032}
+.brand{min-width:0;overflow-wrap:anywhere;font-size:19pt;font-weight:900;letter-spacing:-.025em;color:#172032}
 .brand span{color:#225487}
-.doc{font-size:9.5pt;color:#304761;font-weight:800;display:flex;align-items:center;gap:2mm}
+.doc{flex:none;font-size:9.5pt;color:#304761;font-weight:800;display:flex;align-items:center;gap:2mm}
 .pill{padding:1mm 2.2mm;border:1px solid #567394;border-radius:20px;white-space:nowrap}
 .hero{position:relative;isolation:isolate;overflow:hidden;min-height:25mm;padding:3mm 5mm;border:1.3px solid #486b9b;border-radius:13px;background:#edf3ff;color:#122d56}
 .hero:before,.hero:after,.orbit{content:"";position:absolute;inset:auto -29mm -36mm auto;width:77mm;height:77mm;border:1px solid #7093bd88;border-radius:50%;z-index:-1}

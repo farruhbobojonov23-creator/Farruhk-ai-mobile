@@ -44,8 +44,20 @@ try{
   assert.equal(await p.locator('.ruby-pf-toggle').isVisible(),false);
   const raw=await p.evaluate(()=>localStorage.getItem('mss-demo-v2'));
   await p.evaluate(()=>openDoc(docs.find(d=>d.id==='example-pf')));
+  await p.locator('details.pro-fold32 > summary').filter({hasText:'Настройки документа'}).click();
+  await p.getByRole('button',{name:'Бренд',exact:true}).click();
+  await p.getByLabel('Название бренда',{exact:true}).fill('Суши Бери');
+  await p.getByLabel('Цвет бренда',{exact:true}).fill('#811f43');
+  await p.locator('#sappBrandDialog').getByRole('button',{name:'Готово',exact:true}).click();
+
   await p.locator('#preview28').click();const pf=p.locator('#rubyPfPreview');
   await pf.locator('[role=status]').getByText(/1 лист А4/).waitFor();
+  const pfFrame=pf.frameLocator('iframe');
+  for(const sel of ['.rl-brand','.rl-footer-brand']){
+   assert.equal(await pfFrame.locator(sel).innerText(),'Суши Бери');
+   assert.equal(await pfFrame.locator(sel).evaluate(e=>getComputedStyle(e).color),'rgb(129, 31, 67)');
+  }
+
   await pf.getByRole('button',{name:'Вернуться к редактированию'}).click();
   await p.evaluate(()=>openDoc(docs.find(d=>d.id==='example-dish')));
   await p.locator('#preview28').click();
@@ -68,6 +80,9 @@ try{
   assert.doesNotMatch(await frame.locator('body').innerText(),/не подтверждены|могут быть неполными/i);
 
   assert.equal(await frame.locator('.box h2').first().evaluate(e=>getComputedStyle(e).textAlign),'center');
+  assert.equal(await frame.locator('.brand').innerText(),'Море Суши');
+  assert.equal(await frame.locator('.brand span').count(),1);
+
   assert.ok(!(await frame.locator('body').innerText()).match(/черновик/i));
   assert.equal(await p.evaluate(()=>localStorage.getItem('mss-demo-v2')),raw,'Viewing old documents must not mutate storage');
   await modal.getByText('Даты документа и подписей',{exact:true}).click();
@@ -76,10 +91,23 @@ try{
   await modal.getByLabel('Дата утверждения',{exact:true}).fill('2026-12-07');
   await frame.getByText('07.12.2026',{exact:true}).waitFor();
   await modal.getByRole('button',{name:'Вернуться к редактированию'}).click();
+  const fold=p.locator('details.pro-fold32').filter({hasText:'Настройки документа'});
+  if(await fold.getAttribute('open')===null)await fold.locator('summary').click();
+  await p.getByRole('button',{name:'Бренд',exact:true}).click();
+  await p.getByLabel('Название бренда',{exact:true}).fill('Фаррух <Шеф>');
+  await p.getByLabel('Цвет бренда',{exact:true}).fill('#18675c');
+  await p.locator('#sappBrandDialog').getByRole('button',{name:'Готово',exact:true}).click();
   await p.evaluate(()=>save());
+  assert.equal(await p.evaluate(()=>docs.find(d=>d.id==='example-dish').fields.brandColor),'#18675c');
+  assert.equal(await p.evaluate(()=>docs.find(d=>d.id==='example-dish').fields.brand),'Фаррух <Шеф>');
   assert.equal(await p.evaluate(()=>docs.find(d=>d.id==='example-dish').sapphireDishDates.approved),'2026-12-07');
   await p.evaluate(()=>openDoc(docs.find(d=>d.id==='example-dish')));
   await p.locator('#preview28').click();await frame.getByText('07.12.2026',{exact:true}).waitFor();
+  for(const sel of ['.brand','.footer-brand']){
+   assert.equal(await frame.locator(sel).innerText(),'Фаррух <Шеф>');
+   assert.equal(await frame.locator(sel).evaluate(e=>getComputedStyle(e).color),'rgb(24, 103, 92)');
+  }
+
   if(process.env.MSS_SAPPHIRE_SCREEN&&viewport.width===1180){
    const contextId=await p.evaluate(()=>document.querySelector('#sapphireDishPreview iframe').contentDocument.body.dataset.sappVersion);
    assert.ok(contextId);
@@ -90,10 +118,16 @@ try{
    const ab=await target.pdf({path:process.env.MSS_SAPPHIRE_SCREEN+'/sapphire-production-test.pdf',preferCSSPageSize:true,printBackground:true});
    assert.ok(ab.length>5000);await target.close();
   }
+  await modal.getByRole('button',{name:'Вернуться к редактированию'}).click();
+  if(await fold.getAttribute('open')===null)await fold.locator('summary').click();
+  await p.getByRole('button',{name:'Бренд',exact:true}).click();
+  await p.getByRole('button',{name:'Сбросить цвет бренда',exact:true}).click();
+  await p.locator('#sappBrandDialog').getByRole('button',{name:'Готово',exact:true}).click();
+  assert.equal(await p.locator('[data-f=brandColor]').evaluate(e=>e.value),'');
+  assert.equal(await p.locator('#brandname').inputValue(),'Фаррух <Шеф>');
   assert.deepEqual(legacy,[]);assert.deepEqual(errors,[]);
   console.log(viewport,'OK');
   if(extra.length&&viewport.width===1180){
-   await modal.getByRole('button',{name:'Вернуться к редактированию'}).click();
    const tall=[],modeCounts={};
    for(const d of extra){
     if(d.docType30==='pf')continue;
