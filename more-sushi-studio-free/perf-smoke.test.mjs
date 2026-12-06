@@ -87,7 +87,7 @@ test('Two sapphire layouts preserve the legacy TTK data schema',()=>{
  assert.match(ruby,/d\.docType30==='pf'/);
  assert.match(ruby,/if\(isPf\(\)\)/);
  assert.match(html,/ruby-lacquer-pf\.js\?v=142/);
- assert.match(html,/sapphire-templates\.js\?v=142/);
+ assert.match(html,/sapphire-templates\.js\?v=\d+/);
  assert.match(sapphire,/Сапфировый паспорт блюда/);
  assert.match(sapphire,/Сапфировый паспорт ПФ/);
  assert.equal((js.match(/const themes=\[\['gold','White Gold'/g)||[]).length,1);

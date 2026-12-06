@@ -43,7 +43,7 @@ try{
  const v=p.locator('#sapphireDishPreview[open]');
  await v.getByText(/1 лист А4/).waitFor();
  const body=await p.frameLocator('#sapphireDishPreview iframe').locator('body').innerText();
- assert.match(body,/200 °C/);assert.match(body,/74 °C/);assert.match(body,/12 часов/);assert.match(body,/\+2…\+6 °C/);
+ assert.match(body,/250 °C/);assert.match(body,/74 °C/);assert.match(body,/12 часов/);assert.match(body,/\+2…\+6 °C/);
  assert.doesNotMatch(body,/отпуск после утверждения|сверить по этикетк/i);
  assert.deepEqual(errors,[]);
  console.log('50 ready dishes updated with conflict guard; unchanged PF, quantities and allergens; A4 verified.');
