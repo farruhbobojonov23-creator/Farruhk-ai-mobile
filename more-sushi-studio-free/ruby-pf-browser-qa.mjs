@@ -48,6 +48,25 @@ try{
  for(const group of ['Документ и партия','Технология и фактические замеры','Выход и применение','Подписи на А4']){
   await panel.getByText(group,{exact:true}).click();
  }
+ // Touch gestures, not locator auto-scroll: the open PF cards must use the editor scroll area.
+ const scroll=p.locator('#editor .editor-scroll41');
+ await scroll.evaluate(el=>{el.scrollTop=0;});
+ const bounds=await scroll.boundingBox();
+ const topBar=await p.locator('#editor .editor-bar32').boundingBox();
+ assert.ok(bounds && bounds.height > 180,'Expanded PF cards must not squash the editor scroll viewport');
+ const cdp=await context.newCDPSession(p);
+ const x=Math.round(bounds.x+Math.min(bounds.width-18,24));
+ const start=Math.round(bounds.y+Math.min(bounds.height-15,370));
+ const end=Math.round(bounds.y+35);
+ assert.ok(start-end>80,'Enough visible room for a phone swipe');
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y:start}]});
+ for(let i=1;i<=12;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:Math.round(start+(end-start)*i/12)}]});
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ await p.waitForFunction(()=>document.querySelector('#editor .editor-scroll41').scrollTop>65,null,{timeout:3500});
+ const barAfter=await p.locator('#editor .editor-bar32').boundingBox();
+ assert.ok(Math.abs(barAfter.y-topBar.y)<2,'Main action bar remains visible and stationary');
+ assert.equal(await panel.evaluate(el=>el.parentElement.classList.contains('editor-scroll41')),true);
+ await cdp.detach();
  const fields=[
   ['Предприятие, цех или филиал','QA Площадка'],
   ['Номер партии','P-31'],

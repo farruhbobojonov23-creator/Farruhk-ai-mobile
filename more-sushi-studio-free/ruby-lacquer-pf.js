@@ -1,8 +1,8 @@
 /* Ruby Lacquer PF: independent print layout and supplemental fields for PF only. */
 (() => {
  'use strict';
- const KEY='rubyLacquerPf', ed=$('editor'), paper=$('paper'), tabs=$('editorTabs34');
- if(!ed||!paper||!tabs) return;
+ const KEY='rubyLacquerPf', ed=$('editor'), paper=$('paper'), scroll=ed?.querySelector('.editor-scroll41');
+ if(!ed||!paper||!scroll) return;
  const make=(tag,cls,label)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(label)e.textContent=label;return e};
  const addStyle=css=>{const s=make('style');s.textContent=css;document.head.append(s)};
  const spell={
@@ -42,7 +42,8 @@
  heading.append(make('small','','МОРЕ СУШИ  /  ПОЛУФАБРИКАТЫ'),make('strong','','Ruby Lacquer PF'),make('span','','Заполняйте карточки здесь, поля попадут в предпросмотр А4.'));
  const toggle=make('button','ruby-pf-toggle','');toggle.type='button';
  top.append(heading,toggle);panel.append(top);
- const areas=make('div','ruby-pf-cards');panel.append(areas);tabs.after(panel);
+ // Keep expanded PF sections inside the editor's scrolling area, below the fixed action bar and tabs.
+ const areas=make('div','ruby-pf-cards');panel.append(areas);scroll.prepend(panel);
  const editors=new Map();
  function input(host,title,placeholder,value,change,opt={}){
   const label=make('label','ruby-pf-label'),caption=make('span','',title);
@@ -235,7 +236,7 @@
  .ruby-pf-card summary{cursor:pointer;padding:9px 11px;background:linear-gradient(135deg,#fff8f8,#f8e7ed);color:#731e41}.ruby-pf-card summary strong{font-size:13px}.ruby-pf-card summary span{display:inline;padding-left:9px;color:#6b4655;font-size:10.5px}
  .ruby-pf-card-body,.ruby-pf-stage{padding:8px}.ruby-pf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.ruby-pf-label{display:grid;gap:2px;font-size:11px;font-weight:650;color:#5d2740;min-width:0}
  .ruby-pf-label input,.ruby-pf-label textarea{border:1px solid #ead0d9;background:#fff;border-radius:7px;padding:7px 8px;width:100%;min-width:0;color:#422237;font-size:13px}
- .ruby-pf-label textarea{resize:vertical}.ruby-pf-label input:focus-visible,.ruby-pf-label textarea:focus-visible{outline:2px solid #a93c66}
+ .ruby-pf-label textarea{resize:vertical}.ruby-pf-label input,.ruby-pf-label textarea{scroll-margin-block:14px 28px}.ruby-pf-label input:focus-visible,.ruby-pf-label textarea:focus-visible{outline:2px solid #a93c66}
  .ruby-pf-stagebar{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.ruby-pf-stage{margin-bottom:6px}.ruby-pf-note{font-size:11px;margin:0 0 7px;color:#624658}
  #editor.ruby-pf-editor #paper .block{border:1px solid #e4c2cc!important;border-radius:10px!important;box-shadow:0 4px 15px #77133913}
  #editor.ruby-pf-editor #paper .block>h3{background:linear-gradient(120deg,#7f2146,#a73961)!important;color:#fff7fa!important}
@@ -243,7 +244,7 @@
  #rubyPfPreview{max-width:95vw;width:min(820px,95vw);max-height:92vh;padding:12px;overflow:auto;background:#fffafa;color:#462631;border:1px solid #e9c9d2;border-radius:12px}
  #rubyPfPreview::backdrop{background:#35222daa} #rubyPfPreview h2{font-size:18px;margin:0 0 5px} #rubyPfPreview [role=status]{font-size:12px;margin:3px 0 8px}
  #rubyPfView{position:relative;width:100%;overflow:hidden;background:#f3e5e9} #rubyPfView iframe{width:794px;height:1123px;display:block;border:0;transform-origin:top left;background:#fff;pointer-events:none}
- @media(max-width:520px){.ruby-pf-top{align-items:flex-start}.ruby-pf-toggle{max-width:110px}.ruby-pf-card summary span{display:block;padding:2px 0 0 16px}.ruby-pf-grid{grid-template-columns:1fr}}
+ @media(max-width:520px){.ruby-pf-top{align-items:flex-start}.ruby-pf-toggle{max-width:110px}.ruby-pf-card summary span{display:block;padding:2px 0 0 16px}.ruby-pf-grid{grid-template-columns:1fr}.ruby-pf-label input,.ruby-pf-label textarea{font-size:16px}}
  `);
  const dlg=make('dialog');dlg.id='rubyPfPreview';dlg.setAttribute('aria-labelledby','rubyPfPreviewTitle');
  const hd=make('h2','','Предпросмотр А4 · Ruby Lacquer PF');hd.id='rubyPfPreviewTitle';
