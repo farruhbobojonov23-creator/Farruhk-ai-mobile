@@ -61,6 +61,10 @@ try{
  const templateRequests=[];page.on('request',r=>{if(r.url().endsWith('/template-previews.mjs'))templateRequests.push(r.url())});
  await page.goto(url,{waitUntil:'load'});await page.waitForFunction(()=>typeof window.homeState29==='function'&&document.querySelector('.iceCategories32'));
  assert.equal(await page.locator('.iceCategories32 button').count(),12);
+ const brand=await page.evaluate(()=>{const header=document.querySelector('body>header'),mark=header.querySelector('.brand>.mark img'),word=header.querySelector('.brand strong'),visible=e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return s.visibility==='visible'&&s.display!=='none'&&Number(s.opacity)>0&&r.width>0&&r.height>0};return {logo:visible(mark)&&mark.complete&&mark.naturalWidth>0,word:visible(word),text:word.textContent.trim(),height:header.getBoundingClientRect().height};});
+ assert.ok(brand.logo,'Whale logo must be visible and loaded');assert.ok(brand.word,'Brand wordmark must be visible');assert.match(brand.text,/Море\s+суши/i);assert.ok(brand.height<=80,'Portrait header must remain compact');
+ results.push('dark portrait header: visible logo, wordmark and compact height');
+
  assert.equal(await page.locator('.iceCloud29 .mssSyncLine83').count(),2);
  assert.equal(await page.locator('.iceCloud29 .mssSyncLine83[data-sync="ok"]').count(),0);
  results.push('all 12 dish categories and separate local cloud indicators');
