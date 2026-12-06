@@ -289,6 +289,8 @@
    '<div class="rb-cat">'+rubyField('Категория',coldRoll181(f.category)?'Холодные роллы':txt(f.category))+'</div></div></header>';
  }
  const rubyTile=(label,value,empty='—')=>'<div class="rb-tile"><strong>'+esc(label)+'</strong><p>'+(given(value)?safeDecor(value):esc(empty))+'</p></div>';
+ const screenOnly188='<style>.rb-review188{background:#fff8e7;border-color:#946620}.rb-print188{display:none}@media print{.rb-review188{display:none!important}.rb-print188{display:block!important}}</style>';
+ const previewValue188=v=>first183(v).replace(/^На проверку(?:, только для охлаждённой продукции)?\s*:\s*/iu,'').trim();
  function rubyStorage(d){
   const f=d.fields||{},confirmed=canShowStorage182(f,d.storageConfirmed===true), mode=mode179(d.readyDispatchMode179);
   const life=compactLife183(f.life,f.temp),noStorage=/^(?:готов(?:ую|ый|ое) (?:порцию|ролл|блюдо) )?не хранить\.?$/iu.test(life);
@@ -304,9 +306,20 @@
   const pack=Object.hasOwn(d,'readyPackaging179')?given(d.readyPackaging179):packagingOnly179(f.storage)?first183(f.storage):'';
   const fallback=profile==='hot'?hotTransport182:profile==='cold'?coldTransport181:'';
   const packaging=showPack179(mode,pack)?pack:'', transport=showTransport179(mode,f.transport)?given(f.transport)||fallback:'';
-  const group=(title,body)=>'<div class="rb-tile rb-handling179"><strong>'+esc(title)+'</strong>'+body+'</div>';
+  const group=(title,body,extra='')=>'<div class="rb-tile rb-handling179'+extra+'"><strong>'+esc(title)+'</strong>'+body+'</div>';
+  const reviewTerm=!term&&!repeatsSale179(life,f.sale)?previewValue188(life):'';
+  const reviewTemp=!temp&&!componentTemp179(f.temp)?previewValue188(f.temp):'';
+  const reviewStorage=!conditions&&!componentStorage179(f.storage)&&!packagingOnly179(f.storage)?previewValue188(f.storage):'';
+  const review=[['Срок годности',reviewTerm],['Температура',reviewTemp],['Условия',reviewStorage],
+   ['Температура компонентов',componentTemp179(f.temp)?first183(f.temp):''],
+   ['Хранение компонентов',componentStorage179(f.storage)?first183(f.storage):'']
+  ].filter(([,v])=>v).map(([k,v])=>para(k,v)).join('');
+  const visibleStorage=review?
+   group('Хранение и срок годности',storage||'<p>—</p>',' rb-print188')+
+   group('Хранение · для сверки, не для печати',storage+review,' rb-review188'):
+   group('Хранение и срок годности',storage||'<p>—</p>');
   return inner('<div class="rb-grid rb-stack rb-service179">'+rubyTile('Отпуск',displaySale181(f,confirmed))+
-   group('Хранение и срок годности',storage||'<p>—</p>')+
+   visibleStorage+
    (packaging&&transport?group('Упаковка и перевозка',para('Упаковка',packaging)+para('Перевозка',transport)):packaging?rubyTile('Упаковка',packaging):transport?rubyTile('Перевозка',transport):'')+'</div>');
  }
  function rubySafety(f){
@@ -360,7 +373,7 @@
  const viewer=e('div','sapp-print-view'),frame=e('iframe');frame.title=dishTemplate+' · печатный лист А4';
  frame.setAttribute('sandbox','allow-same-origin allow-modals');viewer.append(frame);actions.append(print,close);
  dlg.append(heading,status,actions,dateControls,viewer);document.body.append(dlg);
- const fitWidth=()=>{const w=viewer.clientWidth;if(!w)return;const scale=Math.min(1,w/794);frame.style.transform='scale('+scale+')';viewer.style.height=1123*scale+'px'};
+ const fitWidth=()=>{const w=viewer.clientWidth;if(!w)return;const scale=Math.min(1,w/794);frame.style.transform='scale('+scale+')';const h=Math.max(1123,frame.contentDocument?.querySelector('.sheet')?.scrollHeight||0);frame.style.height=h+'px';viewer.style.height=h*scale+'px'};
  new ResizeObserver(fitWidth).observe(viewer);
  print.onclick=()=>{if(!print.disabled&&frame.contentWindow)frame.contentWindow.print()};
  close.onclick=()=>dlg.close();
@@ -371,7 +384,7 @@
   const d=get();
   try{
    const styles=await css();if(run!==revision||!dlg.open)return;
-   frame.srcdoc='<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>'+esc(brandName(d.fields?.brand))+' · ТТК готового блюда</title><style>'+styles+'</style></head><body data-sapp-version="'+run+'">'+renderDish(d)+'</body></html>';
+   frame.srcdoc='<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>'+esc(brandName(d.fields?.brand))+' · ТТК готового блюда</title><style>'+styles+'</style>'+screenOnly188+'</head><body data-sapp-version="'+run+'">'+renderDish(d)+'</body></html>';
   }catch(err){if(run===revision)status.textContent='Не удалось загрузить оформление А4. Закройте окно и попробуйте ещё раз.'}
  }
  frame.addEventListener('load',async()=>{
@@ -386,8 +399,12 @@
    if(height()<=budget)break;
    doc.documentElement.classList.add(cls);mode=label;
   }
-  const ok=height()<=budget;print.disabled=!ok;fitWidth();
-  status.textContent=ok?'✓ 1 лист А4 · '+mode:'⚠ Карта не помещается на один А4. Сократите длинные поля, не убирая обязательные сведения.';
+  const hasReview=!!sheet.querySelector('.rb-review188');
+  if(hasReview){sheet.querySelectorAll('.rb-review188').forEach(n=>{n.style.display='none'});sheet.querySelectorAll('.rb-print188').forEach(n=>{n.style.display='block'});}
+  const ok=height()<=budget;
+  if(hasReview)sheet.querySelectorAll('.rb-review188,.rb-print188').forEach(n=>{n.style.removeProperty('display')});
+  print.disabled=!ok;fitWidth();
+  status.textContent=ok?'✓ 1 лист А4 · '+mode+(hasReview?' · жёлтый блок только для сверки':''):'⚠ Карта не помещается на один А4. Сократите длинные поля, не убирая обязательные сведения.';
  });
  function preview(){
   dateInputs.doc.value=iso(field('date').value);

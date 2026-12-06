@@ -206,13 +206,16 @@
   const out=multi?(d.outputs30||[]).filter(x=>x.name||x.mass).map(x=>[x.name,x.mass,r.outputs[x.id]?.fact,r.outputs[x.id]?.use]):[[f.title,f.yield,r.outputFact,r.outputUse]];
   const signedStorage=!!d.storageConfirmed;
   const temp=String(f.temp||'').trim(), life=String(f.life||'').trim();
-  const tempPreset=/^\+2\s*[.…–-]+\s*\+6\s*°\s*[CС]$/i.test(temp);
-  const numericShelf=/^(?:не более\s+)?(?:12|24|48|72)\s*(?:ч\.?|час(?:а|ов)?)(?=\s|[.;]|$)/iu;
-  const draftShelf=/\b(?:12|24|48|72)\s*(?:ч\.?|час(?:а|ов)?)(?=\s|[.;]|$)/iu.test(life)&&/(?:заявлено|ранее указано|не подтвержд[её]н|требуется подтверждение)/iu.test(life);
+  const numericTemp188=/(?:[+−-]?\d)\s*°\s*[CС]/iu.test(temp);
+  const numericShelf=/\d+(?:[.,]\d+)?\s*(?:ч(?:ас(?:а|ов)?)?\.?|сут(?:ок|ки)?\.?|д(?:ней|ня)\.?|мин(?:ут(?:а|ы)?)?\.?)(?=\s|[.;,)]|$)/iu;
   const editorialOnly=/^(?:срок(?: годности)?\s+)?не (?:утвержд[её]н|установлен|подтвержд[её]н)(?=\s|[.;]|$)/iu.test(life);
-  const shelfLife=!editorialOnly&&(signedStorage||!(numericShelf.test(life)||draftShelf))?life:'';
-  const storageTemp=signedStorage||!tempPreset?temp:'';
-  const shelfLine=shelfLife?keyVal('Срок годности:',shelfLife,'sapphire'):'<p class="rl-kv"><b class="rl-ink-sapphire">Срок годности:</b> <span class="rl-shelf-line" aria-label="Место для срока годности"></span></p>';
+  const shelfLife=!editorialOnly&&(signedStorage||!numericShelf.test(life))?life:'';
+  const pending188=v=>/^На проверку(?:[,:]|\s|$)/iu.test(v);
+  const storageTemp=!pending188(temp)&&(signedStorage||!numericTemp188)?temp:'';
+  const checkedShelf188=pending188(life)?'':shelfLife;
+  const extraStorage188=(!checkedShelf188&&life?keyVal('Срок годности:',life,'sapphire'):'')+(!storageTemp&&temp?keyVal('Температура:',temp,'sapphire'):'');
+  const reviewStorage188=extraStorage188?'<div class="rl-review188"><p class="rl-kv"><b>Для сверки, не для печати</b></p>'+extraStorage188+'</div>':'';
+  const shelfLine=checkedShelf188?keyVal('Срок годности:',checkedShelf188,'sapphire'):'<p class="rl-kv"><b class="rl-ink-sapphire">Срок годности:</b> <span class="rl-shelf-line" aria-label="Место для срока годности"></span></p>';
 
   const positive=num=>{
    const raw=String(num??'').trim().replace(/\s+/g,'').replace(',','.');
@@ -255,7 +258,7 @@
    grid('Рецептура',['Компонент','Брутто, г','Нетто, г'],base.map(x=>[x.name,x.gross,x.net]),'rl-recipe')+
    (multi?grid('Выход и применение',['Продукт','Норма, г','Факт, г','Применение'],out,'rl-outputs'):labelGrid('Выход и применение',['Продукт','Норма, г','Факт, г','Применение'].map((label,i)=>[label,out[0][i],['plum','sapphire','jade','ochre'][i]]),'rl-outputs'))+
    '</div>'+stages+
-   '<div class="rl-pair rl-care"><section class="rl-box rl-storage"><h2>Оформление, отпуск и хранение</h2>'+keyVal('Упаковка и хранение:',f.storage,'jade')+keyVal('Температура:',storageTemp,'sapphire')+shelfLine+keyVal('Подача и реализация:',f.sale,'plum')+keyVal('Транспортировка:',f.transport,'ochre')+'</section>'+
+   '<div class="rl-pair rl-care"><section class="rl-box rl-storage"><h2>Оформление, отпуск и хранение</h2>'+keyVal('Упаковка и хранение:',f.storage,'jade')+(!storageTemp&&temp?'<div class="rl-print188">'+keyVal('Температура:',storageTemp,'sapphire')+'</div>':keyVal('Температура:',storageTemp,'sapphire'))+(!checkedShelf188&&life?'<div class="rl-print188">'+shelfLine+'</div>':shelfLine)+reviewStorage188+keyVal('Подача и реализация:',f.sale,'plum')+keyVal('Транспортировка:',f.transport,'ochre')+'</section>'+
    '<section class="rl-box rl-safety"><h2>Качество и безопасность</h2>'+keyVal('Органолептика:',[f.organ0,f.organ1,f.organ2,f.organ3].filter(Boolean).join(' · '),'jade')+keyVal('Микробиология:',r.micro,'plum')+keyVal('Контроль:',[kitchenQuality,f.safety,r.safetyBasis].filter(Boolean).join(' · '),'burgundy')+'</section></div>'+
    '<div class="rl-pair rl-facts">'+
    nutritionTable(nutrition)+
@@ -455,7 +458,8 @@ License: OFL-1.1
  .rl-sign-cell span,.rl-date-cell span{display:block;margin:4px 5px 0;border-bottom:1px solid var(--line)}
  .compact .rl-nut :is(thead th,tbody td){padding-block:2px}
  .compact .rl-sign-cell span,.compact .rl-date-cell span{margin-top:3px}
- @media print{body{overflow:visible}.rl-sheet{margin:0}}
+ .rl-print188{display:none}.rl-review188{margin:3px 5px;padding:2px 3px;background:#fff8e7;border:1px solid #946620}
+ @media print{body{overflow:visible}.rl-sheet{margin:0}.rl-review188{display:none!important}.rl-print188{display:block!important}}
  `;
  addStyle(`
  .ruby-pf-panel[hidden],.ruby-pf-panel [hidden]{display:none!important}.ruby-pf-panel{margin:8px 0 12px;color:#462631}
@@ -485,7 +489,7 @@ License: OFL-1.1
  const view=make('div');view.id='rubyPfView';
  const fr=make('iframe');fr.title='Сапфировый паспорт · печатный лист А4';fr.setAttribute('sandbox','allow-same-origin allow-modals');view.append(fr);
  dlg.append(hd,stat,btns,view);document.body.append(dlg);
-  function resize(){const w=view.clientWidth;if(!w)return;const s=Math.min(1,w/794);fr.style.transform='scale('+s+')';view.style.height=1123*s+'px'}
+  function resize(){const w=view.clientWidth;if(!w)return;const s=Math.min(1,w/794),h=Math.max(1123,fr.contentDocument?.querySelector('.rl-sheet')?.scrollHeight||0);fr.style.transform='scale('+s+')';fr.style.height=h+'px';view.style.height=h*s+'px'}
  new ResizeObserver(resize).observe(view);
  function printNow(){if(!bp.disabled&&fr.contentWindow)fr.contentWindow.print()}
  bp.onclick=printNow;bc.onclick=()=>dlg.close();
@@ -497,8 +501,12 @@ License: OFL-1.1
   const pageBudget=296.5*96/25.4;
   if(height()>pageBudget)doc.documentElement.classList.add('compact');
   if(height()>pageBudget)doc.documentElement.classList.add('dense');
-  const ok=height()<=pageBudget;bp.disabled=!ok;resize();
-  stat.textContent=ok?'✓ 1 лист А4 · '+(doc.documentElement.classList.contains('compact')?'компактный':'обычный'):'⚠ Текст не помещается на один А4. Сократите длинные поля или лишние строки.';
+  const review=sheet.querySelector('.rl-review188');if(review)review.style.display='none';
+  sheet.querySelectorAll('.rl-print188').forEach(n=>{n.style.display='block'});
+  const ok=height()<=pageBudget;
+  sheet.querySelectorAll('.rl-review188,.rl-print188').forEach(n=>{n.style.removeProperty('display')});
+  bp.disabled=!ok;resize();
+  stat.textContent=ok?'✓ 1 лист А4 · '+(doc.documentElement.classList.contains('compact')?'компактный':'обычный')+(review?' · жёлтый блок только для сверки':''):'⚠ Текст не помещается на один А4. Сократите длинные поля или лишние строки.';
  });
  const openPreview=()=>{
   const d=get();
