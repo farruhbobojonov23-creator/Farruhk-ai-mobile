@@ -38,6 +38,10 @@ try{
   field('raw').value='Сверять маркировку';
   field('scope').value='Кухня: <проверочный текст>';
   field('step0').value='Подготовить сырьё и весы';
+  field('step1').value='Смешать компоненты в ёмкости. Перемешать до однородности.';
+  field('step2').value='Проверить смесь, фасовать и взвесить каждую ёмкость.';
+  field('step3').value='Маркировать ёмкости и передать на хранение.';
+  field('traces').value='Сведения о следах: тестовая этикетка';
   field('temp').value='Тест хранения не подтверждён';
   const a=$('rows').rows[0].querySelectorAll('input');
   a[0].value='Кунжут';a[1].value='500';a[2].value='480';calc();
@@ -45,7 +49,7 @@ try{
  });
  const panel=p.locator('#rubyPfPanel');
  assert.equal(await panel.isVisible(),true);
- for(const group of ['Документ и партия','Технология и фактические замеры','Выход и применение','Подписи на А4']){
+ for(const group of ['Документ и партия','Технология и фактические замеры','Выход и применение','Безопасность и источники','Подписи на А4']){
   await panel.getByText(group,{exact:true}).click();
  }
  // Touch gestures, not locator auto-scroll: the open PF cards must use the editor scroll area.
@@ -74,7 +78,8 @@ try{
   ['Должность разработчика','Шеф-технолог'],
   ['ФИО утверждающего','Проверочный Утверждающий'],
   ['Фактический выход, г','471'],
-  ['Назначение выхода','Тестовое назначение']
+  ['Назначение выхода','Тестовое назначение'],
+  ['Источник аллергенов / следов','Маркировка поставщика']
  ];
  for(const [label,value] of fields)await panel.getByLabel(label,{exact:true}).fill(value);
  const st=panel.locator('.ruby-pf-stage').first();
@@ -113,7 +118,27 @@ try{
  });
  assert.equal(side,true,'PF passport quantities are pinned to the left of the title');
 
- assert.equal(ink.section,'rgb(34, 49, 91)');
+ const layout=await paper.evaluate(el=>{
+  const q=(s)=>el.querySelector(s), b=(s)=>q(s).getBoundingClientRect();
+  const colors=s=>[...el.querySelectorAll(s)].map(x=>getComputedStyle(x).color);
+  const luminance=(rgb)=>rgb.match(/[0-9]+/g).map(Number).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((t,x,i)=>t+x*[.2126,.7152,.0722][i],0);
+  const heads=[...el.querySelectorAll('.rl-box h2,.rl-process h2,.rl-stage h3 span')];
+  return {route:b('.rl-recipe').right<b('.rl-process').left&&b('.rl-recipe').bottom<b('.rl-outputs').top,
+   facts:b('.rl-nut').right<b('.rl-all').left&&Math.abs(b('.rl-nut').top-b('.rl-all').top)<1,
+   sign:[...el.querySelectorAll('.rl-sign')].every(x=>x.querySelector('table').rows[0].cells.length===3),
+   embedded:[...el.ownerDocument.fonts].some(f=>f.family==='PF-Black'&&f.status==='loaded'),
+   headingColors:new Set(colors('.rl-box h2,.rl-process h2')).size,
+   badgeColors:new Set(colors('.rl-stage h3 span')).size,
+   badgeSize:parseFloat(getComputedStyle(q('.rl-stage h3 span')).fontSize),
+   weights:heads.map(x=>+getComputedStyle(x).fontWeight),
+   minContrast:Math.min(...heads.map(x=>{const c=getComputedStyle(x);return (Math.min(1,luminance(c.backgroundColor))+.05)/(luminance(c.color)+.05)}))};
+ });
+ assert.ok(layout.route && layout.facts && layout.sign, JSON.stringify(layout));
+ assert.ok(layout.headingColors>=5 && layout.badgeColors===4 && layout.badgeSize>=14, JSON.stringify(layout));
+ assert.ok(layout.embedded, 'Embedded black weight is loaded before A4 measurement');
+ assert.ok(layout.weights.every(w=>w>=850) && layout.minContrast>=6, JSON.stringify(layout));
+ assert.match(printable,/Сведения о следах: тестовая этикетка/);
+ assert.match(printable,/Маркировка поставщика/);
  assert.ok(ink.rule>=1 && ink.stageRule>=3);
  assert.equal(await frame.locator('script').count(),0);
  assert.ok(!printable.includes('12 часов с момента приготовления'),'Unconfirmed legacy default must not print as a PF shelf life');
@@ -165,6 +190,27 @@ try{
  await p.locator('#preview28').click();
  await paper.waitFor();
  assert.match(await paper.innerText(),/Выпуск А[\s\S]*199[\s\S]*Выпуск Б/);
+ await overlay.getByRole('button',{name:'Вернуться к редактированию'}).click();
+ // Dense data tests the actual production renderer, not a flattened design mockup.
+ await p.evaluate(()=>{
+  mode30.value='single';mode30.dispatchEvent(new Event('change'));
+  const long='Проверить этикетку, целостность упаковки, наименование, фактическое количество и сроки. Показатели записывают в журнал производства и сверяют перед передачей следующей смене. ';
+  const values={title:'Проверка длинной карты полуфабриката',scope:long,raw:long,storage:long,sale:long,transport:long,quality:long,safety:long,traces:long,step0:long.repeat(2),step1:long.repeat(2),step2:long.repeat(2),step3:long.repeat(2)};
+  for(const [key,value] of Object.entries(values))field(key).value=value;
+ });
+ await p.locator('#preview28').click();
+ await p.waitForFunction(()=>!document.querySelector('#rubyPfPreview [role=status]').textContent.includes('Проверяю'));
+ const denseStatus=await overlay.getByRole('status').textContent();
+ assert.match(denseStatus,/1 лист А4/,JSON.stringify(await paper.evaluate(el=>[el.getBoundingClientRect().height, ...[...el.children].map(c=>[c.className,c.getBoundingClientRect().height])])));
+ assert.equal(await overlay.getByRole('button',{name:'PDF / печать'}).isEnabled(),true);
+ assert.equal(await frame.locator('.rl-route-left .rl-storage, .rl-route-left .rl-safety').count()>=1,true,'Dense route uses unused space under the recipe without shrinking headings');
+ const denseHtml=await overlay.locator('iframe').evaluate(e=>'<!doctype html>'+e.contentDocument.documentElement.outerHTML);
+ const densePage=await browser.newPage({viewport:{width:794,height:1123}});
+ await densePage.setContent(denseHtml);
+ await densePage.evaluate(()=>document.fonts.ready);
+ const dense=await densePage.pdf({preferCSSPageSize:true,printBackground:true,path:'/tmp/mss-route-dense.pdf'});
+ assert.equal((dense.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,1,'Dense route uses one A4');
+ await densePage.close();
  await overlay.getByRole('button',{name:'Вернуться к редактированию'}).click();
  await p.evaluate(()=>{field('step0').value='Длинный текст '.repeat(1300)});
  await p.locator('#preview28').click();

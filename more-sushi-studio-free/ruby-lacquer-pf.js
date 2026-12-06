@@ -88,7 +88,7 @@
   stageList.replaceChildren();
   data.stages.forEach((v,i)=>{
    const box=make('div','ruby-pf-stage');
-   const bar=make('div','ruby-pf-stagebar');bar.append(make('b','',String(i+1).padStart(2,'0')+' / Этап'));
+   const bar=make('div','ruby-pf-stagebar');bar.append(make('b','',String(i+1)+' / Этап'));
    if(i>=4){
     const remove=make('button','ruby-pf-action','Убрать этап');remove.type='button';
     remove.onclick=()=>{if(Object.values(v).some(Boolean)&&!confirm('Убрать этот дополнительный этап из карты?'))return;data.stages.splice(i,1);refreshStages();dirtyMark28()};
@@ -155,8 +155,9 @@
 
  const E=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
  const P=v=>String(v??'').trim()?E(v):'—';
- const nameLine=(full,role,title)=>'<section class="rl-sign"><b>'+E(title)+'</b><strong>'+P(full)+'</strong><span>'+P(role)+'</span><div><i>Подпись</i><em></em><i>Дата</i><em></em></div></section>';
- const grid=(title,headers,rows,cls='')=>'<section class="rl-box '+cls+'"><h2>'+E(title)+'</h2><table><thead><tr>'+headers.map(x=>'<th scope="col">'+E(x)+'</th>').join('')+'</tr></thead><tbody>'+((rows.length?rows:[headers.map(()=>null)]).map(row=>'<tr>'+row.map(x=>'<td>'+P(x)+'</td>').join('')+'</tr>').join(''))+'</tbody></table></section>';
+ const nameLine=(full,role,title,kind)=>'<section class="rl-box rl-sign '+kind+'"><h2>'+E(title)+'</h2><table><colgroup><col style="width:58%"><col style="width:24%"><col style="width:18%"></colgroup><thead><tr><th scope="col">ФИО / должность</th><th scope="col">Подпись</th><th scope="col">Дата</th></tr></thead><tbody><tr><td><strong>'+P(full)+'</strong>'+(role?'<small>'+P(role)+'</small>':'')+'</td><td></td><td></td></tr></tbody></table></section>';
+ const grid=(title,headers,rows,cls='',note='')=>'<section class="rl-box '+cls+'"><h2>'+E(title)+'</h2><table><thead><tr>'+headers.map(x=>'<th scope="col">'+E(x)+'</th>').join('')+'</tr></thead><tbody>'+((rows.length?rows:[headers.map(()=>null)]).map(row=>'<tr>'+row.map(x=>'<td>'+P(x)+'</td>').join('')+'</tr>').join(''))+'</tbody></table>'+note+'</section>';
+ const labelGrid=(title,rows,cls)=>'<section class="rl-box '+cls+'"><h2>'+E(title)+'</h2><table class="rl-label-grid"><tbody>'+rows.map(([label,value])=>'<tr><th scope="row">'+E(label)+'</th><td>'+P(value)+'</td></tr>').join('')+'</tbody></table></section>';
  const keyVal=(title,key)=>'<p class="rl-kv"><b>'+E(title)+'</b> '+P(key)+'</p>';
  function render(d){
   const f=d.fields||{},r=normalize(d[KEY]),multi=d.outputMode30==='multi';
@@ -175,21 +176,110 @@
   const lossText=loss===null?'—':Math.abs(loss).toLocaleString('ru-RU')+' %';
   const mass=num=>Number.isFinite(+num)&&num!==''&&num!=null?Number(num).toLocaleString('ru-RU')+' г':'—';
   const nutrition=multi?(d.outputs30||[]).filter(x=>x.name||x.mass).map(x=>[x.name,x.data?.kcal,x.data?.p,x.data?.f,x.data?.c]):[[f.title,f.kcal,f.p,f.f,f.c]];
-  const stages='<section class="rl-process"><h2>Технология и контроль</h2><div class="rl-stage-grid">'+(steps.length?steps:[[null,null,null,null]]).map(([label,action,param,fact],i)=>'<section class="rl-stage"><h3><span>'+String(i+1).padStart(2,'0')+'</span>'+P(label)+'</h3><p class="rl-stage-action">'+P(action)+'</p>'+((param||fact)?'<div class="rl-stage-notes">'+(param?keyVal('Параметр:',param):'')+(fact?keyVal('Факт / замер:',fact):'')+'</div>':'')+'</section>').join('')+'</div></section>';
+  const stages='<section class="rl-process"><h2>Технология и контроль</h2><div class="rl-stage-grid">'+(steps.length?steps:[[null,null,null,null]]).map(([label,action,param,fact],i)=>'<section class="rl-stage"><h3><span>'+String(i+1)+'</span>'+P(label)+'</h3><p class="rl-stage-action">'+P(action)+'</p>'+((param||fact)?'<div class="rl-stage-notes">'+(param?keyVal('Параметр:',param):'')+(fact?keyVal('Факт / замер:',fact):'')+'</div>':'')+'</section>').join('')+'</div></section>';
   return '<article class="rl-sheet"><div class="rl-mast"><div class="rl-brand">Море <em>Суши</em></div><div class="rl-meta"><strong>'+P(f.code)+'</strong><span>Дата '+P(f.date)+'</span></div></div><div class="rl-passport"><header class="rl-head"><div class="rl-passport-orbit" aria-hidden="true"><i></i><i></i><i></i></div><div class="rl-over">ТЕХНИКО-ТЕХНОЛОГИЧЕСКАЯ КАРТА · ПОЛУФАБРИКАТ</div><h1>'+P(f.title)+'</h1></header>'+
    '<div class="rl-kpis"><div><small>БРУТТО</small><strong>'+mass(sum||'')+'</strong></div><div><small>НЕТТО</small><strong>'+mass(net)+'</strong></div><div><small>РАСЧЁТНЫЙ ВЫХОД</small><strong>'+mass(f.yield)+'</strong><span>'+(loss!=null&&loss<0?'Прирост: ':'Потери расчётные: ')+lossText+'</span></div><div><small>ФАКТИЧЕСКИЙ ВЫХОД</small><strong'+(multi?' class="rl-note-value"':'')+'>'+(multi?'По строкам выхода':mass(r.outputFact))+'</strong></div></div>'+
    '<section class="rl-info">'+keyVal('Область применения:',f.scope)+keyVal('Предприятие / площадка:',r.facility)+keyVal('Требования к сырью:',f.raw)+keyVal('Маркировка и документы:',r.rawDocs)+'</section></div>'+
+   '<div class="rl-route"><div class="rl-route-left">'+
    grid('Рецептура',['Компонент','Брутто, г','Нетто, г'],base.map(x=>[x.name,x.gross,x.net]),'rl-recipe')+
-   stages+
-   grid('Выходы полуфабриката',['Продукт','Норма, г','Факт, г','Применение'],out,'rl-outputs')+
-   '<div class="rl-pair"><section class="rl-box"><h2>Оформление, отпуск и хранение</h2>'+keyVal('Упаковка и хранение:',f.storage)+keyVal('Температура / срок:',storageLine)+keyVal('Подача и реализация:',f.sale)+keyVal('Транспорт:',f.transport)+'</section>'+
-   '<section class="rl-box"><h2>Качество и безопасность</h2>'+keyVal('Органолептика:',[f.organ0,f.organ1,f.organ2,f.organ3].filter(Boolean).join(' · '))+keyVal('Микробиология:',r.micro)+keyVal('Контроль:',[f.quality,f.safety,r.safetyBasis].filter(Boolean).join(' · '))+'</section></div>'+
-   grid('Пищевая ценность на 100 г',['Продукт','ккал','Б, г','Ж, г','У, г'],nutrition,'rl-nut')+
-   '<div class="rl-info rl-sub">'+keyVal('Источник КБЖУ:',r.nutritionSource)+'</div><div class="rl-all">'+keyVal('Аллергены:',(d.allergens||[]).join(', ')||'Не указаны; требуется сверка')+keyVal('Следы / источник:',[f.traces,r.allergenSource].filter(Boolean).join(' · '))+'</div>'+
-   '<div class="rl-party">'+keyVal('Партия:',[r.party,r.partyDate,r.partyTime].filter(Boolean).join(' · '))+'</div><div class="rl-pair rl-signs">'+nameLine(r.author||f.author,r.authorRole,'Разработал')+nameLine(r.approver||f.approver,r.approverRole,'Утверждаю')+'</div>'+
+   (multi?grid('Выход и применение',['Продукт','Норма, г','Факт, г','Применение'],out,'rl-outputs'):labelGrid('Выход и применение',['Продукт','Норма, г','Факт, г','Применение'].map((label,i)=>[label,out[0][i]]),'rl-outputs'))+
+   '<div class="rl-party">'+keyVal('Партия:',[r.party,r.partyDate,r.partyTime].filter(Boolean).join(' · '))+'</div></div>'+stages+'</div>'+
+   '<div class="rl-pair rl-care"><section class="rl-box rl-storage"><h2>Оформление, отпуск и хранение</h2>'+keyVal('Упаковка и хранение:',f.storage)+keyVal('Температура / срок:',storageLine)+keyVal('Подача и реализация:',f.sale)+keyVal('Транспорт:',f.transport)+'</section>'+
+   '<section class="rl-box rl-safety"><h2>Качество и безопасность</h2>'+keyVal('Органолептика:',[f.organ0,f.organ1,f.organ2,f.organ3].filter(Boolean).join(' · '))+keyVal('Микробиология:',r.micro)+keyVal('Контроль:',[f.quality,f.safety,r.safetyBasis].filter(Boolean).join(' · '))+'</section></div>'+
+   '<div class="rl-pair rl-facts">'+
+   grid('Пищевая ценность на 100 г',['Продукт','ккал','Б, г','Ж, г','У, г'],nutrition,'rl-nut','<div class="rl-table-note">'+keyVal('Источник КБЖУ:',r.nutritionSource)+'</div>')+
+   labelGrid('Аллергены',[['Содержит',(d.allergens||[]).join(', ')||'Не указаны; требуется сверка'],['Следы',f.traces],['Источник',r.allergenSource]],'rl-all')+'</div>'+
+   '<div class="rl-pair rl-signs">'+nameLine(r.author||f.author,r.authorRole,'Разработал','rl-author')+nameLine(r.approver||f.approver,r.approverRole,'Утверждаю','rl-approver')+'</div>'+
    '<footer>Море Суши · ГОСТ 31987-2012, § 5.3 · СанПиН 2.3/2.4.4282-26</footer></article>';
  }
+ /* Subset of Lato Black used for print headings and step numbers.
+Copyright: (c) 2010-2011, Łukasz Dziedzic
+License: OFL-1.1
+ PREAMBLE
+  The goals of the Open Font License (OFL) are to stimulate worldwide
+ development of collaborative font projects, to support the font creation
+ efforts of academic and linguistic communities, and to provide a free and
+ open framework in which fonts may be shared and improved in partnership
+ with others.
+ .
+ The OFL allows the licensed fonts to be used, studied, modified and
+ redistributed freely as long as they are not sold by themselves. The
+ fonts, including any derivative works, can be bundled, embedded,
+ redistributed and/or sold with any software provided that any reserved
+ names are not used by derivative works. The fonts and derivatives,
+ however, cannot be released under any other type of license. The
+ requirement for fonts to remain under this license does not apply
+ to any document created using the fonts or their derivatives.
+ .
+ DEFINITIONS
+ "Font Software" refers to the set of files released by the Copyright
+ Holder(s) under this license and clearly marked as such. This may
+ include source files, build scripts and documentation.
+ .
+ "Reserved Font Name" refers to any names specified as such after the
+ copyright statement(s).
+ .
+ "Original Version" refers to the collection of Font Software components as
+ distributed by the Copyright Holder(s).
+ .
+ "Modified Version" refers to any derivative made by adding to, deleting,
+ or substituting -- in part or in whole -- any of the components of the
+ Original Version, by changing formats or by porting the Font Software to a
+ new environment.
+ .
+ "Author" refers to any designer, engineer, programmer, technical
+ writer or other person who contributed to the Font Software.
+ .
+ PERMISSION & CONDITIONS
+  Permission is hereby granted, free of charge, to any person obtaining
+ a copy of the Font Software, to use, study, copy, merge, embed, modify,
+ redistribute, and sell modified and unmodified copies of the Font
+ Software, subject to the following conditions:
+ .
+ 1) Neither the Font Software nor any of its individual components,
+    in Original or Modified Versions, may be sold by itself.
+ .
+ 2) Original or Modified Versions of the Font Software may be bundled,
+    redistributed and/or sold with any software, provided that each copy
+    contains the above copyright notice and this license. These can be
+    included either as stand-alone text files, human-readable headers or
+    in the appropriate machine-readable metadata fields within text or
+    binary files as long as those fields can be easily viewed by the user.
+ .
+ 3) No Modified Version of the Font Software may use the Reserved Font
+    Name(s) unless explicit written permission is granted by the corresponding
+    Copyright Holder. This restriction only applies to the primary font
+    name as presented to the users.
+ .
+ 4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+    Software shall not be used to promote, endorse or advertise any
+    Modified Version, except to acknowledge the contribution(s) of the
+    Copyright Holder(s) and the Author(s) or with their explicit written
+    permission.
+ .
+ 5) The Font Software, modified or unmodified, in part or in whole,
+    must be distributed entirely under this license, and must not be
+    distributed under any other license. The requirement for fonts to
+    remain under this license does not apply to any document created
+    using the Font Software.
+ .
+ TERMINATION
+  This license becomes null and void if any of the above conditions are
+ not met.
+ .
+ DISCLAIMER
+  THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+ MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+ OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+ COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+ OTHER DEALINGS IN THE FONT SOFTWARE.
+ */
  const printCss=`
+ @font-face{font-family:PF-Black;src:url(data:font/woff;base64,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) format("woff");font-weight:900;font-display:block}
  *{box-sizing:border-box} @page{size:A4;margin:0} html,body{margin:0;padding:0;background:#fff;color:#111111}
  body{font:12px/1.22 system-ui,Arial,sans-serif;overflow-wrap:anywhere;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .rl-sheet{width:210mm;min-height:296mm;margin:0 auto;padding:7mm 8mm 6mm;display:flex;flex-direction:column;gap:7px}
@@ -205,26 +295,47 @@
  .rl-kpis div{padding:2px 6px;border:0;border-bottom:1px solid #6e82af;border-radius:10px;background:#f1f5ff;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:baseline;gap:0 4px;min-width:0}.rl-kpis div:last-child{border-bottom:0}
  .rl-kpis div:nth-child(3){background:#dbe3f8;border-color:#3859a0}
  .rl-kpis small{color:#22315b;font-size:8px;font-weight:850}.rl-kpis strong{font-size:15px;line-height:1.08;color:#111111;text-align:right}.rl-kpis span{grid-column:1/-1;color:#22315b;font-size:7.7px;font-weight:650;margin-top:1px}.rl-kpis .rl-note-value{font-size:11px;margin-top:1px}
- .rl-info,.rl-all,.rl-party{padding:4px 7px;border:1.2px solid #526185;border-radius:10px;background:#fff}.rl-sub{padding:2px 6px}
- .rl-box{border:1.25px solid #39486c;border-radius:10px;overflow:hidden}.rl-box h2{margin:0;padding:4px 7px;background:#dbe3f8;color:#22315b;border-bottom:1.25px solid #3859a0;border-left:3px solid #3859a0;font-size:12px;letter-spacing:.01em}
- .rl-box table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:11px}.rl-box th,.rl-box td{text-align:left;vertical-align:top;padding:3px 5px;border-right:1.2px solid #626262;border-bottom:1.2px solid #626262;white-space:pre-line}
- .rl-box th{background:#f1f5ff;color:#111111;font-weight:800}.rl-box td:last-child,.rl-box th:last-child{border-right:0}.rl-box tr:last-child td{border-bottom:0}
- .rl-recipe th:first-child,.rl-nut th:first-child{width:48%}
- .rl-process h2{color:#22315b;font-size:14px;margin:0 0 4px;line-height:1.15}.rl-process h2:before,.rl-box h2:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#3859a0;margin-right:5px;vertical-align:1px}
- .rl-stage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
- .rl-stage{border:1.25px solid #526185;border-left:3px solid #3859a0;border-radius:6px 22px 6px 22px;background:#f1f5ff;padding:5px 7px;break-inside:avoid}
- .rl-stage:last-child:nth-child(odd){grid-column:1/-1}
- .rl-stage h3{margin:0 0 2px;color:#22315b;font-size:11.5px}.rl-stage h3 span{color:#22315b;font-size:8.5px;letter-spacing:.02em;margin-right:5px;border:1px solid #6e82af;display:inline-grid;place-items:center;min-width:16px;height:16px;border-radius:50%;background:#dbe3f8}
- .rl-stage-action{margin:0;font-size:10.8px;white-space:pre-line}.rl-stage-notes{margin-top:3px;padding-top:2px;border-top:1.2px solid #676767;color:#22315b}.rl-stage-notes .rl-kv{font-size:10px}
- .rl-outputs th:first-child{width:35%}.rl-outputs th:nth-child(2),.rl-outputs th:nth-child(3){width:15%}
- .rl-kv{margin:2px 0;font-size:10.9px;white-space:pre-line}.rl-pair .rl-kv{margin:3px 6px}.rl-all{background:#f1f5ff;color:#22315b}.rl-party{background:#ffffff}
- .rl-signs{align-items:stretch}.rl-sign{padding:6px 9px;display:flex;flex-direction:column;min-width:0;min-height:66px}
- .rl-sign>b{font-size:10px;color:#3859a0}.rl-sign strong{font-size:13px;color:#111111}.rl-sign span{font-size:10px;color:#222222}.rl-sign div{margin-top:auto;padding-top:3px;display:grid;grid-template-columns:auto 1fr auto minmax(38px,.55fr);align-items:end;gap:5px}
- .rl-sign i{font-style:normal;font-weight:650;font-size:9.5px}.rl-sign em{height:11px;border-bottom:1.25px solid #414141}
+ .rl-route{display:grid;grid-template-columns:minmax(0,43fr) minmax(0,57fr);gap:8px;align-items:start}
+ .rl-route-left{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0}
+ .rl-info,.rl-party{padding:4px 7px;border:1.2px solid #526185;border-radius:10px;background:#fff}
+ .rl-box,.rl-process{--ink:#203b78;--line:#4668aa;--wash:#e5edfc;min-width:0}
+ .rl-outputs,.rl-author{--ink:#4e2e68;--line:#784e91;--wash:#f0e9f8}
+ .rl-process{--ink:#1d3568;--line:#4668aa;--wash:#e5edfc}
+ .rl-storage{--ink:#204b5a;--line:#397489;--wash:#e7f2f6}
+ .rl-safety,.rl-all{--ink:#722e36;--line:#9a4149;--wash:#f8e9eb}
+ .rl-nut,.rl-approver{--ink:#175145;--line:#367263;--wash:#e6f4ee}
+ .rl-box{border:1.25px solid var(--line);border-radius:11px;overflow:hidden;background:#fff}
+ .rl-box h2,.rl-process h2{margin:0;padding:4px 7px;background:var(--wash);color:var(--ink);border-bottom:1.25px solid var(--line);border-left:4px solid var(--line);font-family:PF-Black,system-ui,Arial,sans-serif;font-size:15px;font-weight:900;letter-spacing:.008em;line-height:1.15}
+ .rl-box table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:11.5px}
+ .rl-box th,.rl-box td{text-align:left;vertical-align:top;padding:3px 5px;border-right:1.15px solid #525252;border-bottom:1.15px solid #525252;white-space:pre-line}
+ .rl-box th{background:#f3f5f8;color:#161616;font-weight:800}.rl-box td:last-child,.rl-box th:last-child{border-right:0}.rl-box tr:last-child td,.rl-box tr:last-child th[scope=row]{border-bottom:0}
+ .rl-box .rl-label-grid th{width:30%;border-right:1.15px solid #525252}
+ .rl-recipe th:first-child{width:49%}.rl-nut th:first-child{width:39%}
+ .rl-recipe td:not(:first-child),.rl-nut td:not(:first-child){font-variant-numeric:tabular-nums;font-weight:700}
+ .rl-process h2{border:1.25px solid var(--line);border-left-width:4px;border-radius:10px;margin-bottom:5px;font-size:15px}
+ .rl-stage-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+ .rl-stage{--s-ink:#244a91;--s-line:#4b6ca8;--s-wash:#edf3ff;border:1.2px solid var(--s-line);border-left:3px solid var(--s-line);border-radius:8px 18px 8px 18px;background:#fff;padding:4px 7px;break-inside:avoid}
+ .rl-stage:nth-child(4n+2){--s-ink:#165c50;--s-line:#388578;--s-wash:#e9f7f3}
+ .rl-stage:nth-child(4n+3){--s-ink:#754909;--s-line:#936421;--s-wash:#fff4dc}
+ .rl-stage:nth-child(4n+4){--s-ink:#623475;--s-line:#815399;--s-wash:#f5ecfa}
+ .rl-stage h3{margin:0 0 2px;color:var(--s-ink);font-size:12px;font-weight:850;display:flex;align-items:center;gap:6px}
+ .rl-stage h3 span{color:var(--s-ink);font-family:PF-Black,system-ui,Arial,sans-serif;font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;border:1.3px solid var(--s-line);display:inline-grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--s-wash);line-height:1}
+ .rl-stage-action{margin:0;font-size:11.3px;white-space:pre-line}
+ .rl-stage-notes{margin-top:3px;padding-top:1px;border-top:1px solid #626262;color:#1b2334}.rl-stage-notes .rl-kv{font-size:10.7px}
+ .rl-outputs thead th:first-child{width:26%}.rl-outputs thead th:nth-child(2),.rl-outputs thead th:nth-child(3){width:18%}
+ .rl-kv{margin:2px 0;font-size:11px;white-space:pre-line}.rl-pair .rl-kv{margin:3px 6px}
+ .rl-facts,.rl-signs{align-items:stretch}.rl-table-note{border-top:1.15px solid #525252}
+ .rl-sign{background:#fff;display:flex;flex-direction:column}.rl-sign table{flex:1}.rl-sign strong{font-size:12px;color:#111;display:block}.rl-sign small{font-size:10.5px;color:#242424;display:block;margin-top:1px}
+ .rl-sign tbody td{height:28px}.rl-sign th:not(:first-child){text-align:center}
  footer{margin-top:auto;padding-top:4px;border-top:1px solid #686868;color:#333333;font-size:8px}
- .compact .rl-sheet{gap:2.5px;padding-top:4mm;padding-bottom:4mm}.compact .rl-head{padding-top:5px;padding-bottom:5px}
- .compact .rl-head h1{font-size:28px}.compact .rl-stage{padding:3px 5px}.compact .rl-stage-grid{gap:3px}.compact .rl-stage-action,.compact .rl-stage-notes .rl-kv{font-size:9.6px}.compact .rl-stage h3{font-size:10.5px}.compact .rl-stage h3 span{height:14px;min-width:14px}.compact .rl-kpis strong:not(.rl-note-value){font-size:15px}.compact .rl-box h2{padding:2px 5px}.compact .rl-box th,.compact .rl-box td{padding:1.7px 4px}
- .compact .rl-kv,.compact .rl-box table{font-size:10px}.compact .rl-sign{min-height:58px}.compact .rl-kpis div{padding:1px 5px}.compact .rl-info:not(.rl-sub),.compact .rl-all,.compact .rl-party{padding-top:2.5px;padding-bottom:2.5px}.compact .rl-stage-notes{margin-top:2px}
+ .compact .rl-sheet{gap:3px;padding-top:4mm;padding-bottom:4mm}.compact .rl-head{padding-top:5px;padding-bottom:5px}
+ .dense .rl-route{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dense .rl-sheet{line-height:1.16}.dense .rl-passport .rl-info .rl-kv{margin-block:1px}
+ .dense .rl-route-left .rl-care,.dense .rl-care:has(> :only-child){grid-template-columns:minmax(0,1fr);gap:3px}
+ .compact .rl-head h1{font-size:28px}.compact .rl-route-left,.compact .rl-stage-grid{gap:3px}
+ .compact .rl-stage{padding:2px 6px}.compact .rl-stage-action,.compact .rl-stage-notes .rl-kv{font-size:10.4px}.compact .rl-stage h3{font-size:11.2px}.compact .rl-stage h3 span{width:21px;height:21px}
+ .compact .rl-box h2,.compact .rl-process h2{padding:2px 5px}.compact .rl-box th,.compact .rl-box td{padding:2px 4px}
+ .compact .rl-kv,.compact .rl-box table{font-size:10.5px}.compact .rl-kpis div{padding:1px 5px}.compact .rl-info,.compact .rl-party{padding-top:2px;padding-bottom:2px}.compact .rl-stage-notes{margin-top:2px}.compact .rl-sign tbody td{height:24px}
  @media print{body{overflow:visible}.rl-sheet{margin:0}}
  `;
  addStyle(`
@@ -247,29 +358,50 @@
  @media(max-width:520px){.ruby-pf-top{align-items:flex-start}.ruby-pf-toggle{max-width:110px}.ruby-pf-card summary span{display:block;padding:2px 0 0 16px}.ruby-pf-grid{grid-template-columns:1fr}.ruby-pf-label input,.ruby-pf-label textarea{font-size:16px}}
  `);
  const dlg=make('dialog');dlg.id='rubyPfPreview';dlg.setAttribute('aria-labelledby','rubyPfPreviewTitle');
- const hd=make('h2','','Предпросмотр А4 · Ruby Lacquer PF');hd.id='rubyPfPreviewTitle';
+ const hd=make('h2','','Предпросмотр А4 · Сапфировый паспорт');hd.id='rubyPfPreviewTitle';
  const stat=make('p');stat.setAttribute('role','status');
  const btns=make('div','row'),bp=make('button','primary','PDF / печать'),bc=make('button','secondary','Вернуться к редактированию');
  bp.type=bc.type='button';btns.append(bp,bc);
  const view=make('div');view.id='rubyPfView';
- const fr=make('iframe');fr.title='Ruby Lacquer · печатный лист А4';fr.setAttribute('sandbox','allow-same-origin allow-modals');view.append(fr);
+ const fr=make('iframe');fr.title='Сапфировый паспорт · печатный лист А4';fr.setAttribute('sandbox','allow-same-origin allow-modals');view.append(fr);
  dlg.append(hd,stat,btns,view);document.body.append(dlg);
   function resize(){const w=view.clientWidth;if(!w)return;const s=Math.min(1,w/794);fr.style.transform='scale('+s+')';view.style.height=1123*s+'px'}
  new ResizeObserver(resize).observe(view);
  function printNow(){if(!bp.disabled&&fr.contentWindow)fr.contentWindow.print()}
  bp.onclick=printNow;bc.onclick=()=>dlg.close();
- fr.addEventListener('load',()=>{
+ fr.addEventListener('load',async()=>{
   const doc=fr.contentDocument,sheet=doc?.querySelector('.rl-sheet');if(!sheet)return;
+  await doc.fonts.ready;
+  if(fr.contentDocument!==doc)return;
   const height=()=>sheet.getBoundingClientRect().height;
   const pageBudget=296.5*96/25.4;
   if(height()>pageBudget)doc.documentElement.classList.add('compact');
+  if(height()>pageBudget){
+   doc.documentElement.classList.add('dense');
+   const left=sheet.querySelector('.rl-route-left'),care=sheet.querySelector('.rl-care'),facts=sheet.querySelector('.rl-facts');
+   const storage=care.querySelector('.rl-storage'),safety=care.querySelector('.rl-safety');
+   const arrange=mode=>{
+    sheet.insertBefore(care,facts);care.append(storage,safety);
+    if(mode===1)left.append(safety);
+    if(mode===2)left.append(storage);
+    if(mode===3)left.append(care);
+   };
+   let best=0,bestHeight=height();
+   for(const mode of [1,2,3]){
+    arrange(mode);
+    const candidate=height();
+    if(candidate<bestHeight){best=mode;bestHeight=candidate;}
+    if(candidate<=pageBudget)break;
+   }
+   arrange(best);
+  }
   const ok=height()<=pageBudget;bp.disabled=!ok;resize();
   stat.textContent=ok?'✓ 1 лист А4 · '+(doc.documentElement.classList.contains('compact')?'компактный':'обычный'):'⚠ Текст не помещается на один А4. Сократите длинные поля или лишние строки.';
  });
  const openPreview=()=>{
   const d=get();
   bp.disabled=true;stat.textContent='Проверяю размер листа…';
-  fr.srcdoc='<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Ruby Lacquer · ТТК</title><style>'+printCss+'</style></head><body>'+render(d)+'</body></html>';
+  fr.srcdoc='<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Море Суши · ТТК полуфабриката</title><style>'+printCss+'</style></head><body>'+render(d)+'</body></html>';
   if(!dlg.open)dlg.showModal();resize();
  };
  const prevPreview=$('preview28').onclick;
