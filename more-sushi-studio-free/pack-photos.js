@@ -20,32 +20,33 @@
   status.textContent='Проверяю карточки и изображения…';
   try{
    if(file.size>25*1024*1024)throw Error('Пакет больше 25 МБ');
-   const payload=JSON.parse(await file.text()),onlyMissing=payload?.format==='mss-product-photos-missing-v2';
-   if((!onlyMissing&&payload?.format!=='mss-product-cutouts-v1')||!Array.isArray(payload.photos)||!payload.photos.length||payload.photos.length>200)throw Error('Нужен пакет фотографий «Море Суши»');
+   const payload=JSON.parse(await file.text()),onlyMissing=payload?.format==='mss-product-photos-missing-v2', replace=payload?.format==='mss-product-photos-replace-v3';
+   if((!onlyMissing&&!replace&&payload?.format!=='mss-product-cutouts-v1')||!Array.isArray(payload.photos)||!payload.photos.length||payload.photos.length>200)throw Error('Нужен пакет фотографий «Море Суши»');
    const available=safe(),seen=new Set(),records=[];
    const canvas=document.createElement('canvas');canvas.width=96;canvas.height=96;
    const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error('Обработка изображения недоступна');
    for(const e of payload.photos){
-    const kind=e?.kind,key=kind==='raw'?'raw:'+e.name:kind==='pf'||(onlyMissing&&kind==='dish')?kind+':'+e.code+':'+e.name:'';
+    const kind=e?.kind,key=kind==='raw'?'raw:'+e.name:kind==='pf'||((onlyMissing||replace)&&kind==='dish')?kind+':'+e.code+':'+e.name:'';
     const target=available.get(key);
     if(!target||seen.has(target.id))throw Error('Карточка отсутствует или повторяется: '+String(e?.name||'').slice(0,150));
     const allowed=kind==='dish'?/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/:/^data:image\/(png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+    if(replace&&(typeof e.previous!=='string'||e.previous.length>1000000||!allowed.test(e.previous)||e.previous===e.data))throw Error('Нужна исходная версия фото: '+e.name);
     if(typeof e.data!=='string'||e.data.length>1000000||!allowed.test(e.data))throw Error('Некорректное фото: '+e.name);
     const img=new Image();img.src=e.data;await img.decode();
     if(img.naturalWidth!==img.naturalHeight||img.naturalWidth<128||img.naturalWidth>1600)throw Error('Нужно квадратное фото: '+e.name);
     ctx.clearRect(0,0,96,96);ctx.drawImage(img,0,0,96,96);
     const a=ctx.getImageData(0,0,96,96).data;let clear=0,solid=0;
     for(let i=3;i<a.length;i+=4){if(a[i]<8)clear++;if(a[i]>225)solid++}
-    if((kind!=='dish'&&clear<100)||solid<140)throw Error('Нет прозрачного фона или продукта: '+e.name);
-    seen.add(target.id);records.push({key,id:target.id,mode:'custom',data:e.data});
+    if(((kind!=='dish'||replace)&&clear<100)||solid<140)throw Error('Нет прозрачного фона или продукта: '+e.name);
+    seen.add(target.id);records.push({key,id:target.id,mode:'custom',data:e.data,previous:replace?e.previous:null});
    }
-   staged={records,onlyMissing};apply.style.display='';status.textContent='Готово к установке: '+records.length+' фото. ТТК и сырьё не изменятся.'+(onlyMissing?' Существующие фото не заменяются.':'');
+   staged={records,onlyMissing,replace};apply.style.display='';status.textContent='Готово к установке: '+records.length+' фото. ТТК и сырьё не изменятся.'+(replace?' Заменю только совпадающие исходные фото.':onlyMissing?' Существующие фото не заменяются.':'');
   }catch(e){status.textContent='Не применено: '+e.message}
   finally{trigger.disabled=false}
  };
  apply.onclick=async()=>{
   if(!staged||apply.disabled)return;
-  const {records,onlyMissing}=staged;let inserted=0;apply.disabled=true;trigger.disabled=true;
+  const {records,onlyMissing,replace}=staged;let inserted=0;apply.disabled=true;trigger.disabled=true;
   try{
    const available=safe();
    if(records.some(record=>available.get(record.key)?.id!==record.id))throw Error('База изменилась, загрузите пакет заново');
@@ -53,11 +54,11 @@
    await new Promise((resolve,reject)=>{
     const tx=db.transaction(photoStore40,'readwrite'),s=tx.objectStore(photoStore40);
     tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||Error('Запись отменена'));
-    for(const {key,id,mode,data} of records){
+    for(const {key,id,mode,data,previous} of records){
      const write=()=>{s.put({id,mode,data});inserted++};
-     if(!onlyMissing){write();continue}
-     if(hasPhoto(available.get(key)))continue;
-     const req=s.get(id);req.onsuccess=()=>{if(!req.result)write()};
+     if(!onlyMissing&&!replace){write();continue}
+     if(onlyMissing&&hasPhoto(available.get(key)))continue;
+     const req=s.get(id);req.onsuccess=()=>{if(replace?(req.result?.mode==='custom'&&req.result.data===previous):!req.result)write()};
     }
    });
    staged=null;apply.style.display='none';
