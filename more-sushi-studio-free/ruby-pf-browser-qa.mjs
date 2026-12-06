@@ -123,7 +123,11 @@ try{
   const colors=s=>[...el.querySelectorAll(s)].map(x=>getComputedStyle(x).color);
   const luminance=(rgb)=>rgb.match(/[0-9]+/g).map(Number).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((t,x,i)=>t+x*[.2126,.7152,.0722][i],0);
   const heads=[...el.querySelectorAll('.rl-box h2,.rl-process h2,.rl-stage h3 span')];
-  return {route:b('.rl-recipe').right<b('.rl-process').left&&b('.rl-recipe').bottom<b('.rl-outputs').top,
+  const stacks=[...el.querySelectorAll('.rl-stage-stack')];
+  return {route:b('.rl-recipe').right<b('.rl-outputs').left&&Math.abs(b('.rl-recipe').top-b('.rl-outputs').top)<1&&b('.rl-production').bottom<b('.rl-process').top,
+   split:stacks.map(x=>[...x.querySelectorAll('h3 span')].map(y=>y.textContent).join('')).join('|'),
+   stageColumns:stacks[0].getBoundingClientRect().right<stacks[1].getBoundingClientRect().left,
+   nextRow:b('.rl-stage-extra').top>=Math.max(...stacks.map(x=>x.getBoundingClientRect().bottom)),
    facts:b('.rl-nut').right<b('.rl-all').left&&Math.abs(b('.rl-nut').top-b('.rl-all').top)<1,
    sign:[...el.querySelectorAll('.rl-sign')].every(x=>x.querySelector('table').rows[0].cells.length===3),
    embedded:[...el.ownerDocument.fonts].some(f=>f.family==='PF-Black'&&f.status==='loaded'),
@@ -133,7 +137,7 @@ try{
    weights:heads.map(x=>+getComputedStyle(x).fontWeight),
    minContrast:Math.min(...heads.map(x=>{const c=getComputedStyle(x);return (Math.min(1,luminance(c.backgroundColor))+.05)/(luminance(c.color)+.05)}))};
  });
- assert.ok(layout.route && layout.facts && layout.sign, JSON.stringify(layout));
+ assert.ok(layout.route && layout.split==='12|34' && layout.stageColumns && layout.nextRow && layout.facts && layout.sign, JSON.stringify(layout));
  assert.ok(layout.headingColors>=5 && layout.badgeColors===4 && layout.badgeSize>=14, JSON.stringify(layout));
  assert.ok(layout.embedded, 'Embedded black weight is loaded before A4 measurement');
  assert.ok(layout.weights.every(w=>w>=850) && layout.minContrast>=6, JSON.stringify(layout));
@@ -203,7 +207,6 @@ try{
  const denseStatus=await overlay.getByRole('status').textContent();
  assert.match(denseStatus,/1 лист А4/,JSON.stringify(await paper.evaluate(el=>[el.getBoundingClientRect().height, ...[...el.children].map(c=>[c.className,c.getBoundingClientRect().height])])));
  assert.equal(await overlay.getByRole('button',{name:'PDF / печать'}).isEnabled(),true);
- assert.equal(await frame.locator('.rl-route-left .rl-storage, .rl-route-left .rl-safety').count()>=1,true,'Dense route uses unused space under the recipe without shrinking headings');
  const denseHtml=await overlay.locator('iframe').evaluate(e=>'<!doctype html>'+e.contentDocument.documentElement.outerHTML);
  const densePage=await browser.newPage({viewport:{width:794,height:1123}});
  await densePage.setContent(denseHtml);

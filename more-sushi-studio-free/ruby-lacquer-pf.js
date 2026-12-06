@@ -176,14 +176,17 @@
   const lossText=loss===null?'—':Math.abs(loss).toLocaleString('ru-RU')+' %';
   const mass=num=>Number.isFinite(+num)&&num!==''&&num!=null?Number(num).toLocaleString('ru-RU')+' г':'—';
   const nutrition=multi?(d.outputs30||[]).filter(x=>x.name||x.mass).map(x=>[x.name,x.data?.kcal,x.data?.p,x.data?.f,x.data?.c]):[[f.title,f.kcal,f.p,f.f,f.c]];
-  const stages='<section class="rl-process"><h2>Технология и контроль</h2><div class="rl-stage-grid">'+(steps.length?steps:[[null,null,null,null]]).map(([label,action,param,fact],i)=>'<section class="rl-stage"><h3><span>'+String(i+1)+'</span>'+P(label)+'</h3><p class="rl-stage-action">'+P(action)+'</p>'+((param||fact)?'<div class="rl-stage-notes">'+(param?keyVal('Параметр:',param):'')+(fact?keyVal('Факт / замер:',fact):'')+'</div>':'')+'</section>').join('')+'</div></section>';
-  return '<article class="rl-sheet"><div class="rl-mast"><div class="rl-brand">Море <em>Суши</em></div><div class="rl-meta"><strong>'+P(f.code)+'</strong><span>Дата '+P(f.date)+'</span></div></div><div class="rl-passport"><header class="rl-head"><div class="rl-passport-orbit" aria-hidden="true"><i></i><i></i><i></i></div><div class="rl-over">ТЕХНИКО-ТЕХНОЛОГИЧЕСКАЯ КАРТА · ПОЛУФАБРИКАТ</div><h1>'+P(f.title)+'</h1></header>'+
+  const cards=(steps.length?steps:[[null,null,null,null]]).map(([label,action,param,fact],i)=>'<section class="rl-stage rl-stage-tone-'+(i%4+1)+'"><h3><span>'+String(i+1)+'</span>'+P(label)+'</h3><p class="rl-stage-action">'+P(action)+'</p>'+((param||fact)?'<div class="rl-stage-notes">'+(param?keyVal('Параметр:',param):'')+(fact?keyVal('Факт / замер:',fact):'')+'</div>':'')+'</section>');
+  const stack=items=>'<div class="rl-stage-stack">'+items.join('')+'</div>';
+  const main=cards.length<3?cards.map(c=>stack([c])).join(''):stack(cards.slice(0,2))+stack(cards.slice(2,4));
+  const stages='<section class="rl-process"><h2>Технология и контроль</h2><div class="rl-stage-grid'+(cards.length===1?' rl-stage-single':'')+'">'+main+(cards.length>4?'<div class="rl-stage-extra">'+cards.slice(4).join('')+'</div>':'')+'</div></section>';
+  return '<article class="rl-sheet"><div class="rl-mast"><div class="rl-brand">Море <em>Суши</em></div><div class="rl-party">'+keyVal('Партия:',[r.party,r.partyDate,r.partyTime].filter(Boolean).join(' · '))+'</div><div class="rl-meta"><strong>'+P(f.code)+'</strong><span>Дата '+P(f.date)+'</span></div></div><div class="rl-passport"><header class="rl-head"><div class="rl-passport-orbit" aria-hidden="true"><i></i><i></i><i></i></div><div class="rl-over">ТЕХНИКО-ТЕХНОЛОГИЧЕСКАЯ КАРТА · ПОЛУФАБРИКАТ</div><h1>'+P(f.title)+'</h1></header>'+
    '<div class="rl-kpis"><div><small>БРУТТО</small><strong>'+mass(sum||'')+'</strong></div><div><small>НЕТТО</small><strong>'+mass(net)+'</strong></div><div><small>РАСЧЁТНЫЙ ВЫХОД</small><strong>'+mass(f.yield)+'</strong><span>'+(loss!=null&&loss<0?'Прирост: ':'Потери расчётные: ')+lossText+'</span></div><div><small>ФАКТИЧЕСКИЙ ВЫХОД</small><strong'+(multi?' class="rl-note-value"':'')+'>'+(multi?'По строкам выхода':mass(r.outputFact))+'</strong></div></div>'+
    '<section class="rl-info">'+keyVal('Область применения:',f.scope)+keyVal('Предприятие / площадка:',r.facility)+keyVal('Требования к сырью:',f.raw)+keyVal('Маркировка и документы:',r.rawDocs)+'</section></div>'+
-   '<div class="rl-route"><div class="rl-route-left">'+
+   '<div class="rl-pair rl-production">'+
    grid('Рецептура',['Компонент','Брутто, г','Нетто, г'],base.map(x=>[x.name,x.gross,x.net]),'rl-recipe')+
    (multi?grid('Выход и применение',['Продукт','Норма, г','Факт, г','Применение'],out,'rl-outputs'):labelGrid('Выход и применение',['Продукт','Норма, г','Факт, г','Применение'].map((label,i)=>[label,out[0][i]]),'rl-outputs'))+
-   '<div class="rl-party">'+keyVal('Партия:',[r.party,r.partyDate,r.partyTime].filter(Boolean).join(' · '))+'</div></div>'+stages+'</div>'+
+   '</div>'+stages+
    '<div class="rl-pair rl-care"><section class="rl-box rl-storage"><h2>Оформление, отпуск и хранение</h2>'+keyVal('Упаковка и хранение:',f.storage)+keyVal('Температура / срок:',storageLine)+keyVal('Подача и реализация:',f.sale)+keyVal('Транспорт:',f.transport)+'</section>'+
    '<section class="rl-box rl-safety"><h2>Качество и безопасность</h2>'+keyVal('Органолептика:',[f.organ0,f.organ1,f.organ2,f.organ3].filter(Boolean).join(' · '))+keyVal('Микробиология:',r.micro)+keyVal('Контроль:',[f.quality,f.safety,r.safetyBasis].filter(Boolean).join(' · '))+'</section></div>'+
    '<div class="rl-pair rl-facts">'+
@@ -283,7 +286,7 @@ License: OFL-1.1
  *{box-sizing:border-box} @page{size:A4;margin:0} html,body{margin:0;padding:0;background:#fff;color:#111111}
  body{font:12px/1.22 system-ui,Arial,sans-serif;overflow-wrap:anywhere;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .rl-sheet{width:210mm;min-height:296mm;margin:0 auto;padding:7mm 8mm 6mm;display:flex;flex-direction:column;gap:7px}
- .rl-mast{display:flex;justify-content:space-between;align-items:center;gap:8px}
+ .rl-mast{display:grid;grid-template-columns:1fr minmax(0,1.8fr) 1fr;align-items:center;gap:8px}.rl-mast .rl-party{justify-self:center;max-width:100%;text-align:center}
  .rl-head,.rl-sign{position:relative;background:#f1f5ff;border:1.25px solid #6e82af;border-radius:12px}
  .rl-head{grid-column:2;grid-row:1;overflow:hidden;padding:7px 12px 8px;border-radius:12px 30px 12px 12px}
  .rl-over,.rl-head h1{position:relative;z-index:1}.rl-passport-orbit{position:absolute;top:-112px;right:-16px;width:210px;height:210px;opacity:.72;pointer-events:none}.rl-passport-orbit i{position:absolute;display:block;border:1.6px solid #859cdb;border-radius:50%;inset:0}.rl-passport-orbit i:nth-child(2){inset:14px}.rl-passport-orbit i:nth-child(3){inset:29px}
@@ -295,8 +298,7 @@ License: OFL-1.1
  .rl-kpis div{padding:2px 6px;border:0;border-bottom:1px solid #6e82af;border-radius:10px;background:#f1f5ff;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:baseline;gap:0 4px;min-width:0}.rl-kpis div:last-child{border-bottom:0}
  .rl-kpis div:nth-child(3){background:#dbe3f8;border-color:#3859a0}
  .rl-kpis small{color:#22315b;font-size:8px;font-weight:850}.rl-kpis strong{font-size:15px;line-height:1.08;color:#111111;text-align:right}.rl-kpis span{grid-column:1/-1;color:#22315b;font-size:7.7px;font-weight:650;margin-top:1px}.rl-kpis .rl-note-value{font-size:11px;margin-top:1px}
- .rl-route{display:grid;grid-template-columns:minmax(0,43fr) minmax(0,57fr);gap:8px;align-items:start}
- .rl-route-left{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0}
+ .rl-production{align-items:stretch}
  .rl-info,.rl-party{padding:4px 7px;border:1.2px solid #526185;border-radius:10px;background:#fff}
  .rl-box,.rl-process{--ink:#203b78;--line:#4668aa;--wash:#e5edfc;min-width:0}
  .rl-outputs,.rl-author{--ink:#4e2e68;--line:#784e91;--wash:#f0e9f8}
@@ -313,11 +315,13 @@ License: OFL-1.1
  .rl-recipe th:first-child{width:49%}.rl-nut th:first-child{width:39%}
  .rl-recipe td:not(:first-child),.rl-nut td:not(:first-child){font-variant-numeric:tabular-nums;font-weight:700}
  .rl-process h2{border:1.25px solid var(--line);border-left-width:4px;border-radius:10px;margin-bottom:5px;font-size:15px}
- .rl-stage-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+ .rl-stage-grid,.rl-stage-extra{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 7px;align-items:start}
+ .rl-stage-single{grid-template-columns:minmax(0,1fr)}.rl-stage-stack{display:grid;min-width:0;gap:5px}
+ .rl-stage-extra{grid-column:1/-1}.rl-stage-extra>.rl-stage:last-child:nth-child(odd){grid-column:1/-1}
  .rl-stage{--s-ink:#244a91;--s-line:#4b6ca8;--s-wash:#edf3ff;border:1.2px solid var(--s-line);border-left:3px solid var(--s-line);border-radius:8px 18px 8px 18px;background:#fff;padding:4px 7px;break-inside:avoid}
- .rl-stage:nth-child(4n+2){--s-ink:#165c50;--s-line:#388578;--s-wash:#e9f7f3}
- .rl-stage:nth-child(4n+3){--s-ink:#754909;--s-line:#936421;--s-wash:#fff4dc}
- .rl-stage:nth-child(4n+4){--s-ink:#623475;--s-line:#815399;--s-wash:#f5ecfa}
+ .rl-stage-tone-2{--s-ink:#165c50;--s-line:#388578;--s-wash:#e9f7f3}
+ .rl-stage-tone-3{--s-ink:#754909;--s-line:#936421;--s-wash:#fff4dc}
+ .rl-stage-tone-4{--s-ink:#623475;--s-line:#815399;--s-wash:#f5ecfa}
  .rl-stage h3{margin:0 0 2px;color:var(--s-ink);font-size:12px;font-weight:850;display:flex;align-items:center;gap:6px}
  .rl-stage h3 span{color:var(--s-ink);font-family:PF-Black,system-ui,Arial,sans-serif;font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;border:1.3px solid var(--s-line);display:inline-grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--s-wash);line-height:1}
  .rl-stage-action{margin:0;font-size:11.3px;white-space:pre-line}
@@ -329,10 +333,8 @@ License: OFL-1.1
  .rl-sign tbody td{height:28px}.rl-sign th:not(:first-child){text-align:center}
  footer{margin-top:auto;padding-top:4px;border-top:1px solid #686868;color:#333333;font-size:8px}
  .compact .rl-sheet{gap:3px;padding-top:4mm;padding-bottom:4mm}.compact .rl-head{padding-top:5px;padding-bottom:5px}
- .dense .rl-route{grid-template-columns:repeat(2,minmax(0,1fr))}
  .dense .rl-sheet{line-height:1.16}.dense .rl-passport .rl-info .rl-kv{margin-block:1px}
- .dense .rl-route-left .rl-care,.dense .rl-care:has(> :only-child){grid-template-columns:minmax(0,1fr);gap:3px}
- .compact .rl-head h1{font-size:28px}.compact .rl-route-left,.compact .rl-stage-grid{gap:3px}
+ .compact .rl-head h1{font-size:28px}.compact .rl-stage-grid,.compact .rl-stage-stack,.compact .rl-stage-extra{row-gap:3px}
  .compact .rl-stage{padding:2px 6px}.compact .rl-stage-action,.compact .rl-stage-notes .rl-kv{font-size:10.4px}.compact .rl-stage h3{font-size:11.2px}.compact .rl-stage h3 span{width:21px;height:21px}
  .compact .rl-box h2,.compact .rl-process h2{padding:2px 5px}.compact .rl-box th,.compact .rl-box td{padding:2px 4px}
  .compact .rl-kv,.compact .rl-box table{font-size:10.5px}.compact .rl-kpis div{padding:1px 5px}.compact .rl-info,.compact .rl-party{padding-top:2px;padding-bottom:2px}.compact .rl-stage-notes{margin-top:2px}.compact .rl-sign tbody td{height:24px}
@@ -376,25 +378,7 @@ License: OFL-1.1
   const height=()=>sheet.getBoundingClientRect().height;
   const pageBudget=296.5*96/25.4;
   if(height()>pageBudget)doc.documentElement.classList.add('compact');
-  if(height()>pageBudget){
-   doc.documentElement.classList.add('dense');
-   const left=sheet.querySelector('.rl-route-left'),care=sheet.querySelector('.rl-care'),facts=sheet.querySelector('.rl-facts');
-   const storage=care.querySelector('.rl-storage'),safety=care.querySelector('.rl-safety');
-   const arrange=mode=>{
-    sheet.insertBefore(care,facts);care.append(storage,safety);
-    if(mode===1)left.append(safety);
-    if(mode===2)left.append(storage);
-    if(mode===3)left.append(care);
-   };
-   let best=0,bestHeight=height();
-   for(const mode of [1,2,3]){
-    arrange(mode);
-    const candidate=height();
-    if(candidate<bestHeight){best=mode;bestHeight=candidate;}
-    if(candidate<=pageBudget)break;
-   }
-   arrange(best);
-  }
+  if(height()>pageBudget)doc.documentElement.classList.add('dense');
   const ok=height()<=pageBudget;bp.disabled=!ok;resize();
   stat.textContent=ok?'✓ 1 лист А4 · '+(doc.documentElement.classList.contains('compact')?'компактный':'обычный'):'⚠ Текст не помещается на один А4. Сократите длинные поля или лишние строки.';
  });
