@@ -320,3 +320,59 @@ body[data-skin=arctic]:has(#home.active):not(.focus28) #home :is(#metrics32 .met
  body[data-skin=arctic] dialog[open]:is(.data-dialog,.template-picker48,.catalog-editor29){animation:cinemaDialog127 140ms ease-out}
  @keyframes cinemaDialog127{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 }
+
+/* ARCTIC CINEMATIC MOTION / portrait home only. Existing assets and all handlers retained. */
+@media screen and (orientation:portrait){
+body[data-skin=arctic]:has(#home.active):not(.focus28){--motion-glass:linear-gradient(155deg,#244d70 0%,#102f4b 48%,#071c30 100%);--motion-border:#7ac5ee77;--motion-shadow:inset 0 1px 1px #c7edff55,inset 0 -1px 2px #73bce32a,0 3px 9px #0005;background:#071b30!important;color:#edf8ff!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) >header{background:linear-gradient(120deg,#071a2d,#164467 52%,#082039)!important;box-shadow:0 2px 10px #03152c80!important;border-bottom:1px solid #62bae277!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) >header::after{display:none!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) >header .brand strong .sea366{color:#f1f9ff!important;-webkit-text-fill-color:#f1f9ff!important;background:none!important;text-shadow:0 2px 3px #0008!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) >header .brand strong .sushi366{color:#ff5059!important;-webkit-text-fill-color:#ff5059!important;background:none!important;text-shadow:0 2px 3px #0008!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) >header .header-actions32 .icon-btn32{background:var(--motion-glass)!important;color:#f1f9ff!important;border:1px solid var(--motion-border)!important;box-shadow:var(--motion-shadow)!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) >main{background:radial-gradient(ellipse at 12% 10%,#245b7d55,transparent 50%),linear-gradient(165deg,#0b2a45,#07192c 64%,#123650)!important;animation:none!important;padding-top:3px!important;padding-bottom:0!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home.active{gap:5px!important;color:#edf8ff!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home.active>.chef-banner363{background:linear-gradient(145deg,#0a2944,#173f5e)!important;border:1px solid var(--motion-border)!important;box-shadow:var(--motion-shadow)!important;border-radius:14px!important;overflow:hidden!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home .chef-banner363 .chef-image363{filter:contrast(1.035) saturate(1.035);mask-image:linear-gradient(to bottom,#000 0%,#000 88%,transparent 100%)!important;-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 88%,transparent 100%)!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home .chef-banner363 .chef-actions363{background:linear-gradient(110deg,#0a2138,#143d58)!important;box-shadow:none!important;padding:7px 11px!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home .chef-banner363 .chef-actions363::before{display:none!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home .chef-banner363 .chef-actions363 h1{color:#f5fbff!important;text-shadow:0 2px 3px #0007!important;font-weight:850!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home .chef-banner363 .chef-actions363 p{color:#d5e7f5!important;text-shadow:none!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home.active>.iceActions29 button{background:linear-gradient(155deg,#238ad3,#104774 62%,#092742)!important;border:1px solid #87d5ff!important;box-shadow:var(--motion-shadow),0 0 8px #319ce22b!important;color:#fff!important;text-shadow:0 1px 2px #0009!important;border-radius:14px!important;transition:transform 150ms ease,filter 150ms ease;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home.active>.iceActions29 button:first-child{background:linear-gradient(155deg,#b9454d,#8e1527 56%,#3d0c1a)!important;border-color:#ff8085!important;box-shadow:var(--motion-shadow),0 0 9px #f33a4b44!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home.active>.iceActions29 button:last-child{background:linear-gradient(155deg,#ad7441,#703c1d 58%,#332018)!important;border-color:#ffc18b!important;box-shadow:var(--motion-shadow),0 0 8px #ef9a4340!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home :is(.iceMetrics29,.icePanel32:has(.iceCategories32)){background:linear-gradient(160deg,#1c3d59,#0b253b 70%,#122e46)!important;border:1px solid var(--motion-border)!important;box-shadow:var(--motion-shadow)!important;border-radius:14px!important;color:#f0f7ff!important;padding:6px!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home :is(.iceMetricsHead39,.icePanelHead32) h2{color:#f3f9ff!important;text-shadow:none!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home .iceMetricsHead39 svg{fill:#bfebff!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home :is(.iceMetricsTotal39,.icePanelHead32 button){color:#e6f7ff!important;background:#15364f!important;border-color:#6799ba!important;text-shadow:none!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home :is(#metrics32 .metric32,.iceCategories32 button){background:var(--motion-glass)!important;border:1px solid #8fcaf080!important;box-shadow:var(--motion-shadow)!important;border-radius:11px!important;color:#f1f9ff!important;transition:transform 150ms ease,filter 150ms ease;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home #metrics32 .metric32.metricPhoto121>.metric-icon33{height:clamp(58px,11.5vh,118px)!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home #metrics32 .metric32.metricPhoto121>.metricSummary121{background:#09253cba!important;border-color:#5e9ec17a!important;box-shadow:none!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home #metrics32 .metric32 :is(.metricName40,b){color:#f7fbff!important;text-shadow:none!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home #metrics32 .metric32 .metricDetail40{box-shadow:none!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home #metrics32 .metric32 .metricDetail40[data-tone=ok]{color:#9bffd0!important;background:#103c34!important;border-color:#409b79!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home #metrics32 .metric32 .metricDetail40[data-tone=warn]{color:#ffe2a0!important;background:#47341c!important;border-color:#ad8248!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home #metrics32 .metric32 .metricDetail40[data-tone=error]{color:#ffc3cd!important;background:#48212c!important;border-color:#b35c6b!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home #metrics32 .metric32 .metricDetail40:not([data-tone=ok]):not([data-tone=warn]):not([data-tone=error]){color:#dcefff!important;background:#0c2940!important;border-color:#4b7897!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home .iceCategories32 button>span:last-child{color:#f5faff!important;text-shadow:none!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home .iceFooter32{grid-template-columns:minmax(0,1fr)!important;gap:4px!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home .iceFooter32 .iceLatest32{display:none!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home :is(.iceFooter32 .iceCloud29,.iceStatus29){background:var(--motion-glass)!important;border:1px solid var(--motion-border)!important;color:#f0f8ff!important;box-shadow:var(--motion-shadow)!important;border-radius:12px!important;min-height:36px!important;padding:5px 8px!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home :is(.iceCloud29,.iceStatus29) .iceText29 b{color:#edf8ff!important;text-shadow:none!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home :is(.iceCloud29,.iceStatus29) .iceText29 small{color:#d7e9f7!important;text-shadow:none!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home .iceConnect29{background:#173f5d!important;color:#f5fbff!important;border:1px solid #79b8db!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home .iceWater29{background:linear-gradient(180deg,#081d31,#163e59)!important;overflow:hidden!important;border-radius:0 0 10px 10px!important;isolation:isolate;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home .iceWater29 .arcticPhoto37{mask-image:linear-gradient(to bottom,transparent 0%,#000 20%,#000 100%)!important;-webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 20%,#000 100%)!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) >.bottom{background:linear-gradient(160deg,#163d59,#071d33)!important;border:1px solid var(--motion-border)!important;box-shadow:var(--motion-shadow)!important;isolation:isolate;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) >.bottom .nav{background:var(--motion-glass)!important;border:1px solid #79b9de88!important;box-shadow:var(--motion-shadow)!important;color:#e9f7ff!important;text-shadow:none!important;border-radius:12px!important;}
+body[data-skin=arctic]:has(#home.active):not(.focus28) >.bottom .nav.active{background:linear-gradient(155deg,#b83b47,#851425 60%,#3e0a17)!important;border-color:#ff898e!important;color:white!important;box-shadow:var(--motion-shadow),0 0 8px #ed3d5160!important;}
+}
+@media screen and (orientation:portrait) and (prefers-reduced-motion:no-preference){
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home .chef-banner363::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;border-radius:inherit;background:linear-gradient(112deg,transparent 32%,#c6edff12 49%,transparent 66%);background-size:220% 100%;animation:mssMotionShine136 12s ease-in-out infinite;box-shadow:inset 0 0 0 1px #a8dfff55!important}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home .iceWater29 .arcticPhoto37{animation:mssMotionPanorama136 20s ease-in-out infinite alternate;transform-origin:50% 70%}
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home :is(.iceActions29 button,.iceCategories32 button,#metrics32 .metric32):active{transform:scale(.98);filter:brightness(1.12)}
+@keyframes mssMotionShine136{0%,15%{background-position:100% 50%}75%,100%{background-position:0% 50%}}
+@keyframes mssMotionPanorama136{from{transform:scale(1)}to{transform:scale(1.025)}}
+}
+@media screen and (orientation:portrait) and (prefers-reduced-motion:reduce){
+body[data-skin=arctic]:has(#home.active):not(.focus28) #home .chef-banner363::after,body[data-skin=arctic]:has(#home.active):not(.focus28) #home .iceWater29 .arcticPhoto37{animation:none!important}
+}
