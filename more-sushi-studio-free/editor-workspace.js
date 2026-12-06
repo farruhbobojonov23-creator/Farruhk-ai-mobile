@@ -45,6 +45,7 @@
  const list=make('div','ttk-review-list177'), close=button('secondary','Вернуться к ТТК');
  close.onclick=()=>dialog.close();dialog.append(dialogTitle,lead,list,close);document.body.append(dialog);
  const storage=paper.querySelector('.storage-table'), storageBody=storage?.tBodies[0];
+ const storageStatusHome195=$('storageStatus').parentElement;
  const heading=storage?.closest('.block')?.querySelector('h3');
  const headingText=heading&&[...heading.childNodes].find(n=>n.nodeType===Node.TEXT_NODE&&n.textContent.trim());
  const originalHeading=headingText?.textContent;
@@ -118,10 +119,12 @@
   storageView=dish;
   if(headingText)headingText.textContent=dish&&handling?handling.heading:originalHeading;
   if(!dish){
+   if($('storageStatus').parentElement!==storageStatusHome195)storageStatusHome195.append($('storageStatus'));
    for(const row of [groupStorage,groupTransfer,modeRow,packRow,legacyRow])row.remove();
    for(const row of originalRows){row.hidden=false;row.cells[0].textContent=originalLabels.get(row);storageBody.append(row)}
    return;
   }
+  storage?.before($('storageStatus'));
   const labels={sale:'Отпуск',life:'Срок годности',temp:'Температура готового блюда',storage:'Условия хранения готового блюда',transport:'Перевозка'};
   for(const [key,label] of Object.entries(labels))storageRows.get(key).cells[0].textContent=label;
   storageBody.append(storageRows.get('sale'),groupStorage,storageRows.get('life'),storageRows.get('temp'),storageRows.get('storage'),legacyRow,modeRow,groupTransfer,packRow,storageRows.get('transport'));
@@ -290,16 +293,93 @@
   }
  }
  review.onclick=()=>{taskSignature='';drawReviews(readiness28().filter(x=>x[1]!=='ok'));dialog.showModal()};
- // Preserve saved verification data, but don't offer new approvals for ready dishes.
- let storageBasis184='';
- const storageBefore187=updateStorage;
- updateStorage=function(...args){
-  if(!isDish())return storageBefore187.apply(this,args);
-  $('storageStatus').replaceChildren();
-  $('draftmark').hidden=false;
+ // Deliberate approval of the open card only. The print pipeline still gates unchecked data.
+ let storageBasis184='',candidate195=null;
+ const keys195=['sale','life','temp','storage','transport'];
+ const labels195={sale:'Отпуск',life:'Срок годности',temp:'Температура готового блюда',storage:'Условия хранения готового блюда',transport:'Перевозка'};
+ const snapshot195=()=>({id:active||draftId28,mode:modeSelect.value,
+  fields:Object.fromEntries(['title','code','category',...keys195].map(k=>[k,field(k).value]))});
+ const effective195=f=>({...f,...Object.fromEntries(['life','temp','storage'].map(k=>[k,
+  f[k].replace(/^На проверку(?:, только для охлаждённой продукции)?\s*:\s*/iu,'').trim()]))});
+ const noStorage195=f=>/^(?:готов(?:ую|ый|ое) (?:порцию|ролл|блюдо) )?не хранить\.?$/iu.test(handling.first(f.life));
+ const assess195=(f,mode)=>{
+  const missing=handling.missing(f,mode);
+  if(missing)return [missing,'Заполните поле «'+labels195[missing]+'». Условия хранения компонентов не заменяют режим готового блюда.'];
+  if(!noStorage195(f)&&!handling.canShowStorage(f,true))return ['storage','Укажите отдельный режим для охлаждённого блюда. Для горячего отпуска проверьте описание охлаждения и хранения.'];
+  return null;
  };
- const oldStorageOpen184=openDoc;openDoc=function(d,...args){storageBasis184=d?.storageConfirmed?String(d.storageBasis184??''):'';return oldStorageOpen184.call(this,d,...args)};
- const oldStorageFresh184=fresh;fresh=function(...args){storageBasis184='';return oldStorageFresh184.apply(this,args)};
+ const verify195=make('dialog','data-dialog ttk-approve195');
+ verify195.id='storageApproval195';
+ const headline195=make('h2','','Подтвердить режим хранения');headline195.id='storageHeading195';verify195.setAttribute('aria-labelledby',headline195.id);
+ const target195=make('p','ttk-approve-target195'), summary195=make('dl','ttk-approve-list195');
+ const assent195=make('label','ttk-approve-check195'),check195=make('input','');check195.type='checkbox';
+ assent195.append(check195,document.createTextNode('Я сверил срок, температуру и условия для этого блюда.'));
+ const err195=make('p','ttk-approve-error195');err195.setAttribute('role','status');
+ const ok195=button('primary','Подтвердить'),cancel195=button('secondary','Отмена');ok195.disabled=true;
+ const action195=make('div','row');action195.append(cancel195,ok195);
+ verify195.append(headline195,target195,summary195,assent195,err195,action195);document.body.append(verify195);
+ check195.onchange=()=>{ok195.disabled=!check195.checked};
+ cancel195.onclick=()=>verify195.close();
+ verify195.addEventListener('close',()=>{candidate195=null});
+ const storageBefore195=updateStorage;
+ updateStorage=function(...args){
+  if(!isDish())return storageBefore195.apply(this,args);
+  const box=$('storageStatus');box.replaceChildren();
+  $('draftmark').hidden=false;
+  if(!category.value)return;
+  const note=make('span','',storageConfirmed?'✓ Режим хранения подтверждён':'Проверьте срок и условия для этого блюда.');
+  note.setAttribute('role','status');
+  const launch=button('secondary ttk-store195',storageConfirmed?'Снять подтверждение':'Подтвердить режим хранения');
+  launch.id='ttkStorageApprove195';
+  if(!storageConfirmed)launch.setAttribute('aria-haspopup','dialog');
+  box.append(launch,note);
+  launch.onclick=()=>{
+   if(storageConfirmed){storageConfirmed=false;storageBasis184='';syncHandling();updateStorage();dirtyMark28();calc();return;}
+   const before=snapshot195(), checked=effective195(before.fields), problem=assess195(checked,before.mode);
+   if(problem){note.textContent=problem[1];focus(field(problem[0]));return;}
+   candidate195={before:JSON.stringify(before),checked,mode:before.mode};
+   target195.textContent=[checked.code.trim(),checked.title.trim()||'Без названия'].filter(Boolean).join(' · ');
+   summary195.replaceChildren();
+   const hot=handling.profile(checked)==='hot'&&!noStorage195(checked);
+   const values={sale:handling.displaySale(checked,true),
+    life:(hot?'Для охлаждённой продукции: ':'')+handling.compactLife(checked.life,checked.temp),
+    temp:noStorage195(checked)?'':handling.first(checked.temp),
+    storage:noStorage195(checked)?'':handling.first(checked.storage),
+    transport:handling.showTransport(before.mode,checked.transport)?checked.transport.trim():''};
+   for(const k of keys195)if(values[k])summary195.append(make('dt','',labels195[k]),make('dd','',values[k]));
+   check195.checked=false;ok195.disabled=true;err195.textContent='';verify195.showModal();
+  };
+ };
+ ok195.onclick=()=>{
+  if(!check195.checked||!candidate195||!isDish()||JSON.stringify(snapshot195())!==candidate195.before){
+   err195.textContent='Карта изменилась. Откройте окно подтверждения снова.';return;
+  }
+  const {checked,mode}=candidate195,problem=assess195(checked,mode);
+  if(problem){err195.textContent=problem[1];return;}
+  for(const k of ['life','temp','storage'])field(k).value=checked[k];
+  storageBasis184='';storageConfirmed=true;
+  verify195.close();syncHandling();updateStorage();resizeText();dirtyMark28();calc();
+  const b=$('storageStatus'),n=b.querySelector('[role=status]');
+  if(n)n.textContent='Режим подтверждён. Нажмите «Сохранить», чтобы обновить ТТК.';
+  b.querySelector('button')?.focus({preventScroll:true});
+ };
+ pack.addEventListener('input',()=>{invalidateStorage28();syncHandling()});
+ const style195=make('style','');style195.textContent=`
+  #ttkStorageApprove195{min-height:44px}
+  #storageApproval195{box-sizing:border-box;width:min(540px,94vw);max-height:88dvh;overflow:auto;padding:16px;background:#173452;color:#f6fbff;border:1px solid #83a8c6;border-radius:14px}
+  #storageApproval195 h2{margin:0 0 5px;font-size:18px;color:#fff}
+  #storageApproval195 .ttk-approve-target195{margin:0 0 10px;font-weight:800;color:#c8e2f5}
+  #storageApproval195 dl{padding:9px 12px;border:1px solid #8eabc5;background:#f5fbff;color:#183247;border-radius:10px;margin:0 0 12px;display:grid;gap:3px}
+  #storageApproval195 dt{font-weight:800;margin-top:4px}#storageApproval195 dd{margin:0 0 4px;white-space:pre-wrap;overflow-wrap:anywhere}
+  #storageApproval195 label.ttk-approve-check195{display:flex;gap:9px;align-items:flex-start;padding:8px 0;color:#fff}
+  #storageApproval195 .ttk-approve-check195 input{width:20px;height:20px;margin:0;flex:0 0 20px}
+  #storageApproval195 .row{flex-wrap:wrap}#storageApproval195 .row button{min-height:44px}
+  #storageApproval195 .ttk-approve-error195:empty{display:none}
+  #storageApproval195 .ttk-approve-error195{color:#ffdcb1}
+ `;document.head.append(style195);
+ const oldStorageOpen184=openDoc;openDoc=function(d,...args){storageBasis184=d?.storageConfirmed?String(d.storageBasis184??''):'';const r=oldStorageOpen184.call(this,d,...args);updateStorage();return r};
+ const oldStorageFresh184=fresh;fresh=function(...args){storageBasis184='';const r=oldStorageFresh184.apply(this,args);updateStorage();return r};
+ const storageType195=type30.onchange;type30.onchange=function(...args){const r=storageType195?.apply(this,args);updateStorage();return r};
  const oldStorageGet184=get;get=function(...args){const d=oldStorageGet184.apply(this,args);if(d.docType30!=='pf'&&d.storageConfirmed&&storageBasis184)d.storageBasis184=storageBasis184;return d};
  updateStorage();
  state('recipe');
