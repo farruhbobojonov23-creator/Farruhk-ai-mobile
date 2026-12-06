@@ -111,3 +111,9 @@ dialog.sapp-print h2{margin:0 0 4px;color:#f4fbff!important;font-size:18px}
 .sapp-brand-controls input[type=color]{width:38px!important;min-width:34px!important;height:28px!important;min-height:28px!important;padding:2px!important;cursor:pointer}
 .sapp-brand-reset{color:#295580;background:#e8f2fc;padding:5px 7px;border-radius:5px;font-size:11px}
 .sapp-brand-reset:disabled{opacity:.52;cursor:default}
+
+.sapp-brand-dialog [hidden]{display:none!important}
+.sapp-brand-toggle{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-weight:700}
+.sapp-brand-dialog #sappBrandSecond{display:block;width:100%;margin:5px 0 8px;padding:8px;font-size:16px}
+.sapp-brand-preview{min-height:2em;margin:1px 0 10px;padding:7px 8px;border:1px solid #b6c7db;border-radius:6px;background:#fff;font-weight:800;overflow-wrap:anywhere}
+.sapp-brand-preview .a4-brand-duo{display:inline-block;max-width:100%;padding:3px 9px;border-radius:5px;background:#172032;color:#fff}

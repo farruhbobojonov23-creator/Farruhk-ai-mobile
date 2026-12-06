@@ -29,7 +29,7 @@
  const updateLabel=()=>{badge.textContent=options[type30.value==='pf'?1:0][1]};
  type30.addEventListener('change',updateLabel);
  const priorGo=go;go=function(...args){const r=priorGo.apply(this,args);updateLabel();return r};
- const sheetLink=new URL('./ready-dish-print.css?v=164',document.baseURI);
+ const sheetLink=new URL('./ready-dish-print.css?v=165',document.baseURI);
  let printCss;
  const css=()=>printCss??=(fetch(sheetLink).then(r=>{if(!r.ok)throw Error('Не удалось загрузить оформление А4.');return r.text()}).catch(err=>{printCss=null;throw err}));
  const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -37,24 +37,60 @@
  const safeBrandColor=v=>/^#[0-9a-f]{6}$/i.test(given(v))?given(v):'';
  const colorAttr=v=>safeBrandColor(v)?' style="color:'+safeBrandColor(v)+'"':'';
  const brandName=v=>given(v)||'Море Суши';
+ const brandParts=(value,suffix)=>{
+  const full=given(value),tail=given(suffix);
+  if(tail&&full===tail)return ['',tail];
+  if(tail&&full.endsWith(' '+tail))return [full.slice(0,-tail.length).trim(),tail];
+  const m=full.match(/^(\S+)\s+([\s\S]+)$/u);
+  return m?[m[1],m[2]]:[full,''];
+ };
+ const duoInk=(v,fallback)=>safeBrandColor(v)||fallback;
+ const brandDuoMarkup=(parts,c1,c2)=>'<span class="a4-brand-duo">'+parts.map((part,i)=>part?'<span style="color:'+(i?c2:c1)+'">'+esc(part)+'</span>':'').filter(Boolean).join(' ')+'</span>';
  const brandControl=e('dialog','data-dialog sapp-brand-dialog');
  brandControl.id='sappBrandDialog';brandControl.setAttribute('aria-labelledby','sappBrandDialogTitle');
  const brandTitle=e('h2','','Бренд на листе А4');brandTitle.id='sappBrandDialogTitle';
+ const toggle=e('input');toggle.type='checkbox';toggle.id='sappBrandDuo';
+ const toggleLabel=e('label','sapp-brand-toggle');toggleLabel.append(toggle,e('span','','Два цвета'));
  const nameLabel=e('label','','Название бренда');
  const brandInput=e('input');brandInput.type='text';brandInput.id='sappBrandName';nameLabel.htmlFor=brandInput.id;
+ const secondLabel=e('label','','Вторая часть');secondLabel.htmlFor='sappBrandSecond';
+ const secondName=e('input');secondName.type='text';secondName.id='sappBrandSecond';
  const brandPicker=e('input');brandPicker.type='color';brandPicker.id='sappBrandColor';
- const brandColorField=field('brandColor'),brandNameField=field('brand');
+ const secondColor=e('input');secondColor.type='color';secondColor.id='sappBrandColorTwo';
+ const secondColorLabel=e('label','','Цвет второй части');secondColorLabel.htmlFor=secondColor.id;
+ const brandColorField=field('brandColor'),brandNameField=field('brand'),split=field('brandLayout'),tail=field('brandTail');
+ const colorOne=field('brandColor1'),colorTwo=field('brandColor2');
  const brandReset=e('button','sapp-brand-reset','Сбросить');brandReset.type='button';brandReset.setAttribute('aria-label','Сбросить цвет бренда');
  const colorRow=e('div','sapp-brand-controls');
  const brandLabel=e('label','','Цвет бренда');brandLabel.htmlFor=brandPicker.id;
- colorRow.append(brandLabel,brandPicker,brandReset);
+ colorRow.append(brandLabel,brandPicker,secondColorLabel,secondColor,brandReset);
+ const sample=e('p','sapp-brand-preview');sample.setAttribute('aria-label','Предпросмотр бренда');
  const brandDone=e('button','primary','Готово');brandDone.type='button';brandDone.onclick=()=>brandControl.close();
- brandControl.append(brandTitle,nameLabel,brandInput,colorRow,brandDone);document.body.append(brandControl);
+ brandControl.append(brandTitle,toggleLabel,nameLabel,brandInput,secondLabel,secondName,colorRow,sample,brandDone);document.body.append(brandControl);
+ const isDuo=()=>split.value==='duo';
+ function paintBrand(){
+  const duo=isDuo(), color=safeBrandColor(brandColorField.value);
+  sample.replaceChildren();
+  if(duo){
+   const chip=e('span','a4-brand-duo'),parts=[given(brandInput.value),given(secondName.value)];
+   if(!parts.some(Boolean))parts.splice(0,2,...brandParts('Море Суши',''));
+   for(const [i,v] of parts.entries()){if(!v)continue;if(chip.childNodes.length)chip.append(' ');const item=e('span','',v);item.style.color=i?secondColor.value:brandPicker.value;chip.append(item);}
+   sample.append(chip);
+  }else{
+   const item=e('span','',brandName(brandInput.value));item.style.color=color||'#172032';sample.append(item);
+  }
+  brandReset.disabled=!(duo?safeBrandColor(colorOne.value)||safeBrandColor(colorTwo.value):color);
+ }
  const refreshBrandPicker=()=>{
-  const value=safeBrandColor(brandColorField.value);
-  brandInput.value=brandNameField.value;
-  brandPicker.value=value||'#172032';
-  brandReset.disabled=!value;
+  const duo=isDuo();toggle.checked=duo;
+  nameLabel.textContent=duo?'Первая часть':'Название бренда';
+  brandLabel.textContent=duo?'Цвет первой части':'Цвет бренда';
+  for(const item of [secondName,secondLabel,secondColor,secondColorLabel])item.hidden=!duo;
+  const parts=duo?brandParts(brandNameField.value,tail.value):[brandNameField.value,''];
+  brandInput.value=parts[0];secondName.value=parts[1];
+  brandPicker.value=duo?duoInk(colorOne.value,'#ffffff'):duoInk(brandColorField.value,'#172032');
+  secondColor.value=duoInk(colorTwo.value,'#ff596b');
+  paintBrand();
  };
  const showBrand=()=>{
   refreshBrandPicker();
@@ -63,18 +99,28 @@
  };
  const brandTrigger=editor.querySelector('button[onclick*="#brandname"]');
  if(brandTrigger){brandTrigger.onclick=showBrand;brandTrigger.setAttribute('aria-haspopup','dialog')}
- brandInput.oninput=()=>{
-  brandNameField.value=brandInput.value;
-  dirtyMark28();
+ toggle.onchange=()=>{
+  split.value=toggle.checked?'duo':'';
+  refreshBrandPicker();dirtyMark28();
  };
- const setBrandColor=value=>{
-  brandColorField.value=safeBrandColor(value);
-  refreshBrandPicker();
-  dirtyMark28();
+ const saveName=()=>{
+  if(isDuo()){
+   tail.value=given(secondName.value);
+   brandNameField.value=[given(brandInput.value),tail.value].filter(Boolean).join(' ');
+  }else brandNameField.value=brandInput.value;
+  paintBrand();dirtyMark28();
  };
- brandPicker.addEventListener('input',()=>setBrandColor(brandPicker.value));
- brandPicker.addEventListener('change',()=>setBrandColor(brandPicker.value));
- brandReset.onclick=()=>setBrandColor('');
+ brandInput.oninput=secondName.oninput=saveName;
+ for(const event of ['input','change']){
+  brandPicker.addEventListener(event,()=>{
+   (isDuo()?colorOne:brandColorField).value=safeBrandColor(brandPicker.value);paintBrand();dirtyMark28();
+  });
+  secondColor.addEventListener(event,()=>{colorTwo.value=safeBrandColor(secondColor.value);paintBrand();dirtyMark28()});
+ }
+ brandReset.onclick=()=>{
+  if(isDuo())colorOne.value=colorTwo.value='';else brandColorField.value='';
+  refreshBrandPicker();dirtyMark28();
+ };
  refreshBrandPicker();
 
  function txt(v,empty='—'){return esc(given(v)||empty)}
@@ -160,14 +206,15 @@
   const kcal=box('Пищевая ценность','green nutrition',nutrientTable(nutritionRows));
   const allergens=[...new Set((d.allergens||[]).map(given).filter(Boolean))];
   const all=box('Аллергены','red allergens',allergenPanel(allergens,explicitlyDeclaredTraces(f.traces)));
-  const brand=brandName(f.brand), brandColor=colorAttr(f.brandColor);
-  const headingBrand=brand==='Море Суши'&&!brandColor?'Море <span>Суши</span>':esc(brand);
+  const brand=brandName(f.brand), duo=f.brandLayout==='duo', brandColor=duo?'':colorAttr(f.brandColor);
+  const brandMark=duo?brandDuoMarkup(brandParts(brand,f.brandTail),duoInk(f.brandColor1,'#ffffff'),duoInk(f.brandColor2,'#ff596b')):'';
+  const headingBrand=brandMark||(brand==='Море Суши'&&!brandColor?'Море <span>Суши</span>':esc(brand));
   return '<main class="sheet"><header class="top"><div class="brand"'+brandColor+'>'+headingBrand+'</div><div class="doc"><span>'+txt(f.code)+'</span><span class="pill">Дата ТТК <strong>'+txt(dateRu(f.date))+'</strong></span></div></header>'+
    '<section class="hero"><i class="orbit"></i><p class="kicker">ТЕХНИКО-ТЕХНОЛОГИЧЕСКАЯ КАРТА · ГОТОВОЕ БЛЮДО</p><h1>'+txt(f.title,'Без названия')+'</h1><p class="sub">'+txt([f.category,f.legal].filter(given).join(' · '))+'</p></section>'+
    '<div class="metrics">'+metric('Выход порции',output,'blue')+metric('Количество',count,'green')+metric('Масса закладки',net!==null?ru(net)+' г':'—','violet')+'</div>'+
    '<div class="pair wide">'+section1+section2+'</div><h2 class="bar blue">Технология и контроль</h2><div class="pair tech">'+blocks+'</div>'+
    '<div class="pair">'+keep+safety+'</div><div class="pair facts">'+kcal+all+'</div><div class="pair sign">'+sign('Разработал',f.author,stamp.developed,'violet')+sign('Утверждаю',f.approver,stamp.approved,'green')+'</div>'+
-   '<footer class="footer"><span><b class="footer-brand"'+brandColor+'>'+esc(brand)+'</b> · ГОСТ 31987-2012, разд. 5.3 · СанПиН 2.3/2.4.4282-26</span><span>'+txt(f.code)+' · Лист 1 / 1</span></footer></main>';
+   '<footer class="footer"><span><b class="footer-brand"'+brandColor+'>'+ (brandMark||esc(brand))+'</b> · ГОСТ 31987-2012, разд. 5.3 · СанПиН 2.3/2.4.4282-26</span><span>'+txt(f.code)+' · Лист 1 / 1</span></footer></main>';
  }
  const dlg=e('dialog','data-dialog sapp-print');dlg.id='sapphireDishPreview';dlg.setAttribute('aria-labelledby','sapphireDishTitle');
  const heading=e('h2','','Предпросмотр А4 · Сапфировый паспорт блюда');heading.id='sapphireDishTitle';

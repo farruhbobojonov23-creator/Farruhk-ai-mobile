@@ -32,7 +32,7 @@ try{
   const px=await browser.newContext({viewport,isMobile:viewport.width<1000,hasTouch:viewport.width<1000,reducedMotion:'reduce'});
   await px.addInitScript(seed=>{if(window===window.top)localStorage.setItem('mss-demo-v2',JSON.stringify(seed))},[standard,oldPf]);
   await px.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());
-  const p=await px.newPage(),errors=[],legacy=[];p.on('pageerror',err=>errors.push(err.message));p.on('request',r=>{if(r.url().includes('template-previews.mjs'))legacy.push(r.url())});
+  const p=await px.newPage(),errors=[],legacy=[];p.setDefaultTimeout(7500);p.on('pageerror',err=>errors.push(err.message));p.on('request',r=>{if(r.url().includes('template-previews.mjs'))legacy.push(r.url())});
   await p.goto(url);await p.locator('#mssCinema78').waitFor({state:'detached',timeout:15000});
   await p.getByRole('button',{name:'Создать ТТК',exact:true}).click();
   const picking=p.locator('.template-picker48[open]');
@@ -47,17 +47,19 @@ try{
   await p.locator('details.pro-fold32 > summary').filter({hasText:'Настройки документа'}).click();
   await p.getByRole('button',{name:'Бренд',exact:true}).click();
   await p.getByLabel('Название бренда',{exact:true}).fill('Суши Бери');
-  await p.getByLabel('Цвет бренда',{exact:true}).fill('#811f43');
+  await p.getByRole('checkbox',{name:'Два цвета',exact:true}).check();
+  assert.equal(await p.getByLabel('Первая часть',{exact:true}).inputValue(),'Суши');
+  assert.equal(await p.getByLabel('Вторая часть',{exact:true}).inputValue(),'Бери');
   await p.locator('#sappBrandDialog').getByRole('button',{name:'Готово',exact:true}).click();
-
   await p.locator('#preview28').click();const pf=p.locator('#rubyPfPreview');
   await pf.locator('[role=status]').getByText(/1 лист А4/).waitFor();
   const pfFrame=pf.frameLocator('iframe');
   for(const sel of ['.rl-brand','.rl-footer-brand']){
-   assert.equal(await pfFrame.locator(sel).innerText(),'Суши Бери');
-   assert.equal(await pfFrame.locator(sel).evaluate(e=>getComputedStyle(e).color),'rgb(129, 31, 67)');
+   const mark=pfFrame.locator(sel+' .a4-brand-duo');
+   assert.equal(await mark.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(23, 32, 50)');
+   assert.deepEqual(await mark.locator('span').allTextContents(),['Суши','Бери']);
+   assert.deepEqual(await mark.locator('span').evaluateAll(es=>es.map(e=>getComputedStyle(e).color)),['rgb(255, 255, 255)','rgb(255, 89, 107)']);
   }
-
   await pf.getByRole('button',{name:'Вернуться к редактированию'}).click();
   await p.evaluate(()=>openDoc(docs.find(d=>d.id==='example-dish')));
   await p.locator('#preview28').click();
@@ -108,6 +110,25 @@ try{
    assert.equal(await frame.locator(sel).evaluate(e=>getComputedStyle(e).color),'rgb(24, 103, 92)');
   }
 
+  await modal.getByRole('button',{name:'Вернуться к редактированию'}).click();
+  if(await fold.getAttribute('open')===null)await fold.locator('summary').click();
+  await p.getByRole('button',{name:'Бренд',exact:true}).click();
+  await p.getByRole('checkbox',{name:'Два цвета',exact:true}).check();
+  await p.getByLabel('Первая часть',{exact:true}).fill('Суши');
+  await p.getByLabel('Вторая часть',{exact:true}).fill('Бери');
+  await p.getByLabel('Цвет первой части',{exact:true}).fill('#ffffff');
+  await p.getByLabel('Цвет второй части',{exact:true}).fill('#ff4156');
+  await p.locator('#sappBrandDialog').getByRole('button',{name:'Готово',exact:true}).click();
+  await p.evaluate(()=>save());
+  await p.evaluate(()=>openDoc(docs.find(d=>d.id==='example-dish')));
+  await p.locator('#preview28').click();
+  await modal.getByRole('status').getByText(/1 лист А4/).waitFor();
+  for(const sel of ['.brand','.footer-brand']){
+   const mark=frame.locator(sel+' .a4-brand-duo');
+   assert.equal(await mark.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(23, 32, 50)');
+   assert.deepEqual(await mark.locator('span').allTextContents(),['Суши','Бери']);
+   assert.deepEqual(await mark.locator('span').evaluateAll(es=>es.map(e=>getComputedStyle(e).color)),['rgb(255, 255, 255)','rgb(255, 65, 86)']);
+  }
   if(process.env.MSS_SAPPHIRE_SCREEN&&viewport.width===1180){
    const contextId=await p.evaluate(()=>document.querySelector('#sapphireDishPreview iframe').contentDocument.body.dataset.sappVersion);
    assert.ok(contextId);
@@ -121,10 +142,12 @@ try{
   await modal.getByRole('button',{name:'Вернуться к редактированию'}).click();
   if(await fold.getAttribute('open')===null)await fold.locator('summary').click();
   await p.getByRole('button',{name:'Бренд',exact:true}).click();
+  await p.getByRole('checkbox',{name:'Два цвета',exact:true}).uncheck();
+  assert.equal(await p.getByLabel('Цвет бренда',{exact:true}).inputValue(),'#18675c');
   await p.getByRole('button',{name:'Сбросить цвет бренда',exact:true}).click();
   await p.locator('#sappBrandDialog').getByRole('button',{name:'Готово',exact:true}).click();
   assert.equal(await p.locator('[data-f=brandColor]').evaluate(e=>e.value),'');
-  assert.equal(await p.locator('#brandname').inputValue(),'Фаррух <Шеф>');
+  assert.equal(await p.locator('#brandname').inputValue(),'Суши Бери');
   assert.deepEqual(legacy,[]);assert.deepEqual(errors,[]);
   console.log(viewport,'OK');
   if(extra.length&&viewport.width===1180){

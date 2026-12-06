@@ -205,9 +205,13 @@
   const stack=items=>'<div class="rl-stage-stack">'+items.join('')+'</div>';
   const main=cards.length<3?cards.map(c=>stack([c])).join(''):stack(cards.slice(0,2))+stack(cards.slice(2,4));
   const stages='<section class="rl-process"><h2>Технология и контроль</h2><div class="rl-stage-grid'+(cards.length===1?' rl-stage-single':'')+'">'+main+(cards.length>4?'<div class="rl-stage-extra">'+cards.slice(4).join('')+'</div>':'')+'</div></section>';
-  const brand=String(f.brand||'').trim()||'Море Суши';
-  const color=String(f.brandColor||'').trim(), brandColor=/^#[0-9a-f]{6}$/i.test(color)?' style="color:'+color+'"':'';
-  const headingBrand=brand==='Море Суши'&&!brandColor?'Море <em>Суши</em>':E(brand);
+  const brand=String(f.brand||'').trim()||'Море Суши',duo=f.brandLayout==='duo';
+  const ink=(v,fallback='')=>/^#[0-9a-f]{6}$/i.test(String(v||'').trim())?String(v).trim():fallback;
+  const color=ink(f.brandColor),brandColor=!duo&&color?' style="color:'+color+'"':'';
+  const tail=String(f.brandTail||'').trim(), tokens=brand.match(/^(\S+)\s+([\s\S]+)$/u);
+  const parts=tail&&brand===tail?['',tail]:tail&&brand.endsWith(' '+tail)?[brand.slice(0,-tail.length).trim(),tail]:tokens?[tokens[1],tokens[2]]:[brand,''];
+  const brandMark=duo?'<span class="a4-brand-duo">'+parts.map((part,i)=>part?'<span style="color:'+(i?ink(f.brandColor2,'#ff596b'):ink(f.brandColor1,'#ffffff'))+'">'+E(part)+'</span>':'').filter(Boolean).join(' ')+'</span>':'';
+  const headingBrand=brandMark||(brand==='Море Суши'&&!brandColor?'Море <em>Суши</em>':E(brand));
   return '<article class="rl-sheet"><div class="rl-mast"><div class="rl-brand"'+brandColor+'>'+headingBrand+'</div><div class="rl-meta"><strong>'+P(f.code)+'</strong><span class="rl-doc-date">Дата ТТК <strong>'+printDate(f.date)+'</strong></span></div></div><div class="rl-passport"><header class="rl-head"><div class="rl-passport-orbit" aria-hidden="true"><i></i><i></i><i></i></div><div class="rl-over">ТЕХНИКО-ТЕХНОЛОГИЧЕСКАЯ КАРТА · ПОЛУФАБРИКАТ</div><h1>'+P(f.title)+'</h1></header>'+
    '<div class="rl-kpis"><div class="rl-weight rl-ink-sapphire"><small>Брутто</small><strong>'+mass(sum||'')+'</strong></div><div class="rl-weight rl-ink-jade"><small>Нетто</small><strong>'+mass(net)+'</strong></div><div><small>РАСЧЁТНЫЙ ВЫХОД</small><strong>'+mass(f.yield)+'</strong><span>'+(loss!=null&&loss<0?'Прирост: ':'Потери расчётные: ')+lossText+'</span></div><div><small>ФАКТИЧЕСКИЙ ВЫХОД</small><strong'+(multi?' class="rl-note-value"':'')+'>'+(multi?'По строкам выхода':mass(r.outputFact))+'</strong></div></div>'+
    '<section class="rl-info">'+keyVal('Область применения:',f.scope,'sapphire')+keyVal('Предприятие / площадка:',r.facility,'plum')+keyVal('Требования к сырью:',f.raw,'jade')+keyVal('Маркировка и документы:',r.rawDocs,'ochre')+'</section></div>'+
@@ -223,7 +227,7 @@
     (allergenList.length?'<strong>Содержит</strong><ul>'+allergenList.map(x=>'<li>'+E(x)+'</li>').join('')+'</ul>':'')+
     (declaredTraces?keyVal('Может содержать следы:',declaredTraces,'ochre'):'')+'</div></section></div>'+
    '<div class="rl-pair rl-signs">'+nameLine(r.author||f.author,r.authorRole,'Разработал','rl-author')+nameLine(r.approver||f.approver,r.approverRole,'Утверждаю','rl-approver')+'</div>'+
-   '<footer><span><b class="rl-footer-brand"'+brandColor+'>'+E(brand)+'</b> · ГОСТ 31987-2012, § 5.3 · СанПиН 2.3/2.4.4282-26</span>'+(party?'<span class="rl-party-record"><b>Партия:</b> '+E(party)+'</span>':'')+'</footer></article>';
+   '<footer><span><b class="rl-footer-brand"'+brandColor+'>'+(brandMark||E(brand))+'</b> · ГОСТ 31987-2012, § 5.3 · СанПиН 2.3/2.4.4282-26</span>'+(party?'<span class="rl-party-record"><b>Партия:</b> '+E(party)+'</span>':'')+'</footer></article>';
  }
  /* Subset of Lato Black used for print headings and step numbers.
 Copyright: (c) 2010-2011, Łukasz Dziedzic
@@ -322,6 +326,8 @@ License: OFL-1.1
  .rl-over,.rl-head h1{position:relative;z-index:1}.rl-passport-orbit{position:absolute;top:-112px;right:-16px;width:210px;height:210px;opacity:.72;pointer-events:none}.rl-passport-orbit i{position:absolute;display:block;border:1.6px solid #859cdb;border-radius:50%;inset:0}.rl-passport-orbit i:nth-child(2){inset:14px}.rl-passport-orbit i:nth-child(3){inset:29px}
  .rl-brand{min-width:0;overflow-wrap:anywhere;color:#111111;font-size:23px;font-weight:850}.rl-brand em{color:#3859a0;font-style:normal}
  .rl-over{font-size:9.6px;letter-spacing:.07em;font-weight:800;color:#22315b}.rl-head h1{font:700 31px/1.06 Georgia,serif;color:#203b78;margin:3px 0 0}
+ .a4-brand-duo{display:inline-block;max-width:100%;box-sizing:border-box;padding:2px 8px;border:1px solid #172032;border-radius:5px;background:#172032;color:#fff;line-height:1.12;overflow-wrap:anywhere;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .rl-footer-brand .a4-brand-duo{padding:1px 4px;border-radius:3px}
  .rl-meta{flex:none;display:flex;align-items:center;gap:6px;color:#22315b;font-size:10px}.rl-meta>strong{font-size:12px}
  .rl-doc-date{display:inline-flex;align-items:center;gap:4px;padding:3px 6px;border:1.35px solid #405379;border-radius:6px;font-size:9.5px;font-weight:700;white-space:nowrap}.rl-doc-date strong{font-size:11.5px;color:#142747;font-variant-numeric:tabular-nums}
  .rl-kpis,.rl-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-items:start}.rl-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
