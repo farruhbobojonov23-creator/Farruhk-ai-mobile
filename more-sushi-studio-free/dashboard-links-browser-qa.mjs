@@ -32,7 +32,20 @@ try{
   await ctx.addInitScript(s=>{if(window.top===window.self)localStorage.setItem('mss-demo-v2',s)},raw);
   const p=await ctx.newPage();await p.goto(url,{waitUntil:'domcontentloaded'});await p.locator('#mssCinema78').waitFor({state:'detached'});
   const metric=p.getByRole('button',{name:/Связи ПФ/});await metric.waitFor({state:'visible'});
-  assert.match(await metric.innerText(),/133/);
+  const check=async n=>{
+   assert.equal(await metric.locator('b').innerText(),String(total));
+   assert.match(await metric.innerText(),new RegExp('На проверку: '+n));
+   assert.equal(await metric.evaluate(e=>e.classList.contains('attention')),n>0);
+  };
+  await check(count);
+  // The cloud refresh updates the existing dashboard nodes instead of rebuilding them.
+  await p.evaluate(()=>dashboard32());
+  await check(count);
+  const next=JSON.parse(await readFile(resolve(dir,count?'after-nutrition.json':'latest.json'),'utf8')).local['mss-demo-v2'];
+  await p.evaluate(s=>{docs=JSON.parse(s);dashboard32()},next);
+  await check(count?0:3);
+  await p.evaluate(s=>{docs=JSON.parse(s);dashboard32()},raw);
+  await check(count);
   assert.match(await metric.innerText(),new RegExp('На проверку: '+count));
   assert.equal(await metric.evaluate(e=>e.classList.contains('attention')),count>0);
   await metric.click();assert.equal(await p.getByRole('button',{name:'Связи ('+count+')',exact:true}).getAttribute('aria-pressed'),'true');
