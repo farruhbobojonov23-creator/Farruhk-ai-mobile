@@ -2,14 +2,14 @@
 const q=id=>document.getElementById(id);
 const app=q('pilot-app'),entry=q('pilot-entry'),control=q('print-control'),view=q('print-control-root'),home=q('home'),catalog=q('catalog');
 const status=q('status'),paper=q('paper'),logout=q('logout'),nav=q('print-mobile-nav'),dialog=q('pilot-preview');
-let scope=null,session=null,revision=0,generation=0,busy=false,managerTab='catalog',cookTab='home';
+let scope=null,session=null,revision=0,generation=0,busy=false,managerTab='catalog',cookTab='custom';
 const openTeams=new Set();
 const API='/api/farukh-print-companies';
 const TEST_SCOPE='test-dostavka';
 const savedScope='farukh-print:company-pilot-scope:v1';
 const workplace='https://farruhk-ai-mobile.onrender.com/farukh-print/';
 const ownerEntry=workplace+'owner/';
-const titles={prep:'Заготовки',ready:'Готовые блюда',custom:'Макеты'};
+const titles={prep:'Заготовки',ready:'Готовые блюда',custom:'Каталог компании'};
 const stamp=new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',hour:'2-digit',minute:'2-digit'});
 const tick=()=>{q('pilot-clock').textContent=stamp.format(new Date());};
 tick();setInterval(tick,10_000);
@@ -75,7 +75,7 @@ async function run(fn){
  }finally{busy=false}
 }
 function adopt(s,slug){
- session=s;scope=slug;generation++;managerTab='catalog';cookTab='home';try{sessionStorage.setItem(savedScope,scope||'owner')}catch{}
+ session=s;scope=slug;generation++;managerTab='catalog';cookTab='custom';try{sessionStorage.setItem(savedScope,scope||'owner')}catch{}
  logout.hidden=false;closePaper();
 }
 function switchScreen(screen){
@@ -115,8 +115,8 @@ function entryForm(mode){
   controls('Пароль',field('password','password','',{required:true,maxLength:128,autocomplete:'current-password'}))];
  entry.replaceChildren(append(make('section',null,'fp-entry-form'),button('← К выбору роли',picker,'fp-entry-back'),
   make('p','AURORA CRYSTAL · СОТРУДНИК','fp-entry-kicker'),make('h1','Вход сотрудника'),
-  make('p','Введи логин и пароль, которые тебе выдали. Код доставки не нужен.','fp-entry-help'),
-  form(items,'Войти',async (d,f)=>{const logged=await api('/api/login',d);f.reset();adopt(logged,TEST_SCOPE);await render();})));
+  make('p','Войди под своим логином: каталог компании откроется автоматически, без кода.','fp-entry-help'),
+  form(items,'Войти и открыть каталог',async (d,f)=>{const logged=await api('/api/login',d);f.reset();adopt(logged,TEST_SCOPE);await render();})));
 }
 function rotateForm(){
  switchScreen('entry');entry.hidden=false;app.dataset.fpEntry='signin';logout.hidden=false;
@@ -346,7 +346,7 @@ function cookHome(){
  };
  row.append(makeTile('choose-prep','prep','Полуфабрикаты','30 × 20 мм','catalog'),
   makeTile('choose-ready','ready','Готовое','58 × 40 мм','summary'),
-  makeTile('choose-custom','custom','Мои этикетки','Тестовые макеты','backup'));
+  makeTile('choose-custom','custom','Все этикетки','Каталог компании','backup'));
  for(const b of row.children)b.firstElementChild.classList.add('type-icon');
  home.replaceChildren(banner,append(make('div',null,'fp-home-printer-stage'),cinema),row);
 }
@@ -355,8 +355,8 @@ async function cookCatalog(tab){
  switchScreen('catalog');navSelect(tab);
  const small=tab==='prep'?'30x20':'58x40';
  const selected=tab==='custom'?list.labels:list.labels.filter(l=>l.format===small);
- const head=append(make('div',null,'sub-head pilot-category'),button('← На главную',cookHome,'back'),append(make('div'),make('div','AURORA CRYSTAL','eyebrow'),make('h2',titles[tab])));
- const strip=append(make('div',null,'catalog-summary'),make('span',session.company.name),make('span',selected.length+' поз.'));
+ const head=make('h2',titles[tab],'pilot-catalog-heading');
+ const strip=append(make('div',null,'catalog-summary'),make('span',session.company.name+' · '+session.user.point),make('span',selected.length+' поз.'));
  catalog.replaceChildren(head,strip,make('p',window.FARUKH_COMPANY_TEST_PRINT?.available()?'Доступна пробная печать':'Для Bluetooth-печати открой Android-приложение','pilot-notice'),
   button('Обновить каталог',()=>cookCatalog(tab),true));
  if(!selected.length){catalog.append(make('p','Каталог пока пуст','pilot-empty'));return;}
@@ -408,11 +408,14 @@ q('close-preview').onclick=closePaper;
 let saved=null;
 try{saved=sessionStorage.getItem(savedScope)}catch{}
 reset();
-(async()=>{
- try{
-  if(new URLSearchParams(location.search).get('owner')==='1'){await enterOwner();return;}
-  if(saved!=='test-dostavka')return;
-  adopt(await api('/api/session?scope='+encodeURIComponent(saved)),saved);await render();
- }catch(e){if(e.status!==403)note(e.message,true)}
-})();
+const entryParams=new URLSearchParams(location.search);
+void run(async()=>{
+ if(entryParams.get('owner')==='1'){await enterOwner();return;}
+ const direct=entryParams.get('staff')==='1';
+ if(!direct&&saved!==TEST_SCOPE)return;
+ let restored;
+ try{restored=await api('/api/session?scope='+encodeURIComponent(TEST_SCOPE));}
+ catch(e){if(direct)entryForm('staff');if(e.status!==403)throw e;return;}
+ adopt(restored,TEST_SCOPE);await render();
+});
 setInterval(()=>{if(!busy&&session&&document.visibilityState==='visible')void verify().catch(()=>{});},15_000);

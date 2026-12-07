@@ -304,3 +304,14 @@ body,#pilot-app{min-height:100vh}
  color:var(--company-focus);font:800 24px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;
 }
 }
+
+/* The full catalog is the initial cook view, not a home screen detour. */
+@media screen{
+#pilot-app[data-fp-screen="catalog"] .catalog-summary span:first-child{min-width:0;overflow-wrap:anywhere}
+}
+@media screen{
+ #pilot-app #catalog .pilot-catalog-heading{
+  margin:8px 0 4px;color:#e7f7ff;font:800 clamp(18px,5vw,25px)/1.2 system-ui,sans-serif;
+  overflow-wrap:anywhere;
+ }
+}

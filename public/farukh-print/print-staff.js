@@ -68,20 +68,17 @@ ownerRole.append(art('backup'),el('strong','','Владелец'),el('small','',
 roles.append(staffRole,ownerRole);
 const preview=el('button','fp-entry-catalog','Открыть каталог →');preview.type='button';
 function companyEntry(){
- const link=el('a','fp-entry-catalog','Тестовая доставка ↗');
- link.href='https://farruhk-ai-mobile.onrender.com/farukh-print/companies/';
+ const link=el('a','fp-entry-catalog fp-company-login','Тестовая доставка · вход по логину');
+ link.href='https://farruhk-ai-mobile.onrender.com/farukh-print/companies/?staff=1';
  link.referrerPolicy='no-referrer';return link;
 }
 picker.append(hero,el('p','fp-entry-kicker','AURORA CRYSTAL · ВЫБОР РОЛИ'),title,el('p','fp-entry-help','Выберите, что нужно открыть'),roles,el('p','fp-entry-muted','Без печати до входа'),preview,companyEntry());
-if(serviceSession){
- const details=document.querySelector('.fp-service-details');
- if(details)details.append(companyEntry());
-}
 const sign=el('section','fp-entry-form');sign.setAttribute('aria-labelledby','fp-staff-title');
 const back=el('button','fp-entry-back','← К выбору роли');back.type='button';
 const signTitle=el('h1','','Вход сотрудника');signTitle.id='fp-staff-title';signTitle.tabIndex=-1;
-const connect=el('button','fp-entry-connect','Подключить устройство →');connect.type='button';
-sign.append(back,el('p','fp-entry-kicker','AURORA CRYSTAL · СОТРУДНИК'),signTitle,info,form,connect,notice);
+const connect=el('button','fp-entry-connect','Подключить рабочее устройство по коду →');connect.type='button';
+const staffCompanyLink=companyEntry();
+sign.append(back,el('p','fp-entry-kicker','AURORA CRYSTAL · СОТРУДНИК'),signTitle,info,form,staffCompanyLink,connect,notice);
 const returnToPicker=el('button','fp-entry-back fp-entry-return','← К выбору входа');returnToPicker.type='button';
 let view='pick';
 function changeView(next){
@@ -98,7 +95,7 @@ function paintEntry(){
  picker.hidden=step!=='pick';sign.hidden=step!=='signin';returnToPicker.hidden=step!=='browse';
  form.hidden=step!=='signin'||!paired||!enrolled;
  connect.hidden=step!=='signin'||(paired&&enrolled);
- info.textContent=connect.hidden?'Введи личный логин и пароль от управляющего.':'Для печати сначала подключи устройство кодом из FARUKH AI.';
+ info.textContent=connect.hidden?'Введи личный логин и пароль от управляющего.':'Для тестовой доставки достаточно логина. Для рабочего устройства «Суши Бери» сохраняется прежнее подключение.';
 }
 staffRole.onclick=()=>changeView('signin');
 back.onclick=()=>changeView('pick');returnToPicker.onclick=()=>changeView('pick');

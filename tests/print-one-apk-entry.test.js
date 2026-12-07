@@ -24,3 +24,20 @@ test('Paired Print home links to protected owner entry within the installed APK 
  assert.match(server,/const employee=html\.replace\('<head>'/);
  assert.match(owner,/if\(!verify\(req\)\)return res\.status\(401\)/);
 });
+
+test('Settings and sign-in link straight to company login without changing paired staff authentication',async()=>{
+ const [html,staff,pilot]=await Promise.all([read('public/farukh-print/index.html'),read('public/farukh-print/print-staff.js'),
+  read('public/farukh-print/companies/pilot.js')]);
+ const link=html.match(/<a class="fp-company-settings-link" href="([^"]+)"/)?.[1];
+ const url=new URL(link);
+ assert.equal(url.hostname,'farruhk-ai-mobile.onrender.com');
+ assert.equal(url.pathname,'/farukh-print/companies/');
+ assert.equal(url.searchParams.get('staff'),'1');
+ assert.ok(staff.includes(link));
+ assert.match(staff,/await call\('\/login'/);
+ assert.match(staff,/if\(!device\)throw Error/);
+ assert.match(pilot,/entryParams.get\('staff'\)==='1'/);
+ assert.match(pilot,/cookTab='custom';try\{sessionStorage/);
+ assert.match(pilot,/if\(session.user.mustChangePassword\)return rotateForm\(\)/);
+ assert.match(pilot,/await verify\(\);const list=await api\(where\(scope,'labels'\)\)/);
+});
