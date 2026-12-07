@@ -10,6 +10,14 @@ const safeText=(v,max)=>typeof v==='string'&&v.length<=max?v:'';
 const equal=(a,b)=>crypto.timingSafeEqual(crypto.createHash('sha256').update(a).digest(),crypto.createHash('sha256').update(b).digest());
 const html=(title,body)=>`<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${title} · FARUKH PRINT</title><link rel="stylesheet" href="/print-owner-entry.css?v=1"></head><body class="print-owner-entry"><main class="po-card"><p class="po-brand">FARUKH PRINT</p>${body}</main></body></html>`;
 const form=(message='')=>html('Вход владельца',`<h1>Вход владельца</h1><p>Управляющий центр: этикетки, сотрудники и настройки.</p><form action="${LOGIN}" method="post"><label for="login">Логин</label><input id="login" name="login" autocomplete="username" maxlength="80" required><label for="password">Пароль</label><input id="password" name="password" type="password" autocomplete="current-password" maxlength="200" required><p class="po-error" role="status">${message}</p><button type="submit">Войти в управление</button></form><a href="/farukh-print/staff/">Сотрудникам: открыть печать</a>`);
+const nativeMarker='  <div class="app-foot">FARUKH PRINT';
+export function printHomeWithOwnerLink(source){
+  // The Android owner app opens /farukh-print/. The dedicated staff entry
+  // still reads the original file and is never passed through this function.
+  const link='  <a id="open-print-owner" class="manage-link" href="/farukh-print/owner/" style="text-decoration:none"><span aria-hidden="true">🔒</span><span><strong>Вход владельца</strong><small>Управляющий центр FARUKH PRINT</small></span></a>\n';
+  return source.includes('id="open-print-owner"')?source:source.replace(nativeMarker,link+nativeMarker)
+    .replace('Управление каталогом через FARUKH AI</div>','Кабинет владельца</div>');
+}
 export function installPrintOwnerEntry(app,{
   username=process.env.FARUKH_PRINT_OWNER_LOGIN||'chefaka',
   password=process.env.FARUKH_PRINT_OWNER_PASSWORD||process.env.ASSISTANT_PASSWORD,
@@ -33,6 +41,15 @@ export function installPrintOwnerEntry(app,{
   const noStore=res=>res.set({'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow'});
   const trusted=req=>{try{const u=new URL(req.get('origin'));return u.protocol==='https:'&&u.host===req.get('host');}catch{return false}};
   const writeCookie=(res,value,age)=>res.set('Set-Cookie',COOKIE+'='+value+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+age);
+  app.get(['/farukh-print/', '/farukh-print/index.html'],async(req,res,next)=>{
+    // This adds a link only to the owner's canonical app home; staff HTML and
+    // asset paths remain served exactly as before by their existing route.
+    try{
+      const source=await fs.readFile(new URL('./public/farukh-print/index.html',import.meta.url),'utf8');
+      res.set('Cache-Control','no-cache');
+      return res.type('html').send(enabled?printHomeWithOwnerLink(source):source);
+    }catch(error){ next(error); }
+  });
   app.get(['/farukh-print/owner', ENTRY],async(req,res,next)=>{
     noStore(res);
     if(!enabled)return res.status(503).type('html').send(html('Вход временно недоступен','<h1>Вход владельца не настроен</h1><p>Печать сотрудников остаётся на прежнем адресе.</p><a href="/farukh-print/staff/">Открыть печать</a>'));

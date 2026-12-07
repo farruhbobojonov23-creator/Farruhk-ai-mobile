@@ -28,6 +28,12 @@ test('Print owner session is separate, opens shell, and does not authorize AI',a
  const {req,login,data}=await setup(t);
  let r=await req(ownerPath);assert.equal(r.status,401);assert.match(await r.text(),/Вход владельца/);
  assert.equal((await req('/print-owner-shell.html')).status,404);
+ const printHome=await req('/farukh-print/');
+ assert.equal(printHome.status,200);
+ const appHtml=await printHome.text();
+ assert.match(appHtml,/href="\/farukh-print\/owner\/"[^>]*>.*Вход владельца/);
+ assert.doesNotMatch(appHtml,/window.FARUKH_PRINT_EMPLOYEE_ENTRY=true/);
+
  assert.equal((await login({...credentials,login:'wrong'})).status,401);
  assert.equal((await req(ownerPath+'login',{method:'POST',body:credentials,origin:'https://other.example'})).status,403);
  r=await login(credentials);assert.equal(r.status,303);assert.equal(r.headers.get('location'),ownerPath);
