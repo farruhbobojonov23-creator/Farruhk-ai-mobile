@@ -9,7 +9,7 @@ import {scanAlidiPages} from './scan-alidi.mjs?v=1';
 import {scanShanghaiV2} from './scan-shanghai-v2.mjs?v=1';
 import {scanMarr} from './scan-marr.mjs?v=1';
 import {startOcr} from './ocr-runtime.mjs?v=2';
-import {scanFlexPage,scanMarrFlexPages,balanceFlex,scanAlidiContinuation} from './scan-flex-grid.mjs?v=4';
+import {scanFlexPage,scanMarrFlexPages,balanceFlex,scanAlidiContinuation} from './scan-flex-grid.mjs?v=5';
 import {scanStandardV2} from './scan-standard-v2.mjs?v=1';
 import {productGraph,validLinks,priceOverview} from './product-match.mjs?v=2';
 import {renderPriceDashboard} from './price-dashboard.mjs?v=4';
@@ -385,7 +385,7 @@ function redrawRows(){
   const confirm=elem('label','','reviewline'),check=elem('input');check.type='checkbox';check.checked=!r.review;
   if(r.ocr||r.mismatch){
    confirm.hidden=!r.review;
-   confirm.append(check,document.createTextNode(r.mismatch?'В исходной строке суммы не сошлись. Я сверил цифры.':'Я сверил строку с накладной.'));x.append(confirm);
+   confirm.append(check,document.createTextNode(r.mismatch?'Сумма распознана неоднозначно. Я сверил её с накладной.':'Я сверил строку с накладной.'));x.append(confirm);
    check.onchange=()=>{
     r.review=!check.checked;summary();editedReceipt();
     if(hiddenByReview(r)){
@@ -574,6 +574,14 @@ function candidateButtons(found){
   });target.append(b);
  }
 }
+function applyScanHeader(got){
+ for(const k of ['vendor','num','date','expected']){
+  const previous=lastScanHeader[k];
+  if(got[k]&&(!$(k).value||$(k).value===previous||k==='date'&&$(k).value===localDate())){
+   $(k).value=got[k];lastScanHeader[k]=$(k).value;
+  }
+ }
+}
 function renderScan(got){
  const incoming=Array.isArray(got.rows)?got.rows:[];
  $('rawText').value=got.source||'';$('ocrDetails').hidden=!got.source;
@@ -581,12 +589,7 @@ function renderScan(got){
  const reconciled=incoming.length>0&&Number.isFinite(expected)&&Math.abs(sum-expected)<.02;
  const candidates=got.candidates||[];
  candidateButtons(reconciled?[]:candidates);
- for(const k of ['vendor','num','date','expected']){
-  const previous=lastScanHeader[k];
-  if(got[k]&&(!$(k).value||$(k).value===previous||k==='date'&&$(k).value===localDate())){
-   $(k).value=got[k];lastScanHeader[k]=$(k).value;
-  }
- }
+ applyScanHeader(got);
  if(incoming.length){
   batchEligible=reconciled;
   const manual=rows.filter(r=>!r.scanOrigin&&(clean(r.name)||clean(r.qty)||clean(r.sum)));
@@ -610,7 +613,7 @@ function renderScan(got){
 $('readPhoto').onclick=async()=>{
  if(!photos.length||scanning)return;
  clearTimeout(autoScanTimer);queuedScan=false;pageProof=null;$('manualFromScan').hidden=true;
- const gen=generation,originals=photos.slice();let worker,rawWorker,lastJob,timer,progressTimer,expired=false,stage='setup';scanning=true;$('readPhoto').disabled=true;reviewGuide();
+ const gen=generation,originals=photos.slice();let worker,rawWorker,lastJob,timer,progressTimer,partialAlidi,expired=false,stage='setup';scanning=true;$('readPhoto').disabled=true;reviewGuide();
  const current=()=>gen===generation&&$('editor').open&&!expired&&!cancelled;
  let cancelled=false,completed=false,reconfigured=false;
  const aborted=new Promise((_,reject)=>{abortActiveScan=()=>{cancelled=true;reject(new Error('cancelled'));};});
@@ -671,11 +674,20 @@ $('readPhoto').onclick=async()=>{
   $('pairConfirmation').hidden=true;$('confirmPages').checked=false;pagesUnverified=false;
   if(snapshot.length>1||isAlidi){
    $('scanStatus').textContent='Сверяю страницы и общий итог…';
-   let gathered=isMarr?await scanMarrFlexPages(worker,snapshot,head,current):
-    isAlidi||!guessed?await scanAlidiPages(worker,snapshot,current):null;
-   if(isAlidi&&snapshot.length===2&&!gathered?.rows?.length&&current()){
-    const next=await scanAlidiContinuation(worker,snapshot,head,current);
-    if(next?.rows?.length)gathered=next;
+   let gathered=null;
+   if(isAlidi&&snapshot.length===2){
+    gathered=await scanAlidiContinuation(worker,snapshot,head,current,({meta,page,rows})=>{
+     if(!current())return;
+     applyScanHeader(meta);
+     if(rows.length)partialAlidi={...meta,rows:[...rows],incomplete:true};
+     $('scanStatus').textContent='АЛИДИ: лист '+page+' из 2. Прочитано позиций: '+rows.length+'.';
+    });
+   }
+   if(isMarr)gathered=await scanMarrFlexPages(worker,snapshot,head,current);
+   else if((isAlidi||!guessed)&&!gathered?.pairNeedsReview){
+    if(current())$('scanStatus').textContent='Проверяю итоговый лист…';
+    const backup=await scanAlidiPages(worker,snapshot,current);
+    if(!gathered?.rows?.length||backup?.rows?.length&&!backup.incomplete)gathered=backup;
    }
    if(!current())return;
    pagesUnverified=!(gathered?.rows?.length&&!gathered.incomplete);
@@ -794,9 +806,11 @@ $('readPhoto').onclick=async()=>{
   if(pagesUnverified)got.notice='Не виден итог всего документа. Добавьте оставшиеся страницы перед сохранением.';
   renderScan(got);
  };
- try{await Promise.race([run(),aborted,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('time')),95000);})]);completed=current();}
+ try{await Promise.race([run(),aborted,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('time')),originals.length>1?145000:95000);})]);completed=current();}
  catch(e){
-  if(current())$('scanStatus').textContent=stage==='setup'?'Не удалось загрузить распознавание. Фото сохранено на экране: проверьте соединение и нажмите «Повторить».':stage==='photo'?'Не удалось открыть файл. Выберите оригинал JPEG, PNG или WebP.':e?.message==='time'?'Распознавание заняло слишком много времени. Фото не потеряно: попробуйте снова с чётким снимком.':'Не удалось обработать таблицу. Фото не потеряно: нажмите «Повторить» или добавьте более чёткий снимок.';
+  if(current()&&e?.message==='time'&&partialAlidi){
+   pagesUnverified=true;renderScan({...partialAlidi,notice:'Часть строк прочитана, но общий итог не подтверждён. Проверьте фото обоих листов.'});
+  }else if(current())$('scanStatus').textContent=stage==='setup'?'Не удалось загрузить распознавание. Фото сохранено на экране: проверьте соединение и нажмите «Повторить».':stage==='photo'?'Не удалось открыть файл. Выберите оригинал JPEG, PNG или WebP.':e?.message==='time'?'Распознавание заняло слишком много времени. Фото не потеряно: попробуйте снова с чётким снимком.':'Не удалось обработать таблицу. Фото не потеряно: нажмите «Повторить» или добавьте более чёткий снимок.';
   if(current())$('manualFromScan').hidden=pagesUnverified;
   expired=true;
  }

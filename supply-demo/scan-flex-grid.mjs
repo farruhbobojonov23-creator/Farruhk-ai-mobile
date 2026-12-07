@@ -34,12 +34,12 @@ function rectifiedReader(worker,canvas,current){
  const {width:w}=canvas;let last='';
  return async (l,r,t,b,a,mode=7,only='',blue=false)=>{
   if(!current())throw Error('cancelled');
-  const z=blue==='stretch'?4:3.2,p=15,c=surface((r-l)*z+2*p,(b-t)*z+2*p),x=c.getContext('2d',{willReadFrequently:true});
+  const z=blue==='tiny'?8:blue==='stretch'?4:3.2,p=15,c=surface((r-l)*z+2*p,(b-t)*z+2*p),x=c.getContext('2d',{willReadFrequently:true});
   x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
   x.beginPath();x.rect(p,p,(r-l)*z,(b-t)*z);x.clip();
   x.setTransform(z,-a*z,0,z,p-l*z,p-t*z+w*z*a/2);x.imageSmoothingQuality='high';
-  x.filter=blue==='stretch'?'grayscale(1)':'grayscale(1) contrast(1.33) brightness(1.08)';x.drawImage(canvas,0,0);
-  if(blue==='stretch'){
+  x.filter=blue==='stretch'||blue==='tiny'?'grayscale(1)':'grayscale(1) contrast(1.33) brightness(1.08)';x.drawImage(canvas,0,0);
+  if(blue==='stretch'||blue==='tiny'){
    const d=x.getImageData(0,0,c.width,c.height),hist=new Uint32Array(256);let count=0;
    for(let j=p;j<c.height-p;j++)for(let i=p;i<c.width-p;i++){hist[d.data[(j*c.width+i)*4]]++;count++;}
    let min=0,max=255,sum=0;
@@ -47,6 +47,12 @@ function rectifiedReader(worker,canvas,current){
    sum=0;for(;max>min;max--){sum+=hist[max];if(sum>=count*.012)break;}
    const range=Math.max(24,max-min);
    for(let i=0;i<d.data.length;i+=4){const g=Math.min(255,Math.max(0,(d.data[i]-min)*255/range));d.data[i]=d.data[i+1]=d.data[i+2]=g;}
+   if(blue==='tiny'){
+    for(let j=p;j<c.height-p;j++){
+     let dark=0;for(let i=p;i<c.width-p;i++)dark+=d.data[(j*c.width+i)*4]<135?1:0;
+     if(dark>(c.width-p*2)*.82)for(let i=p;i<c.width-p;i++){const v=(j*c.width+i)*4;d.data[v]=d.data[v+1]=d.data[v+2]=255;}
+    }
+   }
    x.putImageData(d,0,0);
   }else if(blue==='local')localInk(x,c.width,c.height);else if(blue){const d=x.getImageData(0,0,c.width,c.height);for(let i=0;i<d.data.length;i+=4){if(d.data[i]>207)d.data[i]=d.data[i+1]=d.data[i+2]=255;}x.putImageData(d,0,0);}
   const signature=mode+'|'+only;
@@ -83,6 +89,44 @@ function unit(raw){
 function joinLines(text){
  return compact(text).replace(/[|]/gu,' ').replace(/^[\s({]*\s*\d*\s*(?=[А-Яа-яЁё])/u,'').trim();
 }
+// Compare photographed unit cells only within the same sheet. The small
+// OKЕI code and the unit label must both resemble a cell read exactly.
+function unitPattern(at,w,line,left,width,k){
+ const H=13,W=Math.round(width),d=new Uint8Array(W*H);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const xx=Math.round(left+x*k),yy=Math.round(line.y+(y+1.65)*k+(xx-w/2)*line.a);
+  const a=at(xx,yy),bg=Math.max(at(xx,yy+Math.round(11*k)),at(xx-2,yy+5),at(xx+2,yy+5));
+  d[y*W+x]=a<185&&bg-a>=24?1:0;
+ }
+ return {d,W,H};
+}
+function unitSimilarity(a,b){
+ let best=0;
+ for(let dy=-3;dy<=3;dy++)for(let dx=-2;dx<=2;dx++){
+  let common=0,totalA=0,totalB=0;
+  for(let y=0;y<a.H;y++)for(let x=0;x<a.W;x++){
+   const v=a.d[y*a.W+x],p=x+dx,q=y+dy;
+   const g=p>=0&&p<b.W&&q>=0&&q<b.H?b.d[q*b.W+p]:0;
+   common+=v&&g;totalA+=v;totalB+=g;
+  }
+  if(totalA>=7&&totalB>=7)best=Math.max(best,common*2/(totalA+totalB));
+ }
+ return best;
+}
+function recoverRepeatedUnits(rows){
+ const sources=rows.filter(x=>x._unitGlyph&&x._unitExact);
+ for(const r of rows){
+  if(!r.unit&&r._unitGlyph){
+   const scores=new Map();
+   for(const known of sources){
+    const code=unitSimilarity(r._unitGlyph[0],known._unitGlyph[0]),label=unitSimilarity(r._unitGlyph[1],known._unitGlyph[1]);
+    if(code>=.88&&label>=.84)scores.set(known.unit,Math.max(scores.get(known.unit)||0,(code+label)/2));
+   }
+   if(scores.size===1){r.unit=scores.keys().next().value;r.unitNeedsReview=false;}
+  }
+ }
+ for(const r of rows){delete r._unitGlyph;delete r._unitExact;}
+}
 function headers(text,type){
  const t=compact(text);
  const iso=(a,b,c)=>{const v=c+'-'+b+'-'+a,d=new Date(v+'T00:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===v?v:'';};
@@ -96,7 +140,7 @@ function headers(text,type){
  }
  if(type==='standard'){
   const v=t.match(/(?:^|\s)[«"„]?((?:веста|вирго|чистякова))(?=$|[^а-яё])/iu);
-  const docs=t.match(/(?:сч[её]т.?фактура.{0,10}№|упд.{0,10}№|№)\s*(\d{3,10}).{0,18}?(\d{1,2})\s+([а-яё]+)\s+(20\d{2})/iu)||t.match(/(?:^|\s)(\d{3,10})\s+(?:[оo][тtr]\s+)?(\d{1,2})\s+([а-яё]+)\s+(20\d{2})(?=\D|$)/iu);
+  const docs=t.match(/(?:сч[её]т.?фактура.{0,10}№|упд.{0,10}№|№)\s*(\d{3,10}).{0,18}?(\d{1,2})\s+([а-яё]+)\s+(20\d{2})/iu)||t.match(/(?:^|\s)(\d{3,10})\s+(?:[оo][тtr]?[\s_]+|[^\p{L}\d]+)?(\d{1,2})\s+([а-яё]+)\s+(20\d{2})(?=\D|$)/iu);
   const months='января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split(' ');
   const m=docs?months.indexOf(docs[3].toLowerCase())+1:0;
   return {...(v?{vendor:/чистякова/iu.test(v[1])?'ИП Чистякова':v[1].toUpperCase()}:{}),...(m?{num:docs[1],date:iso(docs[2].padStart(2,'0'),String(m).padStart(2,'0'),docs[4])}:{})};
@@ -219,7 +263,7 @@ export async function scanFlexPage(worker,file,kind,{continuation=false,text='',
   Object.assign(base,std);
  }
  if(kind==='standard'&&base.vendor&&(!base.num||!base.date)){
-  const region=await read(.195*w,.465*w,h*.035,h*.112,goodLines[start].a,11,'','stretch');
+  const region=await read(.193*w,.437*w,h*.035,h*.114,0,6,'','stretch');
   const fixed=headers(region,kind);
   if(fixed.num&&fixed.date){base.num=fixed.num;base.date=fixed.date;}
  }
@@ -314,9 +358,21 @@ export async function scanFlexPage(worker,file,kind,{continuation=false,text='',
   }
   let name=joinLines(await field(ns,ne,6)),u=unit((await field(us,ue,7,'',kind==='standard'?4:0))+' '+(kind!=='marr'?await field(us-1,us,7,nd,kind==='standard'?7:0,kind==='standard') :''));
   if(kind!=='shanhai'&&!alpha.test(name))name=joinLines(await field(ns,ne,11,'',0,true))||name;
+  let unitExact=kind==='standard'&&Boolean(u);
   if(!u&&kind==='standard'){
-   const code=compact(await read(X[us-1]+1,X[us]-1,a.y+1,Math.min(a.y+15*k,b.y-1),tilt,8,'0123456789','stretch')).replace(/\s/gu,'');
-   if(/^(?:166|112|778|796|990)$/.test(code))u=unit(code);
+   const readUnitCode=async (t,z,mode)=>compact(await read(X[us-1]+2.5*k,X[us]-2*k,a.y+t*k,Math.min(a.y+z*k,b.y-1),tilt,mode,'0123456789','tiny')).replace(/\s/gu,'');
+   const codes=[];
+   for(const [t,z,m] of [[-3,12,7],[-2,14,8],[-3,13,13],[1,11,7],[2,11,7]]){
+    const code=await readUnitCode(t,z,m);
+    if(/^(?:166|112|778|796|990)$/.test(code))codes.push(unit(code));
+   }
+   const exact=[...new Set(codes)];
+   if(exact.length===1){u=exact[0];unitExact=true;}
+   if(!u){
+    const label=await read(X[us]+.6*k,Math.min(X[ue]-1,X[us]+25*k),a.y-3*k,Math.min(a.y+14*k,b.y-1),tilt,8,'','tiny');
+    u=unit(label);if(u)unitExact=true;
+   }
+
   }
   if(!u&&kind!=='shanhai'){
    const cellWidth=X[ue]-X[us],center=X[us]+cellWidth/2;
@@ -334,14 +390,16 @@ export async function scanFlexPage(worker,file,kind,{continuation=false,text='',
    else if(!alpha.test(name)){n=NaN;}
   }
   if(/место\s+хранения|^(?:всего|итого|документ\s+составлен)/iu.test(name)||!alpha.test(name)&&!(kind==='marr'?isPositive(v):isPositive(n)&&isPositive(v)))continue;
-  rows.push({name:alpha.test(name)?name:'',qty:isPositive(n)&& (verified||derived||qtys.length===1)?String(n):'',unit:u,sum:isPositive(v)?v.toFixed(2):'',pack:'',review:true,mismatch:!verified,qtyDerived:derived,
-   nameNeedsReview:!alpha.test(name),unitNeedsReview:!u,_sumCandidates:[...new Set(kind==='standard'?sums:[...sums,...qtys.flatMap(q=>prices.map(p=>cents(q*p)/100))])].slice(0,10)});
+  rows.push({name:alpha.test(name)?name:'',qty:isPositive(n)&& (verified||derived||qtys.length===1)?String(n):'',unit:u,sum:isPositive(v)?v.toFixed(2):'',pack:'',review:true,mismatch:kind!=='standard'&&!verified,qtyDerived:derived,
+   nameNeedsReview:!alpha.test(name),unitNeedsReview:!u,...(kind==='standard'?{_unitExact:unitExact,
+    _unitGlyph:[unitPattern(at,w,a,X[us-1]+2*k,14,k),unitPattern(at,w,a,X[us]+2*k,23,k)]}:{}),_sumCandidates:[...new Set(kind==='standard'?sums:[...sums,...qtys.flatMap(q=>prices.map(p=>cents(q*p)/100))])].slice(0,10)});
   if(kind==='marr'&&b===linesToRead[i+1]&&b.y/h>.91&&!tail&&i>10)break;
  }
  if(kind==='marr'&&!footer){
   const m=text.match(/ит[оo]го\s+с[уy]мма\s*[:=]?\s*([\d ]{3,12})[,. ](\d{2})\b/iu);
   if(m)expected=Number(m[1].replace(/\s/gu,'')+'.'+m[2]);
  }
+ if(kind==='standard')recoverRepeatedUnits(rows);
  const total=Number.isFinite(expected)&&expected>0?expected.toFixed(2):'';
  return {...base,expected:total,rows,source,footer,continuation:tail,incomplete:!total};
 }
@@ -401,7 +459,7 @@ export async function scanMarrFlexPages(worker,files,headText,current){
 
 // Some transfer acts carry item rows onto the sheet with the grand total.
 // Read the actual grid and verify both independent totals (money and quantity).
-async function alidiActPage(worker,file,tail,current){
+async function alidiActPage(worker,file,tail,current,onRow){
  const im=await createImageBitmap(file);
  if(im.width<im.height){im.close();return null;}
  const cv=surface(im.width,im.height),{width:w,height:h}=cv;
@@ -445,15 +503,17 @@ async function alidiActPage(worker,file,tail,current){
    break;
   }
   lastShape=shape;
-  const vals=async (j,k,format)=>{
-   const out=[];
-   for(const [psm,style,margin] of [[7,'local',2],[7,true,2],[8,'local',1]]){
-    const v=numerals(await read(shape.xs[j]+margin,shape.xs[k]-margin,a.y+2,b.y-2,tilt,psm,nd,style),format);
-    if(isPositive(v)&&!out.includes(v))out.push(v);
-   }
-   return out;
+  const passes=[[7,'local',2],[7,true,2],[8,'local',1]];
+  const pick=async(j,k,format,pass)=>{
+   const [psm,style,margin]=passes[pass];
+   return numerals(await read(shape.xs[j]+margin,shape.xs[k]-margin,a.y+2,b.y-2,tilt,psm,nd,style),format);
   };
-  const prices=await vals(5,6,'amount'),amounts=await vals(6,7,'amount'),qtys=await vals(7,8,'qty');
+  const prices=[],amounts=[],qtys=[];
+  const add=(list,x)=>{if(isPositive(x)&&!list.includes(x))list.push(x);};
+  for(let pass=0;pass<passes.length;pass++){
+   add(prices,await pick(5,6,'amount',pass));add(amounts,await pick(6,7,'amount',pass));add(qtys,await pick(7,8,'qty',pass));
+   if(prices.some(price=>qtys.some(q=>amounts.some(v=>cents(q*price)===cents(v)))))break;
+  }
   if(tail&&(!prices.length||!amounts.length))continue;
   const u=unit(await read(shape.xs[0]+1,shape.xs[1]-1,a.y+1,b.y-1,tilt,7,'','local'))||unit(await read(shape.xs[0]+1,shape.xs[1]-1,a.y+1,b.y-1,tilt,8,'ШТштКГкгУПАКупак','local'));
   const name=joinLines(await read(shape.name,shape.xs[0]-2,a.y+1,b.y-1,tilt,6));
@@ -469,15 +529,18 @@ async function alidiActPage(worker,file,tail,current){
    if(possibilities.length===1){p=possibilities[0];derived=true;}
   }
   rows.push({name:alpha.test(name)?name:'',unit:u,qty:String(p?.n||qtys[0]||''),sum:amounts.length?(p?.v||amounts[0]).toFixed(2):'',review:true,verified:false,_confirmed:Boolean(p),qtyDerived:derived,pack:''});
+  onRow?.(rows);
  }
  return {rows,printed,printedQty};
 }
-export async function scanAlidiContinuation(worker,files,head,current){
+export async function scanAlidiContinuation(worker,files,head,current,onProgress){
  const meta=headers(head,'alidi');
  if(!meta.num||files.length!==2||!/акт.{0,12}при[её]ма.{0,13}передачи/isu.test(head))return null;
- const first=await alidiActPage(worker,files[0],false,current);
+ onProgress?.({meta,page:1,rows:[]});
+ const first=await alidiActPage(worker,files[0],false,current,rows=>onProgress?.({meta,page:1,rows}));
  if(!first?.rows.length)return null;
- const last=await alidiActPage(worker,files[1],true,current);
+ onProgress?.({meta,page:2,rows:first.rows});
+ const last=await alidiActPage(worker,files[1],true,current,rows=>onProgress?.({meta,page:2,rows:[...first.rows,...rows]}));
  if(!last?.rows.length)return null;
  const rows=[...first.rows,...last.rows];
  const ok=Boolean(last.printed)&&rows.every(r=>r._confirmed)&&cents(rows.reduce((n,r)=>n+Number(r.sum),0))===cents(Number(last.printed))&&rows.reduce((n,r)=>n+Number(r.qty),0)===last.printedQty;
