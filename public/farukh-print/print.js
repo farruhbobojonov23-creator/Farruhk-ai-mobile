@@ -248,7 +248,7 @@ function updatePremiumNav(section){
  const nav=$('print-mobile-nav');
  if(!nav)return;
  for(const [id,active] of [
-  ['print-nav-home',section==='home'||section==='manage'],
+  ['print-nav-home',section==='home'||section==='manage'||section==='service-settings'],
   ['print-nav-prep',section==='catalog'&&kind==='prep'],
   ['print-nav-ready',section==='catalog'&&kind==='ready'],
   ['print-nav-custom',section==='custom-labels']
@@ -260,7 +260,7 @@ function updatePremiumNav(section){
  }
 }
 function show(section){
- for(const id of ['home','catalog','manage','custom-labels'])$(id).hidden=id!==section;
+ for(const id of ['home','catalog','manage','custom-labels','service-settings'])if($(id))$(id).hidden=id!==section;
  updatePremiumNav(section);
  const workspace=$('fp-workspace-scroll');if(workspace)workspace.scrollTop=0;
  window.scrollTo?.({top:0,behavior:'instant'});
@@ -1300,6 +1300,8 @@ function boot(){
  $('print-nav-ready').onclick=()=>openCatalog('ready');
  if($('print-nav-custom'))$('print-nav-custom').onclick=()=>$('choose-custom').click();
  $('go-home').onclick=()=>{show('home');renderHome()};
+ if($('fp-service-open'))$('fp-service-open').onclick=()=>{closeWorkerPreview();show('service-settings');};
+ if($('fp-service-back'))$('fp-service-back').onclick=()=>$('go-home').click();
  $('catalog-back').onclick=()=>{show('home');renderHome()};$('manage-back').onclick=()=>{show('home');renderHome()};
  let searchDebounce=0;
  $('catalog-search').addEventListener('input',()=>{clearTimeout(searchDebounce);searchDebounce=setTimeout(renderCatalog,110)});

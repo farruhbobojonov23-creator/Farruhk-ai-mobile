@@ -5,7 +5,7 @@ const RELEASE='https://api.github.com/repos/farruhbobojonov23-creator/Farruhk-ai
 const match=/\bFarukhPrintAndroid\/(\d+)\b/.exec(navigator.userAgent);
 const installed=match?Number(match[1]):null;
 const names={10:'1.4.3-test',11:'1.4.4-test',12:'1.4.5-test'};
-const root=document.getElementById('home');
+const root=document.getElementById('fp-service-cards')||document.getElementById('home');
 if(!root)return;
 const card=document.createElement('section');card.className='print-updates';
 const title=document.createElement('strong');title.textContent='Версия и обновления';

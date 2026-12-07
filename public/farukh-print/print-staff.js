@@ -34,6 +34,10 @@ try{
 }catch{}
 const panel=el('section','staff-login');panel.hidden=false;
 const top=el('div','staff-login-top');const heading=el('strong','','Доступ сотрудников');const badge=el('span','staff-badge','Вход не выполнен');top.append(heading,badge);
+const compactPoint=el('small','copper-active-point');compactPoint.hidden=true;top.append(compactPoint);
+const switcher=document.getElementById('copper-enter-owner'),modeBar=switcher?.parentNode;
+const serviceSession=document.getElementById('fp-service-session');
+const roleSlot=el('div','copper-active-role');roleSlot.hidden=true;
 const info=el('p','','На подключённых устройствах доступна только печать. Войди под личным логином и паролем, полученным у управляющего.');
 const form=el('form','staff-login-form');
 const login=el('input');login.placeholder='Логин сотрудника';login.autocapitalize='none';login.autocomplete='username';login.maxLength=32;
@@ -54,7 +58,7 @@ const roles=el('nav','copper-staff-roles');roles.setAttribute('aria-label','Вх
 const staffRole=el('span','','Сотрудник');staffRole.setAttribute('aria-current','page');
 const ownerRole=el('a','','Владелец');ownerRole.href='https://farruhk-ai-mobile.onrender.com/farukh-print/owner/?from='+(location.hostname==='farukh-print-staff-gateway.onrender.com'?'staff-gateway':'staff-app');ownerRole.referrerPolicy='no-referrer';
 roles.append(staffRole,ownerRole);
-panel.append(top,info,roles,form,sessionText,pointLabel,logout,notice);
+panel.append(top,info,roles,form,sessionText,pointLabel,logout,notice,roleSlot);
 head.after(panel);
 function deviceToken(){try{return JSON.parse(localStorage.getItem(DEV)||'null')?.token||''}catch{return ''}}
 const tell=(msg,error=false)=>{notice.textContent=msg;notice.dataset.error=error?'yes':'no'};
@@ -68,6 +72,15 @@ function paint(){
  if(!enrolled&&!staff)tell('Просмотр товаров открыт. Для печати подключи устройство кодом из FARUKH AI ниже, затем войди под логином сотрудника.');
  badge.textContent=staff?'● '+staff.name:'○ Просмотр без печати';
  badge.dataset.active=staff?'yes':'no';
+ compactPoint.hidden=!staff;roleSlot.hidden=!staff;
+ if(staff){
+  compactPoint.textContent='Точка: '+selectedPoint();
+  if(switcher&&switcher.parentNode!==roleSlot)roleSlot.append(switcher);
+  if(serviceSession&&logout.parentNode!==serviceSession)serviceSession.append(logout);
+ }else{
+  if(modeBar&&switcher.parentNode!==modeBar)modeBar.append(switcher);
+  if(logout.parentNode!==panel)notice.before(logout);
+ }
  if(staff){const deadline=staff.expiresAt?' · Доступ до '+new Date(staff.expiresAt).toLocaleString('ru-RU',{timeZone:'Europe/Moscow',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+' (Москва)':' · Без ограничения срока';
   const selected=selectedPoint();
    pointSelect.replaceChildren(...allowedPoints().map(p=>{const option=el('option','',p);option.value=p;return option}));

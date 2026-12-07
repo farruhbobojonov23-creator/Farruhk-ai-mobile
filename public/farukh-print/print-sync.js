@@ -2,7 +2,7 @@
 // Read-only cloud catalog: only FARUKH AI owner's panel can publish updates.
 (()=>{'use strict';
 const BASE='/api/farukh-print', TOKEN_KEY='farukh-print:device:v1', STAFF_MANAGED='farukh-print:staff-managed:v1';
-const root=document.getElementById('home');
+const root=document.getElementById('fp-service-cards')||document.getElementById('home');
 if(!root||!window.FARUKH_PRINT_SYNC_API)return;
 const box=document.createElement('section');box.className='print-sync';
 const top=document.createElement('div');top.className='print-sync-head';
