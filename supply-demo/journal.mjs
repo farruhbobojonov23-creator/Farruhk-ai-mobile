@@ -1,4 +1,4 @@
-import {looksWarehouseShot,scanWarehouseShot} from './scan-screenshot.mjs?v=8';
+import {looksWarehouseShot,scanWarehouseShot} from './scan-screenshot.mjs?v=9';
 import {clean,key,number,units,money,fmt,localDate,dateLabel,invoiceKey,emptyRow,rowData,validate,parseScan,purchases,windowFrom} from './journal-core.mjs?v=6';
 import {parseInvoiceOcr, previewCandidate, wipeGrid, deskew, isEastWest} from './scan-table.mjs?v=6';
 import {packUnits,packaged,inferPack} from './pack-units.mjs?v=3';
@@ -23,7 +23,7 @@ function paperReaders(){
  ]).catch(error=>{paperModules=null;throw error;});
 }
 const $=id=>document.getElementById(id);
-if($('scanBuild'))$('scanBuild').textContent=' · Версия 35';
+if($('scanBuild'))$('scanBuild').textContent=' · Версия 36';
 const elem=(tag,text='',cls='')=>{const x=document.createElement(tag);x.textContent=text;x.className=cls;return x;};
 const byIdb=(req)=>new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
 const dbReady=new Promise((resolve,reject)=>{
@@ -699,7 +699,8 @@ $('readPhoto').onclick=async()=>{
    if(snapshot.length!==1||!force&&!looksWarehouseShot(text)||!current())return false;
    $('scanStatus').textContent='Читаю колонки со скрина…';
    const progress=message=>{if(current())$('scanStatus').textContent=message;};
-   let shot=await scanWarehouseShot(worker,source,{head:text,current,update:progress});
+   const isAndroid=/Android/i.test(navigator.userAgent);
+   let shot=await scanWarehouseShot(worker,source,{head:text,current,variant:isAndroid?'mobile':'normal',update:progress});
    if(shot?.incomplete&&shot.rows.length)warehouseFallback=shot;
    const defects=r=>r.rows.filter(row=>row.scanIssue||!row.unit).length;
    if(shot?.rows.length&&current()&&(shot.incomplete&&(shot.warehouseProof||shot.canNormalize||shot.manualTotal)&&Date.now()-started<65000||shot.canNormalize&&defects(shot))){
@@ -708,7 +709,7 @@ $('readPhoto').onclick=async()=>{
     if(retry?.warehouseProof&&(!shot.warehouseProof||retry.warehouseProof===shot.warehouseProof)&&retry.rows.length>=shot.rows.length&&
      (!retry.incomplete&&(shot.incomplete||defects(retry)<defects(shot))))shot=retry;
    }
-   if(current()&&shot?.incomplete&&shot.rows.length&&/Android/i.test(navigator.userAgent)&&Date.now()-started<78000){
+   if(current()&&shot?.incomplete&&shot.rows.length&&isAndroid&&Date.now()-started<78000){
     progress('Проверяю цифры в режиме совместимости…');
     const normal=rawWorker;rawWorker=null;
     await normal?.terminate().catch(()=>{});
@@ -716,7 +717,7 @@ $('readPhoto').onclick=async()=>{
      const compat=await startCompatibilityOcr(T);
      if(!current()){await compat.terminate().catch(()=>{});return true;}
      rawWorker=compat;
-     const recovered=await scanWarehouseShot(worker,source,{head:text,current,variant:'crisp',update:progress});
+     const recovered=await scanWarehouseShot(worker,source,{head:text,current,variant:'portable',update:progress});
      // Never replace previous evidence with a second incomplete reading.
      if(recovered?.warehouseProof&&!recovered.incomplete&&recovered.rows.length>=shot.rows.length)shot=recovered;
     } catch {}

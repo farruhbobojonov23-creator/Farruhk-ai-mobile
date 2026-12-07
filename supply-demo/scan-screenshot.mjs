@@ -70,10 +70,45 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
  try{
   if(img.width<450||img.height<450)return null;
   const w=img.width,h=img.height;
+  // Smaller images still use the established normalize-and-retry path.
+  if(variant==='mobile')variant=w>=1100?'portable':'normal';
+  // Android and desktop GPUs can render Canvas filters/scaling differently.
+  // Portable mode reads the original pixels once and applies identical grayscale,
+  // contrast and resampling in JavaScript. No device filter is used.
+  let graySource;
+  function stableCrop(l,t,r,b,z,pad){
+   if(!graySource){
+    const raw=document.createElement('canvas');raw.width=w;raw.height=h;
+    const ctx=raw.getContext('2d',{willReadFrequently:true});
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0);
+    const rgba=ctx.getImageData(0,0,w,h).data;graySource=new Uint8Array(w*h);
+    for(let p=0,i=0;p<graySource.length;p++,i+=4)graySource[p]=(54*rgba[i]+183*rgba[i+1]+19*rgba[i+2]+128)>>8;
+   }
+   const width=Math.ceil((r-l)*z),height=Math.ceil((b-t)*z);
+   const c=document.createElement('canvas');c.width=width+2*pad;c.height=height+2*pad;
+   const g=c.getContext('2d'),o=g.createImageData(c.width,c.height);
+   o.data.fill(255);
+   const x0=new Int32Array(width),x1=new Int32Array(width),fx=new Uint16Array(width);
+   for(let x=0;x<width;x++){
+    const f=Math.min(w-1,Math.max(0,l+(x+.5)/z-.5));x0[x]=Math.floor(f);x1[x]=Math.min(w-1,x0[x]+1);fx[x]=Math.round((f-x0[x])*256);
+   }
+   for(let y=0;y<height;y++){
+    const sy=Math.min(h-1,Math.max(0,t+(y+.5)/z-.5)),y0=Math.floor(sy),fy=Math.round((sy-y0)*256),a=y0*w,b=Math.min(h-1,y0+1)*w;
+    for(let x=0;x<width;x++){
+     const top=graySource[a+x0[x]]*(256-fx[x])+graySource[a+x1[x]]*fx[x];
+     const bot=graySource[b+x0[x]]*(256-fx[x])+graySource[b+x1[x]]*fx[x];
+     const v=((top*(256-fy)+bot*fy+32768)>>16);
+     const val=Math.min(255,Math.max(0,Math.round(((v-127.5)*1.24+127.5)*1.04)));
+     const j=4*((pad+y)*c.width+pad+x);o.data[j]=o.data[j+1]=o.data[j+2]=val;
+    }
+   }
+   g.putImageData(o,0,0);return c;
+  }
   const draw=(l,t,r,b,z=1)=>{
    l=Math.max(0,l);t=Math.max(0,t);r=Math.min(w,r);b=Math.min(h,b);
    if(r-l<2||b-t<2)return null;
-   const c=document.createElement('canvas'),p=z>1?14:0;c.width=Math.ceil((r-l)*z)+2*p;c.height=Math.ceil((b-t)*z)+2*p;
+   const p=z>1?14:0;if(variant==='portable')return stableCrop(l,t,r,b,z,p);
+   const c=document.createElement('canvas');c.width=Math.ceil((r-l)*z)+2*p;c.height=Math.ceil((b-t)*z)+2*p;
    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';
    if(variant==='crisp')g.imageSmoothingEnabled=false;
    g.filter=variant==='crisp'?'grayscale(1) contrast(1.42) brightness(1.02)':'grayscale(1) contrast(1.24) brightness(1.04)';
