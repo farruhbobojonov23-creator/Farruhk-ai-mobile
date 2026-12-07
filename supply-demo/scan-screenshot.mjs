@@ -15,12 +15,15 @@ function day(s){
  const d=m[3]+'-'+m[2]+'-'+m[1],v=new Date(d+'T00:00:00Z');
  return Number.isFinite(+v)&&v.toISOString().slice(0,10)===d?d:'';
 }
+export function invoiceNumberFromNote(note){
+ const m=clean(note).match(/^(?:(?:накладная|упд)\s*[:№]?\s*|№\s*)?(\d{1,24})(?!\d)(?:$|\s*[,;:]\s*[^\d]*$)/iu);
+ return m?.[1]||'';
+}
 function fields(s){
  const next='(?:Копировать|Закрыть|Филиал|Примечание|Добавить|[<>\\n])';
  const vendor=s.match(new RegExp('поставщи[кх][:\\s|~—_]*([А-ЯЁа-яёA-Za-z0-9«» .\\-]{3,70}?)(?='+next+'|$)','iu'))?.[1];
- const num=s.match(/номер[. :|~—_\t\n]*([\d]{1,12})(?!\d)/iu)?.[1]||'';
  const note=s.match(/примечани[ея][. :|~—_\t]*([^\n+<>]{1,72})/iu)?.[1];
- return {vendor:clean(vendor).replace(/^[0OО]{3}\s+/iu,'ООО ').replace(/[-—]+$/u,'').trim(),num,date:day(s),note:clean(note).replace(/\s+\p{L}$/u,'')};
+ return {vendor:clean(vendor).replace(/^[0OО]{3}\s+/iu,'ООО ').replace(/[-—]+$/u,'').trim(),date:day(s),note:clean(note).replace(/\s+\p{L}$/u,'')};
 }
 function unit(raw){
  const s=clean(raw).toLowerCase().replace(/[^\p{L}]/gu,'');
@@ -83,19 +86,12 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true}={
   const meta=fields(body.text);
   const alt=fields(head);for(const k of Object.keys(meta))if(!meta[k]&&alt[k])meta[k]=alt[k];
   const readField=(l,t,r,b,mode=7,filter=numeric,z=3.25)=>read(draw(l,t,r,b,z),mode,filter).then(v=>v.text);
-  // Re-read the numeric field itself, not nearby buttons or the note.
-  const numLine=lines.find(x=>x.bbox.y1<(table?.bbox.y0??h*.5)&&/^\s*номер(?:\s|\.|:)/iu.test(x.text));
-  if(numLine){
-   meta.num='';
-   const anchor=numLine.words.find(x=>/номер/iu.test(x.text))?.bbox;
-   if(anchor){
-    const l=anchor.x0+w*.084,r=anchor.x0+w*.263,t=anchor.y0-6,b=anchor.y1+6;
-    const values=[await readField(l,t,r,b,7,'0123456789',4),await readField(l+2,t-1,r,b+1,8,'0123456789',5)]
-     .map(clean).filter(x=>/^\d{1,12}$/u.test(x));
-    if(new Set(values).size===1)meta.num=values[0];
-
-   }
-  }
+  // The warehouse UI's internal "Номер" is not the supplier invoice number.
+  // Only take an unambiguous number from the note, keeping leading zeroes.
+  const notes=[meta.note,alt.note].map(invoiceNumberFromNote).filter(Boolean);
+  meta.num=new Set(notes).size===1?notes[0]:'';
+  if(meta.num===meta.note)meta.note='';
+  meta.warehouseShot=true;
   const fail=(notice,rows=[],expected='')=>({...meta,notice,rows,expected,incomplete:true});
   if(!table||!footer)return fail('На скрине не виден заголовок таблицы или строка «Итого». Нужна вся накладная.');
   const qw=table.words.find(w=>/кол/iu.test(w.text)),pw=table.words.find(w=>/цен/iu.test(w.text)),sw=table.words.find(w=>/сумм/iu.test(w.text)),nw=table.words.find(w=>/наименова/iu.test(w.text));

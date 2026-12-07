@@ -447,3 +447,12 @@ html[data-supply-motion=prev]{--glass-rise:-5px}
  html[data-supply-cut=fallback] .screen:not([hidden]){animation:supply-glass-in var(--glass-time) var(--glass-ease) both}
  html[data-supply-cut=fallback] .screen:not([hidden]) .price-stage-art{animation:supply-lens-in var(--glass-time) var(--glass-ease) both}
 }
+
+/* Purchase figures stay visible without expanding each row. */
+.invoice-item-main{min-width:0;display:grid;gap:5px}
+.invoice-item-quick{display:flex;flex-wrap:wrap;gap:4px 6px;font-size:11px;line-height:1.35;color:#e1d7ee}
+.invoice-item-quick[hidden],.invoice-item[open] .invoice-item-quick{display:none}
+.invoice-item-quick span{border:1px solid #6b537b80;border-radius:6px;padding:1px 5px}
+.purchase-breakdown{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:7px 0 4px}
+.purchase-metric{display:grid;gap:3px;padding:7px 8px;background:#251a32;border:1px solid #734e8977;border-radius:8px}
+.purchase-metric small{color:#ded1e9}.purchase-metric b{color:#fbf4ff;font-size:13px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}

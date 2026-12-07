@@ -1,4 +1,4 @@
-import {looksWarehouseShot,scanWarehouseShot} from './scan-screenshot.mjs?v=1';
+import {looksWarehouseShot,scanWarehouseShot} from './scan-screenshot.mjs?v=2';
 import {clean,key,number,units,money,fmt,localDate,dateLabel,invoiceKey,emptyRow,rowData,validate,parseScan,purchases,windowFrom} from './journal-core.mjs?v=6';
 import {parseInvoiceOcr, previewCandidate, wipeGrid, deskew, isEastWest} from './scan-table.mjs?v=6';
 import {looksLikeUpd, scanShanhai} from './scan-upd.mjs?v=6';
@@ -29,6 +29,7 @@ const dbReady=new Promise((resolve,reject)=>{
 });
 const getData=async()=>byIdb((await dbReady).transaction('invoices').objectStore('invoices').getAll());
 let cache=[],rows=[],photos=[],pageIndex=0,photoUrl='',generation=0,scanning=false,saving=false,ocrLib,activePage='journal';
+let warehouseEditor=false;
 let pagesUnverified=false,lastScanHeader={},hideReliable=false,triage=false,batchEligible=false,editorMode='manual',rowOpen=new WeakMap();
 const LINK_STORE='farruh-supply-product-links-v1';
 let links=[];try{links=validLinks(JSON.parse(localStorage.getItem(LINK_STORE)||'[]'));}catch{}
@@ -107,8 +108,19 @@ async function viewPhoto(id,host,b){
   host.append(gallery);b.remove();
  }catch{report('Не удалось открыть сохранённое фото.');}
 }
-const qtyLabel=r=>r.pack ? fmt(r.qty)+' уп. × '+fmt(r.pack)+' '+r.packUnit : fmt(r.qty)+' '+r.unit;
 const unitRate=(r)=>money(r.price)+'/'+r.base;
+const perUnit={кг:'Цена за кг',л:'Цена за литр',шт:'Цена за штуку',уп:'Цена за упаковку',лист:'Цена за лист',пар:'Цена за пару'};
+const exactMoney=new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',minimumFractionDigits:2,maximumFractionDigits:2});
+const receiptMoney=(v)=>exactMoney.format(v);
+function priceFacts(r){
+ if(!r.unit||!(r.qty>0)||!(r.sum>=0))return [];
+ const countUnit=r.pack?(r.unit==='уп'?'уп.':'шт.'):(r.unit==='уп'?'уп.':r.unit);
+ const facts=[['Купили',fmt(r.qty)+' '+countUnit]];
+ if(r.pack){facts.push(['В одной упаковке',fmt(r.pack)+' '+r.packUnit],['Всего',fmt(r.converted)+' '+r.base],['Цена за упаковку',money(r.invoicePrice)]);}
+ facts.push([perUnit[r.base]??'Цена за единицу',money(r.price)]);
+ facts.push(['Сумма позиции',receiptMoney(r.sum)]);
+ return facts;
+}
 function paintSpend(docs,report){
  const host=$('spendAnalytics'),oldMore=host.querySelector('.spend-more')?.open||false;
  host.replaceChildren();host.hidden=!docs.length;if(!docs.length)return;
@@ -148,13 +160,16 @@ function paintJournal(){
  if(!list.length){parent.append(card('Поставок пока нет','Сфотографируйте накладную или введите её вручную. Сюда попадут только записи после вашей сверки.'));return;}
  for(const d of list){
   const details=elem('details','','card bill'),summary=elem('summary','','details-head');
-  const wrap=elem('span');wrap.append(elem('strong',d.vendor),elem('p',dateLabel(d.date)+' · № '+d.num,'sub'));summary.append(wrap,elem('b',money(summaryTotal(d))));
+  const wrap=elem('span');wrap.append(elem('strong',d.vendor),elem('p',dateLabel(d.date)+' · № '+d.num,'sub'));summary.append(wrap,elem('b',receiptMoney(summaryTotal(d))));
   const list=elem('ul');
   for(const raw of d.rows){
    const r=rowData(raw);
-   const li=elem('li'),left=elem('span',r.name);left.append(elem('small',qtyLabel(r)));
-   if(r.pack)left.append(elem('small','Всего '+fmt(r.converted)+' '+r.base));
-   const right=elem('span',money(r.sum));right.append(elem('small',unitRate(r)));if(number(raw.printedPrice)>0&&Math.abs(number(raw.printedPrice)-r.invoicePrice)>.005)right.append(elem('small','На скрине: '+money(number(raw.printedPrice))));if(r.pack)right.append(elem('small',money(r.invoicePrice)+'/уп.'));li.append(left,right);list.append(li);
+   const li=elem('li'),left=elem('span',r.name),facts=priceFacts(r);
+   for(const [label,value] of facts.filter(([label])=>!label.startsWith('Цена')&&label!=='Сумма позиции'))left.append(elem('small',label+': '+value));
+   const right=elem('span',receiptMoney(r.sum));
+   for(const [label,value] of facts.filter(([label])=>label.startsWith('Цена')))right.append(elem('small',label+': '+value));
+   if(number(raw.printedPrice)>0&&Math.abs(number(raw.printedPrice)-r.invoicePrice)>.005)right.append(elem('small','Цена в документе: '+money(number(raw.printedPrice))));
+   li.append(left,right);list.append(li);
   }
   details.append(summary);if(d.note)details.append(elem('p','Примечание: '+d.note,'sub'));details.append(list);
   if(d.hash){const b=button(d.pageCount>1?'Фото накладной · '+d.pageCount+' стр.':'Фото накладной',()=>viewPhoto(d.id,details,b));details.append(b);}
@@ -329,9 +344,9 @@ function reviewGuide(){
  }
  let step='rows',cue='Проверьте позиции',tone='warn';
  if(scanning){step='photo';cue='Распознаю документ';}
- else if(pagesUnverified){step='photo';cue='Нужны все страницы';tone='invalid';}
+ else if(pagesUnverified){step='photo';cue=warehouseEditor?'Сверьте скрин и итог':'Нужны все страницы';tone='invalid';}
  else if(!visibleRows.length&&editorMode!=='manual'){step='photo';cue=photos.length?'Распознайте фото':'Добавьте фото или заполните вручную';}
- else if(!headerReady()){step='fields';cue='Заполните данные';}
+ else if(!headerReady()){step='fields';cue=warehouseEditor&&!clean($('num').value)?'Укажите номер из примечания':'Заполните данные';}
  else if(!visibleRows.length)cue='Добавьте позиции';
  else if(!pair.hidden&&!$('confirmPages').checked){cue='Подтвердите итоговый лист';tone='invalid';}
  else if(blocked){cue='Исправьте красные строки';tone='invalid';}
@@ -357,7 +372,8 @@ function redrawRows(){
  rows.forEach((r,i)=>{
   const outer=elem('details','','card invoice-item'),title=elem('summary','','invoice-item-title');
   const caption=elem('strong',''), badge=elem('small','','invoice-item-status'),body=elem('div','','invoice-item-body');
-  title.append(caption,badge);outer.append(title,body);outer.dataset.row=i;
+  const itemMain=elem('span','','invoice-item-main'), quick=elem('small','','invoice-item-quick');
+  itemMain.append(caption,quick);title.append(itemMain,badge);outer.append(title,body);outer.dataset.row=i;
   outer.hidden=hiddenByReview(r);
   outer.open=rowOpen.get(r)??(!r.scanOrigin&&!(r.review&&material(r)));
   outer.ontoggle=()=>{rowOpen.set(r,outer.open);};
@@ -377,7 +393,7 @@ function redrawRows(){
   const packUnit=field(setup,'Единица внутри упаковки',{value:r.packUnit??(legacy?'кг':suggested?.unit??''),options:packUnits,empty:true,emptyLabel:'Без пересчёта'});
   const pack=field(setup,'В одной упаковке',{value:specified||legacy?r.pack:suggested?.size,numeric:true});
   const note=elem('p','','sub');
-  const info=elem('p','','pack-result');x.append(cells,setup,note,info);
+  const info=elem('div','','purchase-breakdown');x.append(cells,setup,note,info);
   const unitWarning=elem('p','Единица в накладной не прочиталась. Выберите её с фото.','warn sub');
   if(r.unitNeedsReview)x.append(unitWarning);
   if(number(r.printedPrice)>0)x.append(elem('p','Цена за единицу на скрине: '+money(number(r.printedPrice)),'sub'));
@@ -410,11 +426,16 @@ function redrawRows(){
    setup.hidden=!packaged(r.unit);unitWarning.hidden=!!r.unit;
    note.textContent=setup.hidden?'':!specified&&suggested?'Фасовка из названия. Сверьте перед сохранением.':'Если продаётся упаковками, укажите, сколько в одной.';
    const v=rowData(r);
-   info.replaceChildren();
-   if(v.unit&&Number.isFinite(v.price)&&v.converted>0){
-    info.append(elem('span',qtyLabel(v)+' · '+money(v.invoicePrice)+'/'+(v.pack?'уп.':v.unit)));
-    if(v.pack)info.append(elem('strong','Всего '+fmt(v.converted)+' '+v.base+' · '+unitRate(v)));
-   }else info.textContent=v.unit?'Цена появится после ввода количества и суммы.':'Чтобы рассчитать цену, выберите единицу из накладной.';
+   info.replaceChildren();quick.replaceChildren();
+   const facts=priceFacts(v);
+   quick.hidden=!facts.length;
+   if(facts.length){
+    for(const [label,value] of facts){
+     const tile=elem('span','','purchase-metric');tile.append(elem('small',label),elem('b',value));info.append(tile);
+     if(['Купили','Цена за упаковку','Цена за кг','Цена за литр','Цена за штуку','Цена за лист','Цена за пару','Сумма позиции'].includes(label))
+      quick.append(elem('span',label==='Купили'?value:label==='Сумма позиции'?'Сумма '+value:value+'/'+(label==='Цена за упаковку'?'уп.':v.base)));
+    }
+   }else info.append(elem('p',v.unit?'Цены появятся после ввода количества и суммы.':'Выберите единицу из накладной.','sub'));
    summary();if(event){state('');subtotal();reviewGuide();}
   }
   for(const input of [name,qty,unit,sum,pack,packUnit])input.addEventListener('input',bind);
@@ -422,7 +443,7 @@ function redrawRows(){
  });subtotal();reviewGuide();
 }
 function subtotal(){
- const total=money(rows.reduce((s,r)=>{const v=rowData(r).sum;return s+(Number.isFinite(v)?v:0);},0));
+ const total=receiptMoney(rows.reduce((s,r)=>{const v=rowData(r).sum;return s+(Number.isFinite(v)?v:0);},0));
  $('subtotal').textContent=total;if($('footerTotal'))$('footerTotal').textContent=total;
 }
 $('checkImported').onclick=()=>{
@@ -432,6 +453,7 @@ $('checkImported').onclick=()=>{
  $('save').focus({preventScroll:true});
 };
 function reset(){
+ warehouseEditor=false;
  rowOpen=new WeakMap();
  $('checkImported').hidden=true;hideReliable=false;triage=false;batchEligible=false;
  ++generation;clearPhoto();rows=[emptyRow()];$('invoice').reset();$('invoiceNoteWrap').hidden=true;$('camera').value=$('file').value='';
@@ -654,7 +676,12 @@ $('readPhoto').onclick=async()=>{
    if(!current())return true;
    if(!shot)return false;
    $('scanKind').hidden=false;$('scanKind').textContent='Формат: скрин складской накладной';
+   warehouseEditor=true;
    pagesUnverified=shot.incomplete===true;
+   if(!shot.num&&(!clean($('num').value)||$('num').value===lastScanHeader.num)){
+    $('num').value='';delete lastScanHeader.num;
+    if(!pagesUnverified)shot.notice+=' Номер из «Примечания» не прочитался. Впишите его в данные накладной.';
+   }
    renderScan(shot);return true;
   };
   if(await tryScreenshot(shortHead))return;
@@ -873,7 +900,7 @@ async function store(d,attachment){
 $('invoice').onsubmit=async(e)=>{
  e.preventDefault();if(saving)return;
  if(scanning){state('Дождитесь окончания распознавания.');return;}
- if(pagesUnverified){state('Пока нельзя сохранить. Проверьте сообщение рядом с фото и добавьте недостающие листы, если они есть.');showStep('photo');return;}
+ if(pagesUnverified){state(warehouseEditor?'Пока нельзя сохранить. Сверьте скрин: заголовок, все позиции и строка «Итого» должны быть видны.':'Пока нельзя сохранить. Проверьте сообщение рядом с фото и добавьте недостающие листы, если они есть.');showStep('photo');return;}
  if(!$('pairConfirmation').hidden&&!$('confirmPages').checked){state('Подтвердите, что итоговый лист относится к этой накладной.');editorScroll($('pairConfirmation'));return;}
  const d={vendor:clean($('vendor').value),num:clean($('num').value),date:$('date').value,expected:clean($('expected').value),...(clean($('invoiceNote').value)?{note:clean($('invoiceNote').value)}:{}),rows:rows.map(r=>({...r,name:clean(r.name)})),created:Date.now()};
  const invalid=validate(d);if(invalid){
