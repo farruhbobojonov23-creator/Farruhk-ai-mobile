@@ -238,8 +238,39 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false})
    }catch(e){tell('Вход не выполнен: '+e.message,true);loginRequired=true;loginForm.hidden=false;password.value='';updateState()}
    finally{loginButton.disabled=false}
  });
+ async function publishPhoto(edit){
+  const notify=(ok,error='')=>window.dispatchEvent(new CustomEvent('farukh-print-photo-sync-result',{detail:{requestId:edit.requestId,ok,error}}));
+  try{
+   // Always compare against a fresh cloud revision. Never send the local catalogue.
+   const snapshot=await api('/admin/catalog');
+   const prior=agreed();
+   const wasAgreed=!standaloneOwner&&prior?.revision===snapshot.revision&&prior.remote===digest(snapshot.products);
+   const out=await api('/admin/catalog/photo',{method:'PATCH',body:JSON.stringify({
+    id:edit.id,name:edit.name,kind:edit.kind,photo:edit.photo,revision:snapshot.revision
+   })});
+   const next=snapshot.products.map(p=>p.id===out.product.id?out.product:p);
+   if(!fetched||rev===null||rev<=out.revision){
+    rev=out.revision;remoteProducts=next;fetched=true;
+    const same=JSON.stringify(read())===JSON.stringify(remoteProducts);
+    if(!standaloneOwner&&wasAgreed)remember(rev,read(),remoteProducts);
+    auto=!standaloneOwner&&(same||wasAgreed);
+    mark(same?'Каталог синхронизирован · версия '+rev:'Фото отправлено · версия '+rev,!same);
+   }
+   tell('Обновлено только фото «'+out.product.name+'». Остальные товары и параметры печати не изменены.');
+   window.dispatchEvent(new CustomEvent('farukh-print-cloud-catalog',{detail:{products:remoteProducts}}));
+   notify(true);
+  }catch(e){
+   if(e.status===401)askForLogin();else tell('Фото не отправлено: '+e.message,true);
+   notify(false,e.message);
+  }finally{updateState();}
+ }
  window.addEventListener('farukh-print-cloud-refresh',()=>{if(enabled)void refreshRemote()});
- window.addEventListener('farukh-print-catalog-local-updated',()=>{
+ window.addEventListener('farukh-print-catalog-local-updated',event=>{
+   const photoEdit=event.detail?.photoEdit;
+   if(photoEdit){
+     queue=queue.then(()=>publishPhoto(photoEdit)).catch(e=>tell(e.message,true));
+     return;
+   }
    if(!enabled||!fetched){
      mark('Локальные изменения ожидают подключения',true);
      return;

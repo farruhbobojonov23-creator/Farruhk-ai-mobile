@@ -6,8 +6,8 @@ const load = path => readFile(new URL('../'+path, import.meta.url), 'utf8');
 test('Owner photo uploads are marked manual and clear returns to 3D',async()=>{
  const owner=await load('public/print-control.js');
  assert.match(owner,/photoChanged=true;showPhoto\(\)/);
- assert.match(owner,/photoChanged=true;showPhoto\(\);formError/);
- assert.match(owner,/if\(kind==='prep'&&photoChanged\)p\.photoStyle=chosenPhoto\?'manual':'3d'/);
+ assert.match(owner,/chosenPhoto=data;photoChanged=true;showPhoto\(\);formError/);
+ assert.match(owner,/if\(photoChanged\)p\.photoStyle=chosenPhoto\?'manual':kind==='prep'\?'3d':'menu'/);
 });
 test('Cloud recovers accepted offline edits and staff favors manual photos',async()=>{
  const cloud=await load('public/print-control-cloud.js');

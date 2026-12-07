@@ -429,3 +429,27 @@ test('Universal label units and semifinished categories survive owner cloud vali
  const wrong=await req('put','/api/farukh-print/admin/catalog',{...owner,body:{revision:1,products:[{...item,weightUnit:'литров'}]}});
  assert.equal(wrong.code,400);
 });
+
+test('An owner photo changes only one cloud product, including ready manual precedence metadata',async()=>{
+ const {req,cloud}=makeApi(null,null,null,null);
+ const catalogKey='farukh-print-catalog.json',owner={cookie:'fai_owner=ok'};
+ const ready={id:'remote-ready',kind:'ready',name:'Филадельфия',hours:12,storage:'+2…+6 °C',needsReview:false,photo:'data:image/jpeg;base64,AQID',composition:'Рис, форель',p:1,f:2,c:3,kcal:44,weight:230,tolerance:10};
+ const extra={id:'cloud-only',kind:'prep',name:'Соус',hours:24,storage:'+2…+6 °C',needsReview:true};
+ const unrelated={id:'another',kind:'ready',name:'Филадельфия премиум',hours:9,storage:'+2…+5 °C',needsReview:true};
+ cloud.set(catalogKey,{revision:14,products:[ready,extra,unrelated],appliedImports:['print-broth-photo-v1','print-supplemental-photos-v1']});
+ const first=await req('get','/api/farukh-print/admin/catalog',owner);assert.equal(first.code,200);
+ const revision=first.payload.revision, before=first.payload.products;
+ const edit={id:'local-ready',kind:'ready',name:'Филадельфия',revision,photo:'data:image/webp;base64,AQIDBA=='};
+ const route='/api/farukh-print/admin/catalog/photo';
+ assert.equal((await req('patch',route,{body:edit})).code,401);
+ assert.equal((await req('patch',route,{...owner,body:{...edit,id:'absent',name:'Новый товар'}})).code,404);
+ assert.equal((await req('patch',route,{...owner,body:{...edit,photo:'https://example.com/photo.jpg'}})).code,400);
+ assert.equal((await req('patch',route,{...owner,body:{...edit,revision:revision-1}})).code,409);
+ const saved=await req('patch',route,{...owner,body:edit});
+ assert.equal(saved.code,200);assert.equal(saved.payload.revision,revision+1);
+ assert.equal(saved.payload.product.id,'remote-ready');assert.equal(saved.payload.product.photoStyle,'manual');
+ const after=(await req('get','/api/farukh-print/admin/catalog',owner)).payload.products;
+ assert.deepEqual(after,before.map(row=>row.id==='remote-ready'?{...row,photo:edit.photo,photoStyle:'manual'}:row));
+ const undo=await req('patch',route,{...owner,body:{...edit,revision:revision+1,photo:''}});
+ assert.equal(undo.code,200);assert.equal(undo.payload.product.photoStyle,'menu');assert.ok(!undo.payload.product.photo);
+});

@@ -28,6 +28,8 @@ const sameOrigin=req=>{
   if(!origin)return true; // Native WebView/Android requests may not send Origin.
   try{const u=new URL(origin);return u.protocol==='https:'&&u.host===req.get('host')}catch{return false}
 };
+const photoAccepted=v=>typeof v==='string'&&(v===''||(v.length<=45000&&/^data:image\/(?:jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(v)));
+const photoName=v=>String(v||'').trim().toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/\s+/g,' ');
 const cookie=req=>String(req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith('fai_owner='))?.slice(10)||'';
 function validateCatalog(data){
   if(!Array.isArray(data)||data.length>MAX_PRODUCTS)throw error(400,'База этикеток превышает допустимый размер.');
@@ -67,14 +69,14 @@ function validateCatalog(data){
     // User-selected JPG thumbnail, aggressively compressed on device. Photos
     // are not printed on thermal labels and never bypass expiry approval.
     if(p.photo!==undefined&&p.photo!==''){
-      if(typeof p.photo!=='string'||p.photo.length>45000||!/^data:image\/(?:jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(p.photo))
+      if(!photoAccepted(p.photo))
         throw error(400,'Фотография «'+name+'» должна быть JPG или WEBP до 45 КБ. Попробуй выбрать её повторно.');
       clean.photo=p.photo;
     }
     // Persist the owner's display choice. Otherwise cloud validation strips
     // photoStyle and FARUKH PRINT always prioritizes its bundled 3D images.
-    if(kind==='prep'&&p.photoStyle!==undefined&&p.photoStyle!==''){
-      if(!['manual','3d'].includes(p.photoStyle))throw error(400,'Неизвестный режим изображения «'+name+'».');
+    if(p.photoStyle!==undefined&&p.photoStyle!==''){
+      if(!(kind==='prep'?['manual','3d']:['manual','menu']).includes(p.photoStyle))throw error(400,'Неизвестный режим изображения «'+name+'».');
       clean.photoStyle=p.photoStyle;
     }
     if(typeof p.recipeMemo==='string')clean.recipeMemo=p.recipeMemo.slice(0,1000);
@@ -191,6 +193,32 @@ export function installPrintSyncApi(app,{store,auth,printOwner,readyCatalogImpor
     });
     invalidateFastTickets(); // reject stale preview approvals after a catalog change
     res.json({ok:true,...next});
+  }));
+  // A photo edit must not replace a larger cloud catalogue or change food/print metadata.
+  app.patch('/api/farukh-print/admin/catalog/photo',protectOwner,wrap(async(req,res)=>{
+    const {id,name,kind,photo,revision}=req.body||{};
+    if(typeof id!=='string'||!id||id.length>150||typeof name!=='string'||!name.trim()||name.length>90||
+       !['ready','prep'].includes(kind)||!photoAccepted(photo)||!Number.isSafeInteger(revision)||revision<0)
+      throw error(400,'Некорректное фото или товар. Загрузи JPG/WEBP до 45 КБ.');
+    let updated=false;
+    const result=await store.transaction(async()=>{
+      const current=await readCatalog();
+      if(current.revision!==revision)throw error(409,'Каталог изменился. Открой товар заново и повтори сохранение фото.');
+      const exact=current.products.filter(p=>p.id===id);
+      const candidates=exact.length?exact:current.products.filter(p=>p.kind===kind&&photoName(p.name)===photoName(name));
+      const item=candidates[0];
+      if(candidates.length!==1||item.template||item.kind!==kind||photoName(item.name)!==photoName(name))
+        throw error(404,'В облаке нет однозначного совпадения с этим товаром. Сначала сверь каталоги.');
+      const photoStyle=photo?'manual':kind==='prep'?'3d':'menu';
+      if((item.photo||'')===photo&&item.photoStyle===photoStyle)return {product:item,revision:current.revision};
+      const product={...item,photoStyle};
+      if(photo)product.photo=photo;else delete product.photo;
+      const next={...current,revision:current.revision+1,updatedAt:new Date().toISOString(),
+        products:current.products.map(p=>p===item?product:p)};
+      await store.write(FILE_CATALOG,next);updated=true;return {product,revision:next.revision};
+    });
+    if(updated)invalidateFastTickets();
+    res.set('Cache-Control','no-store').json({ok:true,...result});
   }));
   // Owner-only shared artwork management. Separate from food product metadata.
   app.get('/api/farukh-print/admin/custom-labels',protectOwner,wrap(async(req,res)=>{

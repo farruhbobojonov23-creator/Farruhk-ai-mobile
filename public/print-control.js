@@ -269,31 +269,42 @@ export function mountPrintControl({root}){
   if(opts.maxlength)input.maxLength=opts.maxlength;
   fields[name]=input;holder.append(title,input);return holder;
  }
- let chosenPhoto='',photoChanged=false;
+ let chosenPhoto='',photoChanged=false,photoRead=0,photoPreparing=false,lastPhotoRequest=null;
  const photoPanel=el('section','pc-photo-field');
  const photoPreview=el('img','pc-photo-preview');
  photoPreview.alt='Фото товара';photoPreview.hidden=true;
  const photoEmpty=el('div','pc-photo-empty','◇');const photoCaption=el('div','pc-photo-controls');
  photoCaption.append(el('strong','','Фото для каталога'),el('small','','Можно выбрать или заменить самостоятельно. На чёрно-белых этикетках фото не печатается.'));
  const photoPick=btn('＋ Загрузить фото','pc-secondary',()=>photoFile.click());
- const photoRemove=btn('Убрать фото','pc-secondary',()=>{chosenPhoto='';photoChanged=true;showPhoto()});
+ const photoRemove=btn('Вернуть стандартное фото','pc-secondary',()=>{chosenPhoto='';photoChanged=true;showPhoto()});
+ const photoResend=btn('Передать сохранённое фото сотрудникам','pc-secondary',()=>{
+  const item=records.find(p=>p.id===currentEdit);
+  if(!item?.photo||photoPreparing||photoChanged||item.template)return;
+  const next={...item,photoStyle:'manual'};
+  try{commit(records.map(p=>p===item?next:p),'Изменено фото',item.name,{before:item,after:next});dialog.close();}
+  catch(e){formError.textContent=e.message;formError.hidden=false;}
+ });
  const photoFile=el('input');photoFile.type='file';photoFile.accept='image/jpeg,image/png,image/webp';photoFile.hidden=true;
  function showPhoto(){
   const entry=currentEdit?records.find(p=>p.id===currentEdit):null;
-  const preview=chosenPhoto||(entry?displayPhoto(entry):'');
-  photoPreview.hidden=!preview;photoEmpty.hidden=!!preview;photoRemove.disabled=!chosenPhoto;
+  const preview=chosenPhoto||(!photoChanged&&entry?(window.FarukhReadyMenuPhotos?.find(entry)||displayPhoto(entry)):'');
+  photoPreview.hidden=!preview;photoEmpty.hidden=!!preview;photoRemove.disabled=photoPreparing||!chosenPhoto;
+  photoResend.hidden=!entry?.photo||photoChanged||!!entry.template;photoResend.disabled=photoPreparing;
   if(preview){photoPreview.src=preview;photoPreview.onerror=()=>{
    photoPreview.hidden=true;photoEmpty.hidden=false;photoPreview.removeAttribute('src');
   };}else photoPreview.removeAttribute('src');
  }
  photoFile.addEventListener('change',async()=>{
   const file=photoFile.files?.[0];photoFile.value='';if(!file)return;
-  photoPick.disabled=true;
-  try{chosenPhoto=await window.FarukhPrintPhotos.compress(file);photoChanged=true;showPhoto();formError.hidden=true}
-  catch(e){formError.textContent='Не удалось загрузить фото: '+e.message;formError.hidden=false}
-  finally{photoPick.disabled=false}
+  const ticket=++photoRead;photoPreparing=true;photoPick.disabled=true;save.disabled=true;showPhoto();
+  try{
+   const data=await window.FarukhPrintPhotos.compress(file);
+   if(ticket!==photoRead||!dialog.open)return;
+   chosenPhoto=data;photoChanged=true;showPhoto();formError.hidden=true;
+  }catch(e){if(ticket===photoRead){formError.textContent='Не удалось загрузить фото: '+e.message;formError.hidden=false;}}
+  finally{if(ticket===photoRead){photoPreparing=false;photoPick.disabled=false;save.disabled=false;showPhoto();}}
  });
- photoCaption.append(photoPick,photoRemove,photoFile);
+ photoCaption.append(photoPick,photoRemove,photoResend,photoFile);
  photoPanel.append(photoPreview,photoEmpty,photoCaption);
  const formHeading=el('div','pc-form-title');
  formHeading.append(formTitle,btn('✕','pc-close',()=>dialog.close()));
@@ -416,7 +427,7 @@ export function mountPrintControl({root}){
    const row=el('div','pc-row');
    const pic=el('div','pc-row-photo');
    const fallback=displayPhoto(p);
-   const source=window.FarukhReadyMenuPhotos?.find(p)||fallback;
+   const source=(p.photoStyle!=='manual'&&window.FarukhReadyMenuPhotos?.find(p))||fallback;
    if(source){
     const img=el('img');img.src=source;img.alt='Фото '+p.name;img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
     const cred=p.kind==='prep'?window.FarukhPrepPhotoLibrary?.find(p):null;
@@ -465,15 +476,21 @@ export function mountPrintControl({root}){
   normativeNotice.hidden=group!=='prep';
   renderRows();renderLog();loadPhotoAssets();
  }
- function commit(next,action,name){
+ function commit(next,action,name,photoEdit=null){
   if(next.length>MAX)throw Error('Лимит '+MAX+' этикеток.');
   // All edits and imports are persisted atomically through a single write.
   // Never overwrite a damaged database.
   if(readDatabase().broken)throw Error('Текущая база повреждена. Сначала восстанови резервную копию.');
   localStorage.setItem(DB_KEY,JSON.stringify(next));
   pushLog(action,name);lastAction=action+' · '+name;render();
-  window.dispatchEvent(new CustomEvent('farukh-print-catalog-local-updated',{detail:{action,name}}));
-  message('Сохранено на устройстве. Если облако подключено и каталоги согласованы, изменения отправляются автоматически.');
+  const detail={action,name};
+  if(photoEdit){
+   const before=photoEdit.before,after=photoEdit.after;
+   lastPhotoRequest=uid();
+   detail.photoEdit={requestId:lastPhotoRequest,id:before?.id||after.id,kind:after.kind,name:before?.name||after.name,photo:after.photo||''};
+  }
+  message(photoEdit?'Фото сохранено на устройстве. Передаю в каталог сотрудников…':'Сохранено на устройстве. Если облако подключено и каталоги согласованы, изменения отправляются автоматически.');
+  window.dispatchEvent(new CustomEvent('farukh-print-catalog-local-updated',{detail}));
  }
  async function importStarter(){
   try{
@@ -496,7 +513,7 @@ export function mountPrintControl({root}){
  templatePreviewCanvas.replaceChildren();
   // External illustrative references must never be saved as uploaded JPEGs.
   chosenPhoto=v.photo&&window.FarukhPrintPhotos?.isPhoto(v.photo)?v.photo:'';
-  photoChanged=false;showPhoto();
+  photoRead++;photoPreparing=false;photoPick.disabled=false;save.disabled=false;photoChanged=false;showPhoto();
   categoryOptions.replaceChildren(...window.FarukhPrintCategories.list(records).map(name=>{const o=el('option');o.value=name;return o}));
   prepCategoryOptions.replaceChildren(...window.FarukhPrintCategories.list(records).map(name=>{const o=el('option');o.value=name;return o}));
   const values={...empty,...v,prepEvent:v.prepEvent||'prepared',category:window.FarukhPrintCategories.category(v),prepCategory:v.category||'Полуфабрикаты',weightUnit:v.weightUnit||'г'};
@@ -507,12 +524,13 @@ export function mountPrintControl({root}){
   dialog.showModal();updateTemplatePreview();
  }
  function saveEditor(){
+  if(photoPreparing)return;
   const existing=currentEdit?records.find(p=>p.id===currentEdit):null,kind=existing?.kind||group;
   const name=text(fields.name.value);
   const hoursValue=text(fields.hours.value);
   const p={...existing,id:existing?.id||uid(),name,kind,storage:text(fields.storage.value),hours:hoursValue?Number(hoursValue):null,needsReview:!verify.checked,photo:chosenPhoto};
   // 3D thumbnails are defaults only: an uploaded owner photo must win on staff devices.
-  if(kind==='prep'&&photoChanged)p.photoStyle=chosenPhoto?'manual':'3d';
+  if(photoChanged)p.photoStyle=chosenPhoto?'manual':kind==='prep'?'3d':'menu';
   if(kind==='ready'&&manualTemplate==='ready'&&!existing)p.labelStyle='premium-ready-58x40';
   if(kind==='prep'&&manualTemplate==='prep'&&!existing)p.labelStyle='premium-prep-30x20';
   if(kind==='prep'){
@@ -532,7 +550,7 @@ export function mountPrintControl({root}){
    const validated=validate(p);
    if(records.some(r=>r.id!==p.id&&r.kind===p.kind&&r.name.toLocaleLowerCase('ru')===p.name.toLocaleLowerCase('ru')))throw Error('Этикетка с таким именем уже есть.');
    const next=records.filter(r=>r.id!==p.id);next.push(validated);
-   commit(next,existing?'Изменено':'Добавлено',p.name);dialog.close();
+   commit(next,existing?'Изменено':'Добавлено',p.name,photoChanged&&existing?{before:existing,after:validated}:null);dialog.close();
   }catch(e){formError.textContent=e.message;formError.hidden=false}
  }
  function setHomeCover(p){
@@ -627,6 +645,12 @@ export function mountPrintControl({root}){
    localStorage.setItem(DB_KEY,JSON.stringify(parsed));pushLog('Импорт резервной копии',parsed.length+' поз.');render();window.dispatchEvent(new CustomEvent('farukh-print-catalog-local-updated',{detail:{action:'Импорт',name:'Резервная копия'}}));message('Загружено '+parsed.length+' этикеток. Проверь карточки и сроки.');
   }catch(e){message('Не удалось загрузить базу: '+e.message,true)}
  }
+ window.addEventListener('farukh-print-photo-sync-result',event=>{
+  const {requestId,ok,error}=event.detail||{};
+  if(!requestId||requestId!==lastPhotoRequest)return;
+  lastPhotoRequest=null;
+  message(ok?'Фото передано в облако. У сотрудников появится после обновления каталога.':'Фото сохранено на этом устройстве, но не передано: '+error,!ok);
+ });
  window.addEventListener('farukh-print-cloud-catalog',event=>{
   cloudPhotos.clear();for(const p of event.detail?.products||[]){if(!window.FarukhPrintPhotos?.isPhoto(p.photo))continue;cloudPhotos.set(p.id,p.photo);cloudPhotos.set(photoKey(p),p.photo)}renderRows();
  });

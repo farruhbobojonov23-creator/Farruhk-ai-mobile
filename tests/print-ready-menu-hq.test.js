@@ -26,6 +26,7 @@ test('Only prep cards retain on-device thumbnail masking; ready roll files load 
  const html=(await read('index.html')).toString(), js=(await read('print.js')).toString();
  assert.ok(html.indexOf('legacy/ready-menu-photos.js')<html.indexOf('legacy/print.js'));
  assert.match(js,/if\(p.kind==='prep'\)img.onload=\(\)=>showGridPhoto\(img\)/);
+ assert.match(js,/const official=p.kind==='ready'&&\!\(original&&p.photoStyle==='manual'\)\?/);
  assert.match(js,/if\(official\)img.src=official;else img.src=displayed/);
  assert.match(js,/img.loading='lazy'/);
 });

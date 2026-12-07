@@ -480,7 +480,7 @@ function renderCatalog(){
   const usingCustom=!!original&&(p.photoStyle==='manual'||(!p.photoStyle&&original!==bundled));
   // A verified official menu match wins over the small legacy ready thumbnail.
   // Never apply the on-device edge mask to a ready dish, including fallbacks.
-  const official=p.kind==='ready'?window.FarukhReadyMenuPhotos?.find(p):'';
+  const official=p.kind==='ready'&&!(original&&p.photoStyle==='manual')?window.FarukhReadyMenuPhotos?.find(p):'';
   const displayed=usingCustom?original:(approved?.url||threeD?.url||original||fallback?.url||'');
   if(official||displayed){
    if(displayed===approved?.url)visual.classList.add('prep-photo3d-preview');
@@ -712,7 +712,8 @@ function saveEditor(ev){
  const hoursText=str($('edit-hours').value);
  const needsReview=!$('edit-approval').checked;
  const fields={name:str($('edit-name').value),kind:type,storage:str($('edit-storage').value),hours:hoursText?Number(hoursText):null,photo:editorPhoto};
- if(type==='prep')fields.photoStyle=editorPhotoChanged?(editorPhoto?'manual':'3d'):(products.find(p=>p.id===editing)?.photoStyle||'3d');
+ if(editorPhotoChanged)fields.photoStyle=editorPhoto?'manual':type==='prep'?'3d':'menu';
+ else if(type==='prep')fields.photoStyle=products.find(p=>p.id===editing)?.photoStyle||'3d';
  if(!fields.name||fields.name.length>90||hoursText&&(!Number.isSafeInteger(fields.hours)||fields.hours<1||fields.hours>8760)){
   alert('Укажи название и корректный срок годности, если он известен.');return;
  }
