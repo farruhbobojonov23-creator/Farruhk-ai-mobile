@@ -36,7 +36,7 @@ const sameOrigin=req=>{
 };
 const ownerCookie=req=>String(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('fai_owner='))?.slice(10)||'';
 const trim=(v,n)=>String(v||'').trim().slice(0,n);
-export function installPrintStaffApi(app,{store,auth,enabled,protectDevice,readCatalog,customLibrary}){
+export function installPrintStaffApi(app,{store,auth,printOwner,enabled,protectDevice,readCatalog,customLibrary}){
  const limits=new Map();
  // A fast print ticket is an APPROVAL issued by the server on preview,
  // valid once and for at most 12 seconds. No permanent offline grants.
@@ -137,7 +137,7 @@ export function installPrintStaffApi(app,{store,auth,enabled,protectDevice,readC
  const safe=fn=>async(req,res)=>{try{await fn(req,res)}catch(e){console.warn('[print-staff]',e.status||500,e.message);res.status(e.status||503).json({ok:false,error:e.status?e.message:'Сервис временно недоступен.'})}};
  const owner=(req,res,next)=>{
   if(!enabled)return res.status(503).json({ok:false,error:'Нужны постоянное облако и авторизация владельца.'});
-  if(!auth.verify(ownerCookie(req)))return res.status(401).json({ok:false,error:'Сначала войди в FARUKH AI как владелец.'});
+  if(!auth.verify(ownerCookie(req))&&!printOwner?.verifyForPrint(req))return res.status(401).json({ok:false,error:'Сначала войди в FARUKH AI как владелец.'});
   if(!['GET','HEAD'].includes(req.method)&&!sameOrigin(req))return res.status(403).json({ok:false,error:'Неверный источник запроса.'});
   next();
  };

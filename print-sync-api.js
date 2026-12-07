@@ -100,7 +100,7 @@ function validateCatalog(data){
 }
 const safeDevice=d=>({id:d.id,name:d.name,createdAt:d.createdAt,lastSeenAt:d.lastSeenAt||null,revoked:!!d.revoked});
 const digits=(len)=>Array.from(crypto.randomBytes(len),b=>printableChars[b%printableChars.length]).join('');
-export function installPrintSyncApi(app,{store,auth,readyCatalogImport,catalogPhotoImport,haccpCatalogImport,prepCatalogImport=japanesePrepCatalog}){
+export function installPrintSyncApi(app,{store,auth,printOwner,readyCatalogImport,catalogPhotoImport,haccpCatalogImport,prepCatalogImport=japanesePrepCatalog}){
   store=acceleratePrintStore(configuredPrintStore(store));
   const customLibrary=createPrintCustomLibrary(store);
   const persistent=store?.storage==='yandex'||process.env.FARUKH_PRINT_PERSISTENT_STORAGE==='true';
@@ -152,7 +152,7 @@ export function installPrintSyncApi(app,{store,auth,readyCatalogImport,catalogPh
   };
   const protectOwner=(req,res,next)=>{
     if(!enabled)return res.status(503).json({ok:false,error:'Онлайн-синхронизация требует защищённого входа владельца и постоянного облачного хранилища (Яндекс Диск).'});
-    if(!auth.verify(cookie(req)))return res.status(401).json({ok:false,error:'Сначала войди в FARUKH AI как владелец.'});
+    if(!auth.verify(cookie(req))&&!printOwner?.verifyForPrint(req))return res.status(401).json({ok:false,error:'Сначала войди в FARUKH AI как владелец.'});
     if(!['GET','HEAD'].includes(req.method)&&!sameOrigin(req))return res.status(403).json({ok:false,error:'Запрос с другого сайта запрещён.'});
     next();
   };
@@ -275,6 +275,6 @@ export function installPrintSyncApi(app,{store,auth,readyCatalogImport,catalogPh
       }).catch(e=>console.warn('[farukh-print-last-seen]',e.status||'unavailable'));
     }
   }));
-  const staffApi=installPrintStaffApi(app,{store,auth,enabled,protectDevice,readCatalog,customLibrary});
+  const staffApi=installPrintStaffApi(app,{store,auth,printOwner,enabled,protectDevice,readCatalog,customLibrary});
   invalidateFastTickets=staffApi.invalidateFastTickets;
 }

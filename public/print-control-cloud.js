@@ -32,7 +32,7 @@ async function api(path,options={}){
  if(!r.ok)throw Object.assign(Error(data.error||'Не удалось связаться с облаком.'),{status:r.status});
  return data;
 }
-export function mountPrintCloudControl({root,renderLocal}){
+export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false}){
  const box=el('section','pcloud');
  const title=el('h2','','Облачное управление FARUKH PRINT');
  const explanation=el('p','','Здесь публикуется единая база для подключённых телефонов и планшетов. Без специального кода и разрешения владельца устройства не подключатся.');
@@ -40,7 +40,7 @@ export function mountPrintCloudControl({root,renderLocal}){
  const publishBadge=el('div','pcloud-connection-summary');
  const publishState=el('span','pcloud-state','Облако: проверка');
  const deviceState=el('span','pcloud-devices-count','Устройства: —');
- const transferHelp=el('p','pcloud-foot','1. Добавь товары или собственные фото выше. 2. Опубликуй локальную базу один раз. 3. После согласования базы новые изменения будут отправляться автоматически. Подключённые планшеты проверяют изменения примерно раз в минуту.');
+ const transferHelp=el('p','pcloud-foot',standaloneOwner?'Сначала сверь каталог. Из этого кабинета изменения уходят сотрудникам только после ручной публикации.':'1. Добавь товары или собственные фото выше. 2. Опубликуй локальную базу один раз. 3. После согласования базы новые изменения будут отправляться автоматически. Подключённые планшеты проверяют изменения примерно раз в минуту.');
  publishBadge.append(publishState,deviceState);
  // The rest of FARUKH AI may be in passwordless mode. Device management must
  // still require a verified owner session: never weaken the server guard.
@@ -75,6 +75,11 @@ export function mountPrintCloudControl({root,renderLocal}){
  const devices=el('div','pcloud-devices');
  const hint=el('p','pcloud-foot','Первую загрузку делай осознанно: она заменяет локальную базу приложения. До переноса рекомендуется сохранить JSON-копию. Устройства автоматически получают обновления при соединении с интернетом.');
  box.append(title,explanation,status,publishBadge,transferHelp,loginForm,actions,codeBox,devicesTitle,devices,hint);
+ if(standaloneOwner){
+  const relogin=el('a','pcloud-btn','Войти в управление');relogin.href='/farukh-print/owner/';
+  loginForm.replaceWith(relogin);relogin.hidden=true;
+  box.dataset.printOwnerStandalone='1';
+ }
  root.insertBefore(box,root.children[3]||null); // cloud controls after catalog counters, before editor
  let enabled=false,rev=null,remoteProducts=[],auto=false,busy=false,queue=Promise.resolve(),fetched=false,loginRequired=false;
  const tell=(message,err=false)=>{status.textContent=message;status.dataset.error=err?'yes':'no'};
@@ -85,6 +90,7 @@ export function mountPrintCloudControl({root,renderLocal}){
  const lock=on=>{busy=on;for(const item of actions.querySelectorAll('button'))item.disabled=on};
  const askForLogin=()=>{
    loginRequired=true;fetched=false;auto=false;loginForm.hidden=false;codeBox.hidden=true;
+   if(standaloneOwner){box.querySelector('a[href="/farukh-print/owner/"]').hidden=false;tell('Сессия закончилась. Войди в кабинет владельца снова.',true);updateState();return;}
    tell('Требуется вход владельца для выдачи кодов и управления базой. FARUKH AI может открываться без пароля, но здесь нужна отдельная авторизация.',true);
    updateState();
  };
@@ -121,10 +127,10 @@ export function mountPrintCloudControl({root,renderLocal}){
     // revision + remote digest still prove the cloud baseline was approved.
     // Recover automatic publication without overwriting concurrent edits.
     const continued=accepted?.revision===rev&&accepted.remote===digest(remoteProducts);
-    auto=same||continued;
-    if(same)remember(rev,local,remoteProducts);
-    mark(auto?'Каталог синхронизирован · версия '+rev:'Есть неопубликованные отличия · версия '+rev,!auto);
-    tell('Облако: '+remoteProducts.length+' позиций · версия '+rev+'. Локально: '+local.length+'. '+(auto?'Каталоги совпадают, последующие изменения будут публиковаться автоматически.':'Каталоги отличаются. Выбери «Опубликовать» или «Загрузить».'),false);
+    auto=!standaloneOwner&&(same||continued);
+    if(same&&!standaloneOwner)remember(rev,local,remoteProducts);
+    mark(same||auto?'Каталог синхронизирован · версия '+rev:'Есть неопубликованные отличия · версия '+rev,!auto);
+    tell('Облако: '+remoteProducts.length+' позиций · версия '+rev+'. Локально: '+local.length+'. '+(standaloneOwner?(same?'Каталоги совпадают. Публикация изменений только по кнопке.':'Каталоги отличаются. Сверь их до ручной публикации.'):auto?'Каталоги совпадают, последующие изменения будут публиковаться автоматически.':'Каталоги отличаются. Выбери «Опубликовать» или «Загрузить».'),false);
     await loadDevices();
     // Resume changes saved offline or just before a page reload, but ONLY
     // when the owner-approved remote revision is still unchanged.
@@ -138,6 +144,7 @@ export function mountPrintCloudControl({root,renderLocal}){
  }
  async function publish(autoMode=false){
   if(!enabled||rev===null)return;
+  if(standaloneOwner&&!read().length&&remoteProducts.length){tell('Нельзя заменить рабочий каталог пустой базой. Сначала загрузи базу из облака.',true);return;}
   // Interactive manual publication is confirmed. Automatic publication only
   // happens after the owner has linked identical or explicitly chosen data.
   if(!autoMode&&!confirm('Опубликовать текущую локальную базу на все подключённые устройства? Перед публикацией проверь сроки хранения.'))return;
@@ -145,12 +152,12 @@ export function mountPrintCloudControl({root,renderLocal}){
   lock(true);mark('Публикую изменения…',true);
   try{
     const out=await api('/admin/catalog',{method:'PUT',body:JSON.stringify({revision:originalRev,products:submitted})});
-    rev=out.revision;remoteProducts=out.products;auto=true;
+    rev=out.revision;remoteProducts=out.products;auto=!standaloneOwner;
     if(JSON.stringify(local)!==JSON.stringify(submitted)){
       localStorage.setItem(KEY,JSON.stringify(submitted));
       renderLocal?.();
     }
-    remember(rev,submitted,remoteProducts);
+    if(!standaloneOwner)remember(rev,submitted,remoteProducts);
     if(typeof window.dispatchEvent==='function')window.dispatchEvent(new CustomEvent('farukh-print-cloud-catalog',{detail:{products:remoteProducts}}));
     mark('Опубликовано · версия '+rev);
     tell('Опубликована версия '+rev+' · '+out.products.length+' этикеток. Телефоны и планшеты получат обновление.');
@@ -165,8 +172,8 @@ export function mountPrintCloudControl({root,renderLocal}){
     localStorage.setItem(KEY,JSON.stringify(remoteProducts));
     window.dispatchEvent(new StorageEvent('storage',{key:KEY,newValue:JSON.stringify(remoteProducts)}));
     renderLocal?.();
-    auto=true;remember(rev,remoteProducts,remoteProducts);
-    mark('Каталог синхронизирован · версия '+rev);tell('База загружена из облака. Теперь изменения через управляющий центр будут публиковаться автоматически.');
+    auto=!standaloneOwner;if(!standaloneOwner)remember(rev,remoteProducts,remoteProducts);
+    mark('Каталог синхронизирован · версия '+rev);tell(standaloneOwner?'База загружена из облака. Изменения публикуются по кнопке.':'База загружена из облака. Теперь изменения через управляющий центр будут публиковаться автоматически.');
   }catch(e){tell('Ошибка записи локальной базы: '+e.message,true)}
   updateState();
  }

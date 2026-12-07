@@ -1,0 +1,82 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import express from 'express';
+import {installPrintOwnerEntry} from '../print-owner-entry.js';
+import {installPrintSyncApi} from '../print-sync-api.js';
+
+async function setup(t,options={}){
+ const app=express();app.use(express.json());app.use(express.urlencoded({extended:false}));
+ const data=new Map(),store={storage:'yandex',read:async(k,f)=>structuredClone(data.has(k)?data.get(k):f),
+  write:async(k,v)=>{data.set(k,structuredClone(v));},transaction:async f=>f()};
+ const printOwner=installPrintOwnerEntry(app,{username:'test-chef',password:'a-test-password-not-production',secret:'a-test-secret-no-production',...options});
+ const auth={enabled:true,verify:v=>v==='old-legacy-session'};
+ installPrintSyncApi(app,{store,auth,printOwner,prepCatalogImport:null});
+ // Reflect the existing AI cookie check, which is deliberately not replaced.
+ app.get('/ai-only',(req,res)=>res.sendStatus(auth.verify((req.headers.cookie||'').split(';').find(x=>x.trim().startsWith('fai_owner='))?.trim().slice(10))?200:401));
+ const server=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s))});t.after(()=>new Promise(r=>server.close(r)));
+ const host='127.0.0.1:'+server.address().port,base='http://'+host;
+ const req=(path,{method='GET',cookie,device,staff,body,origin='https://'+host}={})=>{
+  const h={origin};if(body)h['content-type']='application/json';if(cookie)h.cookie=cookie;
+  if(device)h['x-farukh-print-device']=device;if(staff)h['x-farukh-print-staff']=staff;
+  return fetch(base+path,{method,headers:h,body:body?JSON.stringify(body):undefined,redirect:'manual'});
+ };
+ return {req,data,login:body=>req('/farukh-print/owner/login',{method:'POST',body})};
+}
+const ownerPath='/farukh-print/owner/', prefix='/api/farukh-print';
+const legacy='fai_owner=old-legacy-session', credentials={login:'test-chef',password:'a-test-password-not-production'};
+test('Print owner session is separate, opens shell, and does not authorize AI',async t=>{
+ const {req,login,data}=await setup(t);
+ let r=await req(ownerPath);assert.equal(r.status,401);assert.match(await r.text(),/Вход владельца/);
+ assert.equal((await req('/print-owner-shell.html')).status,404);
+ assert.equal((await login({...credentials,login:'wrong'})).status,401);
+ assert.equal((await req(ownerPath+'login',{method:'POST',body:credentials,origin:'https://other.example'})).status,403);
+ r=await login(credentials);assert.equal(r.status,303);assert.equal(r.headers.get('location'),ownerPath);
+ const set=r.headers.get('set-cookie');assert.match(set,/Secure; HttpOnly; SameSite=Lax/);const cookie=set.split(';')[0];
+ r=await req(ownerPath,{cookie});assert.equal(r.status,200);assert.match(await r.text(),/print-control-root/);
+ assert.equal(data.size,0,'Opening the shell must not write catalog or staff data');
+ assert.equal((await req(prefix+'/admin/session',{cookie})).status,200);
+ for(const path of ['/admin/catalog','/admin/staff','/admin/custom-labels','/admin/devices'])
+  assert.equal((await req(prefix+path,{cookie})).status,200,path);
+ assert.equal((await req('/ai-only',{cookie})).status,401);
+ assert.equal((await req('/ai-only',{cookie:legacy})).status,200);
+ assert.equal((await req(prefix+'/admin/session',{cookie:legacy})).status,200);
+ assert.equal((await req(prefix+'/admin/pair',{method:'POST',cookie,origin:'https://other.example',body:{}})).status,401);
+ const out=await req(ownerPath+'logout',{method:'POST',cookie});
+ assert.equal(out.status,303);assert.match(out.headers.get('set-cookie'),/Max-Age=0/);
+});
+test('Existing paired device, employee and authorized print continue unchanged with new owner entry',async t=>{
+ const {req,login}=await setup(t);
+ const employee=await req(prefix+'/admin/staff',{method:'POST',cookie:legacy,body:{name:'Повар тест',login:'print_cook_test',point:'Плазма'}});
+ assert.equal(employee.status,201);const user=await employee.json();
+ const pub=await req(prefix+'/admin/catalog',{method:'PUT',cookie:legacy,body:{revision:0,products:[{kind:'prep',id:'test-j',name:'Тестовая этикетка',storage:'+2…+6 °C',hours:24}]}});
+ assert.equal(pub.status,200);
+ const pair=await req(prefix+'/admin/pair',{cookie:legacy,method:'POST',body:{}});assert.equal(pair.status,200);
+ const joined=await req(prefix+'/device/pair',{method:'POST',body:{code:(await pair.json()).code,name:'Тестовое устройство'}});
+ assert.equal(joined.status,200);const device=(await joined.json()).token;
+ const signed=await req(prefix+'/device/staff/login',{device,method:'POST',body:{login:'print_cook_test',password:user.password}});
+ assert.equal(signed.status,200);const staff=(await signed.json()).session;
+ const owner=(await login(credentials)).headers.get('set-cookie').split(';')[0];
+ // The new session can inspect the very same durable records.
+ const staffList=await req(prefix+'/admin/staff',{cookie:owner});
+ assert.equal(staffList.status,200);assert.equal((await staffList.json()).staff[0].login,'print_cook_test');
+ assert.equal((await req(prefix+'/admin/catalog',{device,staff})).status,401);
+ assert.equal((await req(prefix+'/admin/staff',{device,staff})).status,401);
+ assert.equal((await req(prefix+'/device/staff/session',{device,staff})).status,200);
+ const print=await req(prefix+'/device/staff/authorize-print',{device,staff,method:'POST',
+  body:{productId:'test-j',point:'Плазма',copies:1,printedAt:new Date().toISOString(),catalogRevision:1}});
+ assert.equal(print.status,200);
+});
+test('Rate limit, session expiration and absent owner setup fail closed',async t=>{
+ let time=Date.now();
+ const {req,login}=await setup(t,{now:()=>time});
+ for(let i=0;i<6;i++)assert.equal((await login({login:'wrong',password:'bad'})).status,401);
+ assert.equal((await login(credentials)).status,429);
+ time+=16*60*1000;
+ const cookie=(await login(credentials)).headers.get('set-cookie').split(';')[0];
+ assert.equal((await req(ownerPath,{cookie})).status,200);
+ time+=12*3600*1000+1;
+ assert.equal((await req(ownerPath,{cookie})).status,401);
+ const disabled=await setup(t,{password:''});
+ assert.equal((await disabled.req(ownerPath)).status,503);
+ assert.equal((await disabled.req(prefix+'/admin/session',{cookie:legacy})).status,200);
+});

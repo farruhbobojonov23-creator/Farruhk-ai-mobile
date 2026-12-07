@@ -1,0 +1,75 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs/promises';
+
+const ENTRY='/farukh-print/owner/';
+const LOGIN=ENTRY+'login';
+const COOKIE='__Host-farukh_print_owner';
+const AGE=12*60*60;
+const digits=/^\d{13}$/;
+const safeText=(v,max)=>typeof v==='string'&&v.length<=max?v:'';
+const equal=(a,b)=>crypto.timingSafeEqual(crypto.createHash('sha256').update(a).digest(),crypto.createHash('sha256').update(b).digest());
+const html=(title,body)=>`<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${title} · FARUKH PRINT</title><link rel="stylesheet" href="/print-owner-entry.css?v=1"></head><body class="print-owner-entry"><main class="po-card"><p class="po-brand">FARUKH PRINT</p>${body}</main></body></html>`;
+const form=(message='')=>html('Вход владельца',`<h1>Вход владельца</h1><p>Управляющий центр: этикетки, сотрудники и настройки.</p><form action="${LOGIN}" method="post"><label for="login">Логин</label><input id="login" name="login" autocomplete="username" maxlength="80" required><label for="password">Пароль</label><input id="password" name="password" type="password" autocomplete="current-password" maxlength="200" required><p class="po-error" role="status">${message}</p><button type="submit">Войти в управление</button></form><a href="/farukh-print/staff/">Сотрудникам: открыть печать</a>`);
+export function installPrintOwnerEntry(app,{
+  username=process.env.FARUKH_PRINT_OWNER_LOGIN||'chefaka',
+  password=process.env.FARUKH_PRINT_OWNER_PASSWORD||process.env.ASSISTANT_PASSWORD,
+  secret=process.env.ASSISTANT_SESSION_SECRET,
+  now=()=>Date.now(),
+  page=()=>fs.readFile(new URL('./views/print-owner-shell.html',import.meta.url),'utf8')
+}={}){
+  const enabled=Boolean(username&&password&&secret);
+  const key=enabled?crypto.createHmac('sha256',secret).update('farukh-print:owner-session:v1').digest():null;
+  const sign=body=>crypto.createHmac('sha256',key).update(body).digest('hex');
+  const fingerprint=enabled?crypto.createHmac('sha256',key).update(username+'\0'+password).digest('hex'):null;
+  const signature=(body)=>sign(body+'.'+fingerprint);
+  const verify=req=>{
+    if(!enabled)return false;
+    const raw=String(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(COOKIE+'='))?.slice(COOKIE.length+1)||'';
+    const [exp,nonce,sig,...extra]=raw.split('.');
+    if(extra.length||!digits.test(exp||'')||!/^[a-f0-9]{32}$/.test(nonce||'')||!/^[a-f0-9]{64}$/.test(sig||''))return false;
+    const current=now();return Number(exp)>current&&Number(exp)<=current+AGE*1000&&equal(sig,signature(exp+'.'+nonce));
+  };
+  const attempts=new Map();
+  const noStore=res=>res.set({'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow'});
+  const trusted=req=>{try{const u=new URL(req.get('origin'));return u.protocol==='https:'&&u.host===req.get('host');}catch{return false}};
+  const writeCookie=(res,value,age)=>res.set('Set-Cookie',COOKIE+'='+value+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+age);
+  app.get(['/farukh-print/owner', ENTRY],async(req,res,next)=>{
+    noStore(res);
+    if(!enabled)return res.status(503).type('html').send(html('Вход временно недоступен','<h1>Вход владельца не настроен</h1><p>Печать сотрудников остаётся на прежнем адресе.</p><a href="/farukh-print/staff/">Открыть печать</a>'));
+    if(!verify(req))return res.status(401).type('html').send(form());
+    try{return res.type('html').send(await page());}catch(e){next(e);}
+  });
+  app.post(LOGIN,(req,res)=>{
+    noStore(res);
+    if(!enabled)return res.sendStatus(503);
+    if(!trusted(req))return res.sendStatus(403);
+    const time=now(),id=req.ip||'unknown';
+    for(const [ip,entry] of attempts)if(entry.until<=time)attempts.delete(ip);
+    const bucket=attempts.get(id)||{count:0,until:time+15*60*1000};
+    if(bucket.count>=6||attempts.size>=1600&&!attempts.has(id))return res.status(429).type('html').send(form('Слишком много попыток. Повтори позже.'));
+    const login=safeText(req.body?.login,80).trim();
+    const entered=safeText(req.body?.password,200);
+    const usernameOk=equal(login,username),passwordOk=equal(entered,password);
+    if(!usernameOk||!passwordOk){
+      bucket.count++;attempts.set(id,bucket);
+      return res.status(401).type('html').send(form('Логин или пароль не подошёл.'));
+    }
+    attempts.delete(id);
+    const body=String(time+AGE*1000)+'.'+crypto.randomBytes(16).toString('hex');
+    writeCookie(res,body+'.'+signature(body),AGE);
+    return res.redirect(303,ENTRY);
+  });
+  app.post(ENTRY+'logout',(req,res)=>{
+    noStore(res);
+    if(!trusted(req))return res.sendStatus(403);
+    writeCookie(res,'',0);return res.redirect(303,ENTRY);
+  });
+  return {
+    verify,
+    // Extra checks only for the new Print cookie. Existing AI owner/API and
+    // employee authorization are unchanged.
+    verifyForPrint(req){
+      return verify(req)&&(['GET','HEAD'].includes(req.method)||trusted(req));
+    }
+  };
+}
