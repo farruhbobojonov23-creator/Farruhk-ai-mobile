@@ -8,6 +8,8 @@ import {readImport} from './scan-import.mjs?v=1';
 import {scanAlidiPages} from './scan-alidi.mjs?v=1';
 import {scanShanghaiV2} from './scan-shanghai-v2.mjs?v=1';
 import {scanMarr} from './scan-marr.mjs?v=1';
+import {startOcr} from './ocr-runtime.mjs?v=1';
+import {scanFlexPage,scanMarrFlexPages,balanceFlex} from './scan-flex-grid.mjs?v=1';
 import {scanStandardV2} from './scan-standard-v2.mjs?v=1';
 import {productGraph,validLinks,priceOverview} from './product-match.mjs?v=2';
 import {renderPriceDashboard} from './price-dashboard.mjs?v=4';
@@ -52,7 +54,7 @@ function paintPages(){
  if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl='';
  const page=photos[pageIndex],host=$('photoPages');
  host.replaceChildren();host.hidden=!page;
- $('figure').hidden=$('readPhoto').hidden=$('cropChoice').hidden=!page;
+ $('figure').hidden=$('readPhoto').hidden=!page;
  $('browsePhoto').textContent=page?'Добавить страницу':'Выбрать фото';
  if(!page){
   $('preview').removeAttribute('src');$('zoomedPhoto').removeAttribute('src');return;
@@ -70,11 +72,16 @@ function paintPages(){
   $('scanStatus').textContent=photos.length?'Набор страниц изменён. Нажмите «Распознать» ещё раз.':'Фото убрано. Добавьте его или заполните накладную вручную.';
  }));
 }
-function clearPhoto(){$('pairConfirmation').hidden=true;$('confirmPages').checked=false;photos=[];pageIndex=0;pagesUnverified=false;lastScanHeader={};paintPages();}
+let autoScanTimer=null,queuedScan=false,pageProof=null;
+function autoScan(){
+ clearTimeout(autoScanTimer);
+ autoScanTimer=setTimeout(()=>{if(!$('editor').open||!photos.length)return;if(scanning)queuedScan=true;else $('readPhoto').click();},750);
+}
+function clearPhoto(){clearTimeout(autoScanTimer);queuedScan=false;pageProof=null;$('pairConfirmation').hidden=true;$('confirmPages').checked=false;photos=[];pageIndex=0;pagesUnverified=false;lastScanHeader={};paintPages();}
 function invalidateScan(){
  ++generation;
  for(const [k,value] of Object.entries(lastScanHeader))if($(k).value===value)$(k).value='';
- lastScanHeader={};batchEligible=false;hideReliable=false;triage=false;
+ lastScanHeader={};batchEligible=false;hideReliable=false;triage=false;pageProof=null;$('manualFromScan').hidden=true;$('scanKind').hidden=true;$('readPhoto').textContent='Распознать';
  rows=rows.filter(r=>!r.scanOrigin);if(!rows.length)rows=[emptyRow()];
  pagesUnverified=photos.length>1||(pagesUnverified&&photos.length>0);
  $('pairConfirmation').hidden=true;$('confirmPages').checked=false;
@@ -313,10 +320,15 @@ function reviewGuide(){
  const pair=$('pairConfirmation');
  const expected=clean($('expected').value);
  const sum=visibleRows.reduce((v,r)=>v+rowData(r).sum,0);
+ if(pageProof){
+  const corrected=Number.isFinite(want)&&visibleRows.length===rows.length&&visibleRows.every(rowReady)&&
+   Math.abs(want-pageProof)<.005&&Math.abs(sum-pageProof)<=.02;
+  pagesUnverified=!corrected;pair.hidden=!corrected;if(!corrected)$('confirmPages').checked=false;
+ }
  let step='rows',cue='Проверьте позиции',tone='warn';
  if(scanning){step='photo';cue='Распознаю документ';}
  else if(pagesUnverified){step='photo';cue='Нужны все страницы';tone='invalid';}
- else if(!visibleRows.length&&(photos.length||editorMode!=='manual')){step='photo';cue=photos.length?'Распознайте фото':'Добавьте фото или заполните вручную';}
+ else if(!visibleRows.length&&editorMode!=='manual'){step='photo';cue=photos.length?'Распознайте фото':'Добавьте фото или заполните вручную';}
  else if(!headerReady()){step='fields';cue='Заполните данные';}
  else if(!visibleRows.length)cue='Добавьте позиции';
  else if(!pair.hidden&&!$('confirmPages').checked){cue='Подтвердите итоговый лист';tone='invalid';}
@@ -420,7 +432,7 @@ function reset(){
  rowOpen=new WeakMap();
  $('checkImported').hidden=true;hideReliable=false;triage=false;batchEligible=false;
  ++generation;clearPhoto();rows=[emptyRow()];$('invoice').reset();$('camera').value=$('file').value='';
- $('date').value=localDate();$('figure').hidden=true;$('ocrDetails').hidden=true;$('readPhoto').hidden=true;$('cropChoice').hidden=true;$('scanCandidates').hidden=true;$('scanCandidates').replaceChildren();
+ $('date').value=localDate();$('figure').hidden=true;$('ocrDetails').hidden=true;$('readPhoto').hidden=true;$('scanKind').hidden=true;$('manualFromScan').hidden=true;$('scanCandidates').hidden=true;$('scanCandidates').replaceChildren();
  $('scanStatus').textContent='Фото обрабатывается на устройстве. Сверяйте распознанные строки.';state('');redrawRows();
 }
 function openInvoice(mode='manual'){
@@ -430,6 +442,7 @@ function openInvoice(mode='manual'){
 }
 $('photo').onclick=()=>openInvoice('camera');
 $('manual').onclick=()=>openInvoice();
+$('manualFromScan').onclick=()=>{editorMode='manual';showStep('fields');$('vendor').focus({preventScroll:true});};
 $('priceNew').onclick=()=>openInvoice('choose');
 if($('journalBrowse'))$('journalBrowse').onclick=()=>openInvoice('file');
 $('cancel').onclick=()=>{if(saving)return;$('editor').close();};
@@ -442,7 +455,7 @@ $('browsePhoto').onclick=()=>$('file').click();
 $('addRow').onclick=()=>{rows.push(emptyRow());redrawRows();showRow(rows.length-1);$('editorRows').lastElementChild?.querySelector('textarea')?.focus({preventScroll:true});};
 for(const id of ['camera','file'])$(id).addEventListener('change',e=>{
  const f=e.target.files?.[0];e.target.value='';if(!f||saving)return;
- if(!/^image\/(?:jpeg|png|webp)$/i.test(f.type)||f.size>18*1024*1024){
+ if((!/^image\/(?:jpeg|png|webp)$/i.test(f.type)&&!(!f.type&&/\.(?:jpe?g|png|webp)$/i.test(f.name)))||f.size>18*1024*1024){
   $('scanStatus').textContent='Выберите JPEG, PNG или WebP до 18 МБ.';return;
  }
  if(photos.length>=8||photos.reduce((n,p)=>n+p.size,0)+f.size>60*1024*1024){
@@ -453,12 +466,13 @@ for(const id of ['camera','file'])$(id).addEventListener('change',e=>{
  }
  photos.push(f);pageIndex=photos.length-1;invalidateScan();paintPages();
  if($('date').value===localDate())$('date').value='';
- $('scanStatus').textContent=photos.length>1?'Добавлено страниц: '+photos.length+'. Нажмите «Распознать» для всей накладной.':'Фото добавлено. Если есть продолжение, нажмите «Добавить страницу», затем «Распознать».';
+ $('scanStatus').textContent=photos.length>1?'Добавлено страниц: '+photos.length+'. Проверяю вместе.':'Фото добавлено. Определяю формат автоматически.';
+ autoScan();
 });
 function library(){
  if(ocrLib)return ocrLib;
  ocrLib=new Promise((resolve,reject)=>{
-  const s=elem('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js';
+  const s=elem('script');s.src='./ocr/tesseract.min.js';
   s.integrity='sha384-r1ru3tcf6FhnCFR4B7pIFG+BhFF9LlFtz/P1y4pblWn3AGs9y3lBx5SKLNf4+rED';s.crossOrigin='anonymous';
   s.onload=()=>window.Tesseract?resolve(window.Tesseract):reject(new Error('OCR unavailable'));
   s.onerror=()=>reject(new Error('OCR unavailable'));document.head.append(s);
@@ -545,34 +559,89 @@ function renderScan(got){
   else {showStep('rows');const next=rows.findIndex(needsReview);if(next>=0&&next===rows.findIndex(r=>!hiddenByReview(r))) {
    const spot=$('editorRows').querySelector('[data-row="'+next+'"]');if(spot){spot.open=true;rowOpen.set(rows[next],true);}
   }}
- }else $('scanStatus').textContent=got.notice||'Не удалось сверить таблицу с итогом. Попробуйте более ровное фото или приложите все страницы.';
+ }else{
+  $('scanStatus').textContent=got.notice||'Таблица не прочиталась. Приложите фото целого листа или введите позиции с оригинала.';
+  $('manualFromScan').hidden=pagesUnverified;
+ }
 }
 $('readPhoto').onclick=async()=>{
  if(!photos.length||scanning)return;
- const gen=generation,snapshot=photos.slice(),source=snapshot[0];let worker,timer,expired=false;scanning=true;$('readPhoto').disabled=true;reviewGuide();
+ clearTimeout(autoScanTimer);queuedScan=false;pageProof=null;$('manualFromScan').hidden=true;
+ const gen=generation,snapshot=photos.slice(),source=snapshot[0];let worker,timer,expired=false,stage='setup';scanning=true;$('readPhoto').disabled=true;reviewGuide();
  const current=()=>gen===generation&&$('editor').open&&!expired;
  $('scanStatus').textContent='Загружается распознавание. Фото не отправляется на сервер.';
  const run=async()=>{
-  const T=await library(), choice=$('crop').value;
-  const portion=choice==='top72'?.72:(choice==='top55'||choice==='virgo')?.55:choice==='upd'?.65:1;
-  const image=await ocrImage(source,portion,choice!=='auto');
+  const T=await library();
+  stage='photo';
+  const image=await ocrImage(source);
   if(!current())return;
-  worker=await T.createWorker(['rus','eng'],1,{corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@6.0.0',workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/worker.min.js',
-   logger:m=>{if(current()&&m.status==='recognizing text')$('scanStatus').textContent='Распознаю накладную: '+Math.floor(m.progress*100)+'%';}});
+  stage='setup';
+  worker=await startOcr(T,{current,update:m=>{if(current())$('scanStatus').textContent=m;},
+   logger:m=>{if(current()&&m.status==='recognizing text')$('scanStatus').textContent='Читаю накладную… '+Math.floor(m.progress*100)+'%';}});
   if(!current()){await worker.terminate();worker=null;return;}
-  if(snapshot.length>1||choice==='alidi'){
-   $('scanStatus').textContent='Собираю страницы и проверяю общий итог…';
-   const gathered=await scanAlidiPages(worker,snapshot,current);
+  stage='reading';
+  const rec=async input=>(await worker.recognize(input,{}, {text:true,blocks:true})).data;
+  const main=await rec(image);
+  if(!current())return;
+  const rawHead=await ocrImage(source,.27,true);
+  await worker.setParameters({tessedit_pageseg_mode:11,tessedit_char_whitelist:'',preserve_interword_spaces:'1'});
+  const head=(await rec(rawHead)).text+'\n'+main.text;
+  if(!current())return;
+  const guessed=layoutType(head);
+  const isAlidi=/(?:ал[и1]ди.{0,12}про[фр]|акт.{0,10}при[её]ма.{0,11}передачи|alidi\.ru)/isu.test(head);
+  const isMarr=guessed==='marr'||/реал[ие]заци[яи].{0,15}\d{2}[PР2][RРP8В]{1,2}\s*\d{5,}|спб.{0,6}wms.{0,6}new/isu.test(head);
+  const isShanghai=guessed==='shanhai'||/(?:шан[хж]ай|шан[хж][аa][йи])[^\n]{0,6}тор[гr]|(?:ШТП|WTP|LWTN)\s*[0О]?\d{6,9}/iu.test(head);
+  const showKind=name=>{$('scanKind').hidden=false;$('scanKind').textContent='Формат: '+name+' (автоматически)';};
+  if(isAlidi)showKind('АЛИДИ');
+  else if(isMarr)showKind('МАРР');
+  else if(isShanghai)showKind('Шанхай-Торг');
+  else if(guessed)showKind(guessed==='east'?'Восток-Запад':'УПД');
+  $('pairConfirmation').hidden=true;$('confirmPages').checked=false;pagesUnverified=false;
+  if(snapshot.length>1||isAlidi){
+   $('scanStatus').textContent='Сверяю страницы и общий итог…';
+   const gathered=isMarr?await scanMarrFlexPages(worker,snapshot,head,current):
+    isAlidi||!guessed?await scanAlidiPages(worker,snapshot,current):null;
    if(!current())return;
-   pagesUnverified=!(gathered&&gathered.rows?.length&&!gathered.incomplete);
-   $('pairConfirmation').hidden=pagesUnverified||!gathered?.pairNeedsReview;$('confirmPages').checked=false;
-   renderScan(gathered||{rows:[],notice:'Не удалось подтвердить, что страницы относятся к одной накладной.'});
+   pagesUnverified=!(gathered?.rows?.length&&!gathered.incomplete);
+   $('pairConfirmation').hidden=pagesUnverified||!gathered?.pairNeedsReview;
+   if(isMarr&&gathered?.incomplete&&gathered.num&&gathered.rows?.length&&number(gathered.expected)>0){
+    pageProof=number(gathered.expected);
+    gathered.notice+=' Можно сверить и исправить позиции по фото. Сохранение откроется после совпадения с печатным итогом и подтверждения листов.';
+   }
+   renderScan(gathered||{rows:[],notice:'Формат или связь листов не подтверждены. Оставьте страницы только одной накладной и попробуйте ещё раз.'});
    return;
   }
-  const rec=async input=>(await worker.recognize(input,{}, {text:true,blocks:true})).data;
-  const main=(choice==='upd'||choice==='virgo')?{text:'',blocks:[]}:await rec(image);
-  if(!current())return;
-  const notice=layoutNotice(main.text,image.width>image.height);
+  let partial=null;
+  if(isShanghai||!guessed&&image.width>image.height){
+   const flex=await scanFlexPage(worker,source,'shanhai',{text:head,current});
+   if(!current())return;
+   if(flex?.rows?.length){
+    showKind('Шанхай-Торг');const ok=balanceFlex(flex.rows,flex.expected);
+    if(ok){renderScan({...flex,notice:'Формат «Шанхай-Торг» определён.'});return;}
+    partial={...flex,notice:!flex.expected?'Строки прочитаны предварительно. Не виден общий итог «Шанхай-Торг»: добавьте следующий лист, если он есть, или переснимите лист целиком.':'Строки «Шанхай-Торг» не сошлись с печатным итогом. Проверьте фото и значения.'};
+   }
+  }
+  if(isMarr){
+   const flex=await scanMarrFlexPages(worker,snapshot,head,current);
+   if(!current())return;
+   if(flex?.rows?.length&&!flex.incomplete){renderScan(flex);return;}
+   // Keep the strict, previously working single-page reader as a second pass.
+   const strict=await scanMarr(worker,source,head,current);
+   if(!current())return;
+   if(strict?.rows?.length){renderScan(strict);return;}
+   if(flex?.rows?.length){pagesUnverified=true;renderScan(flex);return;}
+  }
+  if(guessed==='standard'||!guessed&&image.width<image.height){
+   const flex=await scanFlexPage(worker,source,'standard',{text:head,current});
+   if(!current())return;
+   if(flex?.rows?.length){
+    showKind(flex.vendor||'УПД');
+    if(balanceFlex(flex.rows,flex.expected)){renderScan(flex);return;}
+    if(!partial)partial={...flex,notice:'УПД прочитан предварительно. Сверьте строки и итог с накладной.'};
+   }
+  }
+  const choice='auto';
+  const notice=layoutNotice(head,image.width>image.height);
   if(notice){pagesUnverified=true;candidateButtons([]);$('scanStatus').textContent=notice;return;}
   let fields=null,got=parseInvoiceOcr(main);
   if(got.ttn&&isEastWest(main)){
@@ -599,9 +668,9 @@ $('readPhoto').onclick=async()=>{
    if(!current())return;
    if(upd)got={...got,...upd,candidates:upd.rows.length?[]:got.candidates};
   }
-  if(!got.rows.length&&!got.ttn&&(choice==='upd'||layoutType(main.text,choice)==='shanhai')){
+  if(!got.rows.length&&!got.ttn&&(isShanghai||layoutType(main.text,choice)==='shanhai')){
    $('scanStatus').textContent='Выравниваю таблицу «Шанхай-Торг» и сверяю строки с итогом…';
-   const angled=await scanShanghaiV2(worker,source,main.text,current);
+   const angled=await scanShanghaiV2(worker,source,head,current);
    if(!current())return;
    if(angled)got={...got,...angled,candidates:angled.rows.length?[]:got.candidates};
   }
@@ -632,11 +701,20 @@ $('readPhoto').onclick=async()=>{
    got=(alt.ttn||got.ttn)?(alt.ttn?alt:got):{vendor:got.vendor||alt.vendor,num:got.num||alt.num,date:got.date||alt.date,expected:got.expected||alt.expected,
     rows:alt.rows,source:alt.source||got.source,candidates:[...new Set([...alt.candidates,...got.candidates])].slice(0,14)};
   }
+  if(partial&&(!got.rows.length||!got.expected)){
+   pagesUnverified=true;renderScan(partial);return;
+  }
+  pagesUnverified=/(?:лист|стр(?:аница)?)[.\s]+1\s*(?:из|\/)\s*[2-9]/iu.test(head)||Boolean(isShanghai&&got.rows.length&&!got.expected);
+  if(pagesUnverified)got.notice='Не виден итог всего документа. Добавьте оставшиеся страницы перед сохранением.';
   renderScan(got);
  };
  try{await Promise.race([run(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('time')),235000);})]);}
- catch(e){if(current())$('scanStatus').textContent='С фото не удалось распознать позиции. Выберите более чёткое фото или введите строки вручную.';expired=true;}
- finally{clearTimeout(timer);if(worker)await worker.terminate().catch(()=>{});scanning=false;$('readPhoto').disabled=false;reviewGuide();}
+ catch(e){
+  if(current())$('scanStatus').textContent=stage==='setup'?'Не удалось загрузить распознавание. Фото сохранено на экране: проверьте соединение и нажмите «Повторить».':stage==='photo'?'Не удалось открыть файл. Выберите оригинал JPEG, PNG или WebP.':e?.message==='time'?'Распознавание заняло слишком много времени. Фото не потеряно: попробуйте снова с чётким снимком.':'Не удалось обработать таблицу. Фото не потеряно: нажмите «Повторить» или добавьте более чёткий снимок.';
+  if(current())$('manualFromScan').hidden=pagesUnverified;
+  expired=true;
+ }
+ finally{clearTimeout(timer);if(worker)await worker.terminate().catch(()=>{});scanning=false;$('readPhoto').disabled=false;$('readPhoto').textContent='Повторить';reviewGuide();if(queuedScan)autoScan();}
 };
 let pastedBills=[];
 const imports=$('reviewImport');
@@ -671,7 +749,7 @@ async function store(d,attachment){
 $('invoice').onsubmit=async(e)=>{
  e.preventDefault();if(saving)return;
  if(scanning){state('Дождитесь окончания распознавания.');return;}
- if(pagesUnverified){state('Сначала добавьте недостающие страницы и распознайте их вместе.');showStep('photo');return;}
+ if(pagesUnverified){state('Пока нельзя сохранить. Проверьте сообщение рядом с фото и добавьте недостающие листы, если они есть.');showStep('photo');return;}
  if(!$('pairConfirmation').hidden&&!$('confirmPages').checked){state('Подтвердите, что итоговый лист относится к этой накладной.');editorScroll($('pairConfirmation'));return;}
  const d={vendor:clean($('vendor').value),num:clean($('num').value),date:$('date').value,expected:clean($('expected').value),rows:rows.map(r=>({...r,name:clean(r.name)})),created:Date.now()};
  const invalid=validate(d);if(invalid){
