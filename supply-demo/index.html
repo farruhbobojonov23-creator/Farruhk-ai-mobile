@@ -2,7 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0e0d13">
 <title>FARRUH SUPPLY AI · Журнал поставок</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob:; style-src 'self'; connect-src 'self' https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; base-uri 'none'; object-src 'none'; form-action 'none'">
-<link rel="stylesheet" href="./journal.css?v=16">
+<link rel="stylesheet" href="./journal.css?v=17">
 </head><body>
 <header class="top"><div class="brand"><span class="mark" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M8 4h14l-3 4H5l3-4Zm-4 6h13l-3 4H8l-4 6H1l3-10Z" fill="currentColor"/></svg></span><strong>FARRUH <span>SUPPLY AI</span></strong></div><span class="local">На этом устройстве</span></header>
 <main>
@@ -31,35 +31,16 @@
 <div id="priceFilters" class="pulse-filters" role="group" aria-label="Какие товары показать"></div>
 </details>
 <div id="pricesList" class="pulse-list" aria-live="polite"></div></section>
-<section id="buy" class="screen smart-screen" hidden>
-<div class="hero pulse-hero"><p class="eyebrow">FARRUH SUPPLY · ЗАКУПКА</p><h1>Умная закупка</h1><p>Что у кого брать с учётом доставки и минималок</p></div>
-<div id="smartBuy">
- <div class="basket-daybar">
-  <label>День отправки<select id="basketOrderDay"><option value="all">Все дни</option></select></label>
-  <span class="basket-free">Доставка 0 ₽ от 5 000 ₽</span>
- </div>
- <p class="sub basket-day-note" id="basketDayNote"></p>
- <div id="basketResult" aria-live="polite"></div>
- <section id="basketSavings" class="basket-savings" aria-labelledby="basketSavingsTitle" hidden></section>
- <div class="basket-panel">
-  <div class="basket-panel-head"><h2>Список закупки</h2><span id="basketCount" class="basket-count">0 / 40</span></div>
-  <label class="basket-search">Найти товар<input id="basketSearch" type="search" placeholder="Название из накладной"></label>
-  <div class="basket-pick"><label>Товар<select id="basketItem"></select></label><button id="basketAdd" type="button" class="primary" disabled>Добавить</button></div>
-  <p id="basketMessage" class="sub" role="status"></p><div id="basketLines"></div>
- </div>
- <details id="basketTerms" class="basket-panel basket-terms"><summary>Доставка и минималки</summary>
-  <p class="sub">Доставка бесплатна от 5 000 ₽ товаров у одного поставщика. Ниже порога введите стоимость доставки. Минималка заказа задаётся отдельно: если её нет, введите 0.</p>
-  <div id="basketTermRows"></div></details>
- <details class="basket-panel schedule-panel" id="supplierCalendar"><summary>График отправки</summary>
-  <div id="supplierDays" class="schedule-days"></div><p class="sub">Это дни отправки заказов, не даты доставки.</p></details>
-</div>
-<details class="basket-panel basket-quick"><summary>Сравнить один товар без доставки</summary>
- <div class="fieldbar"><label>Товар<select id="buyItem"></select></label><label id="buyQtyLabel">Сколько нужно<input id="buyQty" inputmode="decimal" value="10"></label></div>
- <div class="match-bar"><label>Найти товар<input type="search" id="buySearch" placeholder="Например, Снежный краб"></label><button type="button" id="buyLink">Связать названия</button></div><div id="buyList"></div>
-</details></section>
+<section id="buy" class="screen compare-screen" aria-labelledby="compareTitle" hidden>
+<h1 id="compareTitle">Сравнение цен</h1>
+<button type="button" id="comparePick" class="compare-picker" aria-haspopup="dialog" aria-controls="compareChooser">
+ <span><small>Товар</small><strong id="compareProduct">Выбрать товар</strong></span><span class="compare-chevron" aria-hidden="true">›</span>
+</button>
+<div id="compareResult" aria-live="polite"></div>
+</section>
 <p id="appStatus" role="status"></p>
 </main>
-<nav class="bottom" aria-label="Разделы"><button type="button" data-page="journal" aria-current="page"><span>01</span> Приёмка</button><button type="button" data-page="prices"><span>02</span> Цены</button><button type="button" data-page="buy"><span>03</span> Закупка</button></nav>
+<nav class="bottom" aria-label="Разделы"><button type="button" data-page="journal" aria-current="page"><span>01</span> Приёмка</button><button type="button" data-page="prices"><span>02</span> Цены</button><button type="button" data-page="buy"><span>03</span> Сравнение</button></nav>
 <dialog id="editor" aria-labelledby="editorTitle"><div class="dialog-head"><div><p class="eyebrow">ПРИЁМКА ПО НАКЛАДНОЙ</p><h2 id="editorTitle">Сверить поставку</h2></div><button id="cancel" type="button" aria-label="Закрыть">✕</button></div>
 <div class="invoice-steps" aria-label="Шаги приёмки">
 <button type="button" data-invoice-step="photo"><span>1</span> Фото</button>
@@ -92,12 +73,11 @@
 <p class="sub">Выбирай только один и тот же товар. Связь влияет на сравнение цен, а исходные накладные не меняются.</p>
 <div class="fieldbar"><label>Первое написание<select id="linkA"></select></label><label>Второе написание<select id="linkB"></select></label></div>
 <button type="button" id="applyLink" class="primary">Это один товар</button><p id="linkStatus" class="sub" role="status"></p><div id="linksList"></div></dialog>
-<dialog id="orderDrafts" aria-labelledby="orderDraftTitle">
- <div class="dialog-head"><div><p class="eyebrow">FARRUH SUPPLY</p><h2 id="orderDraftTitle">Заказы поставщикам</h2></div><button type="button" id="orderDraftClose" aria-label="Закрыть заказы">✕</button></div>
- <p class="sub order-intro">Проверьте позиции и скопируйте отдельное сообщение для каждого поставщика. «Саплай» ничего не отправляет.</p>
- <p id="orderDraftStale" class="order-stale" hidden>Закупка изменилась. Закройте окно и подготовьте заказы заново.</p>
- <div id="orderDraftList"></div><p id="orderDraftStatus" class="order-copy-status" role="status"></p>
+<dialog id="compareChooser" aria-labelledby="compareChooserTitle">
+ <div class="dialog-head"><h2 id="compareChooserTitle">Выбрать товар</h2><button id="compareClose" type="button" aria-label="Закрыть выбор товара">✕</button></div>
+ <label>Поиск по накладным<input id="compareSearch" type="search" placeholder="Название товара" autocomplete="off" autofocus></label>
+ <div id="compareChoices" class="compare-choices"></div>
 </dialog>
 <dialog id="photoZoom" aria-label="Фото накладной"><button type="button" id="closeZoom">Закрыть фото</button><img id="zoomedPhoto" alt="Фото накладной крупно"></dialog>
-<script type="module" src="./journal.mjs?v=18"></script>
+<script type="module" src="./journal.mjs?v=19"></script>
 </body></html>

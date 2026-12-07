@@ -1,4 +1,4 @@
-import {clean,key,number,units,money,fmt,localDate,dateLabel,invoiceKey,itemKey,emptyRow,rowData,validate,parseScan,purchases,latestByVendor,vendorChanges,windowFrom} from './journal-core.mjs?v=6';
+import {clean,key,number,units,money,fmt,localDate,dateLabel,invoiceKey,emptyRow,rowData,validate,parseScan,purchases,windowFrom} from './journal-core.mjs?v=6';
 import {parseInvoiceOcr, previewCandidate, wipeGrid, deskew, isEastWest} from './scan-table.mjs?v=6';
 import {looksLikeUpd, scanShanhai} from './scan-upd.mjs?v=6';
 import {packUnits,packaged,inferPack} from './pack-units.mjs?v=3';
@@ -9,11 +9,11 @@ import {scanAlidiPages} from './scan-alidi.mjs?v=1';
 import {scanShanghaiV2} from './scan-shanghai-v2.mjs?v=1';
 import {scanMarr} from './scan-marr.mjs?v=1';
 import {scanStandardV2} from './scan-standard-v2.mjs?v=1';
-import {productGraph,validLinks,productCompare,priceOverview} from './product-match.mjs?v=2';
+import {productGraph,validLinks,priceOverview} from './product-match.mjs?v=2';
 import {renderPriceDashboard} from './price-dashboard.mjs?v=4';
-import {mountSmartBuy} from './smart-buy.mjs?v=6';
+import {mountSupplierCompare} from './supplier-compare.mjs?v=1';
 import {summarizeSpend,priceAnalytics} from './supply-analytics.mjs?v=1';
-const smartBuy=mountSmartBuy();
+const productCompareView=mountSupplierCompare();
 const $=id=>document.getElementById(id);
 const elem=(tag,text='',cls='')=>{const x=document.createElement(tag);x.textContent=text;x.className=cls;return x;};
 const byIdb=(req)=>new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
@@ -30,7 +30,6 @@ let pagesUnverified=false,lastScanHeader={},hideReliable=false,triage=false,batc
 const LINK_STORE='farruh-supply-product-links-v1';
 let links=[];try{links=validLinks(JSON.parse(localStorage.getItem(LINK_STORE)||'[]'));}catch{}
 function graph(){return productGraph(purchases(cache),links);}
-const full=()=>graph().rows(purchases(cache));
 const points=['journal','prices','buy'];
 const report=(msg)=>{$('appStatus').textContent=msg;};
 const state=(msg,tone='invalid')=>{const box=$('formStatus');box.textContent=msg;box.dataset.tone=tone;};
@@ -86,20 +85,6 @@ function refreshSuggestions(){
  const vendors=[...new Set(cache.map(d=>d.vendor))].sort((a,b)=>a.localeCompare(b,'ru'));
  $('vendors').replaceChildren();
  for(const v of vendors)option($('vendors'),v,v);
- const g=graph(),all=purchases(cache);
- for(const tuple of [['buyItem','buySearch']]){
-  const [id,search]=tuple,sel=$(id),old=g.root(sel.value),q=key($(search)?.value||'');
-  const shown=new Set();
-  for(const r of g.rows(all)){
-   const p=g.products.get(r.productKey);
-   if(!q||key(p.label).includes(q)||key(r.name).includes(q))shown.add(r.productKey);
-  }
-  const names=[...shown].map(id=>g.products.get(id)).sort((a,b)=>a.label.localeCompare(b.label,'ru'));
-  sel.replaceChildren();
-  if(!names.length)option(sel,'',q?'Нет совпадений':'Нет сохранённых товаров');
-  for(const p of names)option(sel,p.id,p.label+' · ₽/'+p.base);
-  if(shown.has(old))sel.value=old;
- }
 }
 async function viewPhoto(id,host,b){
  try{
@@ -181,26 +166,9 @@ function paintPrices(){
  };
  renderPriceDashboard({stats,filters,list,lead:$('priceLead'),status:$('priceMatchState'),filterSummary:$('priceFilterSummary'),movers:$('priceMovers'),moverMetrics:$('priceMoverMetrics'),moverBody:$('priceMoverBody')},products,priceFilter,refilter,openLinksFor,analytics);
 }
-function compareCard(c){
- return card(c.gap>0?'Разница: '+money(c.gap)+'/'+c.unit:'Последние цены одинаковые',
-  c.gap>0?'По накладным дешевле у «'+c.a.vendor+'». Сравниваются последние сохранённые цены.':'Сравниваются последние сохранённые цены.','card match-result');
+function paint(){
+ refreshSuggestions();paintJournal();paintPrices();const g=graph();productCompareView.update(g,g.rows(purchases(cache)));
 }
-function paintBuy(){
- const out=$('buyList'),which=$('buyItem').value,qty=number($('buyQty').value);
- const vendors=latestByVendor(full(),which);out.replaceChildren();
- $('buyQtyLabel').firstChild.nodeValue='Сколько нужно'+(vendors.length?' ('+vendors[0].base+')':'');
- if(!vendors.length){out.append(card('Пока нечего сравнивать','Добавьте накладную. Для выбора поставщика по одному товару нужны поставки минимум от двух.'));return;}
- if(!(qty>0)){out.append(card('Укажите количество','Введите объём следующей закупки.'));return;}
- vendors.forEach((r,i)=>{
-  const x=card(r.vendor,dateLabel(r.date)+' · № '+r.docs.join(', '));
-  if(!i&&vendors.length>1)x.prepend(elem('small','Ниже по последним накладным','price'));
-  const cost=elem('div','','metric-line');
-  cost.append(elem('span',money(r.price)+'/'+r.base),elem('b',money(r.price*qty),'price'));x.append(cost);out.append(x);
- });
- if(vendors.length>1){const c=productCompare(vendors);out.prepend(compareCard(c),card('На объём '+fmt(qty)+' '+c.unit+': разница '+money(c.gap*qty),'Без доставки и минимального заказа.'));}
- else out.prepend(card('Пока один поставщик','Добавьте вторую накладную или свяжите написания одного товара.'));
-}
-function paint(){refreshSuggestions();paintJournal();paintPrices();paintBuy();const g=graph();smartBuy.update(g,g.rows(purchases(cache)));}
 function switchPage(k){
  if(!points.includes(k))return;
  activePage=k;points.forEach(x=>$(x).hidden=x!==k);
@@ -209,11 +177,8 @@ function switchPage(k){
  window.scrollTo(0,0);
 }
 for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>switchPage(b.dataset.page);
-$('journalPeriod').onchange=()=>{$('billVendor').value='';paintJournal();};$('billVendor').onchange=paintJournal;$('pricePeriod').onchange=paintPrices;$('buyItem').onchange=$('buyQty').oninput=paintBuy;
+$('journalPeriod').onchange=()=>{$('billVendor').value='';paintJournal();};$('billVendor').onchange=paintJournal;$('pricePeriod').onchange=paintPrices;
 
-for(const [id,fn] of [['buySearch',paintBuy]]){
- $(id)?.addEventListener('input',()=>{refreshSuggestions();fn();});
-}
 const linkModal=$('productLinks');
 function linkOptions(first){
  const g=graph(),selA=$('linkA'),selB=$('linkB');
@@ -239,7 +204,7 @@ function saveLinks(next){
 }
 function openLinksFor(id){if(!linkModal)return;$('linkStatus').textContent='';linkOptions(id);linkModal.showModal();}
 if(linkModal){
- $('priceLink').onclick=()=>openLinksFor('');$('buyLink').onclick=()=>openLinksFor($('buyItem').value);
+ $('priceLink').onclick=()=>openLinksFor('');
  $('closeLinks').onclick=()=>linkModal.close();
  $('linkA').onchange=()=>linkOptions($('linkA').value);
  $('applyLink').onclick=()=>{
