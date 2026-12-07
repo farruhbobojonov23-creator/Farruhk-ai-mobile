@@ -80,3 +80,88 @@ body.fp-copper.worker-managed.worker-logged-in #home-worker-info{display:none}
 .fp-copper .print-mobile-nav button.active,.fp-copper .print-mobile-nav button[aria-current="page"]{background:var(--cn-metal);color:#28151a}
 .fp-copper #home .print-sync,.fp-copper #home .print-updates{background:linear-gradient(145deg,#2c1e21,#1d1519);border-color:var(--cn-line)}
 .copper-owner-hero{filter:hue-rotate(15deg)}
+
+/* Continuous workspace: role bar, catalogue, saved templates and print sheets. */
+.copper-mode{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0 8px;padding:4px 5px 4px 9px;border:1px solid var(--cn-line);background:#201619;border-radius:10px;color:var(--cn-muted);font-size:12px}
+.copper-mode>a,.print-owner-shell .po-top a{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;min-height:37px;color:var(--cn-copper);font-size:12px;font-weight:800;text-decoration:none;border:1px solid var(--cn-line);border-radius:8px;background:#392522}
+.copper-mode a:hover,.print-owner-shell .po-top a:hover{background:#4b3029}
+.fp-copper #home .home-quick-card,.fp-copper .worker-dashboard,.fp-copper :is(.product-panel,.printing-panel,.manage-item,.premium-template-box,.backup,.sanpin-info,.security-note,.pro-batch-actions),.fp-copper #custom-labels :is(.custom-card,.custom-category,.custom-item,.custom-template-card),.fp-copper :is(dialog.pro-qr-dialog,dialog.editor,dialog.advice-dialog){background:linear-gradient(145deg,#2f2124,#20161b);border-color:var(--cn-line);color:var(--cn-ink)}
+.fp-copper :is(.worker-eyebrow,.eyebrow,.template-label,.home-quick-card small){color:var(--cn-copper)}
+.fp-copper :is(.worker-heading h1,.sub-head h2){font-family:Georgia,'Times New Roman',serif;color:var(--cn-ink);font-weight:500;line-height:1.04}
+.fp-copper :is(.worker-heading p,.worker-tab small,.worker-sync,.catalog-summary,.print-note,.custom-note,.home-quick-card span,.worker-repeat-hint){color:var(--cn-muted)}
+.fp-copper .worker-sync{border-color:var(--cn-line);gap:8px}
+.fp-copper :is(.worker-tab,.worker-sync button,.pro-tool-button,.worker-shortcuts button,.category-chip,.back,.pill,.product-qr-button,.button-ghost,#catalog .fp-diagnostics summary,#custom-labels .fp-diagnostics summary,.fp-counter button,.system-print){background:#362526;border-color:#805a4d;color:var(--cn-ink)}
+.fp-copper :is(.worker-tab.selected,.category-chip.selected,.pill.selected,#custom-labels .custom-category.active,.pro-batch-primary,.button-main){background:var(--cn-metal);color:#271720;border-color:#ffc18a;box-shadow:none}
+.fp-copper .worker-tab.selected small{color:#422620}
+.fp-copper :is(.category-chip small,.category-chip.selected small){background:#26161d33;color:inherit}
+.fp-copper :is(.search-wrap,.search-wrap:focus-within,.field input,.field select,#custom-labels input:not([type=checkbox]),#custom-labels select,.pro-qr-manual input){background:#23171e;border-color:var(--cn-line);color:var(--cn-ink)}
+.fp-copper :is(.search-wrap input,.search-wrap input::placeholder){color:var(--cn-muted)}
+.fp-copper :is(.print-access-note,.print-message,.custom-status,.home-quick-card,.worker-close-preview){background:#322224;border-color:var(--cn-line);color:var(--cn-muted)}
+.fp-copper :is(.print-message[data-error="yes"],.custom-status[data-error="yes"]){background:#3a1c24;border-color:#854957;color:#ffbbb4}
+.fp-copper #catalog :is(#check-printer,#print-geometry-check), .fp-copper #custom-labels :is(#custom-check-printer,#custom-select-printer){background:#382b24;border-color:#8a624c;color:var(--cn-ink)}
+.fp-copper #catalog #print-now,.fp-copper #custom-labels #custom-print{background:var(--cn-metal);border-color:#ffc18a;color:#271720}
+.fp-copper #catalog #print-now:disabled,.fp-copper #custom-labels #custom-print:disabled{opacity:.55}
+.fp-copper #catalog .product-item.product-tile{background:linear-gradient(155deg,#32252a,#21171d);border-color:var(--cn-line);border-radius:13px;min-width:0}
+.fp-copper #catalog .product-item.product-tile:is(.selected,.pro-picked){border-color:var(--cn-copper);box-shadow:0 0 0 1px #ffc48f80}
+.fp-copper #catalog .product-photo-placeholder{background:#402c2c;color:var(--cn-copper)}
+.fp-copper #catalog .product-tile .product-visual{aspect-ratio:1.19/1;border-radius:8px;overflow:hidden}
+.fp-copper #catalog .product-tile .product-photo{object-fit:contain}
+.fp-copper #catalog .product-tile-info{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
+.fp-copper #catalog .copper-product-category{display:block;width:100%;min-height:1.35em;color:var(--cn-copper);font-size:9px;font-weight:750;line-height:1.25;overflow-wrap:anywhere}
+.fp-copper #catalog .product-tile-info strong{color:var(--cn-ink);display:block;min-height:2.55em;font-size:clamp(12px,3vw,15px);line-height:1.23;overflow-wrap:anywhere}
+.fp-copper #catalog .product-tile-meta{color:var(--cn-muted);line-height:1.35}
+.fp-copper #catalog .product-tile-meta.needs-review{color:#ffd497}
+.fp-copper #catalog .product-tips{background:#4b2d2e!important;border-color:#905d4b!important;color:#ffdbc8!important;min-height:36px!important}
+.fp-copper #catalog .product-qr-button{background:#422c29;color:var(--cn-copper);border-color:#876052;min-height:42px}
+.fp-copper #catalog .product-fav,.fp-copper #catalog .product-favorite{background:#241820;color:var(--cn-copper);border-color:#8a6457}
+.fp-copper #custom-labels .custom-template-card.active{border-color:#ffc48f;box-shadow:0 0 0 1px #ffc48f80}
+.fp-copper #custom-labels .custom-template-format,.fp-copper #custom-labels .custom-category small{color:var(--cn-muted)}
+.fp-copper #custom-labels .custom-category.active :is(small,strong){color:#35201b}
+.fp-copper #catalog .catalog-categories{flex-wrap:wrap;overflow-x:visible;gap:6px;padding:0 0 4px}
+.fp-copper #catalog .category-chip{white-space:normal;max-width:100%;min-height:38px;text-align:left;}
+.fp-copper .staff-login .staff-badge[data-active="yes"],.fp-copper .worker-point,.fp-copper #catalog-review-count[data-ready="yes"]{background:#173627;color:#a6e8be;border-color:#51795f}
+.fp-copper .print-updates .print-update-button,.fp-copper .print-sync .print-sync-update{background:#422c29;color:var(--cn-copper);border-color:#866252}
+.fp-copper #fp-workspace-scroll{min-width:0}
+@media(max-width:770px){
+ .fp-copper .print-mobile-nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ .fp-copper .print-mobile-nav button{min-width:0;font-size:11px;padding:4px 0;white-space:nowrap;min-height:44px}
+ .fp-copper .print-mobile-nav button span{font-size:17px}
+ .fp-copper #catalog .product-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .fp-copper #custom-labels .custom-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .fp-copper #catalog .worker-dashboard{padding:10px;margin-bottom:8px}
+ .fp-copper #catalog .worker-eyebrow,.fp-copper #catalog #worker-staff-info{display:none}
+ .fp-copper #catalog .worker-heading h1{font-size:22px;margin:1px 0 6px}
+ .fp-copper #catalog .worker-sync{margin-top:7px;padding-top:7px}
+}
+@media(max-width:770px) and (min-height:500px){
+ /* WebView's native safe frame already excludes the Android system bars. */
+ body.fp-copper.worker-managed.worker-logged-in{overflow:hidden}
+ body.fp-copper.worker-managed.worker-logged-in .app{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
+ body.fp-copper.worker-managed.worker-logged-in .app>.header{flex:0 0 56px;height:56px;margin-bottom:3px}
+ body.fp-copper.worker-managed.worker-logged-in .app>.staff-login{flex:none;margin:4px 0}
+ body.fp-copper.worker-managed.worker-logged-in .app>.copper-mode{flex:none;margin:4px 0 5px}
+ body.fp-copper.worker-managed.worker-logged-in #fp-workspace-scroll{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;padding:2px 0 12px}
+ body.fp-copper.worker-managed.worker-logged-in .print-mobile-nav{position:static;inset:auto;flex:none;margin:3px 0 max(5px,env(safe-area-inset-bottom,0px));padding:4px;box-shadow:none}
+ body.fp-copper.worker-managed.worker-logged-in :is(.worker-close-preview,#custom-close-preview){position:sticky;top:0;z-index:5}
+}
+/* Management is themed only on its dedicated Print route, not in FARUKH AI. */
+body.print-owner-shell{background:#1b1217;color:var(--cn-ink);color-scheme:dark;min-height:100vh}
+.print-owner-shell .po-top{position:sticky;top:0;z-index:30;background:#2c1c20;border-color:var(--cn-line);color:var(--cn-ink);padding:8px 13px}
+.print-owner-shell .po-top span,.print-owner-shell #po-status{color:var(--cn-muted)}
+.print-owner-shell .po-top div{gap:7px;flex-wrap:wrap}
+.print-owner-shell .po-top button{min-height:37px;background:#322226;border-color:var(--cn-line);color:var(--cn-muted)}
+.print-owner-shell #print-control{color:var(--cn-ink)}
+.print-owner-shell #print-control :is(.pc-hero,.pc-stat,.pc-item,.pc-row,.pc-transfer,.pc-integration,.pc-premium-template,.pc-dialog,.pc-edit,.pcustom,.pcustom-card,.pcustom-item,.pcloud,.pcloud-device,.pcloud-pairing,.pstaff,.pstaff-workspace,.pstaff-item,.pstaff-points,.pstaff-report-card,.pstaff-metric,.pstaff-event,.pstaff-create,.pstaff-access-box,.pc-advice-card,.pc-advice-section){background:#2b1d22;border-color:var(--cn-line);color:var(--cn-ink)}
+.print-owner-shell #print-control :is(.pc-hero h1,.pc-item strong,.pc-stat strong,.pstaff-header h2,.pcustom-header h2,.pcloud h2){color:var(--cn-ink)}
+.print-owner-shell #print-control :is(.pc-hero p,.pc-transfer p,.pc-integration p,.pc-stat small,.pc-row small,.pcustom-hint,.pcloud-foot,.pstaff-info,.pstaff-report-note){color:var(--cn-muted)}
+.print-owner-shell #print-control :is(.pc-kicker,.pc-category-label,.pc-guide-link,.pc-photo-btn){color:var(--cn-copper)}
+.print-owner-shell #print-control :is(.pc-tab,.pc-workspace-tab,.pc-secondary,.pc-photo-btn,.pcloud-btn,.pstaff-button,.pstaff-tab,.pcustom-check){background:#412b2a;border-color:#85594b;color:var(--cn-ink)}
+.print-owner-shell #print-control :is(.pc-primary,.pc-tab.active,.pc-workspace-tab.active,.pstaff-tab.active,.pcloud-login-button){background:var(--cn-metal);border-color:#ffc18a;color:#271720}
+.print-owner-shell #print-control :is(input:not([type=checkbox]):not([type=radio]),select,textarea){background:#21171d;border-color:#805a4d;color:var(--cn-ink)}
+.print-owner-shell #print-control :is(input,textarea)::placeholder{color:#cdb6ae}
+.print-owner-shell #print-control :is(.pc-alert,.pcustom-status,.pcloud-status,.pstaff-message){background:#352422;border-color:#845943;color:#ffe0bd}
+.print-owner-shell #print-control :is(.pc-alert.error,.pstaff-status-off){background:#421f29;border-color:#8b4b55;color:#ffc2bf}
+.print-owner-shell #print-control :is(.pc-ok,.pc-badge,.pstaff-status-on){background:#183728;border-color:#4b785d;color:#9be9b9}
+@media(max-width:520px){.print-owner-shell .po-top{gap:6px}.print-owner-shell .po-top strong{width:100%;font-size:14px}.print-owner-shell .po-top div{width:100%;justify-content:flex-end}.print-owner-shell .po-top .copper-clock{margin-right:auto}.print-owner-shell .pc-hero{padding:16px}.print-owner-shell .pc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fp-copper #catalog .product-favorite.is-favorite{background:#613c2c;color:#ffe0ac;border-color:var(--cn-copper)}
+.fp-copper #editor,.fp-copper #product-advice-dialog{background:#2b1d22;border-color:var(--cn-line);color:var(--cn-ink)}

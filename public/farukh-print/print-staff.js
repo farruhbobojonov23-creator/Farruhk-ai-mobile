@@ -52,7 +52,7 @@ const logout=el('button','staff-logout','Выйти');logout.type='button';
 const notice=el('p','staff-notice');notice.setAttribute('role','status');
 const roles=el('nav','copper-staff-roles');roles.setAttribute('aria-label','Вход в FARUKH PRINT');
 const staffRole=el('span','','Сотрудник');staffRole.setAttribute('aria-current','page');
-const ownerRole=el('a','','Владелец');ownerRole.href='https://farruhk-ai-mobile.onrender.com/farukh-print/owner/';ownerRole.referrerPolicy='no-referrer';
+const ownerRole=el('a','','Владелец');ownerRole.href='https://farruhk-ai-mobile.onrender.com/farukh-print/owner/?from='+(location.hostname==='farukh-print-staff-gateway.onrender.com'?'staff-gateway':'staff-app');ownerRole.referrerPolicy='no-referrer';
 roles.append(staffRole,ownerRole);
 panel.append(top,info,roles,form,sessionText,pointLabel,logout,notice);
 head.after(panel);

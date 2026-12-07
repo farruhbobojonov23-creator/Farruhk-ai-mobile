@@ -250,9 +250,11 @@ function updatePremiumNav(section){
  for(const [id,active] of [
   ['print-nav-home',section==='home'||section==='manage'],
   ['print-nav-prep',section==='catalog'&&kind==='prep'],
-  ['print-nav-ready',section==='catalog'&&kind==='ready']
+  ['print-nav-ready',section==='catalog'&&kind==='ready'],
+  ['print-nav-custom',section==='custom-labels']
  ]){
   const button=$(id);
+  if(!button)continue;
   if(active)button.setAttribute('aria-current','page');
   else button.removeAttribute('aria-current');
  }
@@ -260,6 +262,7 @@ function updatePremiumNav(section){
 function show(section){
  for(const id of ['home','catalog','manage','custom-labels'])$(id).hidden=id!==section;
  updatePremiumNav(section);
+ const workspace=$('fp-workspace-scroll');if(workspace)workspace.scrollTop=0;
  window.scrollTo?.({top:0,behavior:'instant'});
 }
 function homeFeatureArt(){
@@ -436,7 +439,7 @@ function renderCatalog(){
    };
    visual.append(img);
   }else visual.append(node('span','product-photo-placeholder',window.FarukhPrepPhotoLibrary?.mark(p)||'◇'));
-  const bottom=node('span','product-tile-info');bottom.append(node('strong','',p.name));
+  const bottom=node('span','product-tile-info');bottom.append(node('small','copper-product-category',productGroup(p)),node('strong','',p.name));
   const meta=node('small','product-tile-meta'+(p.needsReview?' needs-review':''),isHaccp(p)?(p.mode==='place'?'Место хранения · 58 × 40':p.mode==='shift'?'Замена до конца смены':p.days+' дней · 58 × 40'):p.needsReview?(p.hours&&p.storage?p.hours+' ч · '+p.storage+' · требует подтверждения':'Срок требует проверки'):p.hours+' ч · '+p.storage);
   if(batchMode){
    const mark=node('span','pro-pick-mark',batchSelection.has(p.id)?'✓':'＋');
@@ -1295,6 +1298,7 @@ function boot(){
  $('print-nav-home').onclick=()=>{closeWorkerPreview();show('home');renderHome()};
  $('print-nav-prep').onclick=()=>openCatalog('prep');
  $('print-nav-ready').onclick=()=>openCatalog('ready');
+ if($('print-nav-custom'))$('print-nav-custom').onclick=()=>$('choose-custom').click();
  $('go-home').onclick=()=>{show('home');renderHome()};
  $('catalog-back').onclick=()=>{show('home');renderHome()};$('manage-back').onclick=()=>{show('home');renderHome()};
  let searchDebounce=0;

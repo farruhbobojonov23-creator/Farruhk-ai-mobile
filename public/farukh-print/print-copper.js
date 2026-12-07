@@ -1,6 +1,18 @@
 /* Copper Noir presentation only: no print, auth, storage catalogue or network calls. */
 (function(){
  'use strict';
+ // Only a fixed destination is remembered, never credentials, tokens or an arbitrary URL.
+ var gateway='https://farukh-print-staff-gateway.onrender.com/farukh-print/staff/';
+ var home='https://farruhk-ai-mobile.onrender.com/farukh-print/owner/';
+ var from=location.hostname==='farukh-print-staff-gateway.onrender.com'?'staff-gateway':'staff-app';
+ var enters=document.querySelectorAll('#copper-enter-owner,#staff-owner-entry,#open-print-owner');
+ for(var el=0;el<enters.length;el++)enters[el].href=home+'?from='+from;
+ var exits=document.querySelectorAll('[data-staff-return]');
+ if(exits.length){
+  var hint=(location.search.match(/(?:[?&])from=(staff-gateway|staff-app)(?:&|$)/)||[])[1];
+  try{if(hint)sessionStorage.setItem('farukh-print:role-return:v1',hint);else hint=sessionStorage.getItem('farukh-print:role-return:v1');}catch(_){}
+  if(hint==='staff-gateway')for(var i=0;i<exits.length;i++)exits[i].href=gateway;
+ }
  var clocks=document.querySelectorAll('[data-copper-clock]');
  if(!clocks.length)return;
  var zone;try{zone=new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',hour:'2-digit',minute:'2-digit',hour12:false});}catch(_){}
