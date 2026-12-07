@@ -1,3 +1,4 @@
+import {mountGlassControl} from './print-control-glass.js?v=1';
 import {helpDetails} from './ui-help.js?v=1';
 import {getTemplate as getHaccpTemplate} from './farukh-print/haccp-catalog.js?v=2';
 import './farukh-print/categories.js?v=2';
@@ -64,6 +65,7 @@ export function mountPrintControl({root}){
  if(!root)throw Error('Контейнер центра FARUKH PRINT не найден.');
  let group='prep',query='',records=[],warn='',log=[],currentEdit=null,lastAction='',loaded=false,form,manualTemplate=false;
  let category='all',page=1,onlyPending=false;const PAGE_SIZE=8;
+ const needsReview=p=>p.needsReview===true||(!p.template&&(!p.hours||!p.storage));
  const cloudPhotos=new Map();let supplementalPhotos=null,brothPhoto='',readyPhotos=null,prepLoading=null,readyLoading=null;
  const photoKey=p=>p.kind+'|'+text(p.name).toLocaleLowerCase('ru').replace(/ё/g,'е');
  let photoLibraryLoading=null;
@@ -111,14 +113,10 @@ export function mountPrintControl({root}){
  const pill=el('span','pc-badge','База этого устройства');
  head.append(headInfo,pill);
  const notice=el('p','pc-alert');notice.hidden=true;
- const workspaceNav=el('nav','pc-workspace-tabs');workspaceNav.setAttribute('aria-label','Разделы управления печатью');
- root.dataset.pcWorkspace='catalog';
- for(const [view,label] of [['catalog','Товары'],['custom','Мои этикетки'],['staff','Сотрудники'],['cloud','Облако'],['backup','Копии и настройки']]){
-  const item=btn(label,'pc-workspace-tab'+(view==='catalog'?' active':''),()=>{
-   root.dataset.pcWorkspace=view;
-   if(view==='custom')root.dispatchEvent(new Event('farukh-print-custom-open'));
-   for(const b of workspaceNav.children){const active=b.dataset.workspace===view;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false')}
-  });item.dataset.workspace=view;item.setAttribute('aria-current',view==='catalog'?'page':'false');workspaceNav.append(item);
+ function selectView(view,scroll=true){
+  root.dataset.pcWorkspace=view;glass.view(view);
+  if(view==='custom')root.dispatchEvent(new Event('farukh-print-custom-open'));
+  if(scroll)root.scrollIntoView({block:'start',inline:'nearest'});
  }
  const cardGrid=el('div','pc-stats');
  const statReady=el('div','pc-stat'),statPrep=el('div','pc-stat'),statReview=el('div','pc-stat'),statApproved=el('div','pc-stat');
@@ -126,12 +124,11 @@ export function mountPrintControl({root}){
  const readiness=el('div','pc-readiness');const readinessLabel=el('strong','','Готовность каталога');const readinessCount=el('span','','0%');const readinessTrack=el('div','pc-readiness-track');const readinessFill=el('div','pc-readiness-fill');readinessTrack.append(readinessFill);readiness.append(readinessLabel,readinessCount,readinessTrack);
  const toolbar=el('div','pc-toolbar');
  const left=el('div','pc-tabs');
- const readyTab=btn('58 × 40','pc-tab',()=>{group='ready';query='';category='all';onlyPending=false;page=1;search.value='';render()});
- const prepTab=btn('30 × 20','pc-tab',()=>{group='prep';query='';category='all';onlyPending=false;page=1;search.value='';render()});
+ const readyTab=btn('58 × 40','pc-tab',()=>{group='ready';query='';category='all';page=1;search.value='';render()});
+ const prepTab=btn('30 × 20','pc-tab',()=>{group='prep';query='';category='all';page=1;search.value='';render()});
  left.append(readyTab,prepTab);
  const right=el('div','pc-toolbar-actions');
  const pending=btn('Сроки: проверить','pc-secondary pc-pending',()=>{
-  if(group!=='prep'){group='prep';query='';search.value='';category='all';}
   onlyPending=!onlyPending;page=1;render();
  });
  const add=btn('＋ Добавить этикетку','pc-primary',()=>edit(null));
@@ -153,8 +150,8 @@ export function mountPrintControl({root}){
  const search=el('input','pc-search');search.type='search';search.placeholder='Поиск по названию';search.setAttribute('aria-label','Поиск по названию');search.addEventListener('input',()=>{query=search.value.toLocaleLowerCase('ru').trim();page=1;renderRows()});
  const categorySelect=el('select','pc-search pc-category-filter');categorySelect.setAttribute('aria-label','Фильтр по категории');categorySelect.addEventListener('change',()=>{category=categorySelect.value;page=1;renderRows()});
  const filters=el('div','pc-filters');filters.append(search,categorySelect);
- const normativeNotice=el('div','pc-normative-notice');
- normativeNotice.append(el('strong','','Нормативная справка для всех товаров'),
+ const normativeNotice=el('details','pc-normative-notice');
+ normativeNotice.append(el('summary','','Нормативная справка для всех товаров'),
   el('span','','Нажми «Нормы» у любой позиции. Для полуфабрикатов возможен черновой внутренний ориентир 12 ч при +2…+6 °C — это НЕ единый срок по СанПиН. Пока фактический срок не подтверждён по ТТК/изготовителю, печать запрещена.'));
  const guideLink=el('a','','Действующий СанПиН 2.3/2.4.4282-26 ↗');
  guideLink.href=REFERENCES[0].url;guideLink.target='_blank';guideLink.rel='noopener noreferrer';normativeNotice.append(guideLink);
@@ -175,7 +172,15 @@ export function mountPrintControl({root}){
  const roadmap=el('p','pc-roadmap','Общая база, привязка устройств, логины сотрудников и журнал доступа работают через защищённое облако. Перед печатью на новом устройстве подключи его по коду владельца и войди в аккаунт сотрудника.');
  integration.append(roadmap);
  const logSection=el('details','pc-log');const summary=el('summary','','История изменений на этом устройстве');logSection.append(summary);const logBox=el('div','pc-log-body');logSection.append(logBox);
- root.append(head,notice,workspaceNav,cardGrid,readiness,toolbar,templateCard,prepCard,filters,normativeNotice,table,pagination,sub,helpDetails(integration,'Подробнее о подключении'),logSection);
+ const templates=el('details','pg-templates');
+ templates.append(el('summary','','Эталоны этикеток 58 × 40 и 30 × 20'),templateCard,prepCard);
+ download.dataset.pgAction='backup';
+ root.append(head,notice,cardGrid,readiness,filters,toolbar,table,pagination,templates,normativeNotice,sub,helpDetails(integration,'Подробнее о подключении'),logSection);
+ const glass=mountGlassControl({root,selectView,add:()=>edit(null),review:()=>{
+  group=records.some(p=>p.kind==='prep'&&needsReview(p))?'prep':'ready';query='';search.value='';category='all';onlyPending=true;page=1;
+  selectView('catalog');render();
+ }});
+ selectView('summary',false);
  // The editor lives in the same root; controls are never inserted from user HTML.
  const guideDialog=el('dialog','pc-dialog pc-guide-dialog');
  const guideBody=el('div','pc-guide-body');guideDialog.append(guideBody);root.append(guideDialog);
@@ -381,7 +386,7 @@ export function mountPrintControl({root}){
  function message(value,isError=false){warn=value;notice.hidden=!value;notice.textContent=value;notice.classList.toggle('error',isError)}
  function reload(){
   const data=readDatabase();
-  records=data.records;log=readLog();loaded=true;
+  records=data.records;log=readLog();loaded=true;glass.counts(records);
   if(data.broken)message('Локальная база повреждена. НЕ сохраняй новые этикетки до восстановления резервной копии: '+data.error,true);
   else if(!data.initialized)message('База FARUKH PRINT на этом устройстве пока пустая. Она может находиться в отдельном Android-приложении — перенеси её через файл JSON.');
   else message('');
@@ -397,7 +402,7 @@ export function mountPrintControl({root}){
   for(const name of categoryItems()){const option=el('option','',name);option.value=name;categorySelect.append(option)}
   if(category!=='all'&&!categoryItems().includes(category))category='all';
   categorySelect.value=category;
-  const selected=records.filter(p=>p.kind===group&&p.name.toLocaleLowerCase('ru').includes(query)&&(category==='all'||categoryFor(p)===category)&&(!onlyPending||p.needsReview===true||!p.hours||!p.storage))
+  const selected=records.filter(p=>p.kind===group&&p.name.toLocaleLowerCase('ru').includes(query)&&(category==='all'||categoryFor(p)===category)&&(!onlyPending||needsReview(p)))
    .sort((a,b)=>a.name.localeCompare(b.name,'ru'));
   const pages=Math.max(1,Math.ceil(selected.length/PAGE_SIZE));page=Math.max(1,Math.min(page,pages));
   const offset=(page-1)*PAGE_SIZE;
@@ -422,7 +427,11 @@ export function mountPrintControl({root}){
    const details=el('small','',p.template?'ХАССП · Таблица для печати':p.needsReview===true?(p.hours&&p.storage?p.hours+' ч · '+p.storage+' · ждёт подтверждения по ТТК':'Срок не подтверждён · печать заблокирована'):(p.hours?p.hours+' ч · '+(p.storage||'нет условий хранения'):'Проверь условия и срок'));
    desc.append(details);
    const controls=el('div','pc-row-controls');
-   controls.append(el('span','pc-tag '+(p.needsReview===true?'pc-wait':'pc-ok'),p.needsReview===true?'На проверке':'Подтверждено'));
+   const pendingReview=needsReview(p);
+   const state=el('span','pc-tag '+(pendingReview?'pc-wait':'pc-ok'),pendingReview?'На проверке':'Подтверждено');
+   const more=el('details','pg-product-more');
+   const toggle=el('summary','','⋯');toggle.setAttribute('aria-label','Действия: '+p.name);
+   more.append(toggle,controls);
    controls.append(btn('Нормы','pc-edit pc-norms-btn',()=>showGuidance(p)));
    if(p.kind==='prep'&&p.needsReview)controls.append(btn('✓ Подтвердить по ТТК','pc-edit pc-verify-btn',()=>{edit(p);verify.focus()}));
    if(!p.template)controls.append(btn(p.homeCover===true?'★ Обложка':'☆ На главную','pc-edit pc-cover-btn'+(p.homeCover===true?' active':''),()=>setHomeCover(p)));
@@ -431,11 +440,11 @@ export function mountPrintControl({root}){
    const deleteButton=btn('Удалить','pc-remove',()=>remove(p));
    deleteButton.setAttribute('aria-label','Удалить этикетку «'+p.name+'»');
    controls.append(deleteButton);
-   row.append(pic,desc,controls);table.append(row);
+   row.append(pic,desc,state,more);table.append(row);
   }
  }
  function renderLog(){
-  logBox.replaceChildren();
+  glass.backup(log);logBox.replaceChildren();
   const history=log.slice().reverse().slice(0,18);
   if(!history.length){logBox.append(el('p','','Пока изменений из этого центра не было. Печать и входы сотрудников здесь не отслеживаются.'));return}
   for(const row of history){
@@ -446,9 +455,9 @@ export function mountPrintControl({root}){
  }
  function render(){
   reload();readyTab.classList.toggle('active',group==='ready');prepTab.classList.toggle('active',group==='prep');
-  pending.hidden=group!=='prep';
-  const count=records.filter(p=>p.kind==='prep'&&(p.needsReview===true||!p.hours||!p.storage)).length;
-  pending.textContent=onlyPending?'Все полуфабрикаты':'Сроки: проверить '+count;
+  const count=records.filter(p=>p.kind===group&&needsReview(p)).length;
+  pending.hidden=!count&&!onlyPending;
+  pending.textContent=onlyPending?'Показать все':'На проверке '+count;
   pending.classList.toggle('active',onlyPending);
   normativeNotice.hidden=group!=='prep';
   renderRows();renderLog();loadPhotoAssets();
@@ -542,7 +551,7 @@ export function mountPrintControl({root}){
    const url=URL.createObjectURL(blob);
    const a=el('a');a.href=url;a.download='farukh-print-backup-'+new Date().toISOString().slice(0,10)+'.json';
    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),8000);
-   pushLog('Экспорт резервной копии',state.records.length+' поз.');renderLog();
+   pushLog('Экспорт резервной копии',state.records.length+' поз.');log=readLog();renderLog();
    message('База выгружена. Передай JSON на Android-устройство и импортируй в FARUKH PRINT → Управление этикетками.');
   }catch(e){message(e.message,true)}
  }

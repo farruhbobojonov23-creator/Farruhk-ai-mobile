@@ -24,5 +24,5 @@ test('Staff point editor uses a full-width location group and responsive two-col
 test('New owner CSS and staff controls are cache-busted',async()=>{
  const html=await load('public/index.html');
  assert.match(html,/print-control\.css\?v=18/);
- assert.match(html,/print-control-staff\.js\?v=9/);
+ assert.match(html,/print-control-staff\.js\?v=10/);
 });

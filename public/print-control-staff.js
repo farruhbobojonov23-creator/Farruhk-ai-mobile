@@ -165,11 +165,11 @@ export function mountPrintStaffControl({root}){
  }
  const workerDetails=el('details','pstaff-worker-details');workerDetails.append(el('summary','','Статистика сотрудников по отдельности'),workerReport);
  const createDetails=el('details','pstaff-create-details');createDetails.append(el('summary','','＋ Добавить сотрудника'),createForm);
- overviewPanel.append(metrics,reportHead,reportNote,reportGrid,workerDetails,topProductsHeading,topProducts,topProductsHint,alertsHeading,alertsHelp,alertCount,alerts);
+ overviewPanel.append(reportHead,reportNote,reportGrid,workerDetails,topProductsHeading,topProducts,topProductsHint,alertsHeading,alertsHelp,alertCount,alerts);
  teamPanel.append(search,createDetails,secret,rosterHead,staffList);
  historyPanel.append(activityTitle,activityFilters,historyCount,activity);
  pointsPanel.append(managePoints);
- panel.append(header,summary,notification,filters,tabNav,overviewPanel,teamPanel,historyPanel,pointsPanel);
+ panel.append(header,summary,notification,metrics,filters,tabNav,overviewPanel,teamPanel,historyPanel,pointsPanel);
  selectTab('overview');
  root.insertBefore(panel,root.querySelector('.pc-toolbar')||null);
 
@@ -422,6 +422,7 @@ export function mountPrintStaffControl({root}){
   try{
    const [p,u]=await Promise.all([fetchStaff('/points'),fetchStaff('')]);
    points=p.points;users=u.staff;authorized=true;
+   root.dispatchEvent(new CustomEvent('farukh-print-glass-points',{detail:{count:points.length}}));
    const prior=pointFilter.dataset.nextValue!==undefined?pointFilter.dataset.nextValue:selection();
    delete pointFilter.dataset.nextValue;
    fillOptions(pointFilter,points,{all:true,value:prior});
@@ -430,7 +431,7 @@ export function mountPrintStaffControl({root}){
    await reloadMetrics();
    notify('Готово. Сотрудников: '+users.length+'; точек настроено: '+points.length+'.');
   }catch(e){
-   if(e.status===401)notify('Войди как владелец в облачном управлении выше.',true);
+   if(e.status===401){root.dispatchEvent(new CustomEvent('farukh-print-glass-points'));notify('Войди как владелец в облачном управлении выше.',true);}
    else notify('Не удалось обновить данные: '+e.message,true);
   }finally{disabled(false)}
  }

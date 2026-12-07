@@ -37,6 +37,7 @@ export function mountPrintCustomControl({root}){
   }
   file.click();
  },'pc-primary');
+ upload.dataset.pgAction='upload';
  const migrate=button('☁ Перенести локальные этикетки в облако',()=>void importLocal(),'pc-secondary');
  const file=node('input');file.type='file';file.accept='.pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg';file.hidden=true;
  const remark=node('p','pcustom-hint','До 8 МБ на файл. Размеры: 58 × 40 и 30 × 20 мм, горизонтальные. Вся библиотека сохраняется в защищённом облаке.');

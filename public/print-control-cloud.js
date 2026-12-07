@@ -56,7 +56,7 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false})
  const syncUp=btn('↑ Опубликовать локальную базу',publish);
  const syncDown=btn('↓ Загрузить базу из облака',download);
  const refresh=btn('↻ Проверить облако',refreshRemote);
- const pairing=btn('＋ Подключить телефон / планшет',pair);
+ const pairing=btn('＋ Подключить телефон / планшет',pair);pairing.dataset.pgAction='pair';
  actions.append(syncUp,syncDown,refresh,pairing);
  const staffUrl='https://farukh-print-staff-gateway.onrender.com/farukh-print/staff/';
  const staffLink=el('a','pcloud-btn pcloud-staff-link','↗ Открыть страницу сотрудников');
@@ -87,8 +87,10 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false})
   publishState.textContent=label;
   publishState.dataset.pending=pending?'yes':'no';
  };
+ const glassLink=state=>root.dispatchEvent?.(new CustomEvent('farukh-print-glass-cloud',{detail:{state}}));
  const lock=on=>{busy=on;for(const item of actions.querySelectorAll('button'))item.disabled=on};
  const askForLogin=()=>{
+   glassLink('login');
    loginRequired=true;fetched=false;auto=false;loginForm.hidden=false;codeBox.hidden=true;
    if(standaloneOwner){box.querySelector('a[href="/farukh-print/owner/"]').hidden=false;tell('Сессия закончилась. Войди в кабинет владельца снова.',true);updateState();return;}
    tell('Требуется вход владельца для выдачи кодов и управления базой. FARUKH AI может открываться без пароля, но здесь нужна отдельная авторизация.',true);
@@ -106,10 +108,10 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false})
    enabled=!!info.enabled;
    if(!enabled){
     tell(info.permanent?'Нужно настроить защищённый вход владельца FARUKH AI.':'Облачная синхронизация пока недоступна: требуется постоянное хранилище Яндекс Диска.',true);
-    updateState();return;
+    glassLink('offline');updateState();return;
    }
    await refreshRemote();
-  }catch(e){tell('Не удалось проверить облако: '+e.message,true)}
+  }catch(e){glassLink('offline');tell('Не удалось проверить облако: '+e.message,true)}
  }
  async function refreshRemote(){
   if(!enabled)return;
@@ -131,7 +133,7 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false})
     if(same&&!standaloneOwner)remember(rev,local,remoteProducts);
     mark(same||auto?'Каталог синхронизирован · версия '+rev:'Есть неопубликованные отличия · версия '+rev,!auto);
     tell('Облако: '+remoteProducts.length+' позиций · версия '+rev+'. Локально: '+local.length+'. '+(standaloneOwner?(same?'Каталоги совпадают. Публикация изменений только по кнопке.':'Каталоги отличаются. Сверь их до ручной публикации.'):auto?'Каталоги совпадают, последующие изменения будут публиковаться автоматически.':'Каталоги отличаются. Выбери «Опубликовать» или «Загрузить».'),false);
-    await loadDevices();
+    await loadDevices();glassLink('ready');
     // Resume changes saved offline or just before a page reload, but ONLY
     // when the owner-approved remote revision is still unchanged.
     if(auto&&!same){
@@ -139,7 +141,7 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false})
       setTimeout(()=>{queue=queue.then(()=>publish(true)).catch(e=>tell('Автосинхронизация: '+e.message,true))},0);
     }
     if(typeof window.dispatchEvent==='function')window.dispatchEvent(new Event('farukh-print-owner-authenticated'));
-  }catch(e){fetched=false;auto=false;mark('Облако: недоступно',true);if(e.status===401)askForLogin();else tell('Облачный каталог не загружен: '+e.message,true)}
+  }catch(e){fetched=false;auto=false;glassLink('offline');mark('Облако: недоступно',true);if(e.status===401)askForLogin();else tell('Облачный каталог не загружен: '+e.message,true)}
   finally{lock(false);updateState()}
  }
  async function publish(autoMode=false){
@@ -206,7 +208,11 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false})
       try{await api('/admin/devices/'+encodeURIComponent(d.id),{method:'DELETE',body:'{}'});await loadDevices();tell('Доступ к облачной синхронизации отключён: '+d.name)}
       catch(e){if(e.status===401)askForLogin();else tell('Не удалось отключить устройство: '+e.message,true)}
     },'pcloud-revoke');
-    row.append(info,revoke);devices.append(row);
+    const lastSeen=new Date(d.lastSeenAt).getTime();
+    const age=Date.now()-lastSeen;
+    const signal=el('span','pg-device-status',Number.isFinite(lastSeen)?(age>=0&&age<300000?'Недавняя связь':'Давно не было связи'):'Связь не проверена');
+    signal.dataset.recent=String(Number.isFinite(lastSeen)&&age>=0&&age<300000);
+    info.append(signal);row.append(info,revoke);devices.append(row);
   }
  }
  loginForm.addEventListener('submit',async event=>{
