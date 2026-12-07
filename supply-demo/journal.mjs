@@ -1,22 +1,27 @@
-import {looksWarehouseShot,scanWarehouseShot} from './scan-screenshot.mjs?v=2';
+import {looksWarehouseShot,scanWarehouseShot} from './scan-screenshot.mjs?v=3';
 import {clean,key,number,units,money,fmt,localDate,dateLabel,invoiceKey,emptyRow,rowData,validate,parseScan,purchases,windowFrom} from './journal-core.mjs?v=6';
 import {parseInvoiceOcr, previewCandidate, wipeGrid, deskew, isEastWest} from './scan-table.mjs?v=6';
-import {looksLikeUpd, scanShanhai} from './scan-upd.mjs?v=6';
 import {packUnits,packaged,inferPack} from './pack-units.mjs?v=3';
-import {isVirgo,scanVirgo,standardSeller} from './scan-virgo.mjs?v=3';
-import {layoutNotice,layoutType,scanMoreLayouts} from './scan-grid-new.mjs?v=2';
 import {readImport} from './scan-import.mjs?v=1';
-import {scanAlidiPages} from './scan-alidi.mjs?v=1';
-import {scanShanghaiV2} from './scan-shanghai-v2.mjs?v=1';
-import {scanMarr} from './scan-marr.mjs?v=1';
 import {startOcr} from './ocr-runtime.mjs?v=2';
-import {scanFlexPage,scanMarrFlexPages,balanceFlex,scanAlidiContinuation} from './scan-flex-grid.mjs?v=5';
-import {scanStandardV2} from './scan-standard-v2.mjs?v=1';
 import {productGraph,validLinks,priceOverview} from './product-match.mjs?v=2';
 import {renderPriceDashboard} from './price-dashboard.mjs?v=4';
 import {mountSupplierCompare} from './supplier-compare.mjs?v=1';
 import {summarizeSpend,priceAnalytics} from './supply-analytics.mjs?v=1';
 const productCompareView=mountSupplierCompare();
+let paperModules;
+function paperReaders(){
+ return paperModules??=Promise.all([
+  import('./scan-upd.mjs?v=6'),
+  import('./scan-virgo.mjs?v=3'),
+  import('./scan-grid-new.mjs?v=2'),
+  import('./scan-alidi.mjs?v=1'),
+  import('./scan-shanghai-v2.mjs?v=1'),
+  import('./scan-marr.mjs?v=1'),
+  import('./scan-flex-grid.mjs?v=5'),
+  import('./scan-standard-v2.mjs?v=1'),
+ ]).catch(error=>{paperModules=null;throw error;});
+}
 const $=id=>document.getElementById(id);
 const elem=(tag,text='',cls='')=>{const x=document.createElement(tag);x.textContent=text;x.className=cls;return x;};
 const byIdb=(req)=>new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
@@ -511,7 +516,7 @@ function library(){
 function discardSpare(){
  clearTimeout(spareTimer);spareTimer=null;
  const old=spareScan;spareScan=null;
- if(old)old.promise.then(w=>w?.terminate().catch(()=>{}));
+ if(old)old.promise.then(w=>w?.terminate().catch(()=>{}),()=>{});
 }
 function holdScanner(entry){
  discardSpare();spareScan=entry;spareTimer=setTimeout(discardSpare,60000);
@@ -519,7 +524,8 @@ function holdScanner(entry){
 function prepareScanner(){
  if(scanning||spareScan)return;
  const entry={update:()=>{}};
- entry.promise=library().then(T=>startOcr(T,{update:m=>entry.update(m)})).catch(()=>null);
+ entry.promise=library().then(T=>startOcr(T,{update:m=>entry.update(m)}));
+ entry.promise.catch(()=>{});
  holdScanner(entry);
 }
 async function scanner(T,options){
@@ -651,7 +657,7 @@ $('readPhoto').onclick=async()=>{
   stage='photo';
   const snapshot=[];
   for(const photo of originals){snapshot.push(await workingPhoto(photo));if(!current())return;}
-  const source=snapshot[0],image=await ocrImage(source);
+  const source=snapshot[0];
   if(!current())return;
   stage='setup';
   rawWorker=await scanner(T,{current,update:m=>{if(current())$('scanStatus').textContent=m;}});
@@ -672,7 +678,7 @@ $('readPhoto').onclick=async()=>{
   const tryScreenshot=async text=>{
    if(snapshot.length!==1||!looksWarehouseShot(text)||!current())return false;
    $('scanStatus').textContent='Читаю колонки со скрина…';
-   const shot=await scanWarehouseShot(worker,source,{head:text,current});
+   const shot=await scanWarehouseShot(worker,source,{head:text,current,update:message=>{if(current())$('scanStatus').textContent=message;}});
    if(!current())return true;
    if(!shot)return false;
    $('scanKind').hidden=false;$('scanKind').textContent='Формат: скрин складской накладной';
@@ -686,6 +692,18 @@ $('readPhoto').onclick=async()=>{
   };
   if(await tryScreenshot(shortHead))return;
   if(!current())return;
+  const [
+   {looksLikeUpd, scanShanhai},
+   {isVirgo,scanVirgo,standardSeller},
+   {layoutNotice,layoutType,scanMoreLayouts},
+   {scanAlidiPages},
+   {scanShanghaiV2},
+   {scanMarr},
+   {scanFlexPage,scanMarrFlexPages,balanceFlex,scanAlidiContinuation},
+   {scanStandardV2}
+  ]=await paperReaders();
+  if(!current())return;
+  const image=await ocrImage(source);
   let head=shortHead,main=null;
   const full=async()=>{
    if(!main){
