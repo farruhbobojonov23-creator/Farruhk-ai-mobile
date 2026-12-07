@@ -8,8 +8,8 @@ import {readImport} from './scan-import.mjs?v=1';
 import {scanAlidiPages} from './scan-alidi.mjs?v=1';
 import {scanShanghaiV2} from './scan-shanghai-v2.mjs?v=1';
 import {scanMarr} from './scan-marr.mjs?v=1';
-import {startOcr} from './ocr-runtime.mjs?v=1';
-import {scanFlexPage,scanMarrFlexPages,balanceFlex,scanAlidiContinuation} from './scan-flex-grid.mjs?v=2';
+import {startOcr} from './ocr-runtime.mjs?v=2';
+import {scanFlexPage,scanMarrFlexPages,balanceFlex,scanAlidiContinuation} from './scan-flex-grid.mjs?v=3';
 import {scanStandardV2} from './scan-standard-v2.mjs?v=1';
 import {productGraph,validLinks,priceOverview} from './product-match.mjs?v=2';
 import {renderPriceDashboard} from './price-dashboard.mjs?v=4';
@@ -458,7 +458,7 @@ for(const id of ['camera','file'])$(id).addEventListener('change',e=>{
  let duplicates=0,invalid=0,limited=0;const accepted=[];
  let bytes=photos.reduce((n,p)=>n+p.size,0);
  for(const f of incoming){
-  if((!/^image\/(?:jpeg|png|webp)$/i.test(f.type)&&!(!f.type&&/\.(?:jpe?g|png|webp)$/i.test(f.name)))||!f.size||f.size>18*1024*1024){invalid++;continue;}
+  if((!/^image\/(?:jpeg|png|webp)$/i.test(f.type)&&!(/^(?:application\/octet-stream)?$/i.test(f.type)&&/\.(?:jpe?g|png|webp)$/i.test(f.name)))||!f.size||f.size>18*1024*1024){invalid++;continue;}
   if([...photos,...accepted].some(p=>p.name===f.name&&p.size===f.size&&p.lastModified===f.lastModified)){duplicates++;continue;}
   if(photos.length+accepted.length>=8||bytes+f.size>60*1024*1024){limited++;continue;}
   bytes+=f.size;accepted.push(f);
@@ -479,6 +479,23 @@ function library(){
   s.onerror=()=>reject(new Error('OCR unavailable'));document.head.append(s);
  }).catch(e=>{ocrLib=null;throw e;});
  return ocrLib;
+}
+// Camera originals stay in the receipt. Only OCR uses a bounded image so
+// high-resolution phones don't allocate a full-size canvas for every parser.
+async function workingPhoto(file){
+ const img=await createImageBitmap(file);
+ try{
+  const longest=Math.max(img.width,img.height),limit=2200;
+  if(longest<=limit)return file;
+  const ratio=limit/longest,c=elem('canvas');
+  c.width=Math.max(1,Math.round(img.width*ratio));c.height=Math.max(1,Math.round(img.height*ratio));
+  const g=c.getContext('2d',{alpha:false});
+  g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';
+  g.drawImage(img,0,0,c.width,c.height);
+  const copy=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.92));
+  if(!copy)throw Error('OCR photo resize failed');
+  return copy;
+ }finally{img.close();}
 }
 async function ocrImage(file,portion=1,enhance=false){
  const img=await createImageBitmap(file);
@@ -552,9 +569,9 @@ function renderScan(got){
   const added=incoming.filter(r=>!seen.has(JSON.stringify([key(r.name),number(r.qty),number(r.sum)]))).map(r=>({
    ...r,scanOrigin:true,review:!(reconciled&&r.verified===true)
   }));
-  rows=[...manual,...added];triage=true;hideReliable=true;redrawRows();
-  const reviewCount=added.filter(r=>r.review).length;
-  const summary='Найдено строк: '+incoming.length+'. '+(reconciled?'Итог сошёлся. ':'Проверьте итог. ');
+  rows=[...manual,...added];triage=true;hideReliable=false;redrawRows();
+  const reviewCount=added.filter(needsReview).length;
+  const summary='Заполнено позиций: '+added.length+' из '+incoming.length+'. '+(reconciled?'Итог сошёлся. ':'Проверьте итог. ');
   $('scanStatus').textContent=(got.notice?got.notice+' ':'')+summary+(reviewCount?'Строк для сверки: '+reviewCount+'.':'Несверенных строк нет.');
   if(!headerReady())showStep('fields');
   else {showStep('rows');const next=rows.findIndex(needsReview);if(next>=0&&next===rows.findIndex(r=>!hiddenByReview(r))) {
@@ -568,13 +585,15 @@ function renderScan(got){
 $('readPhoto').onclick=async()=>{
  if(!photos.length||scanning)return;
  clearTimeout(autoScanTimer);queuedScan=false;pageProof=null;$('manualFromScan').hidden=true;
- const gen=generation,snapshot=photos.slice(),source=snapshot[0];let worker,timer,expired=false,stage='setup',readingHeader=true;scanning=true;$('readPhoto').disabled=true;reviewGuide();
+ const gen=generation,originals=photos.slice();let worker,timer,expired=false,stage='setup',readingHeader=true;scanning=true;$('readPhoto').disabled=true;reviewGuide();
  const current=()=>gen===generation&&$('editor').open&&!expired;
  $('scanStatus').textContent='Загружается распознавание. Фото не отправляется на сервер.';
  const run=async()=>{
   const T=await library();
   stage='photo';
-  const image=await ocrImage(source);
+  const snapshot=[];
+  for(const photo of originals){snapshot.push(await workingPhoto(photo));if(!current())return;}
+  const source=snapshot[0],image=await ocrImage(source);
   if(!current())return;
   stage='setup';
   worker=await startOcr(T,{current,update:m=>{if(current())$('scanStatus').textContent=m;},

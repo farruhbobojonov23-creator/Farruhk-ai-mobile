@@ -17,20 +17,27 @@ async function mirrorLanguages(){
   }));
  }finally{clearTimeout(timer);}
 }
-async function open(T,root,langs,logger){
+async function open(T,root,langs,logger,{local=false}={}){
  let alarm,abandoned=false,report,ready=false;
  const failure=new Promise((_,reject)=>{report=reject;});
- const pending=T.createWorker(langs,1,{corePath:root+'/tesseract.js-core@6.0.0',
+ const pending=T.createWorker(langs,1,{corePath:local?root:root+'/tesseract.js-core@6.0.0',
+  ...(local?{langPath:root}:{}),
   workerPath:new URL('./ocr/worker.min.js',import.meta.url).href,workerBlobURL:false,
   logger,errorHandler:error=>{if(!ready)report(Error(String(error||'OCR worker')));}});
  pending.then(w=>{if(abandoned)w.terminate().catch(()=>{});},()=>{});
  try{
-  const worker=await Promise.race([pending,failure,new Promise((_,reject)=>{alarm=setTimeout(()=>reject(Error('OCR module timed out')),20000);})]);
+  const worker=await Promise.race([pending,failure,new Promise((_,reject)=>{alarm=setTimeout(()=>reject(Error('OCR module timed out')),local?50000:18000);})]);
   ready=true;return worker;
  }catch(e){abandoned=true;throw e;}finally{clearTimeout(alarm);}
 }
 export async function startOcr(T,{current=()=>true,update=()=>{},logger=()=>{}}={}){
- try{return await open(T,PRIMARY,['rus','eng'],logger);}catch(e){
+ const langs=['rus','eng'];
+ const local=new URL('./ocr/engine-v6',import.meta.url).href;
+ try{return await open(T,local,langs,logger,{local:true});}catch(e){
+  if(!current())throw e;
+  update('Пробую загрузить резервный модуль распознавания…');
+ }
+ try{return await open(T,PRIMARY,langs,logger);}catch(e){
   if(!current())throw e;
   update('Основной модуль не ответил. Пробую запасной источник…');
   return open(T,MIRROR,await mirrorLanguages(),logger);

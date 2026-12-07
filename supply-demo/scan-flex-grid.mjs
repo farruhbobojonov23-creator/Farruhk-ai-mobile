@@ -95,7 +95,7 @@ function headers(text,type){
  }
  if(type==='standard'){
   const v=t.match(/(?:^|\s)[«"„]?((?:веста|вирго|чистякова))(?=$|[^а-яё])/iu);
-  const docs=t.match(/(?:сч[её]т.?фактура.{0,10}№|упд.{0,10}№|№)\s*(\d{3,10}).{0,18}?(\d{1,2})\s+([а-яё]+)\s+(20\d{2})/iu);
+  const docs=t.match(/(?:сч[её]т.?фактура.{0,10}№|упд.{0,10}№|№)\s*(\d{3,10}).{0,18}?(\d{1,2})\s+([а-яё]+)\s+(20\d{2})/iu)||t.match(/(?:^|\s)(\d{3,10})\s+(?:[оo][тtr]\s+)?(\d{1,2})\s+([а-яё]+)\s+(20\d{2})(?=\D|$)/iu);
   const months='января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split(' ');
   const m=docs?months.indexOf(docs[3].toLowerCase())+1:0;
   return {...(v?{vendor:/чистякова/iu.test(v[1])?'ИП Чистякова':v[1].toUpperCase()}:{}),...(m?{num:docs[1],date:iso(docs[2].padStart(2,'0'),String(m).padStart(2,'0'),docs[4])}:{})};
@@ -217,6 +217,11 @@ export async function scanFlexPage(worker,file,kind,{continuation=false,text='',
   const std=headers(seller+' '+source,'standard');
   Object.assign(base,std);
  }
+ if(kind==='standard'&&base.vendor&&(!base.num||!base.date)){
+  const region=await read(.195*w,.465*w,h*.035,h*.112,goodLines[start].a,11,'','stretch');
+  const fixed=headers(region,kind);
+  if(fixed.num&&fixed.date){base.num=fixed.num;base.date=fixed.date;}
+ }
  let lastShape=null,rows=[],expected=NaN,footer=false;
  const linesToRead=goodLines.slice(start,finish>=0?finish+1:undefined);
  for(const [i,a] of linesToRead.entries()){
@@ -273,6 +278,14 @@ export async function scanFlexPage(worker,file,kind,{continuation=false,text='',
   if(goodShape&&!lastShape)lastShape=shape;
   if(goodShape&&(kind==='shanhai'||kind==='marr'))lastShape=shape;
   const qtys=await vals(qs,qe,'qty',kind==='standard'?[[7,7],[7,6],[7,0],[7,3]]:kind==='marr'?[[7,3],[7,0],[8,1],[7,2]]:[[7,1],[7,0],[8,1],[8,2]]);
+  if(kind==='standard'){
+   const printed=[];
+   for(const tight of [6,7,0]){
+    const q=compact(await field(qs,qe,7,nd,tight)).replace(/\s+/gu,'');
+    if(/^\d{1,5}[.,]\d{3}$/u.test(q))printed.push(numerals(q,'qty'));
+   }
+   if(printed.length&&new Set(printed).size===1&&printed[0]>0)qtys.splice(0,qtys.length,printed[0]);
+  }
   const prices=await vals(ps,pe,'amount',kind==='standard'?[[7,6],[7,7],[7,5],[7,0]]:kind==='marr'?[[7,3],[7,1],[7,0]]:[[7,1],[7,2],[7,0]]);
   const sums=await vals(ss,se,'amount',kind==='standard'?[[7,6],[7,7],[7,5],[7,0],[7,3],[8,0]]:kind==='marr'?[[7,3],[7,1],[7,0],[8,2]]:[[7,1],[7,2],[7,0],[8,2]]);
   if(kind==='standard'){
@@ -300,6 +313,10 @@ export async function scanFlexPage(worker,file,kind,{continuation=false,text='',
   }
   let name=joinLines(await field(ns,ne,6)),u=unit((await field(us,ue,7,'',kind==='standard'?4:0))+' '+(kind!=='marr'?await field(us-1,us,7,nd,kind==='standard'?7:0,kind==='standard') :''));
   if(kind!=='shanhai'&&!alpha.test(name))name=joinLines(await field(ns,ne,11,'',0,true))||name;
+  if(!u&&kind==='standard'){
+   const code=compact(await read(X[us-1]+1,X[us]-1,a.y+1,Math.min(a.y+15*k,b.y-1),tilt,8,'0123456789','stretch')).replace(/\s/gu,'');
+   if(/^(?:166|112|778|796|990)$/.test(code))u=unit(code);
+  }
   if(!u&&kind!=='shanhai'){
    const cellWidth=X[ue]-X[us],center=X[us]+cellWidth/2;
    const baseline=B-Math.min(23*k,(B-T)*.48);
