@@ -136,6 +136,21 @@ export async function openCompanyPilot({store,ownerProof,clock=()=>Date.now()}){
    const c=findCompany(state,slug);if(!c)throw deny();
    return state.users.filter(u=>u.companyId===c.id&&u.role==='manager').map(safeUser);
   },
+  projectTeam(t,slug){
+   asOwner(state,t);
+   const company=findCompany(state,slug);if(!company)throw deny();
+   const active=allowed(company,now());
+   const members=state.users.filter(u=>u.companyId===company.id&&u.role==='manager');
+   const cooks=state.users.filter(u=>u.companyId===company.id&&u.role==='cook'&&!u.archivedAt);
+   const accountState=u=>u.enabled!==true?'off':!active?'blocked':u.mustChangePassword?'pending':'active';
+   const count=rows=>({total:rows.length,connected:rows.filter(u=>accountState(u)==='active').length});
+   return {
+    project:{id:'farukh-print',name:'Farukh Print',active,enabled:company.enabled,through:company.through,
+     managers:count(members.filter(u=>!u.archivedAt)),cooks:count(cooks)},
+    members:members.map(safeUser),
+    cooks:cooks.map(u=>({name:u.name,point:u.point,state:accountState(u)}))
+   };
+  },
   editManager(t,slug,{id,name,login}){
    return write(s=>{
     const u=managedAccount(s,t,slug,id);

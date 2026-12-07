@@ -36,12 +36,21 @@ test('Company pilot stays opt-in, uses separate durable keys and checks a cook b
  assert.deepEqual(dirty,[]);
  await req(owner,'/enter-owner',{},403,'https://other.invalid');
  await req(owner,'/enter-owner',{});
+ const projectTeam=()=>req(owner,route('project-team'));
+ assert.deepEqual((await projectTeam()).project,{
+  id:'farukh-print',name:'Farukh Print',active:true,enabled:true,through:null,
+  managers:{total:0,connected:0},cooks:{total:0,connected:0}
+ });
+ await req(anon,route('project-team'),undefined,403);
+ await req(owner,'/companies/another-delivery/project-team',undefined,404);
  assert.equal((await req(owner,'/companies')).companies[0].slug,'test-dostavka');
  await req(owner,'/companies',{slug:'another-company'},404);
  await req(owner,route('access'),{enabled:true,through:'2026-12-07'});
  const creds={login:'manager',name:'Тестовый управляющий',password:'only-a-test-passphrase'};
  const managerRecord=(await req(owner,route('create-manager'),creds)).user;
  assert.equal(managerRecord.mustChangePassword,true);
+ assert.deepEqual((await projectTeam()).project.managers,{total:1,connected:0});
+ assert.equal((await projectTeam()).project.through,'2026-12-07');
  assert.equal((await req(owner,route('managers'))).members[0].login,'manager');
  await req(owner,route('create-manager'),creds,409);
  await req(anon,'/redeem',{scope:'test-dostavka'},410);
@@ -53,15 +62,22 @@ test('Company pilot stays opt-in, uses separate durable keys and checks a cook b
  await req(manager,'/change-password',{password:creds.password},400);
  const preChange={cookie:manager.cookie};
  await req(manager,'/change-password',{password:'permanent-manager-fixture'});
+ assert.deepEqual((await projectTeam()).project.managers,{total:1,connected:1});
+ await req(manager,route('project-team'),undefined,403);
  await req(preChange,'/session?scope=test-dostavka',undefined,403);
  assert.equal((await req(manager,'/session?scope=test-dostavka')).user.mustChangePassword,false);
  await req(anon,'/login',{login:creds.login,password:creds.password},401);
  await req(manager,route('create-manager'),{...creds,login:'another-manager'},403);
  const cookRecord=(await req(manager,route('create-cook'),{...creds,login:'cook',point:'Тестовая кухня'})).user;
  assert.equal(cookRecord.role,'cook');
+ assert.deepEqual((await projectTeam()).cooks,[{name:creds.name,point:'Тестовая кухня',state:'pending'}]);
+ assert.deepEqual((await projectTeam()).project.cooks,{total:1,connected:0});
  await req(cook,'/login',{login:'cook',password:creds.password});
  await req(cook,route('labels'),undefined,403);
  await req(cook,'/change-password',{password:'permanent-cook-fixture'});
+ assert.deepEqual((await projectTeam()).project.cooks,{total:1,connected:1});
+ assert.deepEqual((await projectTeam()).cooks,[{name:creds.name,point:'Тестовая кухня',state:'active'}]);
+ await req(cook,route('project-team'),undefined,403);
  await req(manager,route('reset-cook'),{id:managerRecord.id,password:'cannot-reset-owner'},404);
  await req(cook,route('access'),{enabled:true,through:null},403);
  await req(cook,'/companies/unknown-delivery/labels',undefined,404);
@@ -77,9 +93,17 @@ test('Company pilot stays opt-in, uses separate durable keys and checks a cook b
  const proof=await req(cook,route('test-print'),job);
  assert.deepEqual(proof,{sample:true,label:{format:'30x20',name:'Образец'},company:'Тестовая доставка',point:'Тестовая кухня'});
  const old=now;now=Date.parse('2026-12-07T21:00:00Z');
+ const expired=await projectTeam();
+ assert.equal(expired.project.enabled,true);
+ assert.equal(expired.project.active,false);
+ assert.deepEqual(expired.project.managers,{total:1,connected:0});
+ assert.deepEqual(expired.project.cooks,{total:1,connected:0});
+ assert.equal(expired.cooks[0].state,'blocked');
  await req(cook,route('test-print'),job,403);
  now=old;
  await req(owner,route('access'),{enabled:false,through:null});
+ assert.equal((await projectTeam()).project.active,false);
+ assert.equal((await projectTeam()).project.enabled,false);
  await req(cook,route('test-print'),job,403);
  assert(dirty.length>=5);
  await req(owner,route('access'),{enabled:true,through:null});
@@ -87,6 +111,8 @@ test('Company pilot stays opt-in, uses separate durable keys and checks a cook b
  await req(manager,'/login',{login:'manager',password:'permanent-manager-fixture'});
  await req(manager,route('reset-cook'),{id:cookRecord.id,password:'permanent-cook-fixture'},400);
  await req(manager,route('reset-cook'),{id:cookRecord.id,password:'reset-new-temp-fixture'});
+ assert.equal((await projectTeam()).project.cooks.connected,0);
+ assert.equal((await projectTeam()).cooks[0].state,'pending');
  await req(anon,route('labels'),undefined,403);
  await req(anon,'/login',{login:'cook',password:'permanent-cook-fixture'},401);
  const issued=await req(anon,'/login',{login:'cook',password:'reset-new-temp-fixture'});

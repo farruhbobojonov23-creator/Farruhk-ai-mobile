@@ -3,6 +3,7 @@ const q=id=>document.getElementById(id);
 const app=q('pilot-app'),entry=q('pilot-entry'),control=q('print-control'),view=q('print-control-root'),home=q('home'),catalog=q('catalog');
 const status=q('status'),paper=q('paper'),logout=q('logout'),nav=q('print-mobile-nav'),dialog=q('pilot-preview');
 let scope=null,session=null,revision=0,generation=0,busy=false,managerTab='catalog',cookTab='home';
+const openTeams=new Set();
 const API='/api/farukh-print-companies';
 const TEST_SCOPE='test-dostavka';
 const savedScope='farukh-print:company-pilot-scope:v1';
@@ -130,7 +131,7 @@ function rotateForm(){
    })));
 }
 function reset(){
- session=null;generation++;logout.hidden=true;closePaper();entry.hidden=false;
+ session=null;generation++;openTeams.clear();logout.hidden=true;closePaper();entry.hidden=false;
  try{sessionStorage.removeItem(savedScope)}catch{}
  view.replaceChildren();home.replaceChildren();catalog.replaceChildren();switchScreen('home');picker();
 }
@@ -180,7 +181,7 @@ function accountCard(slug,role,m,canManage=true){
 async function managerState(slug,id,action,message){
  await api(where(slug,'state-manager'),{id,action});await render();note(message);
 }
-function managerCard(slug,m,canReset){
+function managerCard(slug,m,projectOpen){
  const edit=form([
   controls('Имя',field('name','text',m.name,{required:true,maxLength:65,autocomplete:'off'})),
   controls('Логин',field('login','text',m.login,{...userOptions,autocomplete:'off'})),
@@ -201,12 +202,12 @@ function managerCard(slug,m,canReset){
  const monogram=make('span',[...m.name.trim()][0]?.toLocaleUpperCase('ru')||'•','account-monogram');
  monogram.setAttribute('aria-hidden','true');
  const heading=append(make('div',null,'account-identity'),name,make('small','Логин: '+m.login));
- const chip=accountStatus(m);chip.classList.add('account-row-status');
+ const chip=m.enabled&&!projectOpen?stateChip('Проект закрыт','off'):accountStatus(m);chip.classList.add('account-row-status');
  const more=make('summary','⋯','account-more');
  more.setAttribute('aria-label','Действия: '+m.name);more.title='Действия с аккаунтом';
  const editor=detail('Изменить имя и логин',edit);
  const actions=append(make('div',null,'account-menu-body'),make('strong','Действия с аккаунтом'),editor);
- if(m.enabled&&canReset)actions.append(passwordReset(slug,'manager',m));
+ if(m.enabled&&projectOpen)actions.append(passwordReset(slug,'manager',m));
  actions.append(append(make('div',null,'account-actions'),change,archive));
  const menu=append(make('details',null,'account-menu'),more,actions);
  menu.addEventListener('toggle',()=>{
@@ -228,37 +229,58 @@ function managerArchive(slug,rows){
  }
  return card('Архив',detail(title,list));
 }
+function projectStats(label,count){
+ const metric=make('strong',count.connected+' из '+count.total);
+ return append(make('div',null,'project-stat'),make('span',label),metric);
+}
+function projectCooks(cooks){
+ const states={active:['Подключён','active'],pending:['Ожидает входа','pending'],off:['Отключён','off'],blocked:['Проект закрыт','off']};
+ const list=make('div',null,'project-cooks');
+ for(const cook of cooks){
+  const [label,color]=states[cook.state]||states.off;
+  const who=append(make('div',null,'account-archive-identity'),make('strong',cook.name),make('small',cook.point));
+  list.append(append(make('div',null,'account-archive-row'),who,stateChip(label,color)));
+ }
+ return cooks.length?list:make('p','Аккаунтов поваров пока нет.');
+}
 async function ownerView(){
  const {companies}=await api('/api/companies');
  const panel=make('section',null,'pilot-panel');
- view.replaceChildren(...ownerShell('КАБИНЕТ ВЛАДЕЛЬЦА','Компании','Доставки, сроки доступа и управляющие.','summary'),panel);
+ view.replaceChildren(...ownerShell('КАБИНЕТ ВЛАДЕЛЬЦА','Компании','Проекты, сроки доступа и команды.','summary'),panel);
  for(const c of companies){
-  const on=c.active===true;const {members}=await api(where(c.slug,'managers'));
+  const {project,members,cooks}=await api(where(c.slug,'project-team'));
+  const on=project.active===true;
   const gate=form([
-   controls('Доступ включён',field('enabled','checkbox',c.enabled)),
-   controls('Доступ до (включительно, МСК)',field('through','date',c.through||'')),
+   controls('Доступ включён',field('enabled','checkbox',project.enabled)),
+   controls('Доступ до (включительно, МСК)',field('through','date',project.through||'')),
    make('p','Оставь дату пустой, если доступ бессрочный.','form-hint')
   ],'Сохранить доступ',async d=>{
    await api(where(c.slug,'access'),{enabled:d.enabled==='on',through:d.through||null});await render();note('Срок и статус сохранены.');
   });
-  const manager=on?detail('+ Добавить управляющего',accountForm(c.slug,'manager')):make('p','Для создания аккаунта открой доступ доставке.');
-  const accessText=on?'Доступ открыт':c.enabled?'Срок истёк':'Доступ закрыт';
-  const date=c.through?.split('-').reverse().join('.');
+  const manager=on?detail('+ Добавить управляющего',accountForm(c.slug,'manager')):make('p','Для создания аккаунта открой доступ проекту.');
+  const accessText=on?'Доступ открыт':project.enabled?'Срок истёк':'Доступ закрыт';
+  const date=project.through?.split('-').reverse().join('.');
+  const until=date?'До '+date+' включительно (МСК)':on?'Без ограничения по дате':'Дата окончания не задана';
   const current=members.filter(v=>!v.archivedAt);
-  const plural=new Intl.PluralRules('ru');
-  const count=(n,words)=>n+' '+(words[plural.select(n)]||words.many);
-  const companySummary=append(make('div',null,'company-compact-head'),make('h2',c.name),stateChip(accessText,on?'active':'off'));
-  const companyDetails=append(make('div',null,'company-access-body'),make('p',date?'Доступ до '+date+' включительно (МСК)':'Без ограничения по дате'),
-   make('p','Точки: '+c.points.join(', ')),gate);
-  panel.append(append(make('section',null,'pilot-card pg-backup-card company-compact'),companySummary,
-   make('p',count(c.points.length,{one:'точка',few:'точки',many:'точек'})+' · '+count(current.length,{one:'управляющий',many:'управляющих'})),
-   detail('Условия доступа',companyDetails)));
-  panel.append(make('h2','Управляющие','company-team-title'));
-  for(const m of current)panel.append(managerCard(c.slug,m,on));
-  if(!current.length)panel.append(make('p','Пока нет управляющих.','company-empty'));
-  panel.append(append(make('section',null,'pilot-card pg-backup-card company-add'),manager));
   const archived=members.filter(v=>v.archivedAt);
-  if(archived.length)panel.append(managerArchive(c.slug,archived));
+  const companyCard=card(c.name,make('p','Точки: '+c.points.join(', ')),make('p','Доступ по проектам','project-kicker'));
+  const header=append(make('div',null,'company-compact-head'),make('h3',project.name),stateChip(accessText,on?'active':project.enabled?'pending':'off'));
+  const team=make('div',null,'project-team');
+  team.append(make('p','Подключены те, кто завершил настройку пароля и сейчас имеет доступ. Это не статус онлайн.'));
+  team.append(make('h3','Управляющие','company-team-title'));
+  for(const m of current)team.append(managerCard(c.slug,m,on));
+  if(!current.length)team.append(make('p','Пока нет управляющих.','company-empty'));
+  team.append(append(make('section',null,'pilot-card pg-backup-card company-add'),manager));
+  if(archived.length)team.append(managerArchive(c.slug,archived));
+  team.append(make('h3','Повара','company-team-title'),projectCooks(cooks));
+  const conditions=detail('Изменить срок и доступ',gate);
+  const teamPanel=detail('Команда',team);
+  teamPanel.open=openTeams.has(c.slug);
+  teamPanel.addEventListener('toggle',()=>{if(teamPanel.isConnected){if(teamPanel.open)openTeams.add(c.slug);else openTeams.delete(c.slug);}});
+  const module=append(make('section',null,'company-project'),header,make('p',until,'project-until'),
+   append(make('div',null,'project-stats'),projectStats('Управляющие',project.managers),projectStats('Повара',project.cooks)),
+   conditions,teamPanel);
+  companyCard.append(module);panel.append(companyCard);
  }
  view.append(controlDock([['companies','Компании','summary',render]],'companies'));
 }
