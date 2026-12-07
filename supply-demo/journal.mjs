@@ -1,3 +1,4 @@
+import {looksWarehouseShot,scanWarehouseShot} from './scan-screenshot.mjs?v=1';
 import {clean,key,number,units,money,fmt,localDate,dateLabel,invoiceKey,emptyRow,rowData,validate,parseScan,purchases,windowFrom} from './journal-core.mjs?v=6';
 import {parseInvoiceOcr, previewCandidate, wipeGrid, deskew, isEastWest} from './scan-table.mjs?v=6';
 import {looksLikeUpd, scanShanhai} from './scan-upd.mjs?v=6';
@@ -149,12 +150,13 @@ function paintJournal(){
   const details=elem('details','','card bill'),summary=elem('summary','','details-head');
   const wrap=elem('span');wrap.append(elem('strong',d.vendor),elem('p',dateLabel(d.date)+' · № '+d.num,'sub'));summary.append(wrap,elem('b',money(summaryTotal(d))));
   const list=elem('ul');
-  for(const r of d.rows.map(rowData)){
+  for(const raw of d.rows){
+   const r=rowData(raw);
    const li=elem('li'),left=elem('span',r.name);left.append(elem('small',qtyLabel(r)));
    if(r.pack)left.append(elem('small','Всего '+fmt(r.converted)+' '+r.base));
-   const right=elem('span',money(r.sum));right.append(elem('small',unitRate(r)));if(r.pack)right.append(elem('small',money(r.invoicePrice)+'/уп.'));li.append(left,right);list.append(li);
+   const right=elem('span',money(r.sum));right.append(elem('small',unitRate(r)));if(number(raw.printedPrice)>0&&Math.abs(number(raw.printedPrice)-r.invoicePrice)>.005)right.append(elem('small','На скрине: '+money(number(raw.printedPrice))));if(r.pack)right.append(elem('small',money(r.invoicePrice)+'/уп.'));li.append(left,right);list.append(li);
   }
-  details.append(summary,list);
+  details.append(summary);if(d.note)details.append(elem('p','Примечание: '+d.note,'sub'));details.append(list);
   if(d.hash){const b=button(d.pageCount>1?'Фото накладной · '+d.pageCount+' стр.':'Фото накладной',()=>viewPhoto(d.id,details,b));details.append(b);}
   parent.append(details);
  }
@@ -378,6 +380,7 @@ function redrawRows(){
   const info=elem('p','','pack-result');x.append(cells,setup,note,info);
   const unitWarning=elem('p','Единица в накладной не прочиталась. Выберите её с фото.','warn sub');
   if(r.unitNeedsReview)x.append(unitWarning);
+  if(number(r.printedPrice)>0)x.append(elem('p','Цена за единицу на скрине: '+money(number(r.printedPrice)),'sub'));
   if(r.nameNeedsReview)x.append(elem('p','Название не удалось прочитать уверенно. Сверьте и впишите его с фото.','warn sub'));
   if(r.qtyDerived)x.append(elem('p','Количество рассчитано по цене и сумме. Сверьте его с документом.','sub'));
   if(r.ttnGross)x.append(elem('p','Вес брутто в накладной: '+fmt(r.ttnGross)+' кг. В цену за единицу он не входит.','sub'));
@@ -431,7 +434,7 @@ $('checkImported').onclick=()=>{
 function reset(){
  rowOpen=new WeakMap();
  $('checkImported').hidden=true;hideReliable=false;triage=false;batchEligible=false;
- ++generation;clearPhoto();rows=[emptyRow()];$('invoice').reset();$('camera').value=$('file').value='';
+ ++generation;clearPhoto();rows=[emptyRow()];$('invoice').reset();$('invoiceNoteWrap').hidden=true;$('camera').value=$('file').value='';
  $('date').value=localDate();$('figure').hidden=true;$('ocrDetails').hidden=true;$('readPhoto').hidden=true;$('scanKind').hidden=true;$('manualFromScan').hidden=true;$('scanCandidates').hidden=true;$('scanCandidates').replaceChildren();
  $('scanStatus').textContent='Фото обрабатывается на устройстве. Сверяйте распознанные строки.';state('');redrawRows();
 }
@@ -575,7 +578,8 @@ function candidateButtons(found){
  }
 }
 function applyScanHeader(got){
- for(const k of ['vendor','num','date','expected']){
+ if(got.note){got={...got,invoiceNote:got.note};$('invoiceNoteWrap').hidden=false;}
+ for(const k of ['vendor','num','date','expected','invoiceNote']){
   const previous=lastScanHeader[k];
   if(got[k]&&(!$(k).value||$(k).value===previous||k==='date'&&$(k).value===localDate())){
    $(k).value=got[k];lastScanHeader[k]=$(k).value;
@@ -643,6 +647,17 @@ $('readPhoto').onclick=async()=>{
   const headMode={tessedit_pageseg_mode:11,tessedit_char_whitelist:'',preserve_interword_spaces:'1'};
   await worker.setParameters(headMode);
   const shortHead=(await rec(rawHead)).text;
+  const tryScreenshot=async text=>{
+   if(snapshot.length!==1||!looksWarehouseShot(text)||!current())return false;
+   $('scanStatus').textContent='Читаю колонки со скрина…';
+   const shot=await scanWarehouseShot(worker,source,{head:text,current});
+   if(!current())return true;
+   if(!shot)return false;
+   $('scanKind').hidden=false;$('scanKind').textContent='Формат: скрин складской накладной';
+   pagesUnverified=shot.incomplete===true;
+   renderScan(shot);return true;
+  };
+  if(await tryScreenshot(shortHead))return;
   if(!current())return;
   let head=shortHead,main=null;
   const full=async()=>{
@@ -662,7 +677,7 @@ $('readPhoto').onclick=async()=>{
    return {guessed,isAlidi,isMarr,isShanghai};
   };
   let type=identify(head);
-  if(!type.guessed&&!type.isAlidi&&!type.isMarr&&!type.isShanghai){await full();type=identify(head);}
+  if(!type.guessed&&!type.isAlidi&&!type.isMarr&&!type.isShanghai){await full();if(!looksWarehouseShot(shortHead)&&await tryScreenshot(head))return;type=identify(head);}
   if(!current())return;
   const {guessed,isAlidi,isMarr,isShanghai}=type;
   $('scanStatus').textContent='Сверяю строки и суммы по колонкам…';
@@ -860,7 +875,7 @@ $('invoice').onsubmit=async(e)=>{
  if(scanning){state('Дождитесь окончания распознавания.');return;}
  if(pagesUnverified){state('Пока нельзя сохранить. Проверьте сообщение рядом с фото и добавьте недостающие листы, если они есть.');showStep('photo');return;}
  if(!$('pairConfirmation').hidden&&!$('confirmPages').checked){state('Подтвердите, что итоговый лист относится к этой накладной.');editorScroll($('pairConfirmation'));return;}
- const d={vendor:clean($('vendor').value),num:clean($('num').value),date:$('date').value,expected:clean($('expected').value),rows:rows.map(r=>({...r,name:clean(r.name)})),created:Date.now()};
+ const d={vendor:clean($('vendor').value),num:clean($('num').value),date:$('date').value,expected:clean($('expected').value),...(clean($('invoiceNote').value)?{note:clean($('invoiceNote').value)}:{}),rows:rows.map(r=>({...r,name:clean(r.name)})),created:Date.now()};
  const invalid=validate(d);if(invalid){
   state(invalid);
   const missing=fieldIds.find(i=>!clean($(i).value));
