@@ -77,7 +77,7 @@ if (typeof window.structuredClone !== 'function') {
   }
 })();
 </script>
-<link rel="stylesheet" href="/farukh-print/print-crystal.css?v=6">
+<link rel="stylesheet" href="/farukh-print/print-crystal.css?v=7">
 <script src="/farukh-print/print-copper.js?v=4" defer></script>
 <link rel="stylesheet" href="/farukh-print/crystal/art.css?v=2" media="screen"></head>
 <body class="fp-copper">
@@ -95,12 +95,17 @@ if (typeof window.structuredClone !== 'function') {
     <p id="home-worker-info">Выбери тип продукции и открой нужную этикетку.</p>
     <div class="home-location" id="home-location" hidden><span>⌁</span><strong id="home-point-name"></strong></div>
   </section>
-  <div class="copper-cinema" data-copper-cinema aria-hidden="true">
-    <div class="copper-print-image"></div><div class="copper-light"></div>
-  </div>
-  <div class="copper-health" id="fp-health-home" data-state="unknown">
-    <span class="fp-health-icon" aria-hidden="true">?</span><div role="status"><strong class="fp-health-title">Проверка статуса</strong><small class="fp-health-detail">Уточняю доступ к печати.</small></div>
-    <button id="copper-check-printer" type="button" disabled hidden>Проверить</button>
+  <div class="fp-home-printer-stage">
+    <div class="copper-cinema" data-copper-cinema aria-hidden="true">
+      <div class="copper-print-image"></div><div class="copper-light"></div>
+    </div>
+    <details class="copper-health fp-home-printer-status" id="fp-health-home" data-state="unknown">
+      <summary><span class="fp-printer-dot" aria-hidden="true"></span><span class="fp-printer-label">Принтер</span><strong class="fp-health-title" role="status">Bluetooth не проверен</strong><span class="fp-printer-chevron" aria-hidden="true">›</span></summary>
+      <div class="fp-printer-details">
+        <p class="fp-health-detail">Уточняю доступ к печати.</p>
+        <button id="copper-check-printer" type="button" disabled hidden>Проверить Bluetooth</button>
+      </div>
+    </details>
   </div>
   <div class="copper-cat-title"><strong>Категории</strong><span>3 РАЗДЕЛА</span></div>
   <div class="choice-grid" aria-label="Форматы этикеток">
@@ -241,10 +246,10 @@ if (typeof window.structuredClone !== 'function') {
 </section>
 </main>
 <nav id="print-mobile-nav" class="print-mobile-nav" aria-label="Быстрые разделы">
-<button id="print-nav-home" type="button" aria-current="page"><span aria-hidden="true" data-crystal-art="summary"></span>Главная</button>
-<button id="print-nav-prep" type="button" aria-label="Полуфабрикаты"><span aria-hidden="true" data-crystal-art="catalog"></span>Заготовки</button>
-<button id="print-nav-ready" type="button"><span aria-hidden="true" data-crystal-art="staff"></span>Готовое</button>
-<button id="print-nav-custom" type="button" aria-label="Мои этикетки"><span aria-hidden="true" data-crystal-art="backup"></span>Макеты</button>
+<button id="print-nav-home" type="button" aria-current="page"><span aria-hidden="true" data-nav-art="home"></span>Главная</button>
+<button id="print-nav-prep" type="button" aria-label="Полуфабрикаты"><span aria-hidden="true" data-nav-art="prep"></span>Заготовки</button>
+<button id="print-nav-ready" type="button"><span aria-hidden="true" data-nav-art="ready"></span>Готовое</button>
+<button id="print-nav-custom" type="button" aria-label="Мои этикетки"><span aria-hidden="true" data-nav-art="custom"></span>Макеты</button>
 </nav>
 </div>
 <dialog id="pro-qr-dialog" class="pro-qr-dialog" aria-labelledby="pro-qr-title">

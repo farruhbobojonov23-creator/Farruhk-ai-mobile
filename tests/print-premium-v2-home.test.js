@@ -34,3 +34,14 @@ test('Prep categories and status are display-only and retain employee access che
  assert.match(html,/id="worker-refresh"/);
  assert.match(js,/Нет пометок «на проверке»/);
 });
+
+test('Home printer status is a compact disclosure and all four dock destinations have their own art',async()=>{
+ const html=await read('public/farukh-print/index.html'),css=await read('public/farukh-print/print-crystal.css');
+ assert.match(html,/<details[^>]+id="fp-health-home"[^>]+data-state="unknown"/);
+ assert.match(html,/<button id="copper-check-printer"/);
+ const dock=html.match(/<nav id="print-mobile-nav"[\s\S]*?<\/nav>/)?.[0]||'';
+ for(const key of ['home','prep','ready','custom'])assert.match(dock,new RegExp('data-nav-art="'+key+'"'));
+ assert.match(css,/mobile-dock.svg/);
+ assert.match(css,/translateY\(-5px\)/);
+ assert.match(css,/fp-home-printer-status\[data-state="offline"\]/);
+});
