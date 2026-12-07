@@ -12,7 +12,7 @@ const dayFmt=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow',year:'num
 const MAX_MEMBERS=100,MAX_SESSIONS=240;
 const FULL_AGE=12*3600,TEMP_SESSION_AGE=15*60,TEMP_PASSWORD_AGE=24*3600*1000;
 const safeCompany=({id,slug,name,points,enabled,through,expiresAt})=>({id,slug,name,points:[...points],enabled,through,expiresAt});
-const safeUser=({id,name,login,role,companyId,point,enabled,mustChangePassword})=>({id,name,login,role,companyId,point,enabled,mustChangePassword:mustChangePassword===true});
+const safeUser=({id,name,login,role,companyId,point,enabled,mustChangePassword,archivedAt})=>({id,name,login,role,companyId,point,enabled,mustChangePassword:mustChangePassword===true,archivedAt:archivedAt||null});
 
 export function throughMoscow(date){
  if(date===null)return {through:null,expiresAt:null};
@@ -62,7 +62,7 @@ export async function openCompanyPilot({store,ownerProof,clock=()=>Date.now()}){
    const c=findCompany(s,scope);
    if(!allowed(c,now()))return null;
    const u=s.users.find(a=>a.id===session.userId&&a.companyId===c.id);
-   if(u?.enabled!==true)return null;
+   if(u?.enabled!==true||u.archivedAt)return null;
    if(!u.mustChangePassword)return u;
    return restricted&&u.temporaryUntil>now()?u:null;
  }
@@ -84,6 +84,14 @@ export async function openCompanyPilot({store,ownerProof,clock=()=>Date.now()}){
   else throw deny();
   return c;
  }
+ function managedAccount(s,t,slug,id){
+  asOwner(s,t);
+  const c=findCompany(s,slug);
+  const u=c&&s.users.find(a=>a.id===id&&a.companyId===c.id&&a.role==='manager');
+  if(!u)throw err(404,'Аккаунт управляющего не найден.');
+  return u;
+ }
+ const clearSessions=(s,id)=>{s.sessions=s.sessions.filter(x=>x.userId!==id);};
  return {
   list(t){asOwner(state,t);return state.companies.map(safeCompany)},
   company(slug){const c=findCompany(state,slug);return c?safeCompany(c):null},
@@ -97,7 +105,7 @@ export async function openCompanyPilot({store,ownerProof,clock=()=>Date.now()}){
    const user=state.users.find(u=>u.companyId===c?.id&&u.login===login);
    if(!await matchPassword(user,password))throw err(401,'Логин или пароль не подошёл.');
    return write(s=>{
-    const live=s.users.find(u=>u.id===user.id&&u.enabled&&u.hash===user.hash);
+    const live=s.users.find(u=>u.id===user.id&&u.enabled&&!u.archivedAt&&u.hash===user.hash);
     if(!allowed(findCompany(s,scope),now())||!live)throw deny();
     if(live.mustChangePassword&&!(live.temporaryUntil>now()))
       throw err(401,'Временный пароль истёк. Попроси выдать новый.');
@@ -127,6 +135,36 @@ export async function openCompanyPilot({store,ownerProof,clock=()=>Date.now()}){
    asOwner(state,t);
    const c=findCompany(state,slug);if(!c)throw deny();
    return state.users.filter(u=>u.companyId===c.id&&u.role==='manager').map(safeUser);
+  },
+  editManager(t,slug,{id,name,login}){
+   return write(s=>{
+    const u=managedAccount(s,t,slug,id);
+    if(u.archivedAt)throw err(409,'Сначала восстанови аккаунт из архива.');
+    if(!text(name,65)||typeof login!=='string'||!loginPattern.test(login))
+     throw err(400,'Проверь имя и логин.');
+    if(s.users.some(a=>a.id!==u.id&&a.companyId===u.companyId&&a.login===login))
+     throw err(409,'Логин занят, в том числе в архиве.');
+    if(u.login!==login)clearSessions(s,u.id);
+    Object.assign(u,{name:name.trim(),login});return safeUser(u);
+   });
+  },
+  setManagerState(t,slug,{id,action}){
+   return write(s=>{
+    const u=managedAccount(s,t,slug,id);
+    if(action==='archive'){
+     if(!u.archivedAt)u.archivedAt=new Date(now()).toISOString();
+     u.enabled=false;
+    }else if(action==='restore'){
+     // Recovery is intentionally separate from restoring somebody's authorisation.
+     if(!u.archivedAt)throw err(409,'Аккаунт уже в основном списке.');
+     delete u.archivedAt;u.enabled=false;
+    }else if(action==='pause'||action==='resume'){
+     if(u.archivedAt)throw err(409,'Сначала восстанови аккаунт из архива.');
+     u.enabled=action==='resume';
+    }else throw err(400,'Выбери действие для аккаунта.');
+    clearSessions(s,u.id);
+    return safeUser(u);
+   });
   },
   async createAccount(t,slug,role,{login,name,password,point}){
    accountWriter(state,t,slug,role);

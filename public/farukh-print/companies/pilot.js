@@ -172,6 +172,43 @@ function accountCard(slug,role,m,canManage=true){
  }
  return card(m.name,...fields);
 }
+async function managerState(slug,id,action,message){
+ await api(where(slug,'state-manager'),{id,action});await render();note(message);
+}
+function managerCard(slug,m,canReset){
+ const base=accountCard(slug,'manager',m,canReset);
+ const edit=form([
+  controls('Имя',field('name','text',m.name,{required:true,maxLength:65,autocomplete:'off'})),
+  controls('Логин',field('login','text',m.login,{...userOptions,autocomplete:'off'})),
+  make('p','При смене логина управляющему нужно будет заново войти.','form-hint')
+ ],'Сохранить изменения',async d=>{
+  const result=await api(where(slug,'edit-manager'),{id:m.id,...d});await render();
+  note(result.user.login!==m.login?'Изменения сохранены. Передай управляющему новый логин.':'Изменения сохранены.');
+ });
+ const change=button(m.enabled?'Отключить доступ':'Включить доступ',async()=>{
+  if(m.enabled&&!window.confirm('Отключить доступ управляющему «'+m.name+'»? Его сеансы закроются.'))return;
+  await managerState(slug,m.id,m.enabled?'pause':'resume',m.enabled?'Доступ отключён.':'Аккаунт включён.');
+ },m.enabled?'account-secondary':'pg-print');
+ const archive=button('Удалить в архив',async()=>{
+  if(!window.confirm('Убрать «'+m.name+'» из списка и закрыть доступ? Аккаунт можно восстановить из архива.'))return;
+  await managerState(slug,m.id,'archive','Управляющий убран в архив. Доступ закрыт.');
+ },'account-danger');
+ const editor=detail('Редактировать аккаунт',edit);
+ const existing=base.querySelector('details');
+ if(existing)existing.before(editor);else base.append(editor);
+ return append(base,append(make('div',null,'account-actions'),change,archive));
+}
+function managerArchive(slug,rows){
+ const title='Архив управляющих ('+rows.length+')';
+ const list=make('div',null,'account-archive');
+ list.append(make('p','Доступ отключён. После восстановления аккаунт вернётся в список, но доступ нужно включить отдельно.'));
+ for(const m of rows){
+  const who=append(make('div',null,'account-archive-identity'),make('strong',m.name),make('small','Логин: '+m.login));
+  const restore=button('Восстановить',()=>managerState(slug,m.id,'restore','Аккаунт восстановлен. Доступ пока отключён.'),'pg-print');
+  list.append(append(make('div',null,'account-archive-row'),who,restore));
+ }
+ return card('Архив',detail(title,list));
+}
 async function ownerView(){
  const {companies}=await api('/api/companies');
  const panel=make('section',null,'pilot-panel');
@@ -191,7 +228,9 @@ async function ownerView(){
   panel.append(card(c.name,append(make('div',null,'pilot-row'),stateChip(accessText,on?'active':'off')),
    make('p',date?'Доступ до '+date+' включительно (МСК)':'Без ограничения по дате'),
    make('p','Точки: '+c.points.join(', ')),detail('Срок и состояние',gate),manager));
-  for(const m of members)panel.append(accountCard(c.slug,'manager',m,on));
+  for(const m of members.filter(v=>!v.archivedAt))panel.append(managerCard(c.slug,m,on));
+  const archived=members.filter(v=>v.archivedAt);
+  if(archived.length)panel.append(managerArchive(c.slug,archived));
  }
  view.append(controlDock([['companies','Компании','summary',render]],'companies'));
 }

@@ -107,3 +107,68 @@ test('Company pilot refuses a non-persistent installation without touching its s
  const r=await fetch('http://127.0.0.1:'+server.address().port+COMPANY_API+'/auth-state');
  assert.equal(r.status,503);
 });
+
+test('Owner can edit, pause, archive and restore a manager without changing any cook or credential',async t=>{
+ const docs=new Map();
+ const store={storage:'yandex',read:async(k,f)=>structuredClone(docs.get(k)??f),
+  write:async(k,d)=>docs.set(k,structuredClone(d))};
+ const app=express();app.use(express.json({limit:'10kb'}));
+ installPrintCompanies(app,{store,authEnabled:true,printOwner:{verifyForPrint:req=>req.get('x-test-owner')==='true'},
+  origin:'https://test.invalid'});
+ const server=await new Promise(r=>{const s=app.listen(0,'127.0.0.1',()=>r(s))});
+ t.after(()=>new Promise(r=>server.close(r)));
+ const origin='http://127.0.0.1:'+server.address().port;
+ const path=verb=>'/companies/test-dostavka/'+verb;
+ const owner={owner:true},manager={},cook={},anon={};
+ const post=async(actor,url,body,code=200)=>{
+  const headers={...(actor.owner?{'x-test-owner':'true'}:{}),...(actor.cookie?{Cookie:actor.cookie}:{})};
+  const r=await fetch(origin+COMPANY_API+url,body===undefined?{headers}:{method:'POST',headers:{...headers,Origin:'https://test.invalid','Content-Type':'application/json'},body:JSON.stringify(body)});
+  const json=await r.json();assert.equal(r.status,code,JSON.stringify(json));
+  const cookie=r.headers.get('set-cookie');if(cookie)actor.cookie=cookie.split(';')[0];
+  return json;
+ };
+ const temp='test-temporary-secret',password='test-permanent-secret';
+ const login=(actor,name,pw,code)=>post(actor,'/login',{login:name,password:pw},code);
+ const session=actor=>post(actor,'/session?scope=test-dostavka');
+ const {user:a}=await post(owner,path('create-manager'),{name:'Алина',login:'alina',password:temp});
+ const {user:b}=await post(owner,path('create-manager'),{name:'Олег',login:'oleg',password:temp});
+ const action=(action,actor=owner)=>post(actor,path('state-manager'),{id:a.id,action});
+ const update=(data,actor=owner,code)=>post(actor,path('edit-manager'),{id:a.id,...data},code);
+ await login(manager,'alina',temp);
+ await post(manager,'/change-password',{password});
+ const {user:c}=await post(manager,path('create-cook'),{name:'Повар',login:'cook',password:temp,point:'Тестовая кухня'});
+ await login(cook,'cook',temp);
+ await post(cook,'/change-password',{password:'cook-test-permanent-123'});
+ await update({name:'Новое имя',login:'alina-new'},manager,403);
+ await post(cook,path('state-manager'),{id:a.id,action:'archive'},403);
+ await post(owner,path('state-manager'),{id:c.id,action:'archive'},404);
+ await update({name:'Новое имя',login:b.login},owner,409);
+ const oldManager={cookie:manager.cookie};
+ assert.equal((await update({name:'Новое имя',login:'alina-new'})).user.login,'alina-new');
+ await post(oldManager,'/session?scope=test-dostavka',undefined,403);
+ await login(anon,'alina',password,401);
+ await login(manager,'alina-new',password);
+ assert.equal((await session(manager)).user.name,'Новое имя');
+ await action('pause');
+ await post(manager,'/session?scope=test-dostavka',undefined,403);
+ await login(manager,'alina-new',password,403);
+ await action('resume');
+ await post(manager,'/session?scope=test-dostavka',undefined,403);
+ await login(manager,'alina-new',password);
+ await action('archive');
+ await post(manager,'/session?scope=test-dostavka',undefined,403);
+ await login(manager,'alina-new',password,403);
+ const list=await post(owner,path('managers'));
+ assert.equal(list.members.length,2);
+ assert.ok(list.members.find(x=>x.id===a.id).archivedAt);
+ assert.equal(list.members.find(x=>x.id===b.id).enabled,true);
+ await post(owner,path('state-manager'),{id:a.id,action:'resume'},409);
+ await update({name:'Из архива',login:'alina-new'},owner,409);
+ const restored=await action('restore');
+ assert.equal(restored.user.archivedAt,null);
+ assert.equal(restored.user.enabled,false);
+ await login(manager,'alina-new',password,403);
+ await action('resume');await login(manager,'alina-new',password);
+ assert.equal((await session(cook)).user.id,c.id);
+ assert.deepEqual([...docs.keys()],['farukh-print-company-pilot-registry-v1.json']);
+});

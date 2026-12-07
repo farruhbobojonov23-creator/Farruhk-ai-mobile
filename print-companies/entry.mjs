@@ -87,12 +87,14 @@ export function installPrintCompanies(app,{store,printOwner,authEnabled,clock=()
    }else if(path==='/companies'&&method==='GET'){
     out={companies:access.list(owner()).map(c=>({...c,active:access.canUse(c.slug)}))};
    }else{
-    const match=/^\/companies\/test-dostavka\/(access|managers|create-manager|reset-manager|create-cook|reset-cook|members|revoke|labels|approve|preview|test-print)$/.exec(path);
+    const match=/^\/companies\/test-dostavka\/(access|managers|create-manager|edit-manager|state-manager|reset-manager|create-cook|reset-cook|members|revoke|labels|approve|preview|test-print)$/.exec(path);
     if(!match)throw fail(404,'Команда не найдена.');
     const [,action]=match,slug=TEST_SLUG;
     if(action==='access'&&method==='POST')out={company:await access.setAccess(owner(),slug,data)};
     else if(action==='managers'&&method==='GET')out={members:access.managerAccounts(owner(),slug)};
     else if(action==='create-manager'&&method==='POST')out={user:await access.createAccount(owner(),slug,'manager',data)};
+    else if(action==='edit-manager'&&method==='POST')out={user:await access.editManager(owner(),slug,data)};
+    else if(action==='state-manager'&&method==='POST')out={user:await access.setManagerState(owner(),slug,data)};
     else if(action==='reset-manager'&&method==='POST')out={user:await access.resetAccount(owner(),slug,'manager',data)};
     else if(action==='create-cook'&&method==='POST')out={user:await access.createAccount(old,slug,'cook',data)};
     else if(action==='reset-cook'&&method==='POST')out={user:await access.resetAccount(old,slug,'cook',data)};

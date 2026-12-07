@@ -168,3 +168,30 @@ body,#pilot-app{min-height:100vh}
  position:static!important;inset:auto!important;margin-block:12px 0;
 }
 }
+
+@media screen{
+#pilot-app #print-control #print-control-root.pg-root .account-actions{
+ display:flex;gap:7px;flex-wrap:wrap;margin-top:4px;
+}
+#pilot-app #print-control #print-control-root.pg-root .account-actions button{
+ flex:1 1 137px;min-width:0;min-height:44px!important;max-width:100%;
+ padding:7px 9px!important;border-radius:10px;font:750 12px/1.25 system-ui,sans-serif;
+ overflow-wrap:anywhere;
+}
+#pilot-app #print-control #print-control-root.pg-root button.account-secondary{
+ border:1px solid #799abf!important;background:#243b57!important;color:#caedff!important;
+ -webkit-text-fill-color:#caedff!important;box-shadow:none!important;
+}
+#pilot-app #print-control #print-control-root.pg-root button.account-danger{
+ border:1px solid #aa778eaa!important;background:#442e47!important;color:#ffd0d7!important;
+ -webkit-text-fill-color:#ffd0d7!important;box-shadow:none!important;
+}
+#pilot-app #print-control #print-control-root.pg-root .account-archive{display:grid;gap:8px}
+#pilot-app #print-control #print-control-root.pg-root .account-archive-row{
+ display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;
+ padding:8px;border-radius:9px;background:#182d47;border:1px solid var(--company-rim);
+}
+#pilot-app #print-control #print-control-root.pg-root .account-archive-identity{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+#pilot-app #print-control #print-control-root.pg-root .account-archive-identity small{color:var(--company-sub)}
+#pilot-app #print-control #print-control-root.pg-root .account-archive-row button{min-height:44px!important;white-space:normal}
+}
