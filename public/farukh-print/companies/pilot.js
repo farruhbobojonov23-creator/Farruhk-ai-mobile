@@ -15,15 +15,14 @@ tick();setInterval(tick,10_000);
 const make=(tag,text,cls)=>{const a=document.createElement(tag);if(text)a.textContent=text;if(cls)a.className=cls;return a};
 const append=(parent,...children)=>{parent.append(...children);return parent};
 const card=(title,...children)=>append(make('section',null,'pilot-card pg-backup-card'),make('h2',title),...children);
+const stateChip=(name,state)=>{const chip=make('span',name,'company-status');chip.dataset.state=state;return chip;};
 const art=(type)=>{const a=make('span',null,'fp-role-art');a.dataset.crystalArt=type;a.setAttribute('aria-hidden','true');return a;};
 const ownerArt=type=>{const a=make('span',null,'pg-art');a.dataset.crystalArt=type;a.setAttribute('aria-hidden','true');return a;};
 const brand=()=>append(make('div',null,'pg-brand'),ownerArt('summary'),append(make('div'),make('strong','FARUKH PRINT'),make('small','AURORA CRYSTAL')));
 function ownerShell(k,title,sub,tone){
  view.dataset.pgTone=tone;
- const bar=append(make('header',null,'pg-top'),brand(),append(make('div',null,'pilot-links'),make('span','ПИЛОТ','pilot-flag'),button('Выйти',signOut,'pg-print')));
+ const bar=append(make('header',null,'pg-top'),brand(),append(make('div',null,'pilot-links'),button('Выйти',signOut,'pg-print')));
  const text=append(make('div',null,'pg-hero-text'),make('div',k,'pg-kicker'),make('h1',title),make('p',sub,'pg-intro'));
- const signal=make('span','Тестовый кабинет','pg-signal');signal.dataset.state='ready';
- text.append(append(make('div',null,'pg-statusbar'),signal));
  const printer=make('img',null,'pg-crystal-printer');printer.src='/farukh-print/crystal/printer.svg?v=2';printer.alt='';
  return [bar,append(make('section',null,'pg-hero'),text,tone==='summary'?printer:ownerArt(tone==='staff'?'staff':'catalog'))];
 }
@@ -38,7 +37,7 @@ function controlDock(items,active){
  return append(make('div',null,'pg-dock-wrap'),list);
 }
 const button=(text,handler,cls='button button-main')=>{const a=make('button',text,cls===true?'button button-ghost pilot-button':cls);a.type='button';a.onclick=()=>void run(handler);return a};
-const note=(s='',bad=false)=>{status.textContent=s;status.dataset.error=bad?'yes':'no'};
+const note=(s='',bad=false)=>{status.textContent=s;status.dataset.state=bad?'error':'success';};
 function controls(text,element){return append(make('label',text,element.type==='checkbox'?'check':''),element)}
 function field(name,type='text',v='',opts={}){
  const x=make('input');x.name=name;x.type=type;if(type==='checkbox')x.checked=!!v;else x.value=v;Object.assign(x,opts);return x;
@@ -97,8 +96,7 @@ function picker(){
  };
  choices.append(door('Сотрудник','Управляющий или повар','summary','staff'),door('Владелец','Управление компаниями','backup','owner'));
  entry.replaceChildren(append(make('section',null,'fp-role-gate'),portrait,make('p','AURORA CRYSTAL · ВЫБОР РОЛИ','fp-entry-kicker'),
-  make('h1','Кто входит?'),make('p','Выбери рабочий кабинет','fp-entry-help'),choices,make('p','Тестовая доставка · отдельно от «Суши Бери»','fp-entry-muted'),
-  staffHomeLink()));
+  make('h1','Кто входит?'),make('p','Выбери рабочий кабинет','fp-entry-help'),choices,staffHomeLink()));
 }
 function staffHomeLink(){
  const link=make('a','← К рабочей печати','fp-entry-back pilot-return');link.href=workplace;
@@ -161,7 +159,7 @@ function accountForm(slug,role,points=[]){
 }
 function accountCard(slug,role,m,canManage=true){
  const fields=[make('p','Логин: '+m.login+(m.point?' · '+m.point:'')),
-   make('span',!m.enabled?'Отключён':m.mustChangePassword?'Временный пароль':'Активен','pc-tag '+(m.enabled&&!m.mustChangePassword?'is-open':'is-closed'))];
+   stateChip(!m.enabled?'Отключён':m.mustChangePassword?'Временный пароль':'Активен',!m.enabled?'off':m.mustChangePassword?'pending':'active')];
  if(m.enabled&&canManage){
   fields.push(detail('Новый временный пароль',form([controls('Временный пароль',field('password','password','',secretOptions))],
    'Сбросить пароль',async (d,f)=>{
@@ -177,18 +175,21 @@ function accountCard(slug,role,m,canManage=true){
 async function ownerView(){
  const {companies}=await api('/api/companies');
  const panel=make('section',null,'pilot-panel');
- view.replaceChildren(...ownerShell('КАБИНЕТ ВЛАДЕЛЬЦА','Компании','Одна тестовая доставка. «Суши Бери» остаётся отдельно.','summary'),panel);
+ view.replaceChildren(...ownerShell('КАБИНЕТ ВЛАДЕЛЬЦА','Компании','Доставки, сроки доступа и управляющие.','summary'),panel);
  for(const c of companies){
   const on=c.active===true;const {members}=await api(where(c.slug,'managers'));
   const gate=form([
    controls('Доступ включён',field('enabled','checkbox',c.enabled)),
-   controls('Дата окончания, включительно (МСК)',field('through','date',c.through||''))
+   controls('Доступ до (включительно, МСК)',field('through','date',c.through||'')),
+   make('p','Оставь дату пустой, если доступ бессрочный.','form-hint')
   ],'Сохранить доступ',async d=>{
    await api(where(c.slug,'access'),{enabled:d.enabled==='on',through:d.through||null});await render();note('Срок и статус сохранены.');
   });
   const manager=on?detail('Создать вход управляющему',accountForm(c.slug,'manager')):make('p','Для создания аккаунта открой доступ доставке.');
-  panel.append(card(c.name,append(make('div',null,'pilot-row'),make('span',on?'Доступ открыт':'Доступ закрыт','pc-tag '+(on?'is-open':'is-closed')),),
-   make('p',c.through?'Действует по '+c.through+' включительно (МСК)':'Без ограничения по дате'),
+  const accessText=on?'Доступ открыт':c.enabled?'Срок истёк':'Доступ закрыт';
+  const date=c.through?.split('-').reverse().join('.');
+  panel.append(card(c.name,append(make('div',null,'pilot-row'),stateChip(accessText,on?'active':'off')),
+   make('p',date?'Доступ до '+date+' включительно (МСК)':'Без ограничения по дате'),
    make('p','Точки: '+c.points.join(', ')),detail('Срок и состояние',gate),manager));
   for(const m of members)panel.append(accountCard(c.slug,'manager',m,on));
  }
@@ -220,7 +221,7 @@ async function managerView(){
  const catalogPanel=append(make('section',null,'pilot-panel'),card('Этикетки',detail('Добавить новую',labelForm())));
  const teamPanel=append(make('section',null,'pilot-panel'),card('Команда',detail('Создать вход повару',invite),...people));
  for(const l of catalog.labels){
-  const row=card(l.name,make('span',l.approved?'Доступна поварам':'Не подтверждена','pc-tag '+(l.approved?'is-open':'')),detail('Редактировать этикетку',labelForm(l)));
+  const row=card(l.name,stateChip(l.approved?'Доступна поварам':'Ожидает подтверждения',l.approved?'active':'pending'),detail('Редактировать этикетку',labelForm(l)));
   if(!l.approved)row.append(detail('Подтвердить для кухни',approval(l)));catalogPanel.append(row);
  }
  const tabs=controlDock([
@@ -262,7 +263,7 @@ async function cookCatalog(tab){
  const selected=tab==='custom'?list.labels:list.labels.filter(l=>l.format===small);
  const head=append(make('div',null,'sub-head pilot-category'),button('← На главную',cookHome,'back'),append(make('div'),make('div','AURORA CRYSTAL','eyebrow'),make('h2',titles[tab])));
  const strip=append(make('div',null,'catalog-summary'),make('span',session.company.name),make('span',selected.length+' поз.'));
- catalog.replaceChildren(head,strip,make('p',window.FARUKH_COMPANY_TEST_PRINT?.available()?'Тестовый режим · только пробная этикетка':'Тестовый режим · Bluetooth-печать из Android-приложения','pilot-notice'),
+ catalog.replaceChildren(head,strip,make('p',window.FARUKH_COMPANY_TEST_PRINT?.available()?'Доступна пробная печать':'Для Bluetooth-печати открой Android-приложение','pilot-notice'),
   button('Обновить каталог',()=>cookCatalog(tab),true));
  if(!selected.length){catalog.append(make('p','Каталог пока пуст','pilot-empty'));return;}
  const listNode=make('div',null,'product-list');
