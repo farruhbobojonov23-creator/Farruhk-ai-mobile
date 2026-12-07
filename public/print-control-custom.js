@@ -1,4 +1,4 @@
-import {confirmGlass} from './print-glass-popups.js?v=1';
+import {confirmGlass} from './print-glass-popups.js?v=2';
 // FARUKH AI owner-only "Мои этикетки", matched to existing Print Control workspace.
 // Older bundled PDF.js versions expect getViewport(scale), not getViewport({scale}).
 // In the legacy API passing an object produces NaN dimensions (canvas 0 × 0).
@@ -43,7 +43,9 @@ export function mountPrintCustomControl({root}){
  const file=node('input');file.type='file';file.accept='.pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg';file.hidden=true;
  const remark=node('p','pcustom-hint','До 8 МБ на файл. Размеры: 58 × 40 и 30 × 20 мм, горизонтальные. Вся библиотека сохраняется в защищённом облаке.');
  const migrateHint=node('p','pcustom-hint','Если PDF уже сохранён в FARUKH PRINT на этом телефоне, перенеси его в общую библиотеку один раз. Исходные файлы не удалятся.');
- left.append(heading,refreshButton,destination,upload,migrate,migrateHint,file,remark,list);
+ const tools=node('details','pg-library-tools');tools.append(node('summary','','Перенос макетов'),migrate,migrateHint);
+ if(root.classList?.contains('pg-root'))left.append(heading,refreshButton,list,destination,upload,file,remark,tools);
+ else left.append(heading,refreshButton,destination,upload,migrate,migrateHint,file,remark,list);
  const editorTitle=node('h3','','Просмотр и настройки');
  const form=node('div','pcustom-fields');
  function field(label,control){const holder=node('label','');holder.append(node('span','',label),control);form.append(holder);return control}

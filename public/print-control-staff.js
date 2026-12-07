@@ -1,4 +1,4 @@
-import {confirmGlass,promptGlass} from './print-glass-popups.js?v=1';
+import {confirmGlass,promptGlass} from './print-glass-popups.js?v=2';
 // Owner workspace for staff accounts and kitchen point reporting.
 // Only server endpoints guarded by FARUKH AI owner session can change accounts.
 const el=(tag,cls,txt)=>{
@@ -161,16 +161,17 @@ export function mountPrintStaffControl({root}){
   const t=button(label,()=>selectTab(key),'pstaff-tab');t.dataset.tab=key;tabNav.append(t);tabs.push(t);
  }
  function selectTab(key){
+  panel.dataset.staffView=key;
   for(const [name,,section] of staffPages)section.hidden=key!==name;
   for(const tab of tabs){const chosen=tab.dataset.tab===key;tab.classList.toggle('active',chosen);tab.setAttribute('aria-selected',String(chosen))}
  }
  const workerDetails=el('details','pstaff-worker-details');workerDetails.append(el('summary','','Статистика сотрудников по отдельности'),workerReport);
  const createDetails=el('details','pstaff-create-details');createDetails.append(el('summary','','＋ Добавить сотрудника'),createForm);
- overviewPanel.append(reportHead,reportNote,reportGrid,workerDetails,topProductsHeading,topProducts,topProductsHint,alertsHeading,alertsHelp,alertCount,alerts);
+ overviewPanel.append(summary,metrics,reportHead,reportNote,reportGrid,workerDetails,topProductsHeading,topProducts,topProductsHint,alertsHeading,alertsHelp,alertCount,alerts);
  teamPanel.append(search,createDetails,secret,rosterHead,staffList);
  historyPanel.append(activityTitle,activityFilters,historyCount,activity);
  pointsPanel.append(managePoints);
- panel.append(header,summary,notification,metrics,filters,tabNav,overviewPanel,teamPanel,historyPanel,pointsPanel);
+ panel.append(header,tabNav,filters,notification,overviewPanel,teamPanel,historyPanel,pointsPanel);
  selectTab('overview');
  root.insertBefore(panel,root.querySelector('.pc-toolbar')||null);
 

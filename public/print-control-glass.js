@@ -1,4 +1,4 @@
-import {installGlassPickers} from './print-glass-popups.js?v=1';
+import {installGlassPickers} from './print-glass-popups.js?v=2';
 // Copper Noir Glass display adapter. All actions call the original controls;
 // no network requests, credentials or catalogue writes are introduced here.
 const art='/farukh-print/owner-glass/';
@@ -110,7 +110,7 @@ export function mountGlassControl({root,selectView,add,openCatalog,review}){
   const [above,name,info]=sections[key]||sections.summary;
   kicker.textContent=above;title.textContent=name;desc.textContent=info;
   heroArt.src=art+(key==='custom'?'catalog':key)+'.webp';
-  root.dataset.pgTone=key==='custom'?'catalog':key;
+  root.dataset.pgTone=key in sections?key:'summary';
   heroArt.hidden=key==='summary';
   statusbar.hidden=key!=='summary';
   dashboard.hidden=key!=='summary';backupCard.hidden=key!=='backup';

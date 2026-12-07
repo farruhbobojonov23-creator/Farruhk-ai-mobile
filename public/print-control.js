@@ -1,6 +1,6 @@
 import './farukh-print/ready-menu-photos.js?v=1';
 import {confirmGlass} from './print-glass-popups.js?v=1';
-import {mountGlassControl} from './print-control-glass.js?v=3';
+import {mountGlassControl} from './print-control-glass.js?v=4';
 import {helpDetails} from './ui-help.js?v=1';
 import {getTemplate as getHaccpTemplate} from './farukh-print/haccp-catalog.js?v=2';
 import './farukh-print/categories.js?v=2';
@@ -136,7 +136,7 @@ export function mountPrintControl({root}){
  const add=btn('＋ Добавить этикетку','pc-primary',()=>edit(null));
  const seed=btn('＋ 36 заготовок японской кухни','pc-secondary',importStarter);
  const open=el('a','pc-secondary','Открыть FARUKH PRINT ↗');open.href='/farukh-print/';open.target='_blank';open.rel='noopener noreferrer';
- right.append(pending,add,seed,open);toolbar.append(left,right);
+ right.append(pending,add,open);toolbar.append(left,right);
  const templateCard=el('section','pc-premium-template');
  const templateIntro=el('div','pc-premium-template-text');
  templateIntro.append(el('span','pc-premium-template-badge','УТВЕРЖДЁННЫЙ ЭТАЛОН · 58 × 40 ММ'),el('h2','','Премиальная этикетка'),helpDetails('Сохранённый чёрно-белый шаблон: рамки, состав, таблица КБЖУ, даты и иконки. Создай новую позицию вручную — эталон применится автоматически.'));
@@ -158,7 +158,9 @@ export function mountPrintControl({root}){
  const guideLink=el('a','','Действующий СанПиН 2.3/2.4.4282-26 ↗');
  guideLink.href=REFERENCES[0].url;guideLink.target='_blank';guideLink.rel='noopener noreferrer';normativeNotice.append(guideLink);
  const table=el('div','pc-list');
- const pagination=el('div','pc-pagination');const paginationText=el('span','','');const prev=btn('← Назад','pc-pager',()=>{if(page>1){page--;renderRows()}});const next=btn('Далее →','pc-pager',()=>{page++;renderRows()});pagination.append(paginationText,prev,next);
+ const pagination=el('div','pc-pagination');const paginationText=el('span','','');paginationText.setAttribute('aria-live','polite');
+ const goPage=delta=>{page+=delta;renderRows();table.scrollIntoView({block:'start',inline:'nearest'});};
+ const prev=btn('← Назад','pc-pager',()=>goPage(-1));const next=btn('Далее →','pc-pager',()=>goPage(1));pagination.append(paginationText,prev,next);
  const sub=el('div','pc-transfer');
  const transferHead=el('div');transferHead.append(el('h2','','Перенос базы'),helpDetails('Главный каталог хранится в облаке FARUKH AI и обновляется на подключённых телефонах и планшетах. Если на старом устройстве остались отдельные позиции, скачай там копию и добавь её через «Объединить старую базу» ниже.'));
  const transferActions=el('div','pc-transfer-buttons');
@@ -175,7 +177,8 @@ export function mountPrintControl({root}){
  integration.append(roadmap);
  const logSection=el('details','pc-log');const summary=el('summary','','История изменений на этом устройстве');logSection.append(summary);const logBox=el('div','pc-log-body');logSection.append(logBox);
  const templates=el('details','pg-templates');
- templates.append(el('summary','','Эталоны этикеток 58 × 40 и 30 × 20'),templateCard,prepCard);
+ const starterActions=el('div','pg-starter-actions');starterActions.append(seed);
+ templates.append(el('summary','','Эталоны и заготовки'),templateCard,prepCard,starterActions);
  download.dataset.pgAction='backup';
  root.append(head,notice,cardGrid,readiness,filters,toolbar,table,pagination,templates,normativeNotice,sub,helpDetails(integration,'Подробнее о подключении'),logSection);
  const glass=mountGlassControl({root,selectView,add:()=>edit(null),openCatalog:()=>{onlyPending=false;query='';search.value='';category='all';page=1;selectView('catalog');render();},review:()=>{
@@ -184,13 +187,18 @@ export function mountPrintControl({root}){
  }});
  selectView('summary',false);
  // The editor lives in the same root; controls are never inserted from user HTML.
- const guideDialog=el('dialog','pc-dialog pc-guide-dialog');
+ const guideDialog=el('dialog','pc-dialog pc-guide-dialog');guideDialog.dataset.pgEditor='guide';guideDialog.setAttribute('aria-labelledby','pg-guide-heading');
  const guideBody=el('div','pc-guide-body');guideDialog.append(guideBody);root.append(guideDialog);
  function showGuidance(p){
   const item={...p,...(p.kind==='ready'&&!p.template?{category:categoryFor(p)}:{})};
   const g=guidanceForProduct(item),tips=storageAdviceFor(item);
   guideBody.replaceChildren();
-  guideBody.append(el('h2','',p.template?'Нормы и советы · '+p.name:'Практические советы · '+p.name));
+  const guideHeading=el('h2','',p.template?'Нормы и советы · '+p.name:'Практические советы · '+p.name);
+  guideHeading.id='pg-guide-heading';
+  const guideHead=el('header','pg-editor-head'),guideLabels=el('div');
+  guideLabels.append(el('small','pg-editor-kicker','Хранение и контроль'),guideHeading);
+  const close=btn('✕','pc-close',()=>guideDialog.close());close.setAttribute('aria-label','Закрыть справку');
+  guideHead.append(guideLabels,close);guideBody.append(guideHead);
   const currentStatus=p.template?'Служебная этикетка ХАССП: сроки пищевых продуктов к ней не применяются.'
    :(p.needsReview===true||!p.hours||!p.storage)
     ?'Срок или условия хранения не подтверждены — печать должна оставаться заблокированной.'
@@ -255,7 +263,7 @@ export function mountPrintControl({root}){
  }
  const dialog=el('dialog','pc-dialog');
  const content=el('form','pc-form');content.noValidate=true;
- const formTitle=el('h2','','Редактирование этикетки');
+ const formTitle=el('h2','','Редактирование этикетки');formTitle.id='pg-editor-title';dialog.setAttribute('aria-labelledby',formTitle.id);
  const fields={};
  function field(name,label,type='text',opts={}){
   const holder=el('label','pc-field'),title=el('span','',label);
@@ -306,8 +314,10 @@ export function mountPrintControl({root}){
  });
  photoCaption.append(photoPick,photoRemove,photoResend,photoFile);
  photoPanel.append(photoPreview,photoEmpty,photoCaption);
- const formHeading=el('div','pc-form-title');
- formHeading.append(formTitle,btn('✕','pc-close',()=>dialog.close()));
+ const formHeading=el('header','pc-form-title pg-editor-head'),formLabels=el('div');
+ const formKicker=el('small','pg-editor-kicker');
+ const formClose=btn('✕','pc-close',()=>dialog.close());formClose.setAttribute('aria-label','Закрыть редактор');
+ formLabels.append(formKicker,formTitle);formHeading.append(formLabels,formClose);
  content.append(formHeading,field('name','Название','text',{maxlength:90}),photoPanel);
  const readyFields=el('div','pc-ready-fields');
  readyFields.append(field('category','Категория','text',{maxlength:60,placeholder:'Выберите или введите свою'}));
@@ -449,7 +459,7 @@ export function mountPrintControl({root}){
    controls.append(btn('Нормы','pc-edit pc-norms-btn',()=>showGuidance(p)));
    if(p.kind==='prep'&&p.needsReview)controls.append(btn('✓ Подтвердить по ТТК','pc-edit pc-verify-btn',()=>{edit(p);verify.focus()}));
    if(!p.template)controls.append(btn(p.homeCover===true?'★ Обложка':'☆ На главную','pc-edit pc-cover-btn'+(p.homeCover===true?' active':''),()=>setHomeCover(p)));
-   if(!p.template)controls.append(btn('Фото','pc-edit pc-photo-btn',()=>{edit(p);photoPick.focus()}));
+   if(!p.template)controls.append(btn('Фото','pc-edit pc-photo-btn',()=>{edit(p,false,'photo');photoPick.focus()}));
    if(!p.template)controls.append(btn('Изменить','pc-edit',()=>edit(p)));
    const deleteButton=btn('Удалить','pc-remove',()=>remove(p));
    deleteButton.setAttribute('aria-label','Удалить этикетку «'+p.name+'»');
@@ -504,10 +514,13 @@ export function mountPrintControl({root}){
    commit(next,'Добавлены предложения для японских заготовок',added+' новых, 36 типов; требуется ТТК');
   }catch(e){message('Импорт полуфабрикатов не выполнен: '+e.message,true)}
  }
- function edit(product,fromTemplate=false){
+ function edit(product,fromTemplate=false,mode=''){
   manualTemplate=fromTemplate===true?'ready':fromTemplate==='prep'?'prep':'';
   currentEdit=product?.id||null;const v=product||{...empty,kind:group,...(manualTemplate?{tolerance:''}:{})};
   formTitle.textContent=manualTemplate==='prep'?'Новая этикетка · Премиум 30 × 20 мм':manualTemplate==='ready'?'Новая этикетка · Премиум 58 × 40 мм':(product?'Изменить':'Добавить')+' · '+(v.kind==='ready'?'58 × 40 мм':'30 × 20 мм');
+  dialog.dataset.pgEditor=mode==='photo'?'photo':v.kind;
+  formKicker.textContent=mode==='photo'?'Фото товара':v.kind==='prep'?'Полуфабрикаты':'Готовая продукция';
+  if(mode==='photo'&&product)formTitle.textContent=product.name;
   readyFields.hidden=v.kind!=='ready';prepFields.hidden=v.kind!=='prep';templatePreview.hidden=false;
  templatePreviewTitle.textContent=v.kind==='prep'?'Предпросмотр эталона · 30 × 20 мм':'Предпросмотр эталона · 58 × 40 мм';
  templatePreviewCanvas.replaceChildren();
@@ -521,7 +534,7 @@ export function mountPrintControl({root}){
   updateNutritionUnits();
   verify.checked=product?product.needsReview!==true:false;
   formError.hidden=true;
-  dialog.showModal();updateTemplatePreview();
+  dialog.showModal();content.scrollTop=0;updateTemplatePreview();
  }
  function saveEditor(){
   if(photoPreparing)return;

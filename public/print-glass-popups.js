@@ -2,21 +2,28 @@
    values/validation; Android's white select popup is never opened by our UI. */
 const wired=new WeakMap();
 let nextModal=0;
+const panelNames={summary:'Сводка',catalog:'Товары',custom:'Мои этикетки',staff:'Команда',cloud:'Облако',backup:'Копии'};
+const editorNames={ready:'Готовая продукция',prep:'Полуфабрикаты',photo:'Фото товара',guide:'Нормы и хранение'};
 const node=(tag,cls,text)=>{
  const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;
 };
 function control(label,cls,run){
  const b=node('button',cls,label);b.type='button';b.addEventListener('click',run);return b;
 }
-function sheet(root,{title,kicker='FARUKH PRINT',fallback=null},fill){
+function sheet(root,{title,kicker='FARUKH PRINT',fallback=null,kind='choice'},fill){
  if(!root?.classList?.contains('pg-root')||typeof HTMLDialogElement==='undefined'||!HTMLDialogElement.prototype.showModal)return null;
  return new Promise(resolve=>{
   const before=document.activeElement;
   const dialog=node('dialog','pg-sheet');
+  dialog.dataset.pgPopup=kind;
+  const context=before?.closest?.('dialog[data-pg-editor]')?.dataset.pgEditor;
+  if(context)dialog.dataset.pgEditor=context;
+  const sectionName=editorNames[context]||panelNames[root.dataset.pgTone];
+  const caption=sectionName?sectionName+' / '+(kicker==='FARUKH PRINT'?'Действие':kicker):kicker;
   const titleId='pg-sheet-title-'+(++nextModal);
   const bar=node('header','pg-sheet-head'),wrap=node('div');
   const heading=node('h2','',title);heading.id=titleId;
-  wrap.append(node('small','pg-sheet-kicker',kicker),heading);
+  wrap.append(node('small','pg-sheet-kicker',caption),heading);
   dialog.setAttribute('aria-labelledby',titleId);
   let value=fallback;
   const finish=(result=fallback)=>{value=result;if(dialog.open)dialog.close();};
@@ -34,7 +41,7 @@ function sheet(root,{title,kicker='FARUKH PRINT',fallback=null},fill){
 export function confirmGlass(root,message){
  const text=String(message);
  const danger=/удалить|отключить|заменить|пароль|публикац|опубликовать/i.test(text);
- const modal=sheet(root,{title:'Подтвердить действие',fallback:false},(dialog,finish)=>{
+ const modal=sheet(root,{title:'Подтвердить действие',fallback:false,kind:danger?'warning':'confirm'},(dialog,finish)=>{
   dialog.classList.toggle('pg-sheet-warning',danger);dialog.append(node('p','pg-sheet-message',text));
   const choices=node('div','pg-sheet-actions');
   const cancel=control('Отмена','pg-sheet-secondary',()=>finish(false));
@@ -44,7 +51,7 @@ export function confirmGlass(root,message){
  return modal??Promise.resolve(window.confirm(text));
 }
 export function promptGlass(root,message,value='',{readonly=false}={}){
- const modal=sheet(root,{title:readonly?'Ссылка для сотрудников':'Название точки'},(dialog,finish)=>{
+ const modal=sheet(root,{title:readonly?'Ссылка для сотрудников':'Название точки',kind:'prompt'},(dialog,finish)=>{
   const title=node('label','pg-sheet-label',String(message)),input=node('input','pg-sheet-input');
   input.type='text';input.value=String(value);input.readOnly=readonly;input.maxLength=readonly?1000:60;
   title.append(input);dialog.append(title);
@@ -147,7 +154,7 @@ function bindDate(root,input){
   const current=new Date();
   const selected=dateParts(old)||[current.getFullYear(),current.getMonth()+1,current.getDate()];
   let [year,month]=selected;month--;
-  const modal=sheet(root,{title:label,kicker:'КАЛЕНДАРЬ'},(dialog,finish)=>{
+  const modal=sheet(root,{title:label,kicker:'КАЛЕНДАРЬ',kind:'calendar'},(dialog,finish)=>{
    const calendar=node('div','pg-calendar'),head=node('div','pg-calendar-head'),caption=node('strong');
    caption.setAttribute('aria-live','polite');
    const shift=n=>{let cursor=new Date(Date.UTC(year,month+n,1));year=cursor.getUTCFullYear();month=cursor.getUTCMonth();draw();};

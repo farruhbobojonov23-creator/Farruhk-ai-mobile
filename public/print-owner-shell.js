@@ -3,8 +3,8 @@ const root=document.getElementById('print-control-root');
 const status=document.getElementById('po-status');
 try{
  const [local,cloud,staff,custom]=await Promise.all([
-  import('/print-control.js?v=33'),import('/print-control-cloud.js?v=13'),
-  import('/print-control-staff.js?v=11'),import('/print-control-custom.js?v=6')
+  import('/print-control.js?v=34'),import('/print-control-cloud.js?v=14'),
+  import('/print-control-staff.js?v=12'),import('/print-control-custom.js?v=7')
  ]);
  const control=local.mountPrintControl({root});
  cloud.mountPrintCloudControl({root,renderLocal:()=>control.render(),standaloneOwner:true});

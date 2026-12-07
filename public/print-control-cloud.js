@@ -1,4 +1,4 @@
-import {confirmGlass,promptGlass} from './print-glass-popups.js?v=1';
+import {confirmGlass,promptGlass} from './print-glass-popups.js?v=2';
 // FARUKH AI's owner-only remote catalog publishing and device administration.
 // Protected /api/farukh-print/admin/* requires the existing owner login cookie.
 // Publishing to cloud is opt-in, guarded by optimistic revision comparison.

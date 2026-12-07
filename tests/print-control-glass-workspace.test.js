@@ -11,7 +11,7 @@ test('Glass workspace uses existing product, staff, cloud and backup actions',as
  assert.match(glass,/root.dispatch|root.addEventListener\('farukh-print-glass-cloud'/);
  assert.doesNotMatch(glass,/fetch\(|localStorage|document.cookie/);
  assert.match(cloud,/await loadDevices\(\);glassLink\('ready'\)/);
- for(const page of [app,owner])assert.match(page,/print-control-glass\.css\?v=3" media="screen"/);
+ for(const page of [app,owner])assert.match(page,/print-control-glass\.css\?v=4" media="screen"/);
  assert.match(css,/\.pg-dock-wrap\{position:sticky;bottom:0/);
 });
 
@@ -25,4 +25,16 @@ test('Aurora shows only evidenced device recency and catalogue readiness',async(
  assert.equal(deviceSignal('2026-12-07T15:45:00Z',now),'stale');
  assert.deepEqual(catalogReadiness([]),{ready:0,total:0,percent:null});
  assert.deepEqual(catalogReadiness([{hours:12,storage:'Cold'},{hours:24},{template:true},{hours:12,storage:'Cold',needsReview:true}]),{ready:2,total:4,percent:50});
+});
+
+test('Owner windows select distinct palettes without retheming printed previews',async()=>{
+ const [view,css,editor,pop]=await Promise.all(
+  ['public/print-control-glass.js','public/print-control-glass.css','public/print-control.js','public/print-glass-popups.js'].map(read));
+ assert.match(view,/root\.dataset\.pgTone=key in sections\?key:'summary'/);
+ for(const key of ['catalog','custom','staff','cloud','backup'])assert.ok(css.includes('data-pg-tone="'+key+'"'));
+ for(const key of ['ready','prep','photo','guide'])assert.ok(css.includes('data-pg-editor="'+key+'"'));
+ assert.match(editor,/aria-labelledby/);
+ assert.match(pop,/editorNames\[context\]\|\|panelNames\[root\.dataset\.pgTone\]/);
+ assert.match(css,/Physical label previews remain black on white/);
+ assert.doesNotMatch(css,/[^\n{]*(?:canvas|\bsvg\b)[^\n{]*\{[^}]+(?:filter:|background:)/);
 });
