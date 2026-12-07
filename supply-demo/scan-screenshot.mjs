@@ -57,8 +57,12 @@ function rawLines(data){
  const lines=(data.blocks||[]).flatMap(b=>(b.paragraphs||[]).flatMap(p=>p.lines||[]));
  return lines.filter(l=>l.bbox&&l.words?.length).sort((a,b)=>a.bbox.y0-b.bbox.y0);
 }
-export async function scanWarehouseShot(worker,file,{head='',current=()=>true,update=()=>{}}={}){
- const img=await createImageBitmap(file);
+export async function scanWarehouseShot(worker,file,{head='',current=()=>true,update=()=>{},variant='normal'}={}){
+ let img=await createImageBitmap(file);
+ if(variant==='normalized'&&img.width!==1280&&img.width>600&&img.width>img.height*1.08&&img.width<1550){
+  img.close();
+  img=await createImageBitmap(file,{resizeWidth:1280,resizeQuality:'high'});
+ }
  try{
   if(img.width<450||img.height<450)return null;
   const w=img.width,h=img.height;
@@ -67,7 +71,8 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
    if(r-l<2||b-t<2)return null;
    const c=document.createElement('canvas'),p=z>1?14:0;c.width=Math.ceil((r-l)*z)+2*p;c.height=Math.ceil((b-t)*z)+2*p;
    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';
-   g.filter='grayscale(1) contrast(1.24) brightness(1.04)';
+   if(variant==='crisp')g.imageSmoothingEnabled=false;
+   g.filter=variant==='crisp'?'grayscale(1) contrast(1.42) brightness(1.02)':'grayscale(1) contrast(1.24) brightness(1.04)';
    g.drawImage(img,l,t,r-l,b-t,p,p,(r-l)*z,(b-t)*z);
    return c;
   };
@@ -193,9 +198,10 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
   if(!meta.num)meta.num=new Set(notes).size===1?notes[0]:'';
   if(meta.num){
    const normalized=meta.note.replace(/\s*\/\s*/gu,'/'),tail=normalized.startsWith(meta.num)?normalized.slice(meta.num.length).trim():null;
-   if(tail!==null&&/^[,;:.\s]*(?:[a-zа-яё]{1,2})?$/iu.test(tail))meta.note='';
+   if(tail!==null&&/^[,‚;:.\s]*(?:[a-zа-яё]{1,2})?$/iu.test(tail))meta.note='';
   }
   meta.warehouseShot=true;
+  meta.canNormalize=w!==1280&&w>600&&w>h*1.08&&w<1550;
   const fail=(notice,rows=[],expected='')=>({...meta,notice,rows,expected,incomplete:true});
   if(!table||!footer)return fail('На скрине не виден заголовок таблицы или строка «Итого». Нужна вся накладная.');
   const qw=table.words.find(w=>/кол/iu.test(w.text)),pw=table.words.find(w=>/цен/iu.test(w.text)),sw=table.words.find(w=>/сумм/iu.test(w.text)),nw=table.words.find(w=>/наименова/iu.test(w.text));
@@ -203,9 +209,42 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
   const mid=a=>(a.bbox.x0+a.bbox.x1)/2;
   const qx=mid(qw),px=mid(pw),sx=mid(sw),g=px-qx,j=sx-px;
   if(g<w*.035||j<w*.034||nw.bbox.x0>=qx||g>j*1.6||j>g*1.6)return fail('Не удалось выровнять колонки скрина.');
-  const records=lines.filter(l=>l.bbox.y0>=table.bbox.y1+2&&l.bbox.y1<footer.bbox.y0+1&&
+  let records=lines.filter(l=>l.bbox.y0>=table.bbox.y1+2&&l.bbox.y1<footer.bbox.y0+1&&
    l.words.some(a=>a.bbox.x0<nw.bbox.x0+w*.19&&/[а-яё]{2,}/iu.test(a.text))&&
    l.words.some(a=>a.bbox.x0>qx-g*.57&&/\d/u.test(a.text)));
+  // The app draws separators across the warehouse table. A regular sequence
+  // recovers rows even when OCR misses an entire line (especially mobile/WebView).
+  function rowBands(){
+   const x0=Math.max(0,Math.round(nw.bbox.x0-w*.034)),x1=Math.round(qx-.62*g);
+   const y0=Math.max(0,Math.floor(table.bbox.y1-4)),y1=Math.ceil(footer.bbox.y0-1);
+   if(x1-x0<w*.12||y1-y0<26)return null;
+   const c=document.createElement('canvas');c.width=x1-x0;c.height=y1-y0;
+   const cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(img,x0,y0,c.width,c.height,0,0,c.width,c.height);
+   const pixels=cx.getImageData(0,0,c.width,c.height).data,edges=[];
+   for(let y=0;y<c.height;y++){
+    let hits=0;
+    for(let x=0;x<c.width;x+=2){
+     const i=4*(y*c.width+x),v=(pixels[i]+pixels[i+1]+pixels[i+2])/3;
+     if(v>=90&&v<=231)hits++;
+    }
+    if(hits>c.width*.42){
+     const previous=edges.at(-1);if(previous&&y-previous.end<=2)previous.end=y;
+     else edges.push({start:y,end:y});
+    }
+   }
+   const ys=edges.filter(v=>v.end-v.start<=Math.max(4,w*.005)).map(v=>y0+(v.start+v.end)/2);
+   if(ys.length<4||ys.length>71)return null;
+   const gaps=ys.slice(1).map((y,i)=>y-ys[i]),regular=[...gaps].sort((a,b)=>a-b)[Math.floor(gaps.length/2)];
+   if(regular<w*.015||regular>w*.065||gaps.some(d=>Math.abs(d/regular-1)>.20))return null;
+   if(ys[0]-table.bbox.y1>regular*.65||footer.bbox.y0-ys.at(-1)>regular*.65)return null;
+   return ys.slice(1).map((y,i)=>{
+    const prev=ys[i],mid=(prev+y)/2;
+    const match=records.filter(v=>Math.abs((v.bbox.y0+v.bbox.y1)/2-mid)<regular*.33);
+    if(match.length===1)return match[0];
+    return {bbox:{y0:Math.round(mid-regular*.28),y1:Math.round(mid+regular*.28)},words:[],fromBand:true};
+   });
+  }
+  const lattice=rowBands();if(lattice&&lattice.length>=records.length)records=lattice;
   if(!records.length||records.length>70)return fail('Таблица на скрине не прочиталась.');
   // A gap in printed row numbers means a visually present row was skipped.
   const rowIndex=l=>Number(l.words.find(t=>t.bbox.x1<nw.bbox.x0-w*.009&&/^\d{1,2}$/u.test(clean(t.text)))?.text);
@@ -226,7 +265,7 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
   if(new Set(expectedRaw.map(plainNum).filter(v=>v>0)).size!==1){
    expectedRaw.push(await readField(sumBounds[0]-w*.01,footer.bbox.y0-7,sx+.40*j,footer.bbox.y1+7,13,numeric,5.0));
   }
-  const fullTotals=expectedRaw.filter(x=>/[,.]\d{2}$/u.test(clean(x)));
+  const fullTotals=expectedRaw.filter(x=>/[,.]\d{1,2}$/u.test(clean(x)));
   const totalValues=(fullTotals.length?fullTotals:expectedRaw).map(plainNum).filter(v=>v>0);
   const repeated=[...new Set(totalValues)].filter(v=>totalValues.filter(x=>x===v).length>=2);
   const expectedOptions=repeated.length===1?repeated:[...new Set(totalValues)];
@@ -242,13 +281,16 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
    const reads=bounds.map(()=>[]);
    const textColumns=bounds.map(([l,r])=>row.words.filter(t=>mid(t)>=l&&mid(t)<=r&&/^[\d.,]+$/u.test(clean(t.text))).map(t=>t.text).join(' '));
    const textUnit=await readField(qx+.085*g,top,qx+.36*g,bottom,7,'',4.2);
-   const u=unit(textUnit)||unit(await readField(qx+.09*g,top-1,qx+.35*g,bottom+1,8,'КкГгЛлШшТтУуПпxrkg',5))||
+   let u=unit(textUnit)||unit(await readField(qx+.09*g,top-1,qx+.35*g,bottom+1,8,'КкГгЛлШшТтУуПпxrkg',5))||
     unit(await readField(qx+.082*g,top-2,qx+.39*g,bottom+2,13,'КкГгЛлШшТтУуПпxrkg',5.7));
    const extracted=row.words.filter(t=>t.bbox.x0>=nw.bbox.x0-6&&t.bbox.x1<qx-.32*g).map(t=>t.text).join(' ');
    const readName=await readField(nw.bbox.x0-2,top,qx-.40*g,bottom,7,'',2.4);
    const aName=clean(readName).replace(/^[\s|—–-]+/u,'');
    const name=/[а-яё]{2,}/iu.test(aName)&&aName.length>=clean(extracted).length*.73?aName:clean(extracted).replace(/^[\s|—–-]+/u,'');
-   sourceRows.push({name,u,reads,bounds,top,bottom,textColumns,hints:bounds.map(([l,r])=>decimalAt(l,top,r,bottom))});
+   if(!u)u=unit(await readField(qx+.048*g,top-2,qx+.31*g,bottom+2,8,'КкГгЛлLlШшТтУуПпxrkg.',6.1))||
+    name.match(/,\s*(кг|л|шт|уп)\.?$/iu)?.[1]?.toLowerCase()||'';
+   const normalizedName=u==='л'?name.replace(/,\s*[nл]\.?$/iu,', л'):name;
+   sourceRows.push({name:normalizedName,u,reads,bounds,top,bottom,textColumns,hints:bounds.map(([l,r])=>decimalAt(l,top,r,bottom))});
   }
   function candidates(entry,extra=false){
    const {name,u,reads,hints}=entry;
@@ -264,7 +306,8 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
    const seen=new Map();
    for(const q of qtys)for(const price of prices)for(const amount of sums){
     if(q>100000||price>10000000||amount>50000000||Math.abs(cents(q*price)-cents(amount))>Math.max(1,Math.ceil(q*.5)+1))continue;
-    const candidate={q,s:amount,price,score:4*support(0,q)+3*support(1,price)+3*support(2,amount)};
+    const candidate={q,s:amount,price,score:4*support(0,q)+3*support(1,price)+3*support(2,amount)+
+     (cents(q*price)===cents(amount)&&support(0,q)>0?14:0)};
     seen.set(q+'|'+price+'|'+amount,candidate);
    }
    // Recover a clipped trailing cent only if both quantity and price were read
@@ -273,7 +316,7 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
     if(!support(1,price))continue;
     const predicted=cents(q*price)/100,key=q+'|'+price+'|'+predicted;
     if(predicted>0&&predicted<=cap&&!seen.has(key)&&reads[2].some(t=>nearbyPrintedSum(predicted,t)))
-     seen.set(key,{q,s:predicted,price,calculated:true,score:4*support(0,q)+3*support(1,price)-1});
+     seen.set(key,{q,s:predicted,price,calculated:true,score:4*support(0,q)+3*support(1,price)+13});
    }
    // Keep an independently repeated quantity and line cost when only the
    // printed unit price is unreadable. Never fill that printed price from OCR.
@@ -394,24 +437,37 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
    }
   }
   if(!current())return null;
-  if(!solution){
+  if(!solution||solution.choices.some(x=>x.price&&cents(x.q*x.price)!==cents(x.s))){
    const expanded=sourceRows.map(r=>candidates(r,true)),resolved=reconcile(expanded);
-   if(resolved){solution=resolved;options=expanded;}
+   if(resolved&&(!solution||resolved.score>solution.score)){solution=resolved;options=expanded;}
   }
   const rows=options.map(o=>o.row);
   if(!solution){
-   const expected=expectedOptions.length===1?money(expectedOptions[0]):'';
+   const expected=expectedOptions.length===1&&fullTotals.length?money(expectedOptions[0]):'';
    return {...fail('Цифры не удалось сверить по скрину. Исправьте выделенные строки по оригиналу.',rows,expected),warehouseProof:expected,
     rows:rows.map((r,i)=>{
      const c=options[i],best=c.exact[0];
-     const conflicting=best&&c.exact.some(x=>x.s===best.s&&(x.q>5*best.q||best.q>5*x.q));
+     const wider=candidates(sourceRows[i],true);
+     const conflicting=best&&wider.exact.some(x=>
+      (x.s===best.s&&(x.q>5*best.q||best.q>5*x.q))||
+      (x.q===best.q&&(x.s>5*best.s||best.s>5*x.s)));
      const suspect=!c.hasDirect||conflicting||!best||best.q>=1000&&!sourceRows[i].hints[0];
      if(suspect)return {...r,qty:'',sum:'',printedPrice:'',scanIssue:'Сверьте количество, цену и сумму с фото.'};
      return r.unit?r:{...r,scanIssue:'Уточните единицу измерения по фото.'};
     })};
 
   }
-  solution.choices.forEach(({q,s,price,calculated},i)=>Object.assign(rows[i],{qty:String(q),sum:money(s),printedPrice:money(price),mismatch:calculated===true}));
+  solution.choices.forEach(({q,s,price,calculated},i)=>{
+   const printedCents=cents(s),productCents=price?cents(q*price):null;
+   // Two lines can offset cent errors while the document still balances.
+   // Keep such rows out of bulk confirmation if the amount could be the
+   // exact product and the OCR saw both where the last digits are clipped.
+   const exactReads=sourceRows[i].reads[2].filter(raw=>/[.,]\d{2}$/u.test(clean(raw))&&plainNum(raw)===s).length;
+   const possible=w>h*1.08&&!Number.isInteger(s)&&exactReads<2&&price&&productCents!==printedCents&&Math.abs(productCents-printedCents)<=6&&
+    sourceRows[i].reads[2].some(raw=>nearbyPrintedSum(productCents/100,raw));
+   Object.assign(rows[i],{qty:String(q),sum:money(s),printedPrice:money(price),mismatch:calculated===true,
+    ...(possible?{scanIssue:'Сверьте копейки по этой строке: общий итог может скрыть встречные расхождения.'}:{})});
+  });
   return {...meta,rows,expected:money(solution.expected/100),warehouseProof:money(solution.expected/100),incomplete:false,notice:'Данные взяты со скрина складской накладной.'};
  }finally{img.close();}
 }

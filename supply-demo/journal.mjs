@@ -1,4 +1,4 @@
-import {looksWarehouseShot,scanWarehouseShot} from './scan-screenshot.mjs?v=5';
+import {looksWarehouseShot,scanWarehouseShot} from './scan-screenshot.mjs?v=6';
 import {clean,key,number,units,money,fmt,localDate,dateLabel,invoiceKey,emptyRow,rowData,validate,parseScan,purchases,windowFrom} from './journal-core.mjs?v=6';
 import {parseInvoiceOcr, previewCandidate, wipeGrid, deskew, isEastWest} from './scan-table.mjs?v=6';
 import {packUnits,packaged,inferPack} from './pack-units.mjs?v=3';
@@ -689,10 +689,19 @@ $('readPhoto').onclick=async()=>{
   const tryScreenshot=async(text,force=false)=>{
    if(snapshot.length!==1||!force&&!looksWarehouseShot(text)||!current())return false;
    $('scanStatus').textContent='Читаю колонки со скрина…';
-   const shot=await scanWarehouseShot(worker,source,{head:text,current,update:message=>{if(current())$('scanStatus').textContent=message;}});
+   const progress=message=>{if(current())$('scanStatus').textContent=message;};
+   let shot=await scanWarehouseShot(worker,source,{head:text,current,update:progress});
+   const defects=r=>r.rows.filter(row=>row.scanIssue||!row.unit).length;
+   if(shot?.rows.length&&current()&&(shot.incomplete&&(shot.warehouseProof||shot.canNormalize)||shot.canNormalize&&defects(shot))){
+    progress('Перечитываю таблицу в другом масштабе…');
+    const retry=await scanWarehouseShot(worker,source,{head:text,current,variant:shot.canNormalize?'normalized':'crisp',update:progress});
+    if(retry?.warehouseProof&&(!shot.warehouseProof||retry.warehouseProof===shot.warehouseProof)&&retry.rows.length>=shot.rows.length&&
+     (!retry.incomplete&&(shot.incomplete||defects(retry)<defects(shot))))shot=retry;
+   }
    if(!current())return true;
    if(!shot)return false;
    $('scanKind').hidden=false;$('scanKind').textContent='Формат: скрин складской накладной';
+   if(!shot.incomplete)state('');
    warehouseEditor=true;
    warehouseProof=number(shot.warehouseProof);
    if(warehouseProof>0){
