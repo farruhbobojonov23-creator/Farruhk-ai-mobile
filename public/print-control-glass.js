@@ -31,7 +31,13 @@ export function mountGlassControl({root,selectView,add,openCatalog,review}){
  const top=create('header','pg-top'),brand=create('div','pg-brand'),name=create('div');
  name.append(create('strong','','FARUKH PRINT'),create('small','','AURORA CRYSTAL'));
  brand.append(image('summary'),name);
- const links=create('div','pg-links');links.append(print);if(logout)links.append(logout);
+ const links=create('div','pg-links');
+ if(ownerHeader){
+  const company=create('a','pg-print','Компании');
+  company.href='/farukh-print/companies/?owner=1';
+  links.append(company);
+ }
+ links.append(print);if(logout)links.append(logout);
  top.append(brand,links);
  if(ownerHeader)ownerHeader.hidden=true;
  const hero=create('section','pg-hero'),heroArt=image('summary'),text=create('div','pg-hero-text');

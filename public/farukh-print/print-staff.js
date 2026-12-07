@@ -67,7 +67,16 @@ const ownerRole=el('a','fp-role-choice');ownerRole.href='https://farruhk-ai-mobi
 ownerRole.append(art('backup'),el('strong','','Владелец'),el('small','','Управление'),el('span','','Войти →'));
 roles.append(staffRole,ownerRole);
 const preview=el('button','fp-entry-catalog','Открыть каталог →');preview.type='button';
-picker.append(hero,el('p','fp-entry-kicker','AURORA CRYSTAL · ВЫБОР РОЛИ'),title,el('p','fp-entry-help','Выберите, что нужно открыть'),roles,el('p','fp-entry-muted','Без печати до входа'),preview);
+function companyEntry(){
+ const link=el('a','fp-entry-catalog','Тестовая доставка ↗');
+ link.href='https://farruhk-ai-mobile.onrender.com/farukh-print/companies/';
+ link.referrerPolicy='no-referrer';return link;
+}
+picker.append(hero,el('p','fp-entry-kicker','AURORA CRYSTAL · ВЫБОР РОЛИ'),title,el('p','fp-entry-help','Выберите, что нужно открыть'),roles,el('p','fp-entry-muted','Без печати до входа'),preview,companyEntry());
+if(serviceSession){
+ const details=document.querySelector('.fp-service-details');
+ if(details)details.append(companyEntry());
+}
 const sign=el('section','fp-entry-form');sign.setAttribute('aria-labelledby','fp-staff-title');
 const back=el('button','fp-entry-back','← К выбору роли');back.type='button';
 const signTitle=el('h1','','Вход сотрудника');signTitle.id='fp-staff-title';signTitle.tabIndex=-1;

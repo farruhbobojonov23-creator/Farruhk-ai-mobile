@@ -1,6 +1,6 @@
 import './farukh-print/ready-menu-photos.js?v=1';
 import {confirmGlass} from './print-glass-popups.js?v=1';
-import {mountGlassControl} from './print-control-glass.js?v=6';
+import {mountGlassControl} from './print-control-glass.js?v=7';
 import {helpDetails} from './ui-help.js?v=1';
 import {getTemplate as getHaccpTemplate} from './farukh-print/haccp-catalog.js?v=2';
 import './farukh-print/categories.js?v=2';
