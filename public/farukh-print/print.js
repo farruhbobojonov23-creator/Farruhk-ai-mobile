@@ -478,25 +478,31 @@ function renderCatalog(){
   // win over the default 3D artwork if they differ from the bundled stock.
   const bundled=p.kind==='prep'?(p.name==='Бульон Том Ям'?bundledBrothPhoto:bundledPrepPhotos?.photoFor(p)||''):'';
   const usingCustom=!!original&&(p.photoStyle==='manual'||(!p.photoStyle&&original!==bundled));
+  // A verified official menu match wins over the small legacy ready thumbnail.
+  // Never apply the on-device edge mask to a ready dish, including fallbacks.
+  const official=p.kind==='ready'?window.FarukhReadyMenuPhotos?.find(p):'';
   const displayed=usingCustom?original:(approved?.url||threeD?.url||original||fallback?.url||'');
-  if(displayed){
+  if(official||displayed){
    if(displayed===approved?.url)visual.classList.add('prep-photo3d-preview');
    else if(displayed===threeD?.url)visual.classList.add('prep-3d-preview');
    else if(displayed===fallback?.url&&fallback?.studio)visual.classList.add('studio-preview');
-   const img=node('img','product-photo');img.onload=()=>showGridPhoto(img);img.src=displayed;
-   img.alt=(displayed===approved?.url?'Реалистичный 3D-рендер: ':displayed===threeD?.url?'3D-иллюстрация: ':'Изображение продукта: ')+p.name;
+   const img=node('img','product-photo');
    img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+   if(p.kind==='prep')img.onload=()=>showGridPhoto(img);
+   img.alt=(displayed===approved?.url?'Реалистичный 3D-рендер: ':displayed===threeD?.url?'3D-иллюстрация: ':'Изображение продукта: ')+p.name;
+   if(official)img.title='Фото из меню Суши Бери — '+p.name;
    if(displayed===approved?.url)img.title='Утверждённый объёмный рендер FARUKH PRINT — '+p.name;
    let triedFallback=false;
    img.onerror=()=>{
     const backup=original||fallback?.url||threeD?.url;
-    if(!triedFallback&&backup&&backup!==displayed){
+    if(!triedFallback&&backup&&backup!==(official||displayed)){
      triedFallback=true;img.src=backup;
      visual.classList.remove('prep-photo3d-preview','prep-3d-preview');
      return;
     }
     img.remove();visual.append(node('span','product-photo-placeholder',window.FarukhPrepPhotoLibrary?.mark(p)||'◇'));
    };
+   if(official)img.src=official;else img.src=displayed;
    visual.append(img);
   }else visual.append(node('span','product-photo-placeholder',window.FarukhPrepPhotoLibrary?.mark(p)||'◇'));
   const bottom=node('span','product-tile-info');bottom.append(node('small','copper-product-category',productGroup(p)),node('strong','',p.name),
