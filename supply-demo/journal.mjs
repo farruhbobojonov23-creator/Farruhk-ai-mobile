@@ -10,7 +10,7 @@ import {scanShanghaiV2} from './scan-shanghai-v2.mjs?v=1';
 import {scanMarr} from './scan-marr.mjs?v=1';
 import {scanStandardV2} from './scan-standard-v2.mjs?v=1';
 import {productGraph,validLinks,productCompare,priceOverview} from './product-match.mjs?v=2';
-import {renderPriceDashboard} from './price-dashboard.mjs?v=2';
+import {renderPriceDashboard} from './price-dashboard.mjs?v=3';
 import {mountSmartBuy} from './smart-buy.mjs?v=4';
 const smartBuy=mountSmartBuy();
 const $=id=>document.getElementById(id);
@@ -133,8 +133,13 @@ function paintPrices(){
  const stats=$('priceStats'),filters=$('priceFilters'),list=$('pricesList');if(!filters)return;
  const g=graph(),period=$('pricePeriod').value;
  const rows=g.rows(purchases(currentPeriod(period)));
- const refilter=id=>{priceFilter=id;paintPrices();$('priceFilters').querySelector('[data-filter="'+id+'"]')?.focus({preventScroll:true});};
- renderPriceDashboard({stats,filters,list},priceOverview(rows,g),priceFilter,refilter,openLinksFor);
+ const controls=$('priceControls');
+ const refilter=(id,fromState=false)=>{
+  priceFilter=id;if(fromState)controls.open=true;
+  paintPrices();filters.querySelector('[data-filter="'+id+'"]')?.focus({preventScroll:!fromState});
+  if(fromState)controls.scrollIntoView({block:'nearest'});
+ };
+ renderPriceDashboard({stats,filters,list,lead:$('priceLead'),status:$('priceMatchState'),filterSummary:$('priceFilterSummary')},priceOverview(rows,g),priceFilter,refilter,openLinksFor);
 }
 function compareCard(c){
  return card(c.gap>0?'Разница: '+money(c.gap)+'/'+c.unit:'Последние цены одинаковые',
