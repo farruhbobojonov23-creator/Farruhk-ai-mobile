@@ -41,3 +41,13 @@ test('Settings and sign-in link straight to company login without changing paire
  assert.match(pilot,/if\(session.user.mustChangePassword\)return rotateForm\(\)/);
  assert.match(pilot,/await verify\(\);const list=await api\(where\(scope,'labels'\)\)/);
 });
+
+test('Initial app HTML cannot paint catalog or controls before deferred role selection',async()=>{
+ const [html,staff]=await Promise.all([read('public/farukh-print/index.html'),read('public/farukh-print/print-staff.js')]);
+ assert.match(html,/<div class="app" data-fp-screen="home" data-fp-entry="boot">\s*<section id="fp-startup"/);
+ assert.match(html,/\.app\[data-fp-entry="boot"\]>:not\(#fp-startup\)\{display:none!important\}/);
+ assert.match(html,/#fp-startup\{display:none!important\}/);
+ assert.ok(html.indexOf('id="fp-first-paint"')<html.indexOf('rel="stylesheet"'));
+ assert.match(staff,/const step=staff\?'active':view,enrolled=!!deviceToken\(\);\s*root\.dataset\.fpEntry=step/);
+ assert.match(staff,/let view='pick';/);
+});

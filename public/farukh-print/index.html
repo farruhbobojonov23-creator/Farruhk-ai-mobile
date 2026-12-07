@@ -4,6 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a1427">
+<style id="fp-first-paint">
+/* Gate the first paint in HTML, before deferred scripts or cached styles arrive. */
+#fp-startup{display:none!important}
+.app[data-fp-entry="boot"]>:not(#fp-startup){display:none!important}
+.app[data-fp-entry="boot"]>#fp-startup{
+ display:grid!important;place-content:center;position:fixed;inset:0;z-index:10001;
+ padding:24px;text-align:center;color:#e9f8ff;font:600 15px/1.5 system-ui,sans-serif;
+ background:radial-gradient(ellipse at 50% 35%,#243d62 0%,#172943 48%,#101b2e 100%);
+}
+#fp-startup strong{font-size:clamp(25px,7vw,39px);font-weight:800;letter-spacing:.03em}
+#fp-startup em{font-style:normal;color:#abeaff}
+#fp-startup p{margin:8px 0;color:#c9d8ec}
+#fp-startup button{
+ visibility:hidden;justify-self:center;margin-top:12px;padding:8px 14px;min-height:44px;
+ border:1px solid #78a6c6;border-radius:10px;color:#d9f6ff;background:#1e3654;
+ animation:fp-startup-retry 0s 8s forwards;
+}
+@keyframes fp-startup-retry{to{visibility:visible}}
+</style>
 <meta name="description" content="FARUKH PRINT — самостоятельное приложение для этикеток 58×40 и 30×20 мм с Bluetooth-печатью.">
 <link rel="icon" type="image/svg+xml" href="./icon.svg?v=crystal">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -82,7 +101,13 @@ if (typeof window.structuredClone !== 'function') {
 <link rel="stylesheet" href="/farukh-print/crystal/art.css?v=2" media="screen">
 <link rel="stylesheet" href="/farukh-print/print-surfaces.css?v=3" media="screen"></head>
 <body class="fp-copper">
-<div class="app" data-fp-screen="home">
+<div class="app" data-fp-screen="home" data-fp-entry="boot">
+<section id="fp-startup" aria-label="Запуск FARUKH PRINT">
+ <strong>FARUKH <em>PRINT</em></strong>
+ <p role="status">Загрузка…</p>
+ <button type="button" onclick="location.reload()">Повторить загрузку</button>
+ <noscript>Для входа нужен JavaScript.</noscript>
+</section>
 <header class="header">
   <button id="go-home" class="brand" type="button" aria-label="На главный экран"><span class="brand-mark" aria-hidden="true" data-crystal-art="summary"><svg class="brand-printer-icon" viewBox="0 0 32 32" fill="none"><rect x="8" y="3.5" width="16" height="8" rx="1.5" stroke="currentColor" stroke-width="2"/><rect x="4.5" y="11.5" width="23" height="13" rx="3" stroke="currentColor" stroke-width="2"/><rect x="9" y="20.5" width="14" height="8" rx="1.3" fill="#151820" stroke="currentColor" stroke-width="2"/><path d="M12 24.5h8M22 16h1" stroke="currentColor" stroke-linecap="round" stroke-width="2"/></svg></span><span><strong>FARUKH <em>PRINT</em></strong><small>AURORA CRYSTAL</small></span></button>
   <div class="header-actions"><time class="copper-clock" data-copper-clock aria-label="Московское время"></time><span class="status-dot" title="База на этом устройстве"></span><span class="local-text">Автосохранение</span><button id="open-settings" type="button" class="iconbtn" aria-label="Управление этикетками">⚙</button><button id="fp-service-open" type="button" class="iconbtn copper-settings" aria-label="Настройки приложения" title="Настройки приложения"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3m0 13v3m9.5-9.5h-3m-13 0h-3m16.2-6.7-2.2 2.2m-9 9-2.2 2.2m13.4 0-2.2-2.2m-9-9L5.3 5.3"/><circle cx="12" cy="12" r="7"/></svg></button></div>
