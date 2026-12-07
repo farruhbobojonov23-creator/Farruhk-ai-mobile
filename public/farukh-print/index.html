@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#10131a">
+<meta name="theme-color" content="#0a1427">
 <meta name="description" content="FARUKH PRINT — самостоятельное приложение для этикеток 58×40 и 30×20 мм с Bluetooth-печатью.">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -22,11 +22,11 @@ dialog[open] { position: fixed; z-index: 10000; max-height: 90vh; overflow: auto
 body.worker-managed #staff-owner-entry {
   display: flex; align-items: center; gap: 12px; min-height: 48px;
   margin: 0 0 14px; padding: 10px 14px; border-radius: 13px;
-  border: 1px solid #725d3c; background: #211d1b; color: #f5d29b;
+  border: 1px solid #54779f; background: #182742; color: #a5eaff;
   text-decoration: none; font-size: 13px; font-weight: 700;
 }
 #staff-owner-entry span:last-child { margin-left: auto; }
-#staff-owner-entry:focus-visible { outline: 2px solid #f5d29b; outline-offset: 3px; }
+#staff-owner-entry:focus-visible { outline: 2px solid #a5eaff; outline-offset: 3px; }
 
 </style>
 <script>
@@ -77,27 +77,26 @@ if (typeof window.structuredClone !== 'function') {
   }
 })();
 </script>
-<link rel="stylesheet" href="/farukh-print/print-copper.css?v=8">
+<link rel="stylesheet" href="/farukh-print/print-crystal.css?v=1">
 <script src="/farukh-print/print-copper.js?v=3" defer></script>
-</head>
+<link rel="stylesheet" href="/farukh-print/crystal/art.css?v=1" media="screen"></head>
 <body class="fp-copper">
 <div class="app">
 <header class="header">
-  <button id="go-home" class="brand" type="button" aria-label="На главный экран"><span class="brand-mark" aria-hidden="true"><svg class="brand-printer-icon" viewBox="0 0 32 32" fill="none"><rect x="8" y="3.5" width="16" height="8" rx="1.5" stroke="currentColor" stroke-width="2"/><rect x="4.5" y="11.5" width="23" height="13" rx="3" stroke="currentColor" stroke-width="2"/><rect x="9" y="20.5" width="14" height="8" rx="1.3" fill="#151820" stroke="currentColor" stroke-width="2"/><path d="M12 24.5h8M22 16h1" stroke="currentColor" stroke-linecap="round" stroke-width="2"/></svg></span><span><strong>FARUKH <em>PRINT</em></strong><small>Этикетки · V3 BT</small></span></button>
+  <button id="go-home" class="brand" type="button" aria-label="На главный экран"><span class="brand-mark" aria-hidden="true" data-crystal-art="summary"><svg class="brand-printer-icon" viewBox="0 0 32 32" fill="none"><rect x="8" y="3.5" width="16" height="8" rx="1.5" stroke="currentColor" stroke-width="2"/><rect x="4.5" y="11.5" width="23" height="13" rx="3" stroke="currentColor" stroke-width="2"/><rect x="9" y="20.5" width="14" height="8" rx="1.3" fill="#151820" stroke="currentColor" stroke-width="2"/><path d="M12 24.5h8M22 16h1" stroke="currentColor" stroke-linecap="round" stroke-width="2"/></svg></span><span><strong>FARUKH <em>PRINT</em></strong><small>AURORA CRYSTAL</small></span></button>
   <div class="header-actions"><time class="copper-clock" data-copper-clock aria-label="Московское время"></time><span class="status-dot" title="База на этом устройстве"></span><span class="local-text">Автосохранение</span><button id="open-settings" type="button" class="iconbtn" aria-label="Управление этикетками">⚙</button><button id="fp-service-open" type="button" class="iconbtn copper-settings" aria-label="Настройки приложения" title="Настройки приложения"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3m0 13v3m9.5-9.5h-3m-13 0h-3m16.2-6.7-2.2 2.2m-9 9-2.2 2.2m13.4 0-2.2-2.2m-9-9L5.3 5.3"/><circle cx="12" cy="12" r="7"/></svg></button></div>
 </header>
 <nav class="copper-mode" aria-label="Режим работы FARUKH PRINT"><span aria-current="page">Печать сотрудника</span><a id="copper-enter-owner" href="https://farruhk-ai-mobile.onrender.com/farukh-print/owner/" referrerpolicy="no-referrer">Управление <span aria-hidden="true">→</span></a></nav>
 <main id="fp-workspace-scroll">
 <section id="home" class="screen">
   <section class="home-welcome" aria-label="Рабочее место FARUKH PRINT">
-    <div class="home-welcome-top"><span class="home-kicker">ПЕЧАТЬ ЭТИКЕТОК · V3 BT</span><span id="home-status" class="home-status">● Рабочее место</span></div>
+    <div class="home-welcome-top"><span class="home-kicker">AURORA CRYSTAL · ПЕЧАТЬ ЭТИКЕТОК</span><span id="home-status" class="home-status">● Рабочее место</span></div>
     <h1>Печать этикеток</h1>
     <p id="home-worker-info">Выбери тип продукции и открой нужную этикетку.</p>
     <div class="home-location" id="home-location" hidden><span>⌁</span><strong id="home-point-name"></strong></div>
   </section>
   <div class="copper-cinema" data-copper-cinema aria-hidden="true">
     <div class="copper-print-image"></div><div class="copper-light"></div>
-    <div class="copper-paper-window"><div class="copper-paper"><strong><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 8V3h10v5M7 17H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-3M7 14h10v7H7zM18 12h1"/></svg><span>FARUKH PRINT</span></strong><div><span>МУРМАНСК</span><time data-copper-clock></time></div><i></i></div></div>
     <span class="copper-demo"><i></i> ДЕМО ПЕЧАТИ</span>
   </div>
   <div class="copper-health" id="fp-health-home" data-state="unknown">
@@ -238,10 +237,10 @@ if (typeof window.structuredClone !== 'function') {
 </section>
 </main>
 <nav id="print-mobile-nav" class="print-mobile-nav" aria-label="Быстрые разделы">
-<button id="print-nav-home" type="button" aria-current="page"><span>⌂</span>Главная</button>
-<button id="print-nav-prep" type="button" aria-label="Полуфабрикаты"><span aria-hidden="true">▤</span>Заготовки</button>
-<button id="print-nav-ready" type="button"><span aria-hidden="true">▣</span>Готовое</button>
-<button id="print-nav-custom" type="button" aria-label="Мои этикетки"><span aria-hidden="true">▧</span>Макеты</button>
+<button id="print-nav-home" type="button" aria-current="page"><span aria-hidden="true" data-crystal-art="summary"></span>Главная</button>
+<button id="print-nav-prep" type="button" aria-label="Полуфабрикаты"><span aria-hidden="true" data-crystal-art="catalog"></span>Заготовки</button>
+<button id="print-nav-ready" type="button"><span aria-hidden="true" data-crystal-art="staff"></span>Готовое</button>
+<button id="print-nav-custom" type="button" aria-label="Мои этикетки"><span aria-hidden="true" data-crystal-art="backup"></span>Макеты</button>
 </nav>
 </div>
 <dialog id="pro-qr-dialog" class="pro-qr-dialog" aria-labelledby="pro-qr-title">

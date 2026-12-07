@@ -5,8 +5,8 @@
   "start_url": "/farukh-print/staff/",
   "scope": "/farukh-print/staff/",
   "display": "standalone",
-  "background_color": "#10131a",
-  "theme_color": "#10131a",
+  "background_color": "#0a1427",
+  "theme_color": "#0a1427",
   "icons": [
     {
       "src": "/farukh-print/icon.svg",

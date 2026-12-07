@@ -1,0 +1,12 @@
+/* One icon atlas serves both owner and staff UIs. It is not label artwork. */
+@media screen{
+[data-crystal-art]{
+ display:inline-block;flex:none;width:32px;height:32px;aspect-ratio:1;
+ background: url('/farukh-print/crystal/objects.svg?v=1') var(--crystal-x,0%) center/500% auto no-repeat;
+}
+[data-crystal-art="summary"]{--crystal-x:0%}
+[data-crystal-art="catalog"]{--crystal-x:25%}
+[data-crystal-art="staff"]{--crystal-x:50%}
+[data-crystal-art="cloud"]{--crystal-x:75%}
+[data-crystal-art="backup"]{--crystal-x:100%}
+}

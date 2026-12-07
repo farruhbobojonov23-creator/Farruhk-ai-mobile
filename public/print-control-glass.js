@@ -1,7 +1,6 @@
 import {installGlassPickers} from './print-glass-popups.js?v=2';
-// Copper Noir Glass display adapter. All actions call the original controls;
+// Aurora Crystal display adapter. All actions call the original controls;
 // no network requests, credentials or catalogue writes are introduced here.
-const art='/farukh-print/owner-glass/';
 const sections={
  summary:['УПРАВЛЕНИЕ ПЕЧАТЬЮ','Пульт владельца','Что требует внимания прямо сейчас','Сводка'],
  catalog:['КАТАЛОГ И ЭТИКЕТКИ','Товары','Готовые блюда, заготовки и макеты.','Товары'],
@@ -14,7 +13,7 @@ const create=(tag,cls,text)=>{
  const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;
 };
 const image=key=>{
- const x=create('img','pg-art');x.src=art+(key==='custom'?'catalog':key)+'.webp';x.alt='';x.decoding='async';return x;
+ const x=create('span','pg-art');x.dataset.crystalArt=key==='custom'?'catalog':key;x.setAttribute('aria-hidden','true');return x;
 };
 const button=(label,cls,run)=>{
  const b=create('button',cls,label);b.type='button';b.addEventListener('click',run);return b;
@@ -30,7 +29,7 @@ export function mountGlassControl({root,selectView,add,openCatalog,review}){
  const ownerHeader=document.querySelector('.po-top');
  const logout=ownerHeader?.querySelector('form[action="/farukh-print/owner/logout"]');
  const top=create('header','pg-top'),brand=create('div','pg-brand'),name=create('div');
- name.append(create('strong','','FARUKH PRINT'),create('small','','COPPER PULSE'));
+ name.append(create('strong','','FARUKH PRINT'),create('small','','AURORA CRYSTAL'));
  brand.append(image('summary'),name);
  const links=create('div','pg-links');links.append(print);if(logout)links.append(logout);
  top.append(brand,links);
@@ -109,7 +108,7 @@ export function mountGlassControl({root,selectView,add,openCatalog,review}){
   current=key;
   const [above,name,info]=sections[key]||sections.summary;
   kicker.textContent=above;title.textContent=name;desc.textContent=info;
-  heroArt.src=art+(key==='custom'?'catalog':key)+'.webp';
+  heroArt.dataset.crystalArt=key==='custom'?'catalog':key;
   root.dataset.pgTone=key in sections?key:'summary';
   heroArt.hidden=key==='summary';
   statusbar.hidden=key!=='summary';

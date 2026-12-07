@@ -17,7 +17,7 @@ test('Product and custom preview keep their count and print action outside the s
   assert.match(text,new RegExp('id="'+qty+'" type="number"[^>]*min="1"[^>]*max="20"'));
   for(const id of [qty,action])assert.equal(html.split('id="'+id+'"').length,2);
  }
- const css=await read('public/farukh-print/print-copper.css');
+ const css=await read('public/farukh-print/print-crystal.css');
  assert.match(css,/\.fp-preview-body\{[^}]*overflow:auto/);
  assert.match(css,/\.fp-preview-footer\{flex:none/);
  assert.match(css,/\.fp-template-fields\{display:none!important\}/);

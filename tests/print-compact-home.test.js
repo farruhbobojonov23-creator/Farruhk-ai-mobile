@@ -17,7 +17,7 @@ test('Print keeps both device controls on the dedicated settings screen and rout
 });
 
 test('Authenticated staff row displays the assigned point and moves the existing management link, without altering credentials',async()=>{
- const [staff,css]=await Promise.all([read('public/farukh-print/print-staff.js'),read('public/farukh-print/print-copper.css')]);
+ const [staff,css]=await Promise.all([read('public/farukh-print/print-staff.js'),read('public/farukh-print/print-crystal.css')]);
  assert.match(staff,/compactPoint\.textContent='Точка: '\+selectedPoint\(\)/);
  assert.match(staff,/roleSlot\.append\(switcher\)/);
  assert.match(staff,/serviceSession\.append\(logout\)/);

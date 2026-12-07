@@ -24,7 +24,7 @@ test('Print role links return to the same staff origin without accepting arbitra
 
 test('Scroll workspace is above a separate four-section nav and all products share a category heading',async()=>{
  const [page,app,css,owner]=await Promise.all([
- read('public/farukh-print/index.html'),read('public/farukh-print/print.js'),read('public/farukh-print/print-copper.css'),read('views/print-owner-shell.html')
+ read('public/farukh-print/index.html'),read('public/farukh-print/print.js'),read('public/farukh-print/print-crystal.css'),read('views/print-owner-shell.html')
  ]);
  assert.match(page,/<main id="fp-workspace-scroll">/);
  assert.match(page,/<\/main>\s*<nav id="print-mobile-nav"/);
@@ -34,4 +34,20 @@ test('Scroll workspace is above a separate four-section nav and all products sha
  assert.match(css,/#fp-workspace-scroll\{flex:1 1 0;min-height:0;overflow-y:auto/);
  assert.match(css,/\.print-mobile-nav\{position:static/);
  assert.match(owner,/<a href="\/farukh-print\/staff\/" data-staff-return>/);
+});
+
+test('Aurora Crystal replaces Copper on both roles and keeps the preview paper neutral',async()=>{
+ const [staff,manager,login,css,icons]=await Promise.all([
+  'public/farukh-print/index.html','views/print-owner-shell.html','print-owner-entry.js',
+  'public/farukh-print/print-crystal.css','public/farukh-print/crystal/art.css'].map(read));
+ for (const html of [staff,manager,login]){
+  assert.match(html,/print-crystal\.css\?v=1/);
+  assert.match(html,/crystal\/art\.css\?v=1/);
+  assert.doesNotMatch(html,/print-copper\.css|print-owner-copper\.css/);
+ }
+ assert.match(staff,/data-crystal-art="summary"/);
+ assert.match(css,/crystal\/hero\.svg/);
+ assert.match(icons,/crystal\/objects\.svg/);
+ assert.match(css,/#preview-svg\),\.fp-copper #custom-labels \.custom-preview-box\{background:#fff/);
+ assert.doesNotMatch(css,/@media print|\/farukh-print\/copper\//);
 });

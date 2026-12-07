@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 const read=p=>readFile(new URL('../public/farukh-print/'+p,import.meta.url),'utf8');
 
 test('Copper Noir has two columns and keeps the selected count per product',async()=>{
- const [js,html,css]=await Promise.all([read('print.js'),read('index.html'),read('print-copper.css')]);
+ const [js,html,css]=await Promise.all([read('print.js'),read('index.html'),read('print-crystal.css')]);
  assert.match(css,/\.product-list\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(js,/copyKey=p=>p\.kind\+'\|'\+p\.id/);
  assert.match(js,/\$\('copies'\)\.value=String\(getCopies\(p\)\)/);
@@ -22,7 +22,7 @@ test('Quick jobs keep ordinary access controls, approval, and product snapshot',
  assert.match(js,/requirePrintAccess\(\);\s*const legacy=/);
 });
 test('Catalogue mask is bounded and non-destructive',async()=>{
- const [js,css]=await Promise.all([read('catalog-cutout.js'),read('print-copper.css')]);
+ const [js,css]=await Promise.all([read('catalog-cutout.js'),read('print-crystal.css')]);
  assert.match(js,/requestIdleCallback/);
  assert.match(js,/previews\.size>128/);
  assert.match(js,/if\(d\[i\]<32\)return source/);
