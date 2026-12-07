@@ -9,7 +9,7 @@ test('Print role links return to the same staff origin without accepting arbitra
  const store=new Map([['farukh-print:staff-session:v1','employee-session']]);
  const run=(hostname,search,mode)=>{
   const nav={href:'default'},exit={href:'/farukh-print/staff/'};
-  const document={querySelectorAll:s=>s.includes('copper-enter')&&mode==='print'?[nav]:s==='[data-staff-return]'&&mode==='owner'?[exit]:[]};
+  const document={querySelector:()=>null,querySelectorAll:s=>s.includes('copper-enter')&&mode==='print'?[nav]:s==='[data-staff-return]'&&mode==='owner'?[exit]:[]};
   runInNewContext(code,{document,location:{hostname,search},sessionStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}});
   return {nav:nav.href,exit:exit.href};
  };

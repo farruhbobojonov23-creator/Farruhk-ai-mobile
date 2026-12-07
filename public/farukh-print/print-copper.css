@@ -165,3 +165,13 @@ body.print-owner-shell{background:#1b1217;color:var(--cn-ink);color-scheme:dark;
 @media(max-width:520px){.print-owner-shell .po-top{gap:6px}.print-owner-shell .po-top strong{width:100%;font-size:14px}.print-owner-shell .po-top div{width:100%;justify-content:flex-end}.print-owner-shell .po-top .copper-clock{margin-right:auto}.print-owner-shell .pc-hero{padding:16px}.print-owner-shell .pc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .fp-copper #catalog .product-favorite.is-favorite{background:#613c2c;color:#ffe0ac;border-color:var(--cn-copper)}
 .fp-copper #editor,.fp-copper #product-advice-dialog{background:#2b1d22;border-color:var(--cn-line);color:var(--cn-ink)}
+/* Dedicated owner tabs must stay visible under the sticky role bar. */
+.print-owner-shell #print-control-root .pc-workspace-tabs{top:var(--cn-owner-top,62px);background:#2b1d22;border-color:var(--cn-line)}
+.print-owner-shell #print-control :is(.pc-log,.pc-log-body,.pc-readiness,.pc-filters,.pc-advice-intro,.pc-guide-norm-details,.pstaff-tabbar,.pstaff-tab-panel,.pstaff-report-grid,.pstaff-inline-edit,.pstaff-access-picker,.pstaff-point-form,.pstaff-point-row,.pstaff-worker-details,.pstaff-worker-row,.pcustom-fields,.pc-row-controls){background:#2b1d22;border-color:var(--cn-line);color:var(--cn-muted)}
+.print-owner-shell #print-control :is(.pc-transfer h2,.pc-integration h2,.pcloud h3,.pstaff h3,.pcustom h3,.pc-row strong,.pc-readiness strong,.pc-log summary,.pc-log-item,.pc-log-item time,.pstaff-identity strong,.pstaff-item strong,.pcustom-row strong,.pcloud-device strong,.pcloud-owner-label,.pstaff-field,.pc-field,.pcustom-fields label){color:var(--cn-ink)}
+.print-owner-shell #print-control :is(.pc-search,.pstaff-search,.pstaff-select,.pc-category-filter){background:#22171d;color:var(--cn-ink);border-color:#805a4d}
+.print-owner-shell #print-control :is(.pc-normative-notice,.pc-guide-warning,.pc-advice-safety,.pstaff-alert-item,.pstaff-access-hint,.pc-wait){background:#3a261c;border-color:#805a4d;color:#ffe0ad}
+.print-owner-shell #print-control :is(.pc-remove,.pcloud-revoke,.pstaff-reset-box){background:#421f29;color:#ffc2bf;border-color:#8b4b55}
+.print-owner-shell #print-control :is(.pc-confirm,.pc-ready-fields,.pc-form-title,.pstaff-password-hint,.pcloud-owner-login p){color:var(--cn-muted)}
+.print-owner-shell #print-control :is(.pcloud>p,.pcloud-pairing>p,.pcustom-card>p,.pcustom-empty,.pstaff-empty){color:var(--cn-muted)}
+@media(max-width:520px){.print-owner-shell #print-control-root .pc-workspace-tabs{top:var(--cn-owner-top,83px)}}

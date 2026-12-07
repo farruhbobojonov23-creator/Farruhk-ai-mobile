@@ -13,6 +13,12 @@
   try{if(hint)sessionStorage.setItem('farukh-print:role-return:v1',hint);else hint=sessionStorage.getItem('farukh-print:role-return:v1');}catch(_){}
   if(hint==='staff-gateway')for(var i=0;i<exits.length;i++)exits[i].href=gateway;
  }
+ var ownerHeader=document.querySelector('.print-owner-shell .po-top');
+ if(ownerHeader){
+  var topSpace=function(){document.documentElement.style.setProperty('--cn-owner-top',Math.ceil(ownerHeader.getBoundingClientRect().height)+'px');};
+  topSpace();window.addEventListener('resize',topSpace);
+  if('ResizeObserver' in window)new ResizeObserver(topSpace).observe(ownerHeader);
+ }
  var clocks=document.querySelectorAll('[data-copper-clock]');
  if(!clocks.length)return;
  var zone;try{zone=new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',hour:'2-digit',minute:'2-digit',hour12:false});}catch(_){}
