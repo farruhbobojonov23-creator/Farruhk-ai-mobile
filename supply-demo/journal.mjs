@@ -11,7 +11,7 @@ import {scanMarr} from './scan-marr.mjs?v=1';
 import {scanStandardV2} from './scan-standard-v2.mjs?v=1';
 import {productGraph,validLinks,productCompare,priceOverview} from './product-match.mjs?v=2';
 import {renderPriceDashboard} from './price-dashboard.mjs?v=4';
-import {mountSmartBuy} from './smart-buy.mjs?v=5';
+import {mountSmartBuy} from './smart-buy.mjs?v=6';
 import {summarizeSpend,priceAnalytics} from './supply-analytics.mjs?v=1';
 const smartBuy=mountSmartBuy();
 const $=id=>document.getElementById(id);

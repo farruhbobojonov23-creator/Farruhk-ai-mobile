@@ -1,6 +1,7 @@
 import {clean,key,fmt,money,dateLabel,itemKey,latestByVendor} from './journal-core.mjs?v=6';
-import {BASKET_LIMIT,estimateBasket,conditionKey,validQuantity,amountInCents} from './basket-optimizer.mjs?v=2';
+import {BASKET_LIMIT,estimateBasket,conditionKey,validQuantity,amountInCents} from './basket-optimizer.mjs?v=3';
 
+import {basketSwitches} from './basket-switches.mjs?v=1';
 import {mountOrderDrafts} from './order-drafts.mjs?v=2';
 import {FREE_FROM_RUB,orderDays,allowedOrderDay,orderDayLabel,orderDayOf,matchesOrderDay} from './supplier-schedule.mjs?v=1';
 
@@ -23,18 +24,19 @@ function readDraft(){
   if(Array.isArray(x)&&typeof x[0]==='string'&&x[0].startsWith('v:')&&x[0].length<300)
    terms.set(x[0],{fee:validField(x[1]?.fee),minimum:validField(x[1]?.minimum)});
  }
- return {basket,terms,day:allowedOrderDay(v.day)?v.day:'all'};
+ const preferred=new Map((Array.isArray(v.preferred)?v.preferred:[]).slice(0,BASKET_LIMIT).filter(x=>Array.isArray(x)&&typeof x[0]==='string'&&x[0].length<=400&&typeof x[1]==='string'&&x[1].length<300&&x[1].startsWith('v:')));
+ return {basket,terms,preferred,day:allowedOrderDay(v.day)?v.day:'all'};
 }
 export function mountSmartBuy(){
  if(!byId('smartBuy'))return {update(){}};
  const drafts=mountOrderDrafts();
- let {basket,terms,day}=readDraft(),catalog=new Map(),vendors=new Map(),resolveId=x=>x,timer;
+ let {basket,terms,preferred,day}=readDraft(),catalog=new Map(),vendors=new Map(),resolveId=x=>x,timer;
  const add=byId('basketAdd'),search=byId('basketSearch'),pick=byId('basketItem'),lineHost=byId('basketLines'),msg=byId('basketMessage');
  const termsBox=byId('basketTerms'),out=byId('basketResult'),daySelect=byId('basketOrderDay');
  const activeQuotes=quotes=>quotes.filter(q=>matchesOrderDay(q.vendor,day));
  const estimate=()=>estimateBasket(makeList(),terms,{freeFrom:FREE_FROM_RUB});
  function persist(){
-  try{localStorage.setItem(STORE,JSON.stringify({basket,terms:[...terms],day}));}
+  try{localStorage.setItem(STORE,JSON.stringify({basket,terms:[...terms],preferred:[...preferred].slice(0,BASKET_LIMIT),day}));}
   catch{msg.textContent='Список работает, но не сохранится после закрытия приложения.';}
  }
  function makeList(){
@@ -149,8 +151,64 @@ export function mountSmartBuy(){
   }
   card.append(body);return card;
  }
+ function paintSavings(lines,estimateResult){
+  const host=byId('basketSavings'),wasOpen=host.querySelector('.savings-baseline')?.open||false;
+  const notesOpen=new Set([...host.querySelectorAll('.savings-option[open]')].map(x=>x.dataset.id));
+  host.replaceChildren();host.hidden=!lines.length;if(!lines.length)return;
+  const cut=basketSwitches(lines,preferred,terms,{freeFrom:FREE_FROM_RUB});
+  const title=el('h2','Где можно сэкономить');title.id='basketSavingsTitle';host.append(title);
+  if(cut.status==='quantity'){host.append(el('p','Укажите количество для каждой позиции.','sub'));return;}
+  const basePanel=el('details','','savings-baseline');basePanel.open=wasOpen||cut.status==='choose';
+  basePanel.append(el('summary','С кем сравниваем: обычный заказ'));
+  basePanel.append(el('p','По умолчанию последний поставщик по накладной среди доступных в выбранный день. Можно указать другого.','sub'));
+  for(const p of cut.products){
+   const row=el('label',p.label,'savings-pick'),select=el('select');select.setAttribute('aria-label','Обычный поставщик: '+p.label);
+   option(select,'',p.saved&&!p.from?'Не доступен в выбранный день':'Выберите поставщика');
+   for(const q of p.offers)option(select,q.id,q.vendor+(q.date?' · '+dateLabel(q.date):''));
+   select.value=p.from?.id||'';
+   select.onchange=()=>{if(select.value){
+    preferred.delete(p.id);preferred.set(p.id,select.value);
+    if(preferred.size>BASKET_LIMIT)preferred.delete(preferred.keys().next().value);
+   }else preferred.delete(p.id);
+    const controls=[...basePanel.querySelectorAll('select')],pick=controls.indexOf(select);
+    persist();paintResult();host.querySelectorAll('.savings-pick select')[pick]?.focus({preventScroll:true});
+   };
+   row.append(select);basePanel.append(row);
+  }
+  if(cut.status==='choose'){
+   host.append(el('p','Выберите обычного поставщика для позиций без однозначной цены. Если его нет в списке, проверьте выбранный день.','sub savings-warning'),basePanel);return;
+  }
+  if(cut.status==='blocked'){
+   const lines=cut.blocked.map(x=>x.vendor+': '+(x.reason==='minimum'?'до минималки не хватает '+rub(x.short):x.reason==='minimum-unknown'?'не указана минималка':'не указана стоимость доставки'));
+   host.append(el('p','Обычный заказ нельзя посчитать: '+lines.join('; ')+'.','sub savings-warning'),button('Условия поставщиков',openTerms,'basket-edit-terms'),basePanel);return;
+  }
+  const baseline=el('div','','savings-baseline-total');
+  baseline.append(el('span','Обычный заказ с доставкой'),el('strong',rub(cut.base.total)));host.append(baseline);
+  if(cut.options.length){
+   host.append(el('p','До трёх самых выгодных замен. Каждая рассчитана отдельно на весь заказ. Складывать суммы нельзя.','sub'));
+   for(const option of cut.options){
+    const one=el('details','','savings-option');one.dataset.id=option.id;one.open=notesOpen.has(option.id);
+    const summary=el('summary'),label=el('span');label.append(el('strong',option.label),el('small',option.from.vendor+' → '+option.to.vendor));
+    summary.append(label,el('b','−'+rub(option.saving)));one.append(summary);
+    const detail=el('div','','savings-option-data'),quantity=fmt(option.qty)+' '+option.unit;
+    detail.append(kv('Объём',quantity),kv('Новый итог',rub(option.after.total)),kv('Доставка до → после',rub(cut.base.delivery)+' → '+rub(option.after.delivery)),kv('Позиция до → после',rub(option.from.cost)+' → '+rub(option.to.cost)));
+    if(option.to.ordered>option.qty||option.from.ordered>option.qty){
+     detail.append(el('p','С округлением до упаковок: '+fmt(option.from.ordered)+' → '+fmt(option.to.ordered)+' '+option.unit+'.','sub savings-pack'));
+    }
+    one.append(detail);host.append(one);
+   }
+  }else{
+   const text=cut.tested?'Среди проверенных вариантов отдельная замена не снижает общий итог.':cut.skipped?'Нет замены с подтверждёнными условиями.':'Для выбранных позиций нет других поставщиков.';
+   host.append(el('p',text,'sub'));
+  }
+  if(cut.unknown)host.append(el('p','Часть вариантов не сравнивалась: не заданы минималка или доставка.','sub savings-warning'));
+  if(estimateResult.status==='ok'&&cut.base.total>estimateResult.plan.total){
+   host.append(el('p','План в верхней карточке дешевле обычного заказа на '+rub(cut.base.total-estimateResult.plan.total)+'.','sub savings-plan-note'));
+  }
+  host.append(el('p','Цены из последних накладных, не подтверждённые цены нового заказа.','sub savings-disclaimer'),basePanel);
+ }
  function paintResult(){
-  const r=estimate();drafts.update(r.status==='ok'?r.plan:null);out.replaceChildren();
+  const lines=makeList(),r=estimateBasket(lines,terms,{freeFrom:FREE_FROM_RUB});paintSavings(lines,r);drafts.update(r.status==='ok'?r.plan:null);out.replaceChildren();
   if(r.status==='empty'){out.append(blockedOrder(notice('Результат закупки','Добавьте продукты и укажите количество.')));return;}
   if(r.status==='invalid'){out.append(blockedOrder(notice('Проверьте количество','Для весовых товаров укажите количество, для шт., уп., листов и пар — целые числа: '+r.invalid.join(', ')+'.','warn')));return;}
   if(r.status==='limit'){out.append(blockedOrder(notice('Список слишком большой','Оставьте не больше '+BASKET_LIMIT+' позиций.','warn')));return;}

@@ -22,6 +22,21 @@ const roundedCost=(unitPrice,qty)=>{
  const cents=Math.round(unitPrice*qty*100);
  return Number.isSafeInteger(cents)&&cents<=1e12?cents:null;
 };
+export function basketOffer(p,q){
+ if(!clean(q.vendor)||p.base!==q.base)return null;
+ const step=Number.isFinite(q.step)&&q.step>0?q.step:0;
+ const packages=step?Math.max(1,Math.ceil(p.quantity/step-1e-9)):null;
+ const ordered=packages?Math.round(packages*step*1e6)/1e6:p.quantity;
+ const cost=roundedCost(q.price,ordered);
+ return cost===null?null:{cost,price:q.price,date:q.date,docs:q.docs||[],ordered,packages,step};
+}
+export function basketConditions(v,subtotal,terms,threshold){
+ const {fee,minimum}=parseTerms(terms?.get(v));
+ if(minimum===null)return {reason:'minimum-unknown'};
+ if(subtotal<minimum)return {reason:'minimum',short:minimum-subtotal};
+ const delivery=deliveryFor({fee,freeFrom:threshold},subtotal);
+ return delivery===null?{reason:'fee-unknown'}:{delivery};
+}
 function subsetCosts(v,size){
  const a=new Float64Array(size);
  for(let s=1;s<size;s++){
@@ -141,16 +156,12 @@ export function estimateBasket(lines,terms,{freeFrom=null}={}){
  for(let i=0;i<products.length;i++){
   const p=products[i];let best=Infinity;
   for(const q of p.quotes||[]){
-   if(!clean(q.vendor)||p.base!==q.base)continue;
-   const step=Number.isFinite(q.step)&&q.step>0?q.step:0;
-   const packages=step?Math.max(1,Math.ceil(p.quantity/step-1e-9)):null;
-   const ordered=packages?Math.round(packages*step*1e6)/1e6:p.quantity;
-   const cost=roundedCost(q.price,ordered);
-   if(cost===null)continue;
+   const offer=basketOffer(p,q);if(!offer)continue;
+   const cost=offer.cost;
    const id=vendorKey(q.vendor);
    let v=map.get(id);
    if(!v){v={id,name:q.vendor,mask:0,offers:Array(products.length).fill(null),freeFrom:threshold,...parseTerms(terms?.get(id))};map.set(id,v);}
-   if(!v.offers[i]||v.offers[i].cost>cost)v.offers[i]={cost,price:q.price,date:q.date,docs:q.docs||[],ordered,packages,step};
+   if(!v.offers[i]||v.offers[i].cost>cost)v.offers[i]=offer;
    if(products.length<=DP_LIMIT)v.mask|=1<<i;best=Math.min(best,cost);
   }
   if(!Number.isFinite(best))missing.push(p.label);else goodsOnly+=best;
