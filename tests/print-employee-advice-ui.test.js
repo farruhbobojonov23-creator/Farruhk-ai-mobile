@@ -13,7 +13,7 @@ test('Kitchen advice lives next to the selected product’s storage line, not on
  const end=main.indexOf('function openManage(',begin);
  const render=main.slice(begin,end);
  assert.doesNotMatch(render,/product-tips|tipsButton/);
- assert.match(render,/item\.append\(meta,qrButton\)/);
+ assert.doesNotMatch(render,/qrButton|product-qr-button/);
  assert.match(html,/id="preview-storage-value"[\s\S]*id="preview-advice"[^>]+aria-haspopup="dialog"/);
  assert.match(main,/\$\('preview-advice'\)\.onclick=\(\)=>\{const p=current\(\);if\(p\)openProductAdvice\(p\)/);
  assert.match(main,/storage\.hidden=!p/);

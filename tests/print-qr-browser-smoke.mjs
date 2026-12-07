@@ -30,15 +30,17 @@ async function tapFlow(browser,config){
   await page.locator('#choose-prep').click();
   await page.locator('.product-tile').first().waitFor({state:'visible',timeout:12000});
   const first=page.locator('.product-tile').first();
-  await first.locator('.product-qr-button').click({timeout:7000});
+  assert.equal(await first.locator('.product-qr-button').count(),0);
+  await first.locator('.product-select').click({timeout:7000});
+  await page.locator('#preview-product-qr').click();
   await page.locator('#pro-qr-card[open]').waitFor({timeout:9000});
   assert.ok(await page.locator('#pro-qr-art svg').count(),'QR code generated');
   await page.locator('#pro-qr-card-close').click();
   assert.equal(await page.locator('#pro-qr-card[open]').count(),0);
-  await first.locator('.product-qr-button').click();
+  await page.locator('#preview-product-qr').click();
   await page.locator('#pro-qr-card[open]').waitFor();
   await page.locator('#pro-qr-card-close').click();
-  await first.locator('.product-tips').click({timeout:7000});
+  await page.locator('#preview-advice').click({timeout:7000});
   await page.locator('dialog.print-advice-dialog[open]').waitFor({timeout:10000});
   for(const label of ['Хранение','Соседство','Нормы','Советы']){
     await page.getByRole('tab',{name:label}).click();
@@ -46,6 +48,7 @@ async function tapFlow(browser,config){
   }
   await page.locator('.print-advice-close').click();
   assert.equal(await page.locator('dialog.print-advice-dialog[open]').count(),0);
+  await page.locator('#worker-close-preview').click();
   await page.locator('#pro-qr-open').click();
   await page.locator('#pro-qr-dialog[open]').waitFor({timeout:8000});
   await page.locator('#pro-qr-close').click();

@@ -316,3 +316,33 @@ body.fp-copper.worker-managed.worker-logged-in #home .home-welcome h1{font-size:
 .fp-copper #catalog .fp-preview-storage[data-review="true"] strong{color:#ffd497}
 .fp-copper #catalog #preview-advice{min-height:44px;padding:6px 9px;flex:none;color:var(--cn-copper);background:#452d29;border:1px solid #91624e;border-radius:8px;font-size:12px;font-weight:800}
 .fp-copper #catalog #preview-advice:focus-visible{outline:2px solid var(--cn-copper);outline-offset:2px}
+
+/* Product cards: two columns on handsets, direct label and per-item quantity. */
+.fp-copper #catalog .product-list{gap:9px}
+@media(max-width:770px){
+ .fp-copper #catalog .product-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .fp-copper #catalog .product-panel{padding-inline:6px}
+}
+.fp-copper #catalog .product-item.product-tile{padding:9px!important;gap:8px;background:linear-gradient(145deg,#2c2022,#21171b)}
+.fp-copper #catalog .product-select{gap:6px}
+.fp-copper #catalog .product-select .product-visual{aspect-ratio:1.52/1;min-height:0;background:transparent;border:0;box-shadow:none}
+.fp-copper #catalog .product-select .product-visual::after{display:none}
+.fp-copper #catalog .product-select .product-photo{background:transparent;object-fit:contain;filter:none;transform:none;padding:0}
+.fp-copper #catalog .product-select .product-photo-placeholder{background:transparent;color:var(--cn-muted)}
+.fp-copper #catalog .product-select .product-tile-info{padding:0 1px}
+.fp-copper #catalog .product-select .product-tile-info strong{font-size:clamp(13px,3.8vw,18px);min-height:0;line-height:1.18}
+.fp-copper #catalog .fp-card-preview,.fp-copper #catalog .fp-card-review{font-size:11px;line-height:1.25;color:var(--cn-muted)}
+.fp-copper #catalog .fp-card-review{color:#ffd497}
+.fp-card-actions{display:grid;gap:5px;margin-top:auto}
+.fp-card-quantity{display:grid;grid-template-columns:1fr minmax(36px,1.05fr) 1fr;align-items:stretch;min-height:44px;background:#1a1417;border:1px solid #6d4a3e;border-radius:10px}
+.fp-card-step{min-width:0;padding:0;border:0;background:none;color:#ffc48f;border-radius:8px;font-size:22px;font-weight:800;touch-action:manipulation}
+.fp-card-step:disabled,.fp-card-quick:disabled{opacity:.52}
+.fp-card-count{display:grid;place-items:center;min-width:0;border-inline:1px solid #583b34;white-space:nowrap;color:#fff4ea;font-size:12px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.fp-card-quick{min-height:44px;min-width:0;padding:4px;display:flex;justify-content:center;align-items:center;gap:6px;background:linear-gradient(165deg,#ffc391,#c47b58);border:1px solid #f6ac80;border-radius:10px;color:#221216;font-weight:900;font-size:clamp(12px,3.5vw,16px);touch-action:manipulation}
+.fp-card-quick svg{width:18px;height:18px;flex:none}
+.fp-card-quick:focus-visible,.fp-card-step:focus-visible{outline:2px solid #ffd3af;outline-offset:1px}
+.fp-catalog-feedback:not([hidden]){position:sticky;top:0;z-index:5;margin:6px 0;padding:9px 11px;background:#35251f;color:#ffd9bc;border:1px solid #9a6a4e;border-radius:9px;font-size:13px}
+.fp-catalog-feedback[data-error="yes"]{background:#3a1c24;color:#ffbbb4;border-color:#945761}
+.fp-copper #catalog .product-select .product-visual{position:relative}
+.fp-copper #catalog .fp-card-review{position:absolute;bottom:2px;left:2px;padding:3px 6px;background:#31201deb;border:1px solid #79513c;border-radius:6px;color:#ffe0a6;font-size:10px}
+.fp-copper #catalog #preview-product-qr[hidden]{display:none}

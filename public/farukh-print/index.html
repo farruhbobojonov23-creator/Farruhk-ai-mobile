@@ -77,7 +77,7 @@ if (typeof window.structuredClone !== 'function') {
   }
 })();
 </script>
-<link rel="stylesheet" href="/farukh-print/print-copper.css?v=7">
+<link rel="stylesheet" href="/farukh-print/print-copper.css?v=8">
 <script src="/farukh-print/print-copper.js?v=3" defer></script>
 </head>
 <body class="fp-copper">
@@ -191,12 +191,13 @@ if (typeof window.structuredClone !== 'function') {
     <button id="worker-repeat" type="button" disabled>↻ Повторить последнюю отправку</button>
     <small id="worker-repeat-hint"></small>
   </div>
+  <p id="catalog-print-feedback" class="fp-catalog-feedback" role="status" aria-live="polite" hidden></p>
   <div class="catalog-grid"><div class="product-panel"><div id="product-list" class="product-list"></div><div id="catalog-empty" class="empty" hidden>Пока нет товаров. Добавь их в разделе «Управление этикетками».</div></div>
   <div class="printing-panel" id="printing-panel">
     <div class="fp-preview-head"><button id="worker-close-preview" class="worker-close-preview" type="button" hidden>← К товарам</button><div class="panel-heading"><strong>Этикетка</strong><span id="print-size-badge" class="badge">58 × 40 мм</span></div></div>
     <div class="fp-preview-body">
     <div class="preview-wrap"><div id="preview-svg" class="preview-svg" role="img" aria-label="Векторный предпросмотр этикетки" hidden></div><canvas id="preview-canvas" role="img" aria-label="Резервный предпросмотр этикетки" hidden></canvas><div id="no-preview" class="preview-hint">Выбери товар для просмотра</div></div>
-    <div id="preview-storage" class="fp-preview-storage" hidden><div><span>Условия хранения</span><strong id="preview-storage-value"></strong></div><button id="preview-advice" type="button" aria-haspopup="dialog">Советы</button></div>
+    <div id="preview-storage" class="fp-preview-storage" hidden><div><span>Условия хранения</span><strong id="preview-storage-value"></strong></div><button id="preview-advice" type="button" aria-haspopup="dialog">Советы</button><button id="preview-product-qr" type="button" aria-haspopup="dialog" hidden>QR</button></div>
     <div id="fp-health-product" class="fp-health" data-state="unknown" role="status" aria-live="polite"><span class="fp-health-icon" aria-hidden="true">?</span><span class="fp-health-content"><strong class="fp-health-title">Bluetooth не проверен</strong><span class="fp-health-detail">Нажми «Проверить Bluetooth».</span></span></div>
     <p id="print-access-note" class="print-access-note" role="status">Каталог открыт для просмотра. Для печати требуется вход сотрудника и привязка устройства к FARUKH AI.</p>
     <button class="button button-ghost fix-unconfirmed" id="fix-label" type="button" hidden>⚙ Заполнить срок и условия хранения →</button>
@@ -298,6 +299,6 @@ if (typeof window.structuredClone !== 'function') {
 </form>
 </dialog>
 <div id="print-paper" class="paper-only" aria-hidden="true"></div>
-<script src="./legacy/vendor/qrcode.js?v=2" defer></script><script src="./legacy/vendor/jsqr.js?v=1" defer></script><script src="./legacy/print-pro-scanner.js?v=3" defer></script><script src="./legacy/print-updates.js?v=2&amp;compact=1" defer></script><script src="./legacy/prep-studio-images.js?v=1" defer></script><script src="./legacy/prep-studio-atlas.js?v=2" defer></script><script src="./legacy/prep-photo-library.js?v=2" defer></script><script src="./legacy/prep-sanpin-sources.js?v=1" defer></script><script src="./legacy/categories.js?v=2" defer></script><script src="./legacy/photo-utils.js?v=2" defer></script><script src="./legacy/label-svg.js?v=3" defer></script><script src="./legacy/premium-ready-label.js?v=4" defer></script><script src="./legacy/premium-prep-label.js?v=1" defer></script><script src="./legacy/prep-3d-elements.js?v=2" defer></script><script src="./legacy/prep-approved-3d-atlas.js?v=2" defer></script><script src="./legacy/print.js?v=66&amp;cohesion=2&amp;preview=1&amp;search=1&amp;advice=1" defer></script><script src="./legacy/print-sync.js?v=8&amp;compact=1" defer></script><script src="./legacy/print-staff.js?v=11&amp;copper=3" defer></script><script src="./custom-labels.js?v=7" defer></script><script src="./print-unified.js?v=2&amp;copper=1" defer></script>
+<script src="./legacy/vendor/qrcode.js?v=2" defer></script><script src="./legacy/vendor/jsqr.js?v=1" defer></script><script src="./legacy/print-pro-scanner.js?v=3" defer></script><script src="./legacy/print-updates.js?v=2&amp;compact=1" defer></script><script src="./legacy/prep-studio-images.js?v=1" defer></script><script src="./legacy/prep-studio-atlas.js?v=2" defer></script><script src="./legacy/prep-photo-library.js?v=2" defer></script><script src="./legacy/prep-sanpin-sources.js?v=1" defer></script><script src="./legacy/categories.js?v=2" defer></script><script src="./legacy/photo-utils.js?v=2" defer></script><script src="./legacy/label-svg.js?v=3" defer></script><script src="./legacy/premium-ready-label.js?v=4" defer></script><script src="./legacy/premium-prep-label.js?v=1" defer></script><script src="./legacy/prep-3d-elements.js?v=2" defer></script><script src="./legacy/prep-approved-3d-atlas.js?v=2" defer></script><script src="./legacy/print.js?v=66&amp;cohesion=2&amp;preview=1&amp;search=1&amp;advice=1&amp;grid=1" defer></script><script src="./legacy/print-sync.js?v=8&amp;compact=1" defer></script><script src="./legacy/print-staff.js?v=11&amp;copper=3" defer></script><script src="./custom-labels.js?v=7" defer></script><script src="./print-unified.js?v=2&amp;copper=1" defer></script>
 </body>
 </html>

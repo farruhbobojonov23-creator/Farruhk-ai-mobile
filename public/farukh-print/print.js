@@ -50,6 +50,38 @@ function openProductAdvice(p){
 const WIDTH={ready:464,prep:240},HEIGHT={ready:320,prep:160};
 let products=[],kind='ready',manageKind='ready',selected=null,editing=null,busy=false,previewError='',editFromCatalog=null,cloudPaired=false;
 let activeCategory='';
+const cardCopies=new Map();
+const copyKey=p=>p.kind+'|'+p.id;
+const getCopies=p=>cardCopies.get(copyKey(p))||1;
+let quickReporting=false;
+let gridPhotoLoader=null;
+const canQuick=p=>!p.needsReview&&!isHaccp(p)&&!['opened','thawed'].includes(p.prepEvent)
+ &&Number.isInteger(p.hours)&&p.hours>0&&!!str(p.storage)&&(p.kind!=='ready'||!!str(p.composition));
+function refreshCardActions(){
+ const allowed=canPrint();
+ (document.querySelectorAll?.('.fp-card-quick')||[]).forEach(button=>{
+  button.disabled=!allowed||busy||batchRunning||button.dataset.eligible!=='true';
+  button.title=!allowed?'Для печати войди как сотрудник и подключи устройство':button.dataset.eligible!=='true'?'Проверь данные и дату в предпросмотре':'Печатать без предпросмотра';
+ });
+ (document.querySelectorAll?.('.fp-card-step')||[]).forEach(button=>{
+  const counter=button.parentElement;
+  button.disabled=busy||batchRunning||(button.dataset.step==='-1'?Number(counter.dataset.copies)<=1:Number(counter.dataset.copies)>=20);
+ });
+}
+function setCardCopies(p,value){
+ const count=Math.max(1,Math.min(20,Math.trunc(value)||1));
+ cardCopies.set(copyKey(p),count);
+ const counter=Array.from($('product-list').querySelectorAll('.fp-card-quantity')).find(x=>x.dataset.key===copyKey(p));
+ if(counter){counter.dataset.copies=count;counter.querySelector('output').textContent=count+' шт.';}
+ refreshCardActions();
+ return count;
+}
+function showGridPhoto(img){
+ const source=img.getAttribute('src');
+ if(!img.isConnected||!source||(!source.startsWith('data:image/')&&!/^\/(?!\/)/.test(source)))return;
+ if(!gridPhotoLoader)gridPhotoLoader=import('/farukh-print/catalog-cutout.js?v=1');
+ void gridPhotoLoader.then(m=>m.cutout(img,source)).catch(()=>{});
+}
 let HACCP=null,haccpDraft=null;
 let bundledPrepPhotos=null,bundledBrothPhoto='';
 const isHaccp=p=>!!HACCP?.getTemplate(p);
@@ -66,7 +98,11 @@ const batchSelection=new Set();
 let nativePrintResolver=null;
 const native=typeof window.FarukhPrinter?.postMessage==='function';
 const sendNative=packet=>window.FarukhPrinter.postMessage(JSON.stringify(packet));
-const status=(message,error=false)=>{const node=$('print-message');node.textContent=message;node.dataset.error=error?'yes':'no'};
+const status=(message,error=false)=>{
+ const node=$('print-message');node.textContent=message;node.dataset.error=error?'yes':'no';
+ const quick=quickReporting?$('catalog-print-feedback'):null;
+ if(quick&&quickReporting){quick.hidden=false;quick.textContent=message;quick.dataset.error=error?'yes':'no';}
+};
 const nowLocal=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
 function refreshPrintedAt(){
  // Do not overwrite real batch timestamps, HACCP times, or a manual edit.
@@ -142,6 +178,7 @@ function updatePrintAccessUI(){
   ['pro-batch-toggle',!allowed||batchRunning],
   ['pro-batch-start',!allowed||batchRunning||!native||!batchSelection.size]
  ]){const control=$(id);if(control)control.disabled=disabled}
+ refreshCardActions();
 }
 async function checkOwnerAccess(){
  if(isManaged())return;
@@ -179,6 +216,7 @@ async function repeatLast(){
  const old=lastSent(),p=old&&products.find(x=>x.id===old.id&&x.kind===old.kind);
  if(!p||p.needsReview||(!isHaccp(p)&&(!p.hours||!p.storage))){status('Последнюю этикетку нельзя повторить — проверь товар.',true);return}
  if(kind!==p.kind)openCatalog(p.kind);
+ quickReporting=false;
  activeCategory='';
  selected=p.id;autoPrintedAt=true;$('printed-at').value=nowLocal();$('copies').value=String(Math.min(20,Math.max(1,Number(old.copies)||1)));
  if(p.kind==='prep')$('point-name').value=workerLoggedIn.point;
@@ -230,6 +268,7 @@ function renderWorker(){
 function updateWorkerSession(staff){
  window.FARUKH_PRINT_STAFF_API?.clearPrepared?.();
  const wasLoggedIn=!!workerLoggedIn;
+ if((staff?.login||null)!==(workerLoggedIn?.login||null)){cardCopies.clear();quickReporting=false;}
  workerLoggedIn=staff||null;
  renderWorker();
  if(isManaged()&&workerLoggedIn&&!wasLoggedIn){
@@ -331,7 +370,8 @@ function renderHome(){
  homeFeatureArt();homeQuickAccess();
 }
 function openCatalog(type){
- closeWorkerPreview();
+ closeWorkerPreview();quickReporting=false;
+ if($('catalog-print-feedback'))$('catalog-print-feedback').hidden=true;
  batchMode=false;batchSelection.clear();renderBatchToolbar();
  kind=type;selected=null;activeCategory='';$('catalog-search').value='';
  $('catalog-title').textContent=type==='ready'?'Готовая продукция · 58 × 40':'Полуфабрикаты · 30 × 20';
@@ -443,7 +483,7 @@ function renderCatalog(){
    if(displayed===approved?.url)visual.classList.add('prep-photo3d-preview');
    else if(displayed===threeD?.url)visual.classList.add('prep-3d-preview');
    else if(displayed===fallback?.url&&fallback?.studio)visual.classList.add('studio-preview');
-   const img=node('img','product-photo');img.src=displayed;
+   const img=node('img','product-photo');img.onload=()=>showGridPhoto(img);img.src=displayed;
    img.alt=(displayed===approved?.url?'Реалистичный 3D-рендер: ':displayed===threeD?.url?'3D-иллюстрация: ':'Изображение продукта: ')+p.name;
    img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
    if(displayed===approved?.url)img.title='Утверждённый объёмный рендер FARUKH PRINT — '+p.name;
@@ -459,14 +499,23 @@ function renderCatalog(){
    };
    visual.append(img);
   }else visual.append(node('span','product-photo-placeholder',window.FarukhPrepPhotoLibrary?.mark(p)||'◇'));
-  const bottom=node('span','product-tile-info');bottom.append(node('small','copper-product-category',productGroup(p)),node('strong','',p.name));
-  const meta=node('small','product-tile-meta'+(p.needsReview?' needs-review':''),productStorageSummary(p));
+  const bottom=node('span','product-tile-info');bottom.append(node('small','copper-product-category',productGroup(p)),node('strong','',p.name),
+    node('small','fp-card-preview','Предпросмотр ›'));
   if(batchMode){
    const mark=node('span','pro-pick-mark',batchSelection.has(p.id)?'✓':'＋');
    mark.setAttribute('aria-hidden','true');item.append(mark);
    if(batchSelection.has(p.id))item.classList.add('pro-picked');
   }
+  const pick=()=>{
+   selected=p.id;haccpDraft=null;$('haccp-limit').value='';
+   autoPrintedAt=true;$('printed-at').value=nowLocal();
+   $('copies').value=String(getCopies(p));
+   if(kind==='prep')$('point-name').value=window.FARUKH_PRINT_STAFF_API?.point()||p.point||'';
+   list.querySelector('.product-tile.selected')?.classList.remove('selected');
+   item.classList.add('selected');
+  };
   select.append(visual,bottom);select.onclick=()=>{
+    if(busy||batchRunning)return;
     if(batchMode){
      if(batchSelection.has(p.id))batchSelection.delete(p.id);
      else if(batchSelection.size<10)batchSelection.add(p.id);
@@ -475,22 +524,42 @@ function renderCatalog(){
      const mark=item.querySelector('.pro-pick-mark');if(mark)mark.textContent=batchSelection.has(p.id)?'✓':'＋';
      renderBatchToolbar();return;
     }
-    selected=p.id;haccpDraft=null;$('haccp-limit').value='';
-    // Switching rolls should never carry the previous roll's stale time.
-    autoPrintedAt=true;$('printed-at').value=nowLocal();
-    if(kind==='prep')$('point-name').value=window.FARUKH_PRINT_STAFF_API?.point()||p.point||'';
-    // Do not remount 90+ food pictures on each product tap.
-    list.querySelector('.product-tile.selected')?.classList.remove('selected');
-    item.classList.add('selected');updatePreview();openWorkerPreview();
+    quickReporting=false;if($('catalog-print-feedback'))$('catalog-print-feedback').hidden=true;
+    pick();updatePreview();openWorkerPreview();
    };item.append(select);
-  const qrButton=node('button','product-qr-button','▦ QR');
-  qrButton.type='button';qrButton.setAttribute('aria-label','QR-код товара: '+p.name);
-  qrButton.onclick=()=>{
-   const scanner=window.FARUKH_PRINT_PRO_SCANNER;
-   if(typeof scanner?.showCode!=='function'){status('QR-код ещё не загрузился. Обнови FARUKH PRINT.',true);return;}
-   scanner.showCode(p);
-  };
-  item.append(meta,qrButton);
+  if(!batchMode){
+   const actions=node('div','fp-card-actions'),quantity=node('div','fp-card-quantity');
+   quantity.dataset.copies=getCopies(p);quantity.dataset.key=copyKey(p);
+   const count=node('output','fp-card-count',getCopies(p)+' шт.');
+   const step=(delta)=>{
+    const button=node('button','fp-card-step',delta<0?'−':'+');button.type='button';
+    button.dataset.step=delta;
+    button.setAttribute('aria-label',(delta<0?'Уменьшить количество: ':'Увеличить количество: ')+p.name);
+    button.onclick=()=>{
+     if(busy||batchRunning)return;
+     const count=setCardCopies(p,getCopies(p)+delta);
+     if(selected===p.id){
+      $('copies').value=String(count);
+      window.FARUKH_PRINT_STAFF_API?.clearPrepared?.();
+     }
+    };
+    return button;
+   };
+   quantity.append(step(-1),count,step(1));
+   const print=node('button','fp-card-quick');print.type='button';
+   print.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h12l4 4v10H4zM15 5v5h5M8 11h3M8 15h8"/></svg><span>Печать</span>';
+   print.dataset.eligible=String(canQuick(p));print.setAttribute('aria-label','Быстрая печать: '+p.name);
+   print.onclick=()=>{
+    if(!canPrint()||busy||batchRunning||!canQuick(p))return;
+    closeWorkerPreview();quickReporting=true;
+    $('catalog-print-feedback').hidden=true;
+    pick();
+    // Use the ordinary server-authorized print path; don't open the sheet.
+    void doPrint(false);
+   };
+   actions.append(quantity,print);item.append(actions);
+   if(p.needsReview){visual.append(node('small','fp-card-review','Требует проверки'));}
+  }
   if(worker){const star=node('button','product-favorite'+(favorite.has(p.id)?' is-favorite':''),favorite.has(p.id)?'★':'☆');star.type='button';star.setAttribute('aria-label',(favorite.has(p.id)?'Убрать из избранного: ':'В избранное: ')+p.name);star.setAttribute('aria-pressed',String(favorite.has(p.id)));star.onclick=()=>toggleFav(p.id);item.append(star)}
   cards.append(item);
  }
@@ -870,6 +939,7 @@ function makeSVG(){
 }
 function updatePreview(){
  const p=current();
+ const qr=$('preview-product-qr');if(qr)qr.hidden=!p;
  const storage=$('preview-storage');if(storage){
   storage.hidden=!p;
   $('preview-storage-value').textContent=p?productStorageSummary(p):'';
@@ -884,7 +954,7 @@ function updatePreview(){
  $('print-now').disabled=!canPrint()||!p;
  $('fix-label').hidden=!p||!p.needsReview||!canManage();
  updatePrintAccessUI();
- if(!p){status('Выбери товар из списка.');return}
+ if(!p){if(!quickReporting)status('Выбери товар из списка.');return}
  try{
   if(window.FarukhLabelSVG&&vectorHost){
    // True resolution-independent vector SVG; no bitmap scaling in the preview.
@@ -899,13 +969,13 @@ function updatePreview(){
   previewError='';$('no-preview').textContent='Выбери товар для просмотра';
   // Recheck the UI against this valid preview, not the previous product’s error.
   updatePrintAccessUI();
-  status(canPrint()?(native?'Готово. Bluetooth-печать из приложения.':'Готово. Браузер откроет системную печать.'):'Просмотр этикетки. Для печати войди под логином сотрудника.');
+  if(!quickReporting)status(canPrint()?(native?'Готово. Bluetooth-печать из приложения.':'Готово. Браузер откроет системную печать.'):'Просмотр этикетки. Для печати войди под логином сотрудника.');
  }catch(e){
   previewError=e.message;$('preview-canvas').hidden=true;
   if(vectorHost){vectorHost.hidden=true;vectorHost.replaceChildren()}
   $('no-preview').hidden=false;
   $('no-preview').textContent='Срок и условия хранения не подтверждены';
-  status('Проверь данные: '+e.message,true);$('print-now').disabled=true
+  if(!quickReporting)status('Проверь данные: '+e.message,true);$('print-now').disabled=true
  }
 }
 function tspl(canvas,copies,{legacy30=false}={}){
@@ -969,7 +1039,7 @@ async function doPrint(forceSystem=false,waitForAck=false){
  const startedAt=Date.now();
  let authorizationMs=0,rasterMs=0;
  let rasterTask=null;
- let value;try{
+ let value,printProduct,dateValue;try{
   requirePrintAccess();
   if(localStorage.getItem('farukh-print:staff-managed:v1')==='1'){
    const point=window.FARUKH_PRINT_STAFF_API?.point();
@@ -978,9 +1048,10 @@ async function doPrint(forceSystem=false,waitForAck=false){
   }
   if(isHaccp(current())){prepareHaccp(current());updatePreview();}
   value=job();
-  const key=current().id+'|'+$('printed-at').value+'|'+value.copies;
+  printProduct=current();dateValue=$('printed-at').value;
+  const key=printProduct.kind+'|'+printProduct.id+'|'+dateValue+'|'+value.copies;
   if(native&&!forceSystem&&lastSuccessfulTransfer?.key===key&&Date.now()-lastSuccessfulTransfer.at<12000){
-   if(!confirm('Такая же этикетка уже отправлена менее 12 секунд назад. Напечатать повторно?'))return;
+   if(!confirm('Такая же этикетка уже отправлена менее 12 секунд назад. Напечатать повторно?')){quickReporting=false;return false;}
   }
   value.transferKey=key;
   // Prepare the exact label while the server checks this employee's rights.
@@ -990,8 +1061,8 @@ async function doPrint(forceSystem=false,waitForAck=false){
    rasterTask=Promise.resolve().then(()=>window.FarukhLabelSVG.rasterize(value.svg,value.canvas.width,value.canvas.height))
     .then(canvas=>({canvas,elapsed:Date.now()-startRaster}),error=>({error,elapsed:Date.now()-startRaster}));
   }
- }catch(e){status(e.message,true);return false}
- busy=true;$('print-now').disabled=true;
+ }catch(e){status(e.message,true);quickReporting=false;return false}
+ busy=true;updatePrintAccessUI();
  try{
   requirePrintAccess();
   if(localStorage.getItem('farukh-print:staff-managed:v1')==='1'){
@@ -999,16 +1070,16 @@ async function doPrint(forceSystem=false,waitForAck=false){
    if(!api)throw Error('Проверка сотрудников ещё не загрузилась. Закрой и открой приложение.');
    status('Проверяю доступ к печати…');
    const beginAuth=Date.now();
-   const authorized=await api.authorize({...value,product:current(),dateValue:$('printed-at').value});
+   const authorized=await api.authorize({...value,product:printProduct,dateValue});
    authorizationMs=Date.now()-beginAuth;
    activePrintEvent=authorized.eventId||null;
   }
   requirePrintAccess();
   if(!native||forceSystem){
-   browserPrint(value);busy=false;$('print-now').disabled=false;
+   browserPrint(value);busy=false;updatePrintAccessUI();
    if(activePrintEvent)void window.FARUKH_PRINT_STAFF_API?.reportPrint(activePrintEvent,'system','Открыт системный диалог, не факт печати.');
-   activePrintEvent=null;saveLast(current(),value.copies);
-   status('Открыт системный диалог печати. Физическая печать не подтверждена.');return true;
+   activePrintEvent=null;saveLast(printProduct,value.copies);
+   status('Открыт системный диалог печати. Физическая печать не подтверждена.');quickReporting=false;return true;
   }
   // V3 BT receives the SAME SVG rasterized only at the physical 203-dpi grid.
   if(rasterTask){
@@ -1023,7 +1094,7 @@ async function doPrint(forceSystem=false,waitForAck=false){
   }
   requirePrintAccess();
   const legacy=legacyNative30Transport&&value.canvas.width===240;
-  pendingNativePrint={...value,legacy,eventId:activePrintEvent,product:current(),
+  pendingNativePrint={...value,legacy,eventId:activePrintEvent,product:printProduct,
    startedAt,authorizationMs,rasterMs};activePrintEvent=null;
   status(legacy?'Печатаю 30-мм макет в режиме совместимости старого Android-приложения…':'Передаю этикетку на Bluetooth-принтер V3 BT…');
   // The native callback resolves the promise only after Android replies.
@@ -1038,8 +1109,8 @@ async function doPrint(forceSystem=false,waitForAck=false){
  }catch(e){
   const id=activePrintEvent||pendingNativePrint?.eventId;
   if(id)void window.FARUKH_PRINT_STAFF_API?.reportPrint(id,'failed',e.message);
-  activePrintEvent=null;busy=false;pendingNativePrint=null;$('print-now').disabled=false;
-  status('Печать не выполнена: '+e.message,true);
+  activePrintEvent=null;busy=false;pendingNativePrint=null;updatePrintAccessUI();
+  status('Печать не выполнена: '+e.message,true);quickReporting=false;
   return false;
  }
 }
@@ -1082,7 +1153,7 @@ if(native){
    status(String(answer.message||'Задание отправлено.')+
     ' · Всего '+total+' с (проверка '+auth+' с, подготовка '+render+' с).');
   }else status(answer.message,answer.ok===false);
-  pendingNativePrint=null;
+  quickReporting=false;pendingNativePrint=null;
   updatePrintAccessUI();
   if(nativePrintResolver){const resolve=nativePrintResolver;nativePrintResolver=null;resolve(answer.ok===true)}
  };
@@ -1316,6 +1387,11 @@ function boot(){
   void api.refresh();
  };
  $('worker-close-preview').onclick=closeWorkerPreview;
+ const qrButton=$('preview-product-qr');
+ if(qrButton)qrButton.onclick=()=>{
+  const p=current(),scanner=window.FARUKH_PRINT_PRO_SCANNER;
+  if(p&&typeof scanner?.showCode==='function')scanner.showCode(p);
+ };
  if($('preview-advice'))$('preview-advice').onclick=()=>{const p=current();if(p)openProductAdvice(p);};
  $('worker-preview-backdrop').onclick=closeWorkerPreview;
  $('choose-ready').onclick=()=>openCatalog('ready');$('choose-prep').onclick=()=>openCatalog('prep');
@@ -1355,7 +1431,7 @@ function boot(){
      &&!$('catalog').hidden&&!busy&&!batchRunning)prepareFastPrint();
  },4000);
  let prepareTimer;
- $('copies').addEventListener('input',()=>{window.FARUKH_PRINT_STAFF_API?.clearPrepared?.();clearTimeout(prepareTimer);prepareTimer=setTimeout(prepareFastPrint,220)});
+ $('copies').addEventListener('input',()=>{const p=current(),n=Number($('copies').value);if(p&&Number.isInteger(n)&&n>=1&&n<=20)setCardCopies(p,n);window.FARUKH_PRINT_STAFF_API?.clearPrepared?.();clearTimeout(prepareTimer);prepareTimer=setTimeout(prepareFastPrint,220)});
  setInterval(refreshPrintedAt,20_000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPrintedAt()});
  window.addEventListener('pageshow',refreshPrintedAt);

@@ -12,7 +12,8 @@ test('Authenticated cloud sync uses 304 for unchanged catalog',async()=>{
 test('Catalog selection avoids re-render and print needs conscious duplicate consent',async()=>{
  const js=await read('public/farukh-print/print.js');
  assert.match(js,/list\.querySelector\('\.product-tile\.selected'\)/);
- assert.match(js,/item\.classList\.add\('selected'\);updatePreview\(\);openWorkerPreview\(\)/);
+ assert.match(js,/item\.classList\.add\('selected'\)/);
+ assert.match(js,/pick\(\);updatePreview\(\);openWorkerPreview\(\)/);
  assert.match(js,/lastSuccessfulTransfer=\{key:pendingNativePrint\.transferKey,at:Date\.now\(\)\}/);
  assert.match(js,/lastSuccessfulTransfer\.at<12000/);
 });
