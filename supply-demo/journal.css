@@ -32,13 +32,6 @@ dialog{box-sizing:border-box;width:min(790px,96vw);max-height:94dvh;overflow:aut
 
 /* Price pulse: a compact mobile feed, aligned comparison columns on larger screens. */
 .pulse-screen{--pulse-rule:#413452;--pulse-soft:#b9abcf;--pulse-mint:#9de8c9;--pulse-amber:#ffd095;--pulse-card:#1a142b}
-.pulse-hero.hero{position:relative;isolation:isolate;overflow:hidden;padding:28px 23px;margin:0 0 11px;min-height:158px;background:#101016;border:1px solid #6c5f7c;border-radius:15px;box-shadow:inset 0 1px #ccacd158,0 10px 28px #0009}
-.pulse-hero::before,.pulse-hero::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
-.pulse-hero::before{background:#101016 url("./obsidian-drive.webp") right 55% / min(100%,750px) auto no-repeat}
-.pulse-hero::after{background:linear-gradient(90deg,#111117 2%,#111117ed 24%,#11111783 59%,#11111710 100%),linear-gradient(0deg,#1010169c,transparent 55%);box-shadow:inset 0 1px 0 #d5b9fa69,inset 0 -1px #7b53ad75}
-.pulse-hero .eyebrow{font-size:9px;letter-spacing:.15em;color:#d7bfff}
-.pulse-hero h1{font-size:clamp(28px,6vw,44px);margin:5px 0 3px;line-height:1.1}
-.pulse-hero p:not(.eyebrow){font-size:13px;color:#d2c4e8;margin:0}
 .pulse-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:13px}
 .pulse-kpi{background:#1c162c;border:1px solid var(--pulse-rule);border-radius:13px;padding:9px 8px;min-width:0}
 .pulse-kpi.highlight{border-color:#635083;background:linear-gradient(135deg,#36234e,#241b38)}
@@ -107,7 +100,6 @@ dialog{box-sizing:border-box;width:min(790px,96vw);max-height:94dvh;overflow:aut
 
 /* Phone-first workflow: consistent cards, compact review, one anchored next action. */
 :root{--flow-bg:#110f1e;--flow-sheet:#191329;--flow-panel:#221832;--flow-line:#49365e;--flow-muted:#c4b4da;--flow-ready:#9cecc9;--flow-warn:#ffd391;--flow-stop:#ffa9b8;--flow-accent:#d7b8ff}
-.intake-hero.pulse-hero{margin-bottom:9px}
 .intake-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .intake-choice{display:grid;grid-template-columns:19px minmax(0,1fr);gap:6px;align-items:center;padding:8px;text-align:left;min-width:0;min-height:55px;font-size:12px;line-height:1.18}
 .intake-choice svg{width:18px;height:18px}.intake-choice small{display:block;margin-top:3px;font-size:10px;font-weight:500;color:inherit;opacity:.78}
@@ -173,9 +165,6 @@ body{background:radial-gradient(ellipse at 56% 1%,#292035 0,transparent 560px),#
 .mark{background:var(--glass);color:#e1c3ff;border:1px solid #8b65b5;border-radius:10px;box-shadow:inset 0 1px #d8baff67,var(--light)}
 .local{color:#c5bbcf;letter-spacing:.02em;font-size:10px}
 main{font-variant-numeric:tabular-nums}
-.pulse-hero .eyebrow{color:#dcc3ff;letter-spacing:.15em}
-.pulse-hero h1{color:#fbf9ff;letter-spacing:-.045em;text-shadow:0 3px 14px #000}
-.pulse-hero p:not(.eyebrow){color:#e1d8eb;text-shadow:0 1px 7px #000}
 button,input,select,textarea{background-color:#121117;color:var(--ink)}
 button{background-image:var(--etched),linear-gradient(180deg,#25222f,#191820);box-shadow:inset 0 1px #ffffff12}
 button:is(:hover,:focus-visible):not(:disabled){border-color:#be97ed}
@@ -209,9 +198,6 @@ dialog::backdrop{background:#090810bb}.invoice-footer{border-color:#655278}
 .invoice-item-status[data-tone=warn]{color:var(--warn);background:#2c2217;border-color:#6b5437}
 .invoice-item-status[data-tone=invalid]{color:var(--flow-stop);background:#301c23;border-color:#784455}
 @media(max-width:719px){
- .pulse-hero.hero{padding:22px 14px;min-height:144px}
- .pulse-hero::before{background-size:auto 170%;background-position:75% 54%}
- .pulse-hero::after{background:linear-gradient(90deg,#111117f7 0%,#111117ec 26%,#11111778 71%,#11111726 100%)}
  .pulse-offers{grid-template-columns:minmax(0,1fr);gap:4px}
  .pulse-offer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 7px;align-items:center}
  .pulse-vendor{grid-row:1;grid-column:1}.pulse-price{grid-row:1;grid-column:2}
@@ -227,14 +213,14 @@ dialog::backdrop{background:#090810bb}.invoice-footer{border-color:#655278}
 #prices{
  max-width:790px;margin-inline:auto;--glass-edge:#b497d3;
 }
+main{padding-top:0}
 body:has(#prices:not([hidden])){background:#0b0a0e}
-body:has(#prices:not([hidden])) main{padding-top:0}
 .top{min-height:55px;background:linear-gradient(90deg,#131219,#100e16 77%,#1b1328);box-shadow:inset 0 -1px #6f507b35}
 .brand strong{font-size:14px;color:#f8f3ff}.brand strong span{font-size:inherit;letter-spacing:inherit;display:inline;color:inherit}
 .mark{height:34px;width:35px;border-radius:8px}
 .price-stage{isolation:isolate;position:relative;margin:0 0 9px;color:#f0ebfa}
 .price-stage-art{height:clamp(160px,46vw,227px);margin-inline:-4px;background:#0b0a0e url("./obsidian-price-stage.webp") center 56% / cover no-repeat;box-shadow:inset 0 -24px 27px -15px #0b0a0e}
-.price-stage h1{font-size:clamp(30px,8vw,45px);line-height:1.03;position:relative;margin:-10px 0 0;padding:0 9px 3px;text-shadow:0 2px 13px #000;letter-spacing:-.046em}
+.price-stage h1{font-size:clamp(28px,8vw,45px);line-height:1.03;position:relative;margin:-10px 0 0;padding:0 9px 3px;text-shadow:0 2px 13px #000;letter-spacing:-.046em}
 .price-spotlight{margin:0 0 10px}
 .price-spotlight .pulse-product.is-lead{display:block;padding:9px 9px 6px;border-radius:16px;border:1px solid #766085;
  background:
@@ -377,8 +363,9 @@ button.price-new.primary{width:100%;min-height:53px;display:flex;gap:9px;align-i
 @media(min-width:720px){.price-stage-art{height:clamp(140px,20dvh,207px)}}
 
 /* One product, one unit, all supplier prices. */
-.compare-screen{max-width:720px;margin-inline:auto}
-.compare-screen h1{font-size:clamp(28px,7vw,42px);margin:2px 0 15px}
+.compare-screen{max-width:790px;margin-inline:auto}
+#journal .price-stage-art{background-image:url("./obsidian-shrimp-stage.webp")}
+#buy .price-stage-art{background-image:url("./obsidian-salmon-stage.webp")}
 .compare-picker{display:grid;grid-template-columns:minmax(0,1fr) 20px;align-items:center;gap:8px;width:100%;text-align:left;
  min-height:60px;padding:8px 12px;border:1px solid #806397;border-radius:12px;background:linear-gradient(145deg,#352744,#201925);
  box-shadow:inset 0 1px #d5b4ec6b}
