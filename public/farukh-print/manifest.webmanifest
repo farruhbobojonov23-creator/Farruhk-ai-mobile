@@ -9,7 +9,7 @@
   "theme_color": "#0a1427",
   "icons": [
     {
-      "src": "/farukh-print/icon.svg",
+      "src": "/farukh-print/icon.svg?v=crystal",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
