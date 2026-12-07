@@ -296,3 +296,12 @@ body.fp-copper.worker-managed.worker-logged-in #home .home-welcome h1{font-size:
 .fp-copper #catalog .fp-preview-body .fp-health-icon,.fp-copper #custom-labels .fp-preview-body .fp-health-icon{background:var(--ps);border:1px solid var(--pb);color:var(--pc);box-shadow:none;width:31px;height:31px;flex-basis:31px;font-size:16px}
 .fp-copper #catalog .fp-preview-body .fp-health-title,.fp-copper #custom-labels .fp-preview-body .fp-health-title{color:var(--pc)}
 .fp-copper #catalog .fp-preview-body .fp-health-detail,.fp-copper #custom-labels .fp-preview-body .fp-health-detail{color:var(--pd)}
+
+/* Search/reset stays next to the field without changing the product card layout. */
+.fp-copper #catalog .catalog-search-row{display:flex;align-items:stretch;gap:7px;margin:0 0 8px;min-width:0}
+.fp-copper #catalog .catalog-search-row .search-wrap{flex:1;min-width:0;margin:0}
+.fp-copper #catalog .catalog-search-row input{min-width:0}
+.fp-copper #catalog .catalog-reset{flex:none;padding:6px 10px;min-height:44px;background:#3c2926;border:1px solid var(--cn-line);color:var(--cn-copper);border-radius:11px;font-size:12px;font-weight:800}
+.fp-copper #catalog .catalog-reset[hidden]{display:none}
+.fp-copper #catalog .catalog-reset:hover{background:#53362e}
+.fp-copper #catalog .catalog-reset:focus-visible{outline:2px solid var(--cn-copper);outline-offset:2px}

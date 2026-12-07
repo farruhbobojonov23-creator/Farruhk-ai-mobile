@@ -358,14 +358,31 @@ function prepGroup(p){
 function productGroup(p){
  return p.kind==='prep'?prepGroup(p):window.FarukhPrintCategories.category(p);
 }
-function renderCategories(){
- const bar=$('catalog-categories'),rows=products.filter(p=>p.kind===kind);
- const names=kind==='ready'?window.FarukhPrintCategories.list(products):[...new Set(rows.map(prepGroup))];
- if(activeCategory&&!names.includes(activeCategory))activeCategory='';
+function catalogSearchText(value){
+ return str(value).toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/[^a-zа-я0-9]+/g,' ').trim();
+}
+function catalogSearchMatches(product,words){
+ if(!words.length)return true;
+ const haystack=catalogSearchText(str(product.name)+' '+str(product.composition));
+ return words.every(word=>haystack.includes(word));
+}
+function catalogCategoryCounts(rows){
+ const counts=new Map();
+ for(const row of rows){
+  const group=productGroup(row);
+  if(group)counts.set(group,(counts.get(group)||0)+1);
+ }
+ return counts;
+}
+function renderCategories(rows){
+ const bar=$('catalog-categories'),counts=catalogCategoryCounts(rows);
+ const order=kind==='ready'?window.FarukhPrintCategories.list(rows):[...counts.keys()];
+ const names=order.filter(name=>counts.has(name));
+ if(activeCategory&&!counts.has(activeCategory))activeCategory='';
  bar.replaceChildren();
  const frag=document.createDocumentFragment();
  for(const name of ['',...names]){
-  const count=name?rows.filter(p=>productGroup(p)===name).length:rows.length;
+  const count=name?counts.get(name):rows.length;
   const button=node('button','category-chip'+(name===activeCategory?' selected':''));
   button.type='button';button.setAttribute('aria-pressed',String(name===activeCategory));
   button.append(node('span','',name||'Все'),node('small','',String(count)));
@@ -389,15 +406,18 @@ if(typeof window.addEventListener==='function'){
  });
 }
 function renderCatalog(){
- renderCategories();
+ const rows=products.filter(p=>p.kind===kind);
+ renderCategories(rows);
  renderBatchToolbar();
  const list=$('product-list');list.replaceChildren();
  const cards=document.createDocumentFragment();
- const q=str($('catalog-search').value).toLocaleLowerCase('ru'),favorite=new Set(favs()),worker=isManaged()&&!!workerLoggedIn;
- const items=products.filter(p=>p.kind===kind&&(!activeCategory||productGroup(p)===activeCategory)&&p.name.toLocaleLowerCase('ru').includes(q)&&(!worker||!favoritesOnly||favorite.has(p.id)))
+ const q=catalogSearchText($('catalog-search').value),words=q?q.split(' '):[];
+ const favorite=new Set(favs()),worker=isManaged()&&!!workerLoggedIn;
+ const reset=$('catalog-reset');if(reset)reset.hidden=!str($('catalog-search').value)&&!activeCategory&&!(worker&&favoritesOnly);
+ const items=rows.filter(p=>(!activeCategory||productGroup(p)===activeCategory)&&catalogSearchMatches(p,words)&&(!worker||!favoritesOnly||favorite.has(p.id)))
   .sort((a,b)=>worker?Number(favorite.has(b.id))-Number(favorite.has(a.id))||a.name.localeCompare(b.name,'ru'):a.name.localeCompare(b.name,'ru'));
- if(selected&&!products.some(p=>p.id===selected&&p.kind===kind))selected=null;
- $('catalog-found').textContent=items.length+' из '+products.filter(p=>p.kind===kind).length+' позиций';
+ if(selected&&!rows.some(p=>p.id===selected))selected=null;
+ $('catalog-found').textContent=items.length+' из '+rows.length+' позиций';
  const pending=items.filter(p=>p.needsReview).length;
  $('catalog-review-count').textContent=pending?'На проверке: '+pending:'Нет пометок «на проверке»';
  $('catalog-review-count').classList.toggle('is-review',!!pending);
@@ -1307,6 +1327,11 @@ function boot(){
  $('catalog-back').onclick=()=>{show('home');renderHome()};$('manage-back').onclick=()=>{show('home');renderHome()};
  let searchDebounce=0;
  $('catalog-search').addEventListener('input',()=>{clearTimeout(searchDebounce);searchDebounce=setTimeout(renderCatalog,110)});
+ if($('catalog-reset'))$('catalog-reset').onclick=()=>{
+  clearTimeout(searchDebounce);
+  $('catalog-search').value='';activeCategory='';favoritesOnly=false;selected=null;
+  closeWorkerPreview();renderCatalog();
+ };
  $('pro-batch-toggle').onclick=()=>{
   if(!canPrint()||batchRunning||busy)return;
   batchMode=!batchMode;batchSelection.clear();renderCatalog();
