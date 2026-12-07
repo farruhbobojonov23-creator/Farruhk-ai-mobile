@@ -2,7 +2,7 @@
 @media screen{
 [data-crystal-art]{
  display:inline-block;flex:none;width:32px;height:32px;aspect-ratio:1;
- background: url('/farukh-print/crystal/objects.svg?v=1') var(--crystal-x,0%) center/500% auto no-repeat;
+ background: url('/farukh-print/crystal/objects.svg?v=2') var(--crystal-x,0%) center/500% auto no-repeat;
 }
 [data-crystal-art="summary"]{--crystal-x:0%}
 [data-crystal-art="catalog"]{--crystal-x:25%}

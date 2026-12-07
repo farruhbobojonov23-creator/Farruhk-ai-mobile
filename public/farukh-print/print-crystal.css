@@ -1,6 +1,6 @@
 @media screen {
 /* FARUKH PRINT / Aurora Crystal. Shared screen design; actual labels are untouched. */
-:root{--cn-copper:#8de6ff;--cn-ink:#f1f7ff;--cn-muted:#c3d6ed;--cn-line:#54779f;--cn-base:#0a1427;--cn-card:#1c2b45;--cn-metal:linear-gradient(112deg,#8da0ff,#77d7ff 85%);--cn-printer:url('/farukh-print/crystal/hero.svg');--cn-products:url('/farukh-print/crystal/objects.svg')}
+:root{--cn-copper:#8de6ff;--cn-ink:#f1f7ff;--cn-muted:#c3d6ed;--cn-line:#54779f;--cn-base:#0a1427;--cn-card:#1c2b45;--cn-metal:linear-gradient(112deg,#8da0ff,#77d7ff 85%);--cn-printer:url('/farukh-print/crystal/printer.svg?v=2');--cn-products:url('/farukh-print/crystal/objects.svg')}
 body.fp-copper{background:radial-gradient(ellipse at 82% 0%,#1a253c,transparent 58rem),var(--cn-base)}
 .fp-copper .app>.header{background:linear-gradient(145deg,#1c2230,#141523);border-color:var(--cn-line)}
 .fp-copper .header .brand em,.fp-copper .header .brand-mark{color:var(--cn-copper)}
@@ -370,11 +370,67 @@ body.fp-copper,body.print-owner-shell,body.print-owner-entry{background:radial-g
 }
 @media screen{
 .fp-copper .app>.header .brand-mark[data-crystal-art]{
- background: #10213c url('/farukh-print/crystal/objects.svg?v=1') 0% center/500% auto no-repeat!important;
+ background: #10213c url('/farukh-print/crystal/objects.svg?v=2') 0% center/500% auto no-repeat!important;
 }
 .fp-copper #catalog .fp-date-row #printed-at-now,
 .fp-copper #custom-labels .fp-date-row button.button-ghost,
 .fp-copper #catalog #print-size-badge,.fp-copper #custom-labels #custom-print-size{
  color:#c6efff!important;border-color:#759cce!important;background:#202e50!important;
 }
+}
+
+/* Both home roles: clear, unframed crystal objects instead of tile frames. */
+@media screen{
+.fp-copper #home .copper-cinema{
+ width:100%;max-width:620px;border:0!important;box-shadow:none!important;border-radius:0!important;
+ background:radial-gradient(ellipse at 50% 61%,#316da736,transparent 70%)!important;
+}
+.fp-copper #home .copper-cinema:before{padding-bottom:37%}
+.fp-copper #home .copper-print-image{
+ background:url('/farukh-print/crystal/printer.svg?v=2') center/contain no-repeat;inset:0;filter:drop-shadow(0 6px 14px #59baff4a);
+}
+.fp-copper #home .copper-light{border-radius:50%;background:radial-gradient(ellipse at center,#76dfff2e,transparent 63%)}
+.fp-copper #home .copper-demo{color:#c6e8ff;left:2px;bottom:2px}
+.copper-owner-hero{
+ border:0!important;box-shadow:none!important;border-radius:0!important;
+ background:radial-gradient(ellipse at 73% 58%,#246eb137,transparent 63%),url('/farukh-print/crystal/printer.svg?v=2') 84% center/auto 100% no-repeat!important;
+}
+.fp-copper.worker-managed:not(.worker-logged-in) .staff-login:before{
+ border:0;box-shadow:none;background:radial-gradient(ellipse at 50% 64%,#266aa735,transparent 68%),url('/farukh-print/crystal/printer.svg?v=2') center/contain no-repeat;
+}
+.fp-copper #home .choice-grid{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto;gap:5px;margin-bottom:10px;
+}
+.fp-copper #home .choice-grid .type-card:is(#choose-ready,#choose-prep,#choose-custom){
+ display:grid;grid-row:auto;grid-column:auto;justify-items:center;align-content:start;gap:4px;
+ min-width:0;min-height:115px;padding:4px 3px;background:transparent!important;border:0!important;box-shadow:none!important;
+ text-align:center;overflow:visible;transition:transform .18s ease;
+}
+.fp-copper #home .choice-grid .type-card:is(#choose-ready,#choose-prep,#choose-custom)::before,.fp-copper #home .choice-grid .type-card:is(#choose-ready,#choose-prep,#choose-custom)::after{content:none!important;display:none!important}
+.fp-copper #home .choice-grid .type-card .type-icon[data-crystal-art]{
+ display:block;width:clamp(61px,20vw,116px);height:auto;aspect-ratio:1;margin:0;
+ background:transparent url('/farukh-print/crystal/objects.svg?v=2') var(--crystal-x,0%) center/500% auto no-repeat!important;
+ border:0;border-radius:0;box-shadow:none;filter:drop-shadow(0 7px 12px #58c7ff52);
+}
+.fp-copper #home .choice-grid .type-card .type-content strong{font:800 clamp(11px,3.2vw,17px)/1.15 system-ui,sans-serif;overflow-wrap:anywhere;min-height:0}
+.fp-copper #home .choice-grid .type-card .type-content>span{display:block;color:#a8d7f0;line-height:1.35;overflow-wrap:anywhere}
+.fp-copper #home .choice-grid .type-bottom{display:none}
+.fp-copper #home .choice-grid .type-card:hover{transform:translateY(-2px)}
+.fp-copper #home .choice-grid .type-card:active{transform:translateY(1px) scale(.97)}
+.fp-copper details:not([hidden])>summary{
+ color:#d5efff!important;border-color:#7199c4!important;
+ background:linear-gradient(125deg,#243d64,#182744)!important;
+}
+.fp-copper details[open]:not([hidden])>summary{
+ color:#c9f6ff!important;background:linear-gradient(126deg,#294b70,#1b3153)!important;
+}
+.fp-copper :is(dialog,select,textarea,input):not([type=checkbox]):not([type=radio]):not([type=hidden]){color-scheme:dark}
+.fp-copper dialog:not([hidden])::backdrop{background:#071021c7}
+.fp-copper :is(dialog.editor,dialog.advice-dialog,dialog.pro-qr-dialog){background:linear-gradient(140deg,#294160,#111e35);border-color:#729ccc;color:#e3f3ff}
+.fp-copper .print-mobile-nav:not([hidden]) button:not([aria-current="page"]){background:transparent;border-color:transparent;box-shadow:none}
+.fp-copper .print-mobile-nav button[aria-current="page"]{
+ background:radial-gradient(ellipse at 50% 47%,#6addff59,transparent 80%)!important;color:#c5f3ff!important;
+ border-color:transparent!important;box-shadow:none!important;
+}
+@media(prefers-reduced-motion:reduce){.fp-copper #home .choice-grid .type-card{transition:none!important;transform:none!important}}
 }

@@ -41,13 +41,25 @@ test('Aurora Crystal replaces Copper on both roles and keeps the preview paper n
   'public/farukh-print/index.html','views/print-owner-shell.html','print-owner-entry.js',
   'public/farukh-print/print-crystal.css','public/farukh-print/crystal/art.css'].map(read));
  for (const html of [staff,manager,login]){
-  assert.match(html,/print-crystal\.css\?v=1/);
-  assert.match(html,/crystal\/art\.css\?v=1/);
+  assert.match(html,/print-crystal\.css\?v=2/);
+  assert.match(html,/crystal\/art\.css\?v=2/);
   assert.doesNotMatch(html,/print-copper\.css|print-owner-copper\.css/);
  }
  assert.match(staff,/data-crystal-art="summary"/);
- assert.match(css,/crystal\/hero\.svg/);
+ assert.match(css,/crystal\/printer\.svg/);
  assert.match(icons,/crystal\/objects\.svg/);
  assert.match(css,/#preview-svg\),\.fp-copper #custom-labels \.custom-preview-box\{background:#fff/);
  assert.doesNotMatch(css,/@media print|\/farukh-print\/copper\//);
+});
+
+test('Crystal home is frameless for owner and cook without changing print components',async()=>{
+ const [page,css,ownerJS,ownerCSS]=await Promise.all([
+  'public/farukh-print/index.html','public/farukh-print/print-crystal.css',
+  'public/print-control-glass.js','public/print-control-glass.css'].map(read));
+ assert.match(ownerJS,/crystal\/printer\.svg\?v=2/);
+ assert.match(ownerCSS,/data-pg-tone="summary"\] \.pg-hero\{[\s\S]*?overflow:visible;border:0!important/);
+ assert.match(css,/\.type-card:is\(#choose-ready,#choose-prep,#choose-custom\)::before/);
+ assert.match(css,/content:none!important;display:none!important/);
+ assert.match(page,/<span class="type-icon" aria-hidden="true" data-crystal-art="summary"><\/span>/);
+ assert.match(css,/background:#fff;border-color:#cddced/);
 });

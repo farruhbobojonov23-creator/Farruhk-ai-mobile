@@ -35,10 +35,11 @@ export function mountGlassControl({root,selectView,add,openCatalog,review}){
  top.append(brand,links);
  if(ownerHeader)ownerHeader.hidden=true;
  const hero=create('section','pg-hero'),heroArt=image('summary'),text=create('div','pg-hero-text');
+ const crystalPrinter=create('img','pg-crystal-printer');crystalPrinter.alt='';crystalPrinter.decoding='async';crystalPrinter.fetchPriority='high';crystalPrinter.src='/farukh-print/crystal/printer.svg?v=2';
  const kicker=create('div','pg-kicker'),title=create('h1'),desc=create('p','pg-intro');
  const statusbar=create('div','pg-statusbar'),state=create('span','pg-signal','Связь не проверена');
  const clock=create('time','pg-clock');clock.hidden=true;state.setAttribute('role','status');
- statusbar.append(state,clock);text.append(kicker,title,desc,statusbar);hero.append(text,heroArt);
+ statusbar.append(state,clock);text.append(kicker,title,desc,statusbar);hero.append(text,heroArt,crystalPrinter);
  const nav=create('nav','pg-dock');nav.setAttribute('aria-label','Разделы управления печатью');
  const tabs=[];
  for(const key of ['summary','catalog','staff','cloud','backup']){
@@ -57,7 +58,7 @@ export function mountGlassControl({root,selectView,add,openCatalog,review}){
   ['ready','К печати','Перейти в каталог ›',openCatalog]
  ]){
   const card=button('','pg-metric',open);card.dataset.metric=key;
-  val[key]=create('strong','','—');card.append(val[key],create('small','',caption),create('span','pg-metric-note',note));metrics.append(card);
+  val[key]=create('strong','','—');card.append(image(key==='review'?'catalog':'summary'),val[key],create('small','',caption),create('span','pg-metric-note',note));metrics.append(card);
  }
  const quick=create('div','pg-quick');
  const shortcut=(label,note,key,run)=>{
@@ -110,7 +111,7 @@ export function mountGlassControl({root,selectView,add,openCatalog,review}){
   kicker.textContent=above;title.textContent=name;desc.textContent=info;
   heroArt.dataset.crystalArt=key==='custom'?'catalog':key;
   root.dataset.pgTone=key in sections?key:'summary';
-  heroArt.hidden=key==='summary';
+  heroArt.hidden=key==='summary';crystalPrinter.hidden=key!=='summary';
   statusbar.hidden=key!=='summary';
   dashboard.hidden=key!=='summary';backupCard.hidden=key!=='backup';
   if(key==='staff'&&!staffSelected&&root.querySelector('.pstaff-tab[data-tab=team]')){showLabels(root,'team');staffSelected=true;}
