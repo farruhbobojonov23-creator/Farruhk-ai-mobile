@@ -138,7 +138,7 @@ export async function openCompanyPilot({store,ownerProof,clock=()=>Date.now()}){
   },
   projectTeam(t,slug){
    asOwner(state,t);
-   const company=findCompany(state,slug);if(!company)throw deny();
+   const company=findCompany(state,slug);if(!company)throw err(404,'Компания не найдена.');
    const active=allowed(company,now());
    const members=state.users.filter(u=>u.companyId===company.id&&u.role==='manager');
    const cooks=state.users.filter(u=>u.companyId===company.id&&u.role==='cook'&&!u.archivedAt);

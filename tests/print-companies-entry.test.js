@@ -198,3 +198,38 @@ test('Owner can edit, pause, archive and restore a manager without changing any 
  assert.equal((await session(cook)).user.id,c.id);
  assert.deepEqual([...docs.keys()],['farukh-print-company-pilot-registry-v1.json']);
 });
+
+test('Owner sees independent team counts and names for each registered company',async t=>{
+ const company=(slug,name)=>({id:slug,slug,name,enabled:true,through:null,expiresAt:null,points:['Точка '+name]});
+ const member=(id,companyId,role,extra={})=>({id,companyId,role,name:id,login:id,point:'Точка',enabled:true,mustChangePassword:false,...extra});
+ const registry={version:1,companies:[company('test-dostavka','Компания А'),company('other-company','Компания Б')],
+  users:[
+   member('a-manager','test-dostavka','manager'),
+   member('a-cook','test-dostavka','cook',{mustChangePassword:true}),
+   member('b-cook','other-company','cook'),
+   member('b-off','other-company','cook',{enabled:false}),
+   member('b-archived','other-company','manager',{archivedAt:'2026-12-07',enabled:false}),
+  ],invites:[],sessions:[]};
+ const app=express();
+ const store={storage:'yandex',read:async(k,f)=>structuredClone(k.endsWith('registry-v1.json')?registry:f),
+  write:()=>assert.fail('Viewing the team must not change accounts')};
+ installPrintCompanies(app,{store,authEnabled:true,printOwner:{verifyForPrint:req=>req.get('x-test-owner')==='true'}});
+ const server=await new Promise(r=>{const s=app.listen(0,'127.0.0.1',()=>r(s))});
+ t.after(()=>new Promise(r=>server.close(r)));
+ const api='http://127.0.0.1:'+server.address().port+COMPANY_API+'/companies';
+ const headers={'x-test-owner':'true'};
+ const get=async path=>{const r=await fetch(api+path,{headers});assert.equal(r.status,200);return r.json();};
+ assert.deepEqual((await get('')).companies.map(v=>v.slug),['test-dostavka','other-company']);
+ const a=await get('/test-dostavka/project-team');
+ const b=await get('/other-company/project-team');
+ assert.deepEqual(a.project.managers,{total:1,connected:1});
+ assert.deepEqual(a.project.cooks,{total:1,connected:0});
+ assert.deepEqual(a.members.map(x=>x.name),['a-manager']);
+ assert.deepEqual(a.cooks.map(x=>x.name),['a-cook']);
+ assert.deepEqual(b.project.managers,{total:0,connected:0});
+ assert.deepEqual(b.project.cooks,{total:2,connected:1});
+ assert.deepEqual(b.members.map(x=>x.name),['b-archived']);
+ assert.deepEqual(b.cooks.map(x=>x.name),['b-cook','b-off']);
+ assert.equal((await fetch(api+'/other-company/project-team')).status,403);
+ assert.equal((await fetch(api+'/other-company/access',{headers,method:'POST',body:'{}'})).status,403);
+});

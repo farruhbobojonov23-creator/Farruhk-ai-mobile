@@ -288,3 +288,19 @@ body,#pilot-app{min-height:100vh}
 }
 #pilot-app #print-control #print-control-root.pg-root .project-team>p{margin:0}
 }
+
+@media screen{
+#pilot-app #print-control #print-control-root.pg-root .company-staff{
+ display:grid;gap:5px;min-width:0;margin:8px 0;padding:10px 11px 8px;
+ border:1px solid var(--company-rim);border-radius:13px;background:linear-gradient(132deg,#1c405c,#152740);
+}
+#pilot-app #print-control #print-control-root.pg-root .company-staff h3{
+ margin:0;font:800 14px/1.25 system-ui,sans-serif;color:var(--company-fg);
+}
+#pilot-app #print-control #print-control-root.pg-root .company-staff-total{
+ display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;color:var(--company-sub);font-size:13px;
+}
+#pilot-app #print-control #print-control-root.pg-root .company-staff-total strong{
+ color:var(--company-focus);font:800 24px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;
+}
+}

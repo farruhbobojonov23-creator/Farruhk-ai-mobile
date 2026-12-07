@@ -181,7 +181,7 @@ function accountCard(slug,role,m,canManage=true){
 async function managerState(slug,id,action,message){
  await api(where(slug,'state-manager'),{id,action});await render();note(message);
 }
-function managerCard(slug,m,projectOpen){
+function managerCard(slug,m,projectOpen,editable=true){
  const edit=form([
   controls('Имя',field('name','text',m.name,{required:true,maxLength:65,autocomplete:'off'})),
   controls('Логин',field('login','text',m.login,{...userOptions,autocomplete:'off'})),
@@ -203,6 +203,7 @@ function managerCard(slug,m,projectOpen){
  monogram.setAttribute('aria-hidden','true');
  const heading=append(make('div',null,'account-identity'),name,make('small','Логин: '+m.login));
  const chip=m.enabled&&!projectOpen?stateChip('Проект закрыт','off'):accountStatus(m);chip.classList.add('account-row-status');
+ if(!editable)return append(make('section',null,'pilot-card pg-backup-card account-compact account-readonly'),monogram,heading,chip);
  const more=make('summary','⋯','account-more');
  more.setAttribute('aria-label','Действия: '+m.name);more.title='Действия с аккаунтом';
  const editor=detail('Изменить имя и логин',edit);
@@ -246,10 +247,10 @@ function projectCooks(cooks){
 async function ownerView(){
  const {companies}=await api('/api/companies');
  const panel=make('section',null,'pilot-panel');
- view.replaceChildren(...ownerShell('КАБИНЕТ ВЛАДЕЛЬЦА','Компании','Проекты, сроки доступа и команды.','summary'),panel);
+ view.replaceChildren(...ownerShell('КАБИНЕТ ВЛАДЕЛЬЦА','Компании','Сотрудники и доступ по каждой компании.','summary'),panel);
  for(const c of companies){
   const {project,members,cooks}=await api(where(c.slug,'project-team'));
-  const on=project.active===true;
+  const on=project.active===true;const editable=c.slug===TEST_SCOPE;
   const gate=form([
    controls('Доступ включён',field('enabled','checkbox',project.enabled)),
    controls('Доступ до (включительно, МСК)',field('through','date',project.through||'')),
@@ -263,24 +264,28 @@ async function ownerView(){
   const until=date?'До '+date+' включительно (МСК)':on?'Без ограничения по дате':'Дата окончания не задана';
   const current=members.filter(v=>!v.archivedAt);
   const archived=members.filter(v=>v.archivedAt);
-  const companyCard=card(c.name,make('p','Точки: '+c.points.join(', ')),make('p','Доступ по проектам','project-kicker'));
+  const companyCard=card(c.name,make('p','Точки: '+c.points.join(', ')));
+  const staff={total:project.managers.total+project.cooks.total,connected:project.managers.connected+project.cooks.connected};
+  companyCard.append(append(make('div',null,'company-staff'),
+   make('h3','Сотрудники этой компании'),
+   append(make('div',null,'company-staff-total'),make('strong',String(staff.connected)),make('span','подключено · всего '+staff.total)),
+   append(make('div',null,'project-stats'),projectStats('Управляющие',project.managers),projectStats('Повара',project.cooks))));
   const header=append(make('div',null,'company-compact-head'),make('h3',project.name),stateChip(accessText,on?'active':project.enabled?'pending':'off'));
   const team=make('div',null,'project-team');
   team.append(make('p','Подключены те, кто завершил настройку пароля и сейчас имеет доступ. Это не статус онлайн.'));
   team.append(make('h3','Управляющие','company-team-title'));
-  for(const m of current)team.append(managerCard(c.slug,m,on));
+  for(const m of current)team.append(managerCard(c.slug,m,on,editable));
   if(!current.length)team.append(make('p','Пока нет управляющих.','company-empty'));
-  team.append(append(make('section',null,'pilot-card pg-backup-card company-add'),manager));
-  if(archived.length)team.append(managerArchive(c.slug,archived));
+  if(editable)team.append(append(make('section',null,'pilot-card pg-backup-card company-add'),manager));
+  if(editable&&archived.length)team.append(managerArchive(c.slug,archived));
   team.append(make('h3','Повара','company-team-title'),projectCooks(cooks));
   const conditions=detail('Изменить срок и доступ',gate);
-  const teamPanel=detail('Команда',team);
+  const teamPanel=detail('Команда компании',team);
   teamPanel.open=openTeams.has(c.slug);
   teamPanel.addEventListener('toggle',()=>{if(teamPanel.isConnected){if(teamPanel.open)openTeams.add(c.slug);else openTeams.delete(c.slug);}});
-  const module=append(make('section',null,'company-project'),header,make('p',until,'project-until'),
-   append(make('div',null,'project-stats'),projectStats('Управляющие',project.managers),projectStats('Повара',project.cooks)),
-   conditions,teamPanel);
-  companyCard.append(module);panel.append(companyCard);
+  const module=append(make('section',null,'company-project'),header,make('p',until,'project-until'));
+  if(editable)module.append(conditions);
+  companyCard.append(teamPanel,make('p','Доступ по проектам','project-kicker'),module);panel.append(companyCard);
  }
  view.append(controlDock([['companies','Компании','summary',render]],'companies'));
 }
