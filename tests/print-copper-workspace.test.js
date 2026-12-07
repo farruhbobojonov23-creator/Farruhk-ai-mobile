@@ -41,7 +41,7 @@ test('Aurora Crystal replaces Copper on both roles and keeps the preview paper n
  const [staff,manager,login,css,icons]=await Promise.all([
   'public/farukh-print/index.html','views/print-owner-shell.html','print-owner-entry.js',
   'public/farukh-print/print-crystal.css','public/farukh-print/crystal/art.css'].map(read));
- assert.match(staff,/print-crystal\.css\?v=5/);
+ assert.match(staff,/print-crystal\.css\?v=6/);
  for (const html of [staff,manager,login]){
   assert.match(html,/print-crystal\.css\?v=\d+/);
   assert.match(html,/crystal\/art\.css\?v=2/);
@@ -67,16 +67,15 @@ test('Crystal home is frameless for owner and cook without changing print compon
 });
 
 
-test('Crystal galleries share borderless styling and quick access reuses product artwork',async()=>{
+test('Crystal galleries share borderless styling and reuse product artwork',async()=>{
  const [page,app,css]=await Promise.all([
   read('public/farukh-print/index.html'),read('public/farukh-print/print.js'),read('public/farukh-print/print-crystal.css')
  ]);
  const gallery=css.slice(css.indexOf('/* Browse like the home screen'));
- for(const surface of ['.product-item.product-tile','.home-quick-card','.custom-category','.custom-template-card','.custom-template-cover']){
+ for(const surface of ['.product-item.product-tile','.custom-category','.custom-template-card','.custom-template-cover']){
   assert.ok(gallery.slice(0,gallery.indexOf('background:none;border:0')).includes(surface));
  }
  assert.match(gallery,/background:none;border:0;border-radius:0;box-shadow:none/);
- assert.match(app,/button\.append\(renderProductVisual\(p\),node\('strong','',p\.name\)\)/);
  assert.match(app,/const visual=renderProductVisual\(p\)/);
  assert.match(page,/class="custom-category-icon" aria-hidden="true" data-crystal-art="backup"/);
 });

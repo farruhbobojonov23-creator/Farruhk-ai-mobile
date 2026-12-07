@@ -9,12 +9,13 @@ test('Premium v2 has two correct formats and reuses user photos or existing appr
  const skin=await read('public/farukh-print/print-premium.css');
  assert.match(html,/print-premium\.css\?v=\d+/);
  assert.ok(html.indexOf('id="choose-prep"')<html.indexOf('id="choose-ready"'));
- for(const id of ['home-prep-art','home-ready-art','home-status','home-worker-info','home-quick','home-point-name'])
+ for(const id of ['home-prep-art','home-ready-art','home-status','home-worker-info','home-point-name'])
   assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(js,/function homeFeatureArt\(\)/);
  assert.match(js,/photoStyle==='manual'/);
  assert.match(js,/window\.FarukhApprovedPrep3D\?\.find\(p\)/);
- assert.match(js,/function homeQuickAccess\(\)/);
+ assert.doesNotMatch(js,/function homeQuickAccess\(\)/);
+ assert.doesNotMatch(html,/id="home-quick"|class="copper-demo"/);
  assert.match(skin,/\.home-welcome\{/);
  assert.match(skin,/\.choice-grid \.type-image\{/);
 });

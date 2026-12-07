@@ -373,34 +373,6 @@ function homeFeatureArt(){
   else{image.hidden=true;image.removeAttribute('src');}
  }
 }
-function homeQuickAccess(){
- const root=$('home-quick'),list=$('home-quick-items');
- if(!root||!list)return;
- list.replaceChildren();
- if(isManaged()&&!workerLoggedIn){root.hidden=true;return;}
- const saved=lastSent(),recent=saved&&products.find(p=>p.id===saved.id&&p.kind===saved.kind);
- const picks=[],added=new Set();
- if(recent&&!recent.needsReview){picks.push([recent,'Недавняя позиция']);added.add(recent.id);}
- for(const id of favs()){
-  const p=products.find(x=>x.id===id);
-  if(p&&!added.has(p.id)){picks.push([p,'★ Избранное']);added.add(id);}
-  if(picks.length>=4)break;
- }
- root.hidden=!picks.length;
- const frag=document.createDocumentFragment();
- for(const [p,caption] of picks){
-  const button=node('button','home-quick-card');button.type='button';
-  button.append(renderProductVisual(p),node('strong','',p.name));
-  button.setAttribute('aria-label',caption+': '+p.name);
-  button.onclick=()=>{
-   openCatalog(p.kind);selected=p.id;
-   if(p.kind==='prep')$('point-name').value=window.FARUKH_PRINT_STAFF_API?.point()||p.point||'';
-   renderCatalog();openWorkerPreview();
-  };
-  frag.append(button);
- }
- list.append(frag);
-}
 function renderHome(){
  $('home-premium-template').hidden=!canManage();
  $('home-premium-prep').hidden=!canManage();
@@ -421,7 +393,7 @@ function renderHome(){
   info.textContent='Выбирай товары и смотри этикетки. Для печати нужен вход сотрудника.';
   point.hidden=true;
  }
- homeFeatureArt();homeQuickAccess();
+ homeFeatureArt();
 }
 function openCatalog(type){
  closeWorkerPreview();quickReporting=false;
