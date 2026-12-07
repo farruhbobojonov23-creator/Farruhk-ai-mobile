@@ -17,6 +17,17 @@
 /* Older iPad Safari may render closed <dialog> elements inline. */
 dialog:not([open]) { display: none !important; }
 dialog[open] { position: fixed; z-index: 10000; max-height: 90vh; overflow: auto; }
+/* The owner link is separate from the employee form and never signs it out. */
+#staff-owner-entry { display: none; }
+body.worker-managed #staff-owner-entry {
+  display: flex; align-items: center; gap: 12px; min-height: 48px;
+  margin: 0 0 14px; padding: 10px 14px; border-radius: 13px;
+  border: 1px solid #725d3c; background: #211d1b; color: #f5d29b;
+  text-decoration: none; font-size: 13px; font-weight: 700;
+}
+#staff-owner-entry span:last-child { margin-left: auto; }
+#staff-owner-entry:focus-visible { outline: 2px solid #f5d29b; outline-offset: 3px; }
+
 </style>
 <script>
 /* Minimal dialog fallback for Safari versions without HTMLDialogElement.showModal. */
@@ -75,6 +86,7 @@ if (typeof window.structuredClone !== 'function') {
 </header>
 <main>
 <section id="home" class="screen">
+  <a id="staff-owner-entry" href="https://farruhk-ai-mobile.onrender.com/farukh-print/owner/" referrerpolicy="no-referrer"><span aria-hidden="true">🔒</span>Вход владельца<span aria-hidden="true">↗</span></a>
   <section class="home-welcome" aria-label="Рабочее место FARUKH PRINT">
     <div class="home-welcome-top"><span class="home-kicker">ПЕЧАТЬ ЭТИКЕТОК · V3 BT</span><span id="home-status" class="home-status">● Рабочее место</span></div>
     <h1>FARUKH <em>PRINT</em><small>Быстро. Красиво. Удобно.</small></h1>
