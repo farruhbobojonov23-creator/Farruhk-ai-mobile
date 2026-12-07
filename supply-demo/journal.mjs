@@ -11,7 +11,7 @@ import {scanMarr} from './scan-marr.mjs?v=1';
 import {scanStandardV2} from './scan-standard-v2.mjs?v=1';
 import {productGraph,validLinks,productCompare,priceOverview} from './product-match.mjs?v=2';
 import {renderPriceDashboard} from './price-dashboard.mjs?v=3';
-import {mountSmartBuy} from './smart-buy.mjs?v=4';
+import {mountSmartBuy} from './smart-buy.mjs?v=5';
 const smartBuy=mountSmartBuy();
 const $=id=>document.getElementById(id);
 const elem=(tag,text='',cls='')=>{const x=document.createElement(tag);x.textContent=text;x.className=cls;return x;};
@@ -25,14 +25,14 @@ const dbReady=new Promise((resolve,reject)=>{
 });
 const getData=async()=>byIdb((await dbReady).transaction('invoices').objectStore('invoices').getAll());
 let cache=[],rows=[],photos=[],pageIndex=0,photoUrl='',generation=0,scanning=false,saving=false,ocrLib,activePage='journal';
-let pagesUnverified=false,lastScanHeader={},hideReliable=false,batchEligible=false,editorMode='manual',rowOpen=new WeakMap();
+let pagesUnverified=false,lastScanHeader={},hideReliable=false,triage=false,batchEligible=false,editorMode='manual',rowOpen=new WeakMap();
 const LINK_STORE='farruh-supply-product-links-v1';
 let links=[];try{links=validLinks(JSON.parse(localStorage.getItem(LINK_STORE)||'[]'));}catch{}
 function graph(){return productGraph(purchases(cache),links);}
 const full=()=>graph().rows(purchases(cache));
 const points=['journal','prices','buy'];
 const report=(msg)=>{$('appStatus').textContent=msg;};
-const state=(msg)=>{$('formStatus').textContent=msg;};
+const state=(msg,tone='invalid')=>{const box=$('formStatus');box.textContent=msg;box.dataset.tone=tone;};
 function option(select,value,label){select.append(new Option(label,value));}
 function button(label,fn,cls=''){const b=elem('button',label,cls);b.type='button';b.onclick=fn;return b;}
 function card(title,detail,klass='card'){
@@ -68,7 +68,7 @@ function clearPhoto(){$('pairConfirmation').hidden=true;$('confirmPages').checke
 function invalidateScan(){
  ++generation;
  for(const [k,value] of Object.entries(lastScanHeader))if($(k).value===value)$(k).value='';
- lastScanHeader={};batchEligible=false;
+ lastScanHeader={};batchEligible=false;hideReliable=false;triage=false;
  rows=rows.filter(r=>!r.scanOrigin);if(!rows.length)rows=[emptyRow()];
  pagesUnverified=photos.length>1||(pagesUnverified&&photos.length>0);
  $('pairConfirmation').hidden=true;$('confirmPages').checked=false;
@@ -222,8 +222,14 @@ function field(host,name,opt={}){
  input.value=opt.value??'';label.append(input);host.append(label);return input;
 }
 const material=r=>!!(clean(r.name)||clean(r.qty)||clean(r.sum));
-const rowReady=r=>!!clean(r.name)&&number(r.qty)>0&&units.includes(r.unit)&&number(r.sum)>=0;
+function rowReady(r){
+ const d=rowData(r);
+ if(!clean(r.name)||!(d.qty>0)||!units.includes(r.unit)||!(d.sum>=0))return false;
+ return !packaged(r.unit)||(!(clean(r.pack)||r.packUnit))||(d.pack>0&&(!['шт','лист','пар'].includes(d.packUnit)||Number.isInteger(d.pack)));
+}
 const needsReview=r=>material(r)&&(!rowReady(r)||r.review);
+const reviewed=r=>r.ocr&&!r.review&&rowReady(r);
+const hiddenByReview=r=>hideReliable&&reviewed(r);
 const fieldIds=['vendor','num','date'];
 function headerReady(){return fieldIds.every(i=>clean($(i).value));}
 function editorScroll(target){
@@ -237,7 +243,7 @@ function showStep(step){
 }
 function showRow(i){
  if(!rows[i])return;
- if(hideReliable&&rows[i].scanOrigin&&rows[i].verified===true&&!rows[i].review){hideReliable=false;redrawRows();}
+ if(hiddenByReview(rows[i])){hideReliable=false;redrawRows();}
  const spot=$('editorRows').querySelector('[data-row="'+i+'"]');
  if(!spot)return;
  spot.open=true;rowOpen.set(rows[i],true);editorScroll(spot);
@@ -247,27 +253,44 @@ function reviewGuide(){
  const complete=visibleRows.length>0&&visibleRows.length===rows.length&&Number.isFinite(want)&&
   Math.abs(want-rows.reduce((n,r)=>n+number(r.sum),0))<.02&&rows.every(rowReady);
  $('checkImported').hidden=!(batchEligible&&complete&&rows.some(r=>r.review));
- const checked=rows.filter(r=>r.scanOrigin&&r.verified===true&&!r.review).length;
- $('toggleReliable').hidden=!checked;
+ const checked=rows.filter(reviewed).length,blocked=visibleRows.filter(r=>!rowReady(r)).length;
+ const issues=visibleRows.filter(r=>rowReady(r)&&r.review).length;
+ $('toggleReliable').hidden=!triage||checked===0;
  $('reviewSummary').hidden=!visibleRows.length;
- $('toggleReliable').textContent=hideReliable?'Показать все строки':'Показать только спорные';
- if(visibleRows.length)$('reviewSummary').textContent='Позиций: '+visibleRows.length+' · к сверке: '+pending+(checked?' · сверено автоматически: '+checked:'');
+ $('toggleReliable').textContent=hideReliable?'Все строки · '+visibleRows.length:'Только на сверку · '+pending;
+ const pendingBadge=$('reviewPending'),okBadge=$('reviewOkay');
+ const pendingText=blocked?'Исправить: '+blocked+(issues?' · На сверку: '+issues:''):pending?'На сверку: '+pending:'Нет спорных строк';
+ pendingBadge.hidden=!triage&&!pending;
+ pendingBadge.textContent=pendingText;pendingBadge.dataset.tone=blocked?'invalid':pending?'warn':'ready';
+ okBadge.hidden=!checked;okBadge.textContent='✓ Сверено: '+checked;
+ $('reviewSummary').hidden=pendingBadge.hidden&&okBadge.hidden;
+ $('reviewEmpty').hidden=!(triage&&hideReliable&&visibleRows.length&&rows.every(hiddenByReview));
  if($('nextReview'))$('nextReview').hidden=!pending;
- const pair=$('pairConfirmation'),ready=visibleRows.length>0&&!pending&&(!pair||pair.hidden||$('confirmPages').checked);
- let step='rows',cue='Проверьте позиции';
- if(scanning) {step='photo';cue='Распознаю документ';}
- else if(pagesUnverified||(!visibleRows.length&&(photos.length||editorMode!=='manual'))){step='photo';cue=photos.length?'Распознайте фото':'Добавьте фото или заполните вручную';}
+ const pair=$('pairConfirmation');
+ const expected=clean($('expected').value);
+ const sum=visibleRows.reduce((v,r)=>v+rowData(r).sum,0);
+ let step='rows',cue='Проверьте позиции',tone='warn';
+ if(scanning){step='photo';cue='Распознаю документ';}
+ else if(pagesUnverified){step='photo';cue='Нужны все страницы';tone='invalid';}
+ else if(!visibleRows.length&&(photos.length||editorMode!=='manual')){step='photo';cue=photos.length?'Распознайте фото':'Добавьте фото или заполните вручную';}
  else if(!headerReady()){step='fields';cue='Заполните данные';}
  else if(!visibleRows.length)cue='Добавьте позиции';
- else if(ready)cue='Можно сохранить';
+ else if(!pair.hidden&&!$('confirmPages').checked){cue='Подтвердите итоговый лист';tone='invalid';}
+ else if(blocked){cue='Исправьте красные строки';tone='invalid';}
+ else if(issues)cue='Сверьте жёлтые строки';
+ else if(expected&&(!Number.isFinite(want)||Math.abs(sum-want)>.02)){cue='Проверьте итог накладной';tone='invalid';}
+ else if(rows.length!==visibleRows.length){cue='Заполните пустую позицию';tone='invalid';}
+ else {cue='Можно сохранить';tone='ready';}
+ $('invoiceCue').dataset.tone=tone;
  if($('invoiceCue'))$('invoiceCue').textContent=cue;
  for(const b of document.querySelectorAll('[data-invoice-step]')){
   const isCurrent=b.dataset.invoiceStep===step;if(isCurrent)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
  }
 }
-$('expected').addEventListener('input',reviewGuide);
-for(const i of fieldIds)$(i).addEventListener('input',reviewGuide);
-$('confirmPages').addEventListener('change',reviewGuide);
+function editedReceipt(){state('');reviewGuide();}
+$('expected').addEventListener('input',editedReceipt);
+for(const i of fieldIds)$(i).addEventListener('input',editedReceipt);
+$('confirmPages').addEventListener('change',editedReceipt);
 for(const b of document.querySelectorAll('[data-invoice-step]'))b.onclick=()=>showStep(b.dataset.invoiceStep);
 if($('nextReview'))$('nextReview').onclick=()=>{const i=rows.findIndex(needsReview);if(i>=0)showRow(i);};
 $('toggleReliable').onclick=()=>{hideReliable=!hideReliable;redrawRows();};
@@ -277,14 +300,14 @@ function redrawRows(){
   const outer=elem('details','','card invoice-item'),title=elem('summary','','invoice-item-title');
   const caption=elem('strong',''), badge=elem('small','','invoice-item-status'),body=elem('div','','invoice-item-body');
   title.append(caption,badge);outer.append(title,body);outer.dataset.row=i;
-  outer.hidden=hideReliable&&r.scanOrigin&&r.verified===true&&!r.review;
+  outer.hidden=hiddenByReview(r);
   outer.open=rowOpen.get(r)??(!r.scanOrigin&&!(r.review&&material(r)));
   outer.ontoggle=()=>{rowOpen.set(r,outer.open);};
   const x=body,head=elem('div','','linehead');
   head.append(elem('strong','Позиция '+(i+1)),button('Убрать',()=>{rows.splice(i,1);if(!rows.length)rows.push(emptyRow());redrawRows();}));x.append(head);
   const summary=()=>{
    caption.textContent=clean(r.name)||'Позиция '+(i+1);
-   badge.textContent=needsReview(r)?'На сверку':rowReady(r)?(r.ocr?'✓ Сверено':money(number(r.sum))):'Заполнить';
+   badge.textContent=material(r)&&!rowReady(r)?'Исправить':needsReview(r)?'На сверку':rowReady(r)?(r.ocr?'✓ Сверено':money(number(r.sum))):'Заполнить';
    badge.dataset.tone=material(r)&&!rowReady(r)?'invalid':needsReview(r)?'warn':rowReady(r)?'ready':'empty';
   };
   const name=field(x,'Товар',{value:r.name,max:180,multiline:true}),cells=elem('div','','linecalc');
@@ -307,7 +330,15 @@ function redrawRows(){
   if(r.ocr||r.mismatch){
    confirm.hidden=!r.review;
    confirm.append(check,document.createTextNode(r.mismatch?'В исходной строке суммы не сошлись. Я сверил цифры.':'Я сверил строку с накладной.'));x.append(confirm);
-   check.onchange=()=>{r.review=!check.checked;summary();reviewGuide();};
+   check.onchange=()=>{
+    r.review=!check.checked;summary();editedReceipt();
+    if(hiddenByReview(r)){
+     outer.hidden=true;
+     const next=rows.findIndex(needsReview);
+     if(next>=0){showRow(next);parent.querySelector('[data-row="'+next+'"]>summary')?.focus({preventScroll:true});}
+     else {$('save').focus({preventScroll:true});editorScroll($('invoiceReview'));}
+    }
+   };
   }
   function bind(event){
    if(event&&(event.target===pack||event.target===packUnit)){specified=true;if(event.target===packUnit&&!packUnit.value)pack.value='';}
@@ -316,7 +347,7 @@ function redrawRows(){
    }
    Object.assign(r,{name:name.value,qty:qty.value,unit:unit.value,sum:sum.value,
     packManual:specified,pack:packaged(unit.value)?pack.value:'',packUnit:packaged(unit.value)?packUnit.value:''});
-   if(event&&r.ocr){r.review=true;r.verified=false;check.checked=false;confirm.hidden=false;reviewGuide();}
+   if(event&&r.ocr){r.review=true;r.verified=false;check.checked=false;confirm.hidden=false;}
    setup.hidden=!packaged(r.unit);unitWarning.hidden=!!r.unit;
    note.textContent=setup.hidden?'':!specified&&suggested?'Фасовка из названия. Сверьте перед сохранением.':'Если продаётся упаковками, укажите, сколько в одной.';
    const v=rowData(r);
@@ -325,7 +356,7 @@ function redrawRows(){
     info.append(elem('span',qtyLabel(v)+' · '+money(v.invoicePrice)+'/'+(v.pack?'уп.':v.unit)));
     if(v.pack)info.append(elem('strong','Всего '+fmt(v.converted)+' '+v.base+' · '+unitRate(v)));
    }else info.textContent=v.unit?'Цена появится после ввода количества и суммы.':'Чтобы рассчитать цену, выберите единицу из накладной.';
-   summary();subtotal();reviewGuide();
+   summary();if(event){state('');subtotal();reviewGuide();}
   }
   for(const input of [name,qty,unit,sum,pack,packUnit])input.addEventListener('input',bind);
   parent.append(outer);bind();
@@ -338,11 +369,12 @@ function subtotal(){
 $('checkImported').onclick=()=>{
  for(const row of rows)row.review=false;
  redrawRows();$('checkImported').hidden=true;
- state('Строки отмечены сверенными. Нажмите «Сверить и сохранить поставку», чтобы добавить её в журнал.');
+ state('Строки сверены. Теперь можно сохранить поставку.','ready');
+ $('save').focus({preventScroll:true});
 };
 function reset(){
  rowOpen=new WeakMap();
- $('checkImported').hidden=true;hideReliable=false;batchEligible=false;
+ $('checkImported').hidden=true;hideReliable=false;triage=false;batchEligible=false;
  ++generation;clearPhoto();rows=[emptyRow()];$('invoice').reset();$('camera').value=$('file').value='';
  $('date').value=localDate();$('figure').hidden=true;$('ocrDetails').hidden=true;$('readPhoto').hidden=true;$('cropChoice').hidden=true;$('scanCandidates').hidden=true;$('scanCandidates').replaceChildren();
  $('scanStatus').textContent='Фото обрабатывается на устройстве. Сверяйте распознанные строки.';state('');redrawRows();
@@ -461,11 +493,14 @@ function renderScan(got){
   const added=incoming.filter(r=>!seen.has(JSON.stringify([key(r.name),number(r.qty),number(r.sum)]))).map(r=>({
    ...r,scanOrigin:true,review:!(reconciled&&r.verified===true)
   }));
-  rows=[...manual,...added];hideReliable=added.some(r=>r.verified&&!r.review);redrawRows();
+  rows=[...manual,...added];triage=true;hideReliable=true;redrawRows();
   const reviewCount=added.filter(r=>r.review).length;
   const summary='Найдено строк: '+incoming.length+'. '+(reconciled?'Итог сошёлся. ':'Проверьте итог. ');
   $('scanStatus').textContent=(got.notice?got.notice+' ':'')+summary+(reviewCount?'Строк для сверки: '+reviewCount+'.':'Несверенных строк нет.');
-  showStep(headerReady()?'rows':'fields');
+  if(!headerReady())showStep('fields');
+  else {showStep('rows');const next=rows.findIndex(needsReview);if(next>=0&&next===rows.findIndex(r=>!hiddenByReview(r))) {
+   const spot=$('editorRows').querySelector('[data-row="'+next+'"]');if(spot){spot.open=true;rowOpen.set(rows[next],true);}
+  }}
  }else $('scanStatus').textContent=got.notice||'Не удалось сверить таблицу с итогом. Попробуйте более ровное фото или приложите все страницы.';
 }
 $('readPhoto').onclick=async()=>{
@@ -569,7 +604,7 @@ function paintReview(){
   else item.append(button('Открыть для сверки',()=>{
    imports.close();openInvoice();
    for(const k of ['vendor','num','date','expected'])$(k).value=d[k];
-   rows=d.rows.map(r=>({...r}));batchEligible=true;redrawRows();showStep('rows');
+   rows=d.rows.map(r=>({...r,ocr:true}));batchEligible=true;triage=true;hideReliable=true;redrawRows();showStep('rows');
    $('scanStatus').textContent='Позиции загружены из текста. Сверьте их с оригиналом; при желании приложите фото.';
   }));
   list.append(item);

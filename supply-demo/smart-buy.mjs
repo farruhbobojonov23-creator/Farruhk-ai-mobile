@@ -128,9 +128,9 @@ export function mountSmartBuy(){
  const openTerms=()=>{termsBox.open=true;termsBox.scrollIntoView({block:'start',behavior:'smooth'});};
  function blockedOrder(panel){
   if(!drafts.available)return panel;
-  const hint=el('p','Кнопка станет доступна, когда заказ можно будет собрать.','sub basket-order-hint');
+
   const action=button('Подготовить заказы',()=>{},'order-inactive');action.disabled=true;
-  panel.append(action,hint);return panel;
+  panel.append(action);return panel;
  }
  function groupCard(group){
   const card=el('article','','basket-group'),top=el('div','','basket-group-head'),h=el('div');
@@ -175,26 +175,36 @@ export function mountSmartBuy(){
    panel.append(button('Проверить условия',openTerms));out.append(blockedOrder(panel));return;
   }
   const top=el('div','','basket-result-card'),header=el('div','','basket-result-caption');
-  header.append(el('span',r.plan.groups.length>1?'РАЗДЕЛИТЬ ЗАКАЗ':'ОДИН ПОСТАВЩИК'),el('strong',rub(r.plan.total)));
-  top.append(header,el('p',r.plan.exact?'Минимальная сумма у поставщиков с заданными условиями.':'Лучший из проверенных вариантов. Для длинного списка расчёт не перебрал все комбинации.','sub'));
-  const stats=el('div','','basket-result-metrics');stats.append(kv('Товары',rub(r.plan.subtotal)),kv('Доставка',rub(r.plan.delivery)));
-  top.append(stats);
-  if(r.one){
-   const saving=r.one.total-r.plan.total;
-   top.append(el('p',saving>0?'На '+rub(saving)+' дешевле, чем купить всё у «'+r.one.vendor+'» за '+rub(r.one.total)+'.':
-    (r.plan.exact?'Делить заказ не выгоднее: у «':'Среди проверенных вариантов делить заказ не выгоднее: у «')+r.one.vendor+'» дешевле или столько же.','basket-result-delta'));
-  }else top.append(el('p','Нет одного поставщика, который покрывает весь список и проходит по минималке.','basket-result-delta'));
+  const groups=r.plan.groups,heading=el('div','','basket-plan-heading');
+  heading.append(el('span',groups.length>1?'РАЗДЕЛИТЬ ЗАКАЗ':'РЕКОМЕНДУЕМЫЙ ПОСТАВЩИК'),el('h2',groups.length>1?supplierCount(groups.length):groups[0].vendor));
+  const total=el('div','','basket-plan-total');total.append(el('span','ИТОГО'),el('strong',rub(r.plan.total)));
+  header.append(heading,total);top.append(header);
+  const stats=el('div','','basket-result-metrics');
+  stats.append(kv('Товары',rub(r.plan.subtotal)),kv('Доставка',rub(r.plan.delivery)));top.append(stats);
+  if(groups.length>1){
+   const vendors=el('ul','','basket-plan-vendors');
+   for(const v of groups){const line=el('li');line.append(el('span',v.vendor),el('strong',rub(v.total)));vendors.append(line);}
+   top.append(vendors);
+  }
+  if(r.unknown.length||r.unknownFee.length)top.append(el('p','Часть предложений не учтена: не заданы условия.','sub basket-plan-warning'));
+  if(!r.plan.exact)top.append(el('p','Лучший из проверенных вариантов; не все комбинации перебраны.','sub basket-plan-warning'));
   if(drafts.available)top.append(button('Подготовить заказы',()=>{
    const fresh=estimate();
    if(fresh.status!=='ok'){paintResult();return;}
    drafts.open(fresh.plan);
   },'primary order-cta'));
-  top.append(button('Изменить условия доставки',openTerms,'basket-edit-terms'));
-  out.append(top);
-  if(r.unknown.length)out.append(notice('Не для всех заданы минималки','Укажите условия: '+r.unknown.join(', ')+'.'));
-  if(r.unknownFee.length)out.append(notice('У части поставщиков доставка ниже порога неизвестна','В расчёте не использованы заказы до 5 000 ₽ у: '+r.unknownFee.join(', ')+'.'));
-  for(const v of r.plan.groups)out.append(groupCard(v));
-  out.append(el('p','Цены взяты из последних сохранённых накладных. Если известна фасовка, количество округляется до целых упаковок. Перед заказом уточните цену, наличие и условия.','sub basket-caveat'));
+  const more=el('details','','basket-plan-more');
+  more.append(el('summary','Состав заказа и условия'));
+  if(r.one&&r.one.total>r.plan.total){
+   more.append(el('p','На '+rub(r.one.total-r.plan.total)+' дешевле, чем купить всё у «'+r.one.vendor+'».','basket-result-delta'));
+  }
+  if(!r.one)more.append(el('p','Ни один поставщик не покрывает весь список и минимальный заказ.','sub'));
+  if(r.unknown.length)more.append(notice('Не для всех заданы минималки','Укажите условия: '+r.unknown.join(', ')+'.','warn'));
+  if(r.unknownFee.length)more.append(notice('Не учтена неизвестная доставка ниже порога',r.unknownFee.join(', ')+'.','warn'));
+  for(const v of groups)more.append(groupCard(v));
+  more.append(button('Изменить условия доставки',openTerms,'basket-edit-terms'));
+  top.append(more);out.append(top);
+  more.append(el('p','Цены из последних накладных. При известной фасовке расчёт округляет до целых упаковок.','sub basket-caveat'));
  }
  function queue(){clearTimeout(timer);timer=setTimeout(paintResult,110);}
  function paintAll(){paintCalendar();picker();paintLines();paintTerms();paintResult();}

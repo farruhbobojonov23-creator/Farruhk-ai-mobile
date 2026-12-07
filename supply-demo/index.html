@@ -2,7 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0e0d13">
 <title>FARRUH SUPPLY AI · Журнал поставок</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob:; style-src 'self'; connect-src 'self' https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; base-uri 'none'; object-src 'none'; form-action 'none'">
-<link rel="stylesheet" href="./journal.css?v=13">
+<link rel="stylesheet" href="./journal.css?v=14">
 </head><body>
 <header class="top"><div class="brand"><span class="mark" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M8 4h14l-3 4H5l3-4Zm-4 6h13l-3 4H8l-4 6H1l3-10Z" fill="currentColor"/></svg></span><strong>FARRUH <span>SUPPLY AI</span></strong></div><span class="local">На этом устройстве</span></header>
 <main>
@@ -35,13 +35,13 @@
   <span class="basket-free">Доставка 0 ₽ от 5 000 ₽</span>
  </div>
  <p class="sub basket-day-note" id="basketDayNote"></p>
+ <div id="basketResult" aria-live="polite"></div>
  <div class="basket-panel">
   <div class="basket-panel-head"><h2>Список закупки</h2><span id="basketCount" class="basket-count">0 / 40</span></div>
   <label class="basket-search">Найти товар<input id="basketSearch" type="search" placeholder="Название из накладной"></label>
   <div class="basket-pick"><label>Товар<select id="basketItem"></select></label><button id="basketAdd" type="button" class="primary" disabled>Добавить</button></div>
   <p id="basketMessage" class="sub" role="status"></p><div id="basketLines"></div>
  </div>
- <div id="basketResult" aria-live="polite"></div>
  <details id="basketTerms" class="basket-panel basket-terms"><summary>Доставка и минималки</summary>
   <p class="sub">Доставка бесплатна от 5 000 ₽ товаров у одного поставщика. Ниже порога введите стоимость доставки. Минималка заказа задаётся отдельно: если её нет, введите 0.</p>
   <div id="basketTermRows"></div></details>
@@ -70,7 +70,8 @@
 <section id="invoiceFields" class="invoice-section"><h3>Данные накладной</h3><div class="fieldbar meta"><label>Поставщик<input id="vendor" list="vendors" maxlength="120" required><datalist id="vendors"></datalist></label><label>Номер накладной<input id="num" maxlength="90" required></label><label>Дата поставки<input id="date" type="date" required></label></div></section>
 <details id="ocrDetails" hidden><summary>Текст, распознанный на фото</summary><textarea id="rawText" rows="5" readonly></textarea></details>
 <section id="invoiceReview" class="invoice-section"><div class="between"><h3>Позиции поставки</h3><button type="button" id="addRow">＋ Позиция</button></div>
-<p id="reviewSummary" class="sub" hidden></p><div class="invoice-review-tools"><button type="button" id="nextReview" hidden>Следующая строка для сверки</button><button type="button" id="toggleReliable" hidden>Показать все строки</button></div><div id="scanCandidates" class="card" hidden></div><div id="editorRows"></div>
+<div id="reviewSummary" class="review-summary" role="status" aria-atomic="true" hidden>
+ <span id="reviewPending"></span><span id="reviewOkay"></span></div><p id="reviewEmpty" class="sub review-empty" hidden>Спорных строк больше нет. Можно показать все позиции или проверить итог.</p><div class="invoice-review-tools"><button type="button" id="nextReview" hidden>Следующая строка для сверки</button><button type="button" id="toggleReliable" hidden>Показать все строки</button></div><div id="scanCandidates" class="card" hidden></div><div id="editorRows"></div>
 <div class="fieldbar totals card"><label>Итого по накладной, ₽ <small>Необязательно</small><input id="expected" inputmode="decimal"></label><div><small>Сумма строк</small><strong id="subtotal">0 ₽</strong></div></div>
 <label id="pairConfirmation" class="reviewline" hidden><input type="checkbox" id="confirmPages">Я сверил, что итоговый лист относится к этой накладной</label><button type="button" id="checkImported" hidden>Я сверил все строки этой накладной</button></section>
 </div><footer class="invoice-footer">
@@ -93,5 +94,5 @@
  <div id="orderDraftList"></div><p id="orderDraftStatus" class="order-copy-status" role="status"></p>
 </dialog>
 <dialog id="photoZoom" aria-label="Фото накладной"><button type="button" id="closeZoom">Закрыть фото</button><img id="zoomedPhoto" alt="Фото накладной крупно"></dialog>
-<script type="module" src="./journal.mjs?v=15"></script>
+<script type="module" src="./journal.mjs?v=16"></script>
 </body></html>

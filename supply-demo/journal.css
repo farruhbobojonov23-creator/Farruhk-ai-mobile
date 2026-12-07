@@ -188,7 +188,6 @@ dialog{box-sizing:border-box;width:min(790px,96vw);max-height:94dvh;overflow:aut
 .basket-notice[data-tone=blocked]{border-color:#88505e}
 .basket-notice[data-tone=blocked]>strong{color:var(--flow-stop)}
 .basket-notice .order-inactive{display:block;width:100%;margin-top:8px;color:#dbcaec;background:#21192f;opacity:.65}
-.basket-notice p.basket-order-hint{font-size:10px;margin:4px 0 0}
 #editor[open]{display:flex;flex-direction:column;width:min(700px,96vw);height:min(810px,93dvh);max-height:95dvh;overflow:hidden;padding:0;background:var(--flow-bg)}
 #editor>.dialog-head{background:var(--flow-sheet);padding:9px 11px;margin:0;border-bottom:1px solid var(--flow-line)}
 #editor>.dialog-head h2{font-size:17px}#editor>.dialog-head .eyebrow{font-size:8px}
@@ -385,3 +384,39 @@ button.price-new.primary{width:100%;min-height:53px;display:flex;gap:9px;align-i
 .lead-match-check{display:grid;place-items:center;flex:none;background:#7cec9f;color:#162b20;border-radius:50%;width:19px;height:19px}
 .lead-match-check svg{width:16px;height:16px;stroke-width:2}
 .is-lead:not(.has-spread) .pulse-title{grid-column:1;grid-row:1}
+
+/* Receipt triage keeps status and the action next to the actual invoice total. */
+.review-summary{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.review-summary span{font-size:11px;padding:4px 7px;border-radius:8px;border:1px solid #3e5c4c;background:#172821;color:#a3f0c2}
+.review-summary [data-tone="warn"]{border-color:#655035;background:#292017;color:var(--warn)}
+.review-summary [data-tone="invalid"]{border-color:#7c4351;background:#301c23;color:var(--flow-stop)}
+.review-empty{line-height:1.28;margin:4px 0 8px}
+.invoice-item:has([data-tone="invalid"]){border-color:#7c4351}
+.invoice-item:has([data-tone="warn"]){border-color:#665237}
+.invoice-footer #formStatus[data-tone="invalid"],#invoiceCue[data-tone="invalid"]{color:var(--flow-stop)}
+.invoice-footer #formStatus[data-tone="ready"],#invoiceCue[data-tone="ready"]{color:var(--flow-ready)}
+#invoiceCue[data-tone="warn"]{color:var(--flow-warn)}
+.invoice-footer{box-shadow:0 -5px 16px #0007}
+.invoice-footer .save{min-height:44px}
+
+/* Lead with the plan; product entry and detailed conditions stay underneath. */
+.smart-screen .pulse-hero.hero{min-height:94px;padding:13px 14px;margin-bottom:8px}
+.smart-screen .pulse-hero p:not(.eyebrow){font-size:12px}
+.basket-result-card{border-color:#8462a2;box-shadow:inset 0 1px #d4b5f452,0 8px 20px #05040970;
+ background:radial-gradient(ellipse at 84% 0,#61428752,transparent 66%),linear-gradient(150deg,#251a32,#16131c)}
+.basket-result-caption{align-items:start;display:grid;grid-template-columns:minmax(0,1fr) minmax(76px,max-content)}
+.basket-plan-heading,.basket-plan-total{min-width:0;display:grid;gap:2px}
+.basket-plan-heading h2{font-size:clamp(15px,4.4vw,23px);overflow-wrap:anywhere;line-height:1.15}
+.basket-plan-total{text-align:right;max-width:135px}
+.basket-result-caption span{font-size:9px}
+.basket-result-caption strong{font-size:clamp(20px,5.7vw,32px);line-height:1.12;color:#8bf5b7}
+.basket-result-metrics{margin-top:7px}
+.basket-plan-vendors{list-style:none;margin:7px 0 0;padding:0;font-size:12px}
+.basket-plan-vendors li{display:flex;justify-content:space-between;gap:7px;padding:3px 0}
+.basket-plan-vendors strong{white-space:nowrap}
+.basket-result-card .order-cta{min-height:44px;margin:8px 0 0}
+.basket-plan-more{margin-top:6px;font-size:12px}
+.basket-plan-more summary{padding:4px 0;color:#e0cef6}
+.basket-plan-more[open] summary{margin-bottom:5px}
+.basket-plan-more .basket-caveat{margin-top:5px}
+.basket-plan-warning{color:var(--warn)!important;font-size:11px}
