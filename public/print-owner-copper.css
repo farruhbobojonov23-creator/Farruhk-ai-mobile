@@ -1,0 +1,89 @@
+/* One display skin for Print management in the owner shell and in FARUKH AI.
+   The application's other screens and the black-and-white label art are excluded. */
+@media screen {
+#print-control {
+ --pcm-bg:#1a1216;--pcm-panel:#2a1c21;--pcm-raised:#36252a;--pcm-inset:#21171d;
+ --pcm-line:#745247;--pcm-ink:#fff5ee;--pcm-muted:#e0c9bd;--pcm-accent:#ffc395;--pcm-on:#27150f;
+ --pcm-metal:linear-gradient(148deg,#ffd0a1 0%,#d78d67 96%);
+ --pf-panel:var(--pcm-panel);--pf-raised:var(--pcm-raised);--pf-ink:var(--pcm-ink);--pf-muted:var(--pcm-muted);
+ --pf-line:var(--pcm-line);--pf-accent:var(--pcm-accent);--pf-on-accent:var(--pcm-on);
+ --pf-glow:#d88b65;--pf-card-grad:linear-gradient(150deg,#312026,var(--pcm-panel));
+ --pf-soft-accent:#402a28;--pf-radius:13px;--pf-shadow:0 6px 21px #10090d43;
+ color:var(--pcm-ink)!important;color-scheme:dark;
+}
+#print-control #print-control-root :is(.pc-hero,.pc-stat,.pc-toolbar,.pc-readiness,.pc-transfer,.pc-integration,.pc-log,.pc-pagination,.pc-row,.pc-premium-template,.pc-dialog,.pc-filters,.pc-empty,.pcustom-card,.pcustom-item,.pcustom-fields,.pcustom-upload-category,.pcloud,.pcloud-device,.pcloud-connection-summary,.pcloud-owner-login,.pcloud-pairing,.pcloud-empty,.pstaff,.pstaff-tab-panel,.pstaff-workspace,.pstaff-item,.pstaff-report-card,.pstaff-worker-report,.pstaff-event,.pstaff-history-filters,.pstaff-worker-row,.pstaff-product-row,.pstaff-metric,.pstaff-point-row,.pstaff-point-option,.pstaff-password-group,.pstaff-access-picker,.pstaff-inline-edit,.pstaff-access-box,.pstaff-empty,.pc-guide-body,.pc-guide-current,.pc-guide-example,.pc-advice-intro,.pc-advice-card,.pc-advice-section,.pc-photo-field,.pc-photo-placeholder) {
+ background:var(--pf-card-grad)!important;border-color:var(--pcm-line)!important;color:var(--pcm-ink)!important;
+}
+#print-control #print-control-root :is(h1,h2,h3,h4,label,strong,legend):not(.pc-template-preview-art *) {
+ color:var(--pcm-ink);-webkit-text-fill-color:currentColor;overflow-wrap:anywhere;
+}
+#print-control #print-control-root .pc-hero h1{font-family:Georgia,'Times New Roman',serif;font-weight:500;letter-spacing:-.03em}
+#print-control #print-control-root :is(.pc-kicker,.pc-category-label,.pc-guide-link,.pc-premium-template-badge,.pcloud-code) {
+ color:var(--pcm-accent)!important;-webkit-text-fill-color:var(--pcm-accent)!important;
+}
+#print-control #print-control-root :is(p,small,.pc-log-item,.pc-readiness>span,.pstaff-report-note,.pstaff-worker-row>span,.pcustom-hint,.pc-photo-empty,.pstaff-password-hint,.pcloud-device small):not(.pc-template-preview-art *){
+ color:var(--pcm-muted);-webkit-text-fill-color:currentColor;overflow-wrap:anywhere;
+}
+#print-control #print-control-root :is(.pc-workspace-tabs,.pstaff-tabbar){
+ background:var(--pcm-bg)!important;border-color:var(--pcm-line)!important;box-shadow:none;
+}
+#print-control #print-control-root :is(button,a.pc-secondary,a.pcloud-btn,input::file-selector-button):not(.pc-template-preview-art *){
+ border:1px solid var(--pcm-line)!important;background:var(--pcm-raised)!important;color:var(--pcm-ink)!important;
+ -webkit-text-fill-color:var(--pcm-ink)!important;border-radius:10px!important;
+ box-shadow:none!important;line-height:1.26;white-space:normal;overflow-wrap:anywhere;min-width:0;
+ min-height:38px;touch-action:manipulation;
+}
+#print-control #print-control-root :is(.pc-primary,.pcustom-actions button:first-child,.pstaff-create,.pstaff-export,.pcloud-login-button,.pc-tab.active,.pc-workspace-tab[aria-current="page"],.pstaff-tab[aria-selected="true"],.pcustom-item.active,.pcustom-item[aria-pressed="true"],.pcloud-btn.primary){
+ background:var(--pcm-metal)!important;border-color:var(--pcm-accent)!important;color:var(--pcm-on)!important;-webkit-text-fill-color:var(--pcm-on)!important;
+}
+#print-control #print-control-root :is(.pc-remove,.pcloud-revoke,.pstaff-reset-box,.pcustom-actions button:last-child,button.danger,button[data-danger]){
+ background:#45232e!important;border-color:#94515f!important;color:#ffd2d2!important;-webkit-text-fill-color:#ffd2d2!important;
+}
+#print-control #print-control-root :is(button,a.pc-secondary):hover:not(:disabled){filter:none!important;border-color:var(--pcm-accent)!important}
+#print-control #print-control-root button:disabled{opacity:.6!important;cursor:not-allowed!important}
+#print-control #print-control-root :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=color]),textarea,select):not(.pc-template-preview-art *) {
+ background:var(--pcm-inset)!important;color:var(--pcm-ink)!important;-webkit-text-fill-color:var(--pcm-ink)!important;
+ border-color:var(--pcm-line)!important;border-radius:10px!important;box-shadow:none!important;color-scheme:dark!important;
+ max-width:100%;
+}
+#print-control #print-control-root :is(input,textarea)::placeholder{color:var(--pcm-muted)!important;-webkit-text-fill-color:var(--pcm-muted)!important;opacity:1}
+#print-control #print-control-root :is(input[type=checkbox],input[type=radio],progress){accent-color:var(--pcm-accent)}
+#print-control #print-control-root :is(button,input,select,textarea,summary,a):focus-visible{outline:2px solid #ffd3ad!important;outline-offset:2px}
+#print-control #print-control-root details {
+ background:var(--pcm-inset)!important;border:1px solid var(--pcm-line)!important;border-radius:11px!important;
+ color:var(--pcm-muted)!important;-webkit-text-fill-color:var(--pcm-muted)!important;box-shadow:none!important;overflow-wrap:anywhere;
+}
+#print-control #print-control-root details>summary {
+ min-height:42px;padding:11px 12px!important;cursor:pointer;background:var(--pcm-raised)!important;
+ color:var(--pcm-ink)!important;-webkit-text-fill-color:var(--pcm-ink)!important;
+ border-radius:10px!important;font-weight:750!important;box-sizing:border-box;
+}
+#print-control #print-control-root details>summary::marker{color:var(--pcm-accent)}
+#print-control #print-control-root details[open]>summary{border-bottom:1px solid var(--pcm-line)!important;border-radius:10px 10px 0 0!important}
+#print-control #print-control-root :is(.fai-help-content,.pc-log-body,.pc-guide-norm-content,.pstaff-point-rows,.pstaff-mini-track,.pc-readiness-track,.pstaff-access-picker,.pstaff-point-form,.pstaff-report-grid,.pstaff-secret>div,.pc-row-controls){
+ background:var(--pcm-inset)!important;border-color:var(--pcm-line)!important;color:var(--pcm-muted)!important;
+}
+#print-control #print-control-root :is(.pcustom-preview,.pc-template-preview-art){background:#21171c!important;border-color:var(--pcm-line)!important}
+#print-control #print-control-root :is(.pc-badge,.pc-tag,.pc-wait,.pc-normative-notice,.pc-guide-warning,.pc-advice-safety,.pc-approval,.pcloud-status,.pstaff-message,.pstaff-access-hint,.pcustom-status,.pcloud-state[data-pending="yes"]) {
+ background:#392820!important;border-color:#916b47!important;color:#ffe1b7!important;-webkit-text-fill-color:#ffe1b7!important;
+}
+#print-control #print-control-root :is(.pc-ok,.pstaff-status-on,.pstaff-role){
+ background:#1b3529!important;color:#b8f1cc!important;-webkit-text-fill-color:#b8f1cc!important;border-color:#518163!important;
+}
+#print-control #print-control-root :is(.pc-alert.error,.pc-error,.pstaff-status-off,.pstaff-alert-item,[data-error="yes"]){
+ background:#44222d!important;color:#ffd2d2!important;-webkit-text-fill-color:#ffd2d2!important;border-color:#92535f!important;
+}
+#print-control #print-control-root :is(.pc-readiness-fill,.pstaff-mini-bar){background:var(--pcm-metal)!important}
+#print-control #print-control-root dialog::backdrop{background:#10090cbf}
+#print-control #print-control-root :is(.pc-dialog,.pstaff-tab-panel,.pc-row,.pcustom-row,.pcloud-device){min-width:0}
+@media(max-width:600px){
+ #print-control #print-control-root :is(button,a.pc-secondary,details>summary){min-height:44px!important}
+ #print-control #print-control-root :is(.pc-row-controls,.pcloud-actions,.pstaff-controls,.pcustom-actions){gap:6px;max-width:100%}
+ #print-control #print-control-root :is(.pc-workspace-tabs,.pstaff-tabbar){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px!important;padding:5px;max-width:100%}
+ #print-control #print-control-root .pstaff-tabbar{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #print-control #print-control-root :is(.pc-workspace-tab,.pstaff-tab){min-width:0;padding:4px 2px!important;font-size:clamp(9px,2.55vw,12px)!important;text-align:center;line-height:1.15}
+ #print-control #print-control-root .pc-dialog{max-width:calc(100vw - 20px)}
+ #print-control #print-control-root :is(.pcloud,.pstaff,.pcustom-card){padding:12px!important}
+}
+@media(prefers-reduced-motion:reduce){#print-control #print-control-root *{transition:none!important}}
+}
