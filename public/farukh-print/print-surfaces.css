@@ -1,0 +1,165 @@
+/* Aurora Crystal for the worker's settings, print sheets, QR and reference.
+   Screen only. This file never styles label artwork or paper output. */
+.fp-copper{
+ --fs-ink:#eff8ff;--fs-sub:#bad1e6;--fs-ice:#a5edff;
+ --fs-line:#6e94b961;--fs-base:#14233b;--fs-panel:#1b3150bc;
+ --fs-button:#243b59;--fs-focus:#a5efff;
+ --fs-sheet:radial-gradient(ellipse at 8% 0,#28577757,transparent 59%),linear-gradient(154deg,#1a2d4a,#0f1b31 81%);
+ --fs-action:linear-gradient(150deg,#d4fbff,#8de4ff 51%,#8ba9f8);
+}
+.fp-copper :is(#service-settings,#printing-panel,.custom-print-panel,.print-advice-dialog,#pro-qr-dialog){color:var(--fs-ink)}
+.fp-copper :is(#service-settings,#printing-panel,.custom-print-panel,.print-advice-dialog,#pro-qr-dialog) :is(button,summary,a,input,select):focus-visible{
+ outline:2px solid var(--fs-focus);outline-offset:2px;
+}
+.fp-copper :is(#service-settings,#printing-panel,.custom-print-panel,.print-advice-dialog,#pro-qr-dialog) button{touch-action:manipulation}
+.fp-copper #service-settings .sub-head{gap:9px;margin:10px 0 14px}
+.fp-copper #service-settings .sub-head h2{
+ margin:0;color:#d9faff;font:830 clamp(20px,5.2vw,29px)/1.14 system-ui,sans-serif;letter-spacing:-.035em;
+ text-shadow:0 0 13px #7ad6ff57;overflow-wrap:anywhere;
+}
+.fp-copper #service-settings .sub-head .eyebrow{font-size:9px;color:var(--fs-sub);margin:0 0 4px;letter-spacing:.16em}
+.fp-copper #service-settings #fp-service-back{
+ min-height:44px;padding:5px 9px;background:var(--fs-button);color:var(--fs-ice);border:1px solid var(--fs-line);font-weight:750;
+}
+.fp-copper #service-settings :is(.print-sync,.print-updates,.copper-service-session:not(:empty)){
+ border:1px solid var(--fs-line);border-radius:14px;padding:12px;
+ background:linear-gradient(145deg,#233e5fe0,#14233bd9);box-shadow:inset 0 1px #a3dfff1c;color:var(--fs-ink);
+}
+.fp-copper #service-settings .print-updates>strong,.fp-copper #service-settings .print-sync-head>strong{
+ color:#e5f7ff;font-size:14px;letter-spacing:.005em;
+}
+.fp-copper #service-settings .print-sync-head{gap:7px;flex-wrap:wrap}
+.fp-copper #service-settings :is(.print-sync>p:not(.print-sync-message),.print-updates>p,.print-update-versions){color:var(--fs-sub);line-height:1.46}
+.fp-copper #service-settings .print-sync-badge{padding:3px 6px;border-radius:999px;background:#283b53;color:#d7edf8;border:1px solid var(--fs-line)}
+.fp-copper #service-settings .print-sync-badge[data-connected="yes"]{background:#173a36;border-color:#6da18e;color:#b1f1d2}
+.fp-copper #service-settings .print-sync .print-sync-message{background:#173833;color:#c0f4db;border:1px solid #65977e70}
+.fp-copper #service-settings .print-sync .print-sync-message[data-error="yes"]{background:#402934;color:#ffd1d5;border-color:#d4808b75}
+.fp-copper #service-settings :is(.print-sync-form input,.print-sync-form select){
+ background:#13233d;border-color:#7194b5;color:var(--fs-ink);
+}
+.fp-copper #service-settings :is(.print-sync-form button,.print-update-primary,.print-sync-buttons button:not(.print-sync-danger),.staff-logout){
+ min-height:44px;background:var(--fs-button);border:1px solid var(--fs-line);color:var(--fs-ice);
+}
+.fp-copper #service-settings .print-update-primary:not(:disabled),.fp-copper #service-settings .print-sync-form button:not(:disabled){
+ background:var(--fs-action);color:#081d34;border-color:#9ce9ff9c;
+}
+.fp-copper #service-settings button.print-sync-danger{min-height:44px;background:#402a39;color:#ffd1d5;border:1px solid #c77c8e91}
+
+.fp-copper #catalog #printing-panel,.fp-copper #custom-labels .custom-print-panel{
+ background:var(--fs-sheet);border-color:var(--fs-line);color:var(--fs-ink);
+}
+.fp-copper :is(#printing-panel,.custom-print-panel) .fp-preview-head :is(strong,h3){
+ color:#e0f8ff!important;font-weight:800!important;letter-spacing:-.02em;
+}
+.fp-copper :is(#printing-panel,.custom-print-panel) .fp-preview-head .worker-close-preview:not([hidden]),
+.fp-copper #catalog .fp-preview-head #print-size-badge,
+.fp-copper #catalog .fp-preview-body #preview-advice,
+.fp-copper #catalog .fp-preview-body #printed-at-now,
+.fp-copper .fp-preview-body .fp-diagnostics button,
+.fp-copper .fp-preview-footer .fp-counter button{
+ color:var(--fs-ice)!important;background:var(--fs-button)!important;border-color:var(--fs-line)!important;box-shadow:none;
+}
+.fp-copper #printing-panel #preview-product-qr:not([hidden]){
+ display:grid;place-items:center;width:44px;min-width:44px;min-height:44px;padding:0;
+ border-radius:9px;background:var(--fs-button);border:1px solid var(--fs-line);color:var(--fs-ice);
+}
+.fp-copper #printing-panel #preview-product-qr[hidden]{display:none}
+.fp-copper #printing-panel #preview-product-qr .fp-side-art{display:block;width:30px;height:30px;margin:0}
+.fp-copper :is(#printing-panel,.custom-print-panel) .fp-preview-body :is(.fp-preview-storage,.fp-date-row,.fp-diagnostics,.fp-template-fields){
+ background:var(--fs-panel);border-color:var(--fs-line);box-shadow:none;color:var(--fs-ink);
+}
+.fp-copper :is(#printing-panel,.custom-print-panel) .fp-preview-body :is(.fp-date-row,.fp-template-fields) :is(label,span){color:var(--fs-sub)}
+.fp-copper :is(#printing-panel,.custom-print-panel) .fp-preview-body :is(.fp-date-row,.fp-template-fields) :is(input:not([type=checkbox]),select){
+ background:#12213a;border-color:#6f96b8;color:var(--fs-ink);color-scheme:dark;
+}
+.fp-copper :is(#printing-panel,.custom-print-panel) .fp-diagnostics:not([hidden])>summary{
+ color:#d8f3ff!important;background:linear-gradient(130deg,#294662,#1a2e49)!important;
+ border-color:var(--fs-line)!important;box-shadow:none;
+}
+.fp-copper :is(#printing-panel,.custom-print-panel) .fp-health[data-state="checking"]{
+ --pb:#89734b;--ps:#332d30;--pc:#ffe2a8;--pd:#f1dfbc;
+}
+.fp-copper :is(#printing-panel,.custom-print-panel) .fp-preview-footer .fp-counter{
+ background:#13233d;border-color:var(--fs-line);color:var(--fs-ink);
+}
+.fp-copper :is(#printing-panel,.custom-print-panel) .fp-preview-footer{border-color:var(--fs-line)}
+.fp-copper #printing-panel .fp-preview-footer #print-now,
+.fp-copper #custom-labels .fp-preview-footer #custom-print{
+ background:var(--fs-action);color:#0b2138;border-color:#a1edffc2;box-shadow:0 4px 12px #56caff2a;
+}
+.fp-copper #pro-qr-dialog{
+ background:var(--fs-sheet);border-color:var(--fs-line);
+}
+.fp-copper #pro-qr-dialog :is(#pro-qr-close,#pro-qr-restart,#pro-qr-find){
+ color:var(--fs-ice);background:var(--fs-button);border-color:var(--fs-line);
+}
+
+.fp-copper dialog.print-advice-dialog{
+ background:var(--fs-sheet);border:1px solid #86add39e;border-radius:18px;
+ color:var(--fs-ink);color-scheme:dark;box-shadow:0 18px 50px #06132a93;
+}
+.fp-copper dialog.print-advice-dialog::backdrop{background:#071121ca}
+.fp-copper .print-advice-dialog :is(.print-advice-layout,.print-advice-aside,.print-advice-main){
+ background:transparent;color:var(--fs-ink);border-color:var(--fs-line);
+}
+.fp-copper .print-advice-dialog .print-advice-hero{
+ background:radial-gradient(ellipse,#77d6fb24,transparent 72%);
+ border:0;box-shadow:none;
+}
+.fp-copper .print-advice-dialog .print-advice-photo{filter:drop-shadow(0 5px 10px #06183095)}
+.fp-copper .print-advice-dialog .print-advice-close{
+ min-height:44px;min-width:44px;background:#213a57;color:#e3f8ff;border:1px solid #719cc089;
+ box-shadow:none;
+}
+.fp-copper .print-advice-dialog :is(h2,h3,h4,h5,.print-advice-fact-value strong){
+ color:var(--fs-ink);
+}
+.fp-copper .print-advice-dialog :is(.print-advice-kind,.print-advice-photo-blank,.print-advice-fact-value span,.print-advice-row p,.print-advice-neighbor-item>span){
+ color:var(--fs-sub);
+}
+.fp-copper .print-advice-dialog .print-advice-overline,.fp-copper .print-advice-dialog .print-advice-fact-symbol{
+ color:var(--fs-ice);
+}
+.fp-copper .print-advice-dialog .print-advice-facts,
+.fp-copper .print-advice-dialog :is(.print-advice-links,.print-advice-norm-ref,.print-advice-neighbor-item){
+ background:var(--fs-panel);color:var(--fs-sub);border-color:var(--fs-line);box-shadow:none;
+}
+.fp-copper .print-advice-dialog .print-advice-fact{border-color:var(--fs-line)}
+.fp-copper .print-advice-dialog :is(.print-advice-facts,.print-advice-links,.print-advice-norm-ref) strong{color:#ecf8ff}
+.fp-copper .print-advice-dialog :is(.print-advice-photo-credit,.print-advice-links a,.print-advice-norm-ref a){color:var(--fs-ice)}
+.fp-copper .print-advice-dialog .print-advice-tabs{border-color:var(--fs-line)}
+.fp-copper .print-advice-dialog .print-advice-tab{
+ min-height:44px;background:#223954;color:#cfe6fa;border-color:var(--fs-line);
+ box-shadow:none;font-weight:760;
+}
+.fp-copper .print-advice-dialog .print-advice-tab.is-active{
+ background:var(--fs-action);color:#122b46;border-color:#a1dafa;
+}
+.fp-copper .print-advice-dialog .print-advice-print:not(:disabled){background:var(--fs-action);color:#0c233a}
+.fp-copper .print-advice-dialog .print-advice-print:disabled{background:#423440;color:#ffe0ae}
+.fp-copper .print-advice-dialog :is(.print-advice-row,.print-advice-neighbor){
+ background:linear-gradient(142deg,#213a56,#172b46);border-color:var(--fs-line);box-shadow:none;
+}
+.fp-copper .print-advice-dialog :is(.print-advice-row.tone-good,.print-advice-neighbor.allowed){
+ background:linear-gradient(142deg,#1a3b3c,#182c42);border-color:#72a99372;
+}
+.fp-copper .print-advice-dialog :is(.print-advice-row.tone-danger,.print-advice-neighbor.disallowed){
+ background:linear-gradient(142deg,#422d40,#292a41);border-color:#cd859375;
+}
+.fp-copper .print-advice-dialog .print-advice-status-symbol{background:#214b65;color:#a5eeff}
+.fp-copper .print-advice-dialog .tone-good .print-advice-status-symbol{background:#214a40;color:#b0f6d1}
+.fp-copper .print-advice-dialog .tone-danger .print-advice-status-symbol{background:#583745;color:#ffc6ce}
+.fp-copper .print-advice-dialog .print-advice-neighbor.allowed h5{color:#b0f6d1}
+.fp-copper .print-advice-dialog .print-advice-neighbor.disallowed h5{color:#ffc6ce}
+.fp-copper .print-advice-dialog :is(.print-advice-note,.print-advice-safety){
+ background:#392e38;border-color:#c196666f;color:#ffe2b8;
+}
+@media(max-width:440px){
+ .fp-copper #service-settings .sub-head .eyebrow{display:none}
+ .fp-copper #service-settings .sub-head h2{font-size:clamp(16px,5.1vw,22px)}
+ .fp-copper .print-advice-dialog .print-advice-tab{font-size:clamp(10px,2.9vw,12px);padding-inline:1px}
+}
+@media(max-width:355px){
+ .fp-copper .print-advice-dialog .print-advice-tab-icon{display:none}
+ .fp-copper .print-advice-dialog .print-advice-neighbor-grid{grid-template-columns:minmax(0,1fr)}
+}

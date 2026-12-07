@@ -79,7 +79,8 @@ if (typeof window.structuredClone !== 'function') {
 </script>
 <link rel="stylesheet" href="/farukh-print/print-crystal.css?v=8">
 <script src="/farukh-print/print-copper.js?v=4" defer></script>
-<link rel="stylesheet" href="/farukh-print/crystal/art.css?v=2" media="screen"></head>
+<link rel="stylesheet" href="/farukh-print/crystal/art.css?v=2" media="screen">
+<link rel="stylesheet" href="/farukh-print/print-surfaces.css?v=1" media="screen"></head>
 <body class="fp-copper">
 <div class="app" data-fp-screen="home">
 <header class="header">
@@ -187,7 +188,7 @@ if (typeof window.structuredClone !== 'function') {
     <div class="fp-preview-head"><button id="worker-close-preview" class="worker-close-preview" type="button" hidden>← К товарам</button><div class="panel-heading"><strong>Этикетка</strong><span id="print-size-badge" class="badge">58 × 40 мм</span></div></div>
     <div class="fp-preview-body">
     <div class="preview-wrap"><div id="preview-svg" class="preview-svg" role="img" aria-label="Векторный предпросмотр этикетки" hidden></div><canvas id="preview-canvas" role="img" aria-label="Резервный предпросмотр этикетки" hidden></canvas><div id="no-preview" class="preview-hint">Выбери товар для просмотра</div></div>
-    <div id="preview-storage" class="fp-preview-storage" hidden><div><span>Условия хранения</span><strong id="preview-storage-value"></strong></div><button id="preview-advice" type="button" aria-haspopup="dialog">Советы</button><button id="preview-product-qr" type="button" aria-haspopup="dialog" hidden>QR</button></div>
+    <div id="preview-storage" class="fp-preview-storage" hidden><div><span>Условия хранения</span><strong id="preview-storage-value"></strong></div><button id="preview-advice" type="button" aria-haspopup="dialog">Советы</button><button id="preview-product-qr" type="button" aria-haspopup="dialog" aria-label="QR-код товара" title="QR-код товара" hidden><span class="fp-side-art" data-art="qr" aria-hidden="true"></span></button></div>
     <div id="fp-health-product" class="fp-health" data-state="unknown" role="status" aria-live="polite"><span class="fp-health-icon" aria-hidden="true">?</span><span class="fp-health-content"><strong class="fp-health-title">Bluetooth не проверен</strong><span class="fp-health-detail">Нажми «Проверить Bluetooth».</span></span></div>
     <p id="print-access-note" class="print-access-note" role="status">Каталог открыт для просмотра. Для печати требуется вход сотрудника и привязка устройства к FARUKH AI.</p>
     <button class="button button-ghost fix-unconfirmed" id="fix-label" type="button" hidden>⚙ Заполнить срок и условия хранения →</button>
