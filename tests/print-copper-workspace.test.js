@@ -41,7 +41,7 @@ test('Aurora Crystal replaces Copper on both roles and keeps the preview paper n
  const [staff,manager,login,css,icons]=await Promise.all([
   'public/farukh-print/index.html','views/print-owner-shell.html','print-owner-entry.js',
   'public/farukh-print/print-crystal.css','public/farukh-print/crystal/art.css'].map(read));
- assert.match(staff,/print-crystal\.css\?v=7/);
+ assert.match(staff,/print-crystal\.css\?v=8/);
  for (const html of [staff,manager,login]){
   assert.match(html,/print-crystal\.css\?v=\d+/);
   assert.match(html,/crystal\/art\.css\?v=2/);

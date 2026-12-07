@@ -45,3 +45,13 @@ test('Home printer status is a compact disclosure and all four dock destinations
  assert.match(css,/translateY\(-5px\)/);
  assert.match(css,/fp-home-printer-status\[data-state="offline"\]/);
 });
+
+test('Northern lights preserves an accessible title, printer control and a final footer after navigation',async()=>{
+ const html=await read('public/farukh-print/index.html'),css=await read('public/farukh-print/print-crystal.css');
+ assert.match(html,/<h1 class="fp-aurora-title">Печать этикеток<span[^>]+aria-hidden="true">/);
+ assert.match(html,/<\/nav>\s*<footer class="app-foot fp-home-signature">FARUKH PRINT/);
+ assert.match(html,/<summary title="Проверка принтера">/);
+ assert.match(css,/animation:fp-northern-glint 4\.4s infinite/);
+ assert.match(css,/prefers-reduced-motion:reduce\)\{\.fp-aurora-glint\{display:none/);
+ assert.match(css,/clear-dock.svg/);
+});

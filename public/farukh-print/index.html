@@ -77,7 +77,7 @@ if (typeof window.structuredClone !== 'function') {
   }
 })();
 </script>
-<link rel="stylesheet" href="/farukh-print/print-crystal.css?v=7">
+<link rel="stylesheet" href="/farukh-print/print-crystal.css?v=8">
 <script src="/farukh-print/print-copper.js?v=4" defer></script>
 <link rel="stylesheet" href="/farukh-print/crystal/art.css?v=2" media="screen"></head>
 <body class="fp-copper">
@@ -91,7 +91,7 @@ if (typeof window.structuredClone !== 'function') {
 <section id="home" class="screen">
   <section class="home-welcome" aria-label="Рабочее место FARUKH PRINT">
     <div class="home-welcome-top"><span class="home-kicker">AURORA CRYSTAL · ПЕЧАТЬ ЭТИКЕТОК</span><span id="home-status" class="home-status">● Рабочее место</span></div>
-    <h1>Печать этикеток</h1>
+    <h1 class="fp-aurora-title">Печать этикеток<span class="fp-aurora-glint" aria-hidden="true">Печать этикеток</span></h1>
     <p id="home-worker-info">Выбери тип продукции и открой нужную этикетку.</p>
     <div class="home-location" id="home-location" hidden><span>⌁</span><strong id="home-point-name"></strong></div>
   </section>
@@ -100,7 +100,7 @@ if (typeof window.structuredClone !== 'function') {
       <div class="copper-print-image"></div><div class="copper-light"></div>
     </div>
     <details class="copper-health fp-home-printer-status" id="fp-health-home" data-state="unknown">
-      <summary><span class="fp-printer-dot" aria-hidden="true"></span><span class="fp-printer-label">Принтер</span><strong class="fp-health-title" role="status">Bluetooth не проверен</strong><span class="fp-printer-chevron" aria-hidden="true">›</span></summary>
+      <summary title="Проверка принтера"><span class="fp-printer-label">Проверка принтера</span><span class="fp-printer-object" aria-hidden="true"></span><span class="fp-printer-dot" aria-hidden="true"></span><strong class="fp-health-title" role="status">Bluetooth не проверен</strong></summary>
       <div class="fp-printer-details">
         <p class="fp-health-detail">Уточняю доступ к печати.</p>
         <button id="copper-check-printer" type="button" disabled hidden>Проверить Bluetooth</button>
@@ -109,15 +109,14 @@ if (typeof window.structuredClone !== 'function') {
   </div>
   <div class="copper-cat-title"><strong>Категории</strong><span>3 РАЗДЕЛА</span></div>
   <div class="choice-grid" aria-label="Форматы этикеток">
-    <button class="type-card prep" id="choose-prep" type="button"><span class="type-image"><img id="home-prep-art" alt="" decoding="async" hidden></span><span class="type-icon" aria-hidden="true" data-crystal-art="catalog"></span><span class="type-content"><small>01 · ПОЛУФАБРИКАТЫ</small><strong>Полуфабрикаты</strong><span>Этикетка 30 × 20 мм</span></span><span class="type-bottom"><b><span id="count-prep">0</span> позиций</b><span class="arrow">↗</span></span></button>
-    <button class="type-card ready" id="choose-ready" type="button"><span class="type-image"><img id="home-ready-art" alt="" decoding="async" hidden></span><span class="type-icon" aria-hidden="true" data-crystal-art="summary"></span><span class="type-content"><small>02 · ГОТОВАЯ ПРОДУКЦИЯ</small><strong>Готовая продукция</strong><span>Этикетка 58 × 40 мм</span></span><span class="type-bottom"><b><span id="count-ready">0</span> позиций</b><span class="arrow">↗</span></span></button>
-    <button class="type-card" id="choose-custom" type="button"><span class="type-icon" aria-hidden="true" data-crystal-art="backup"></span><span class="type-content"><small>03 · СВОИ МАКЕТЫ</small><strong>Мои этикетки</strong><span>PDF, PNG, JPG · 58 × 40 / 30 × 20 мм</span></span><span class="type-bottom"><b>Загрузить и печатать</b><span class="arrow">↗</span></span></button>
+    <button class="type-card prep" id="choose-prep" type="button"><span class="type-image"><img id="home-prep-art" alt="" decoding="async" hidden></span><span class="type-icon" aria-hidden="true" data-crystal-art="catalog"></span><span class="type-content"><small>01 · ПОЛУФАБРИКАТЫ</small><strong>Полуфабрикаты</strong><span>30 × 20 мм</span></span><span class="type-bottom"><b><span id="count-prep">0</span> позиций</b><span class="arrow">↗</span></span></button>
+    <button class="type-card ready" id="choose-ready" type="button" aria-label="Готовая продукция, этикетка 58 × 40 мм"><span class="type-image"><img id="home-ready-art" alt="" decoding="async" hidden></span><span class="type-icon" aria-hidden="true" data-crystal-art="summary"></span><span class="type-content"><small>02 · ГОТОВАЯ ПРОДУКЦИЯ</small><strong>Готовое</strong><span>58 × 40 мм</span></span><span class="type-bottom"><b><span id="count-ready">0</span> позиций</b><span class="arrow">↗</span></span></button>
+    <button class="type-card" id="choose-custom" type="button"><span class="type-icon" aria-hidden="true" data-crystal-art="backup"></span><span class="type-content"><small>03 · СВОИ МАКЕТЫ</small><strong>Мои этикетки</strong><span>PDF · PNG · JPG</span></span><span class="type-bottom"><b>Загрузить и печатать</b><span class="arrow">↗</span></span></button>
   </div>
   <a id="staff-owner-entry" href="https://farruhk-ai-mobile.onrender.com/farukh-print/owner/" referrerpolicy="no-referrer"><span aria-hidden="true">🔒</span>Вход владельца<span aria-hidden="true">↗</span></a>
   <button class="manage-link" id="manage-from-home" type="button"><span>⚙</span><span><strong>Управление этикетками</strong><small>Добавление, редактирование, сохранение базы</small></span><span class="arrow">→</span></button>
   <button id="home-premium-template" class="premium-template-home" type="button"><span class="template-glyph">▤</span><span><strong>Премиум-шаблон · 58 × 40 мм</strong><small>＋ Вручную заполнить новую позицию по утверждённому эталону</small></span><span class="arrow">→</span></button>
   <button id="home-premium-prep" class="premium-template-home" type="button"><span class="template-glyph">▤</span><span><strong>Премиум-шаблон · 30 × 20 мм</strong><small>＋ Вручную добавить полуфабрикат — без состава</small></span><span class="arrow">→</span></button>
-  <div class="app-foot">FARUKH PRINT <b>·</b> Bluetooth-печать <b>·</b> Кабинет владельца</div>
 </section>
 <section id="custom-labels" class="screen" hidden aria-labelledby="custom-title">
   <div class="sub-head"><button class="back" id="custom-back" type="button">← Назад</button><div><div class="eyebrow">FARUKH PRINT · СОХРАНЁННЫЕ МАКЕТЫ</div><h2 id="custom-title">Мои этикетки</h2></div></div>
@@ -251,6 +250,7 @@ if (typeof window.structuredClone !== 'function') {
 <button id="print-nav-ready" type="button"><span aria-hidden="true" data-nav-art="ready"></span>Готовое</button>
 <button id="print-nav-custom" type="button" aria-label="Мои этикетки"><span aria-hidden="true" data-nav-art="custom"></span>Макеты</button>
 </nav>
+<footer class="app-foot fp-home-signature">FARUKH PRINT <b>·</b> Bluetooth-печать <b>·</b> Кабинет владельца</footer>
 </div>
 <dialog id="pro-qr-dialog" class="pro-qr-dialog" aria-labelledby="pro-qr-title">
   <section class="pro-qr-content">
