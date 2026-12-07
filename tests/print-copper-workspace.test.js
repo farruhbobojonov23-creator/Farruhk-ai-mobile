@@ -22,7 +22,7 @@ test('Print role links return to the same staff origin without accepting arbitra
  assert.equal(store.get('farukh-print:staff-session:v1'),'employee-session');
 });
 
-test('Scroll workspace is above a separate four-section nav and all products share a category heading',async()=>{
+test('Scroll workspace is above a separate four-section nav and product tiles use image and name',async()=>{
  const [page,app,css,owner]=await Promise.all([
  read('public/farukh-print/index.html'),read('public/farukh-print/print.js'),read('public/farukh-print/print-crystal.css'),read('views/print-owner-shell.html')
  ]);
@@ -30,7 +30,8 @@ test('Scroll workspace is above a separate four-section nav and all products sha
  assert.match(page,/<\/main>\s*<nav id="print-mobile-nav"/);
  assert.match(page,/id="print-nav-custom"/);
  assert.match(app,/workspace\.scrollTop=0/);
- assert.match(app,/node\('small','copper-product-category',productGroup\(p\)\)/);
+ assert.match(app,/select\.append\(visual,bottom\)/);
+ assert.match(app,/bottom\.append\(node\('strong','',p\.name\)\)/);
  assert.match(css,/#fp-workspace-scroll\{flex:1 1 0;min-height:0;overflow-y:auto/);
  assert.match(css,/\.print-mobile-nav\{position:static/);
  assert.match(owner,/<a href="\/farukh-print\/staff\/" data-staff-return>/);
@@ -40,8 +41,9 @@ test('Aurora Crystal replaces Copper on both roles and keeps the preview paper n
  const [staff,manager,login,css,icons]=await Promise.all([
   'public/farukh-print/index.html','views/print-owner-shell.html','print-owner-entry.js',
   'public/farukh-print/print-crystal.css','public/farukh-print/crystal/art.css'].map(read));
+ assert.match(staff,/print-crystal\.css\?v=3/);
  for (const html of [staff,manager,login]){
-  assert.match(html,/print-crystal\.css\?v=2/);
+  assert.match(html,/print-crystal\.css\?v=\d+/);
   assert.match(html,/crystal\/art\.css\?v=2/);
   assert.doesNotMatch(html,/print-copper\.css|print-owner-copper\.css/);
  }
@@ -62,4 +64,19 @@ test('Crystal home is frameless for owner and cook without changing print compon
  assert.match(css,/content:none!important;display:none!important/);
  assert.match(page,/<span class="type-icon" aria-hidden="true" data-crystal-art="summary"><\/span>/);
  assert.match(css,/background:#fff;border-color:#cddced/);
+});
+
+
+test('Crystal galleries share borderless styling and quick access reuses product artwork',async()=>{
+ const [page,app,css]=await Promise.all([
+  read('public/farukh-print/index.html'),read('public/farukh-print/print.js'),read('public/farukh-print/print-crystal.css')
+ ]);
+ const gallery=css.slice(css.indexOf('/* Browse like the home screen'));
+ for(const surface of ['.product-item.product-tile','.home-quick-card','.custom-category','.custom-template-card','.custom-template-cover']){
+  assert.ok(gallery.slice(0,gallery.indexOf('background:none;border:0')).includes(surface));
+ }
+ assert.match(gallery,/background:none;border:0;border-radius:0;box-shadow:none/);
+ assert.match(app,/button\.append\(renderProductVisual\(p\),node\('strong','',p\.name\)\)/);
+ assert.match(app,/const visual=renderProductVisual\(p\)/);
+ assert.match(page,/class="custom-category-icon" aria-hidden="true" data-crystal-art="backup"/);
 });
