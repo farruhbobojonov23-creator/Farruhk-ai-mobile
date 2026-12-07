@@ -161,3 +161,10 @@ body,#pilot-app{min-height:100vh}
  outline:2px solid #a4efff!important;outline-offset:2px;
 }
 }
+/* The shared owner dock is typically sticky. In Companies a long open form
+   needs to keep its final buttons clear, even when the viewport is short. */
+@media screen{
+#pilot-app #print-control #print-control-root.pg-root .pg-dock-wrap{
+ position:static!important;inset:auto!important;margin-block:12px 0;
+}
+}
