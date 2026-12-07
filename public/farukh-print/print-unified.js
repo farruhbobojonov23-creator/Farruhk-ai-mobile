@@ -10,7 +10,7 @@ function nativePrinter(){return !!window.FarukhPrinter&&typeof window.FarukhPrin
 function printAllowed(){try{return window.FARUKH_PRINT_CUSTOM_BRIDGE?.canPrint?.()===true;}catch(_){return false;}}
 function setHealth(next,heading,description){
   state=next;title=heading;detail=description;
-  ['fp-health-product','fp-health-custom'].forEach(id=>{
+  ['fp-health-product','fp-health-custom','fp-health-home'].forEach(id=>{
     var node=$(id);if(!node)return;
     node.dataset.state=next;
     var ico=node.querySelector('.fp-health-icon');
@@ -21,7 +21,8 @@ function setHealth(next,heading,description){
   });
 }
 function accountHealth(){
-  var allowed=printAllowed();
+  var allowed=printAllowed(),homeCheck=$('copper-check-printer');
+  if(homeCheck){homeCheck.hidden=!allowed||!nativePrinter();homeCheck.disabled=homeCheck.hidden;}
   if(lastAccess===allowed)return;
   lastAccess=allowed;
   clearReply();
@@ -90,6 +91,11 @@ function connectActions(){
   if(button.id==='custom-select-printer'){
     e.preventDefault();var select=$('select-printer');
     if(select&&!select.disabled)select.click();else setHealth('offline','Принтер недоступен','Для подключения войди под учётной записью сотрудника.');
+    return;
+  }
+  if(button.id==='copper-check-printer'){
+    e.preventDefault();var existing=$('check-printer');
+    if(printAllowed()&&nativePrinter()&&existing&&!existing.disabled)existing.click();
     return;
   }
   if(button.id==='custom-check-printer'){

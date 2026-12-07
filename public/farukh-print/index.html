@@ -77,27 +77,39 @@ if (typeof window.structuredClone !== 'function') {
   }
 })();
 </script>
+<link rel="stylesheet" href="/farukh-print/print-copper.css?v=1">
+<script src="/farukh-print/print-copper.js?v=1" defer></script>
 </head>
-<body>
+<body class="fp-copper">
 <div class="app">
 <header class="header">
   <button id="go-home" class="brand" type="button" aria-label="На главный экран"><span class="brand-mark" aria-hidden="true"><svg class="brand-printer-icon" viewBox="0 0 32 32" fill="none"><rect x="8" y="3.5" width="16" height="8" rx="1.5" stroke="currentColor" stroke-width="2"/><rect x="4.5" y="11.5" width="23" height="13" rx="3" stroke="currentColor" stroke-width="2"/><rect x="9" y="20.5" width="14" height="8" rx="1.3" fill="#151820" stroke="currentColor" stroke-width="2"/><path d="M12 24.5h8M22 16h1" stroke="currentColor" stroke-linecap="round" stroke-width="2"/></svg></span><span><strong>FARUKH <em>PRINT</em></strong><small>Этикетки · V3 BT</small></span></button>
-  <div class="header-actions"><span class="status-dot" title="База на этом устройстве"></span><span class="local-text">Автосохранение</span><button id="open-settings" type="button" class="iconbtn" aria-label="Управление этикетками">⚙</button></div>
+  <div class="header-actions"><time class="copper-clock" data-copper-clock aria-label="Московское время"></time><span class="status-dot" title="База на этом устройстве"></span><span class="local-text">Автосохранение</span><button id="open-settings" type="button" class="iconbtn" aria-label="Управление этикетками">⚙</button></div>
 </header>
 <main>
 <section id="home" class="screen">
-  <a id="staff-owner-entry" href="https://farruhk-ai-mobile.onrender.com/farukh-print/owner/" referrerpolicy="no-referrer"><span aria-hidden="true">🔒</span>Вход владельца<span aria-hidden="true">↗</span></a>
   <section class="home-welcome" aria-label="Рабочее место FARUKH PRINT">
     <div class="home-welcome-top"><span class="home-kicker">ПЕЧАТЬ ЭТИКЕТОК · V3 BT</span><span id="home-status" class="home-status">● Рабочее место</span></div>
-    <h1>FARUKH <em>PRINT</em><small>Быстро. Красиво. Удобно.</small></h1>
+    <h1>Печать этикеток</h1>
     <p id="home-worker-info">Выбери тип продукции и открой нужную этикетку.</p>
     <div class="home-location" id="home-location" hidden><span>⌁</span><strong id="home-point-name"></strong></div>
   </section>
+  <div class="copper-cinema" data-copper-cinema aria-hidden="true">
+    <div class="copper-print-image"></div><div class="copper-light"></div>
+    <div class="copper-paper-window"><div class="copper-paper"><strong><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 8V3h10v5M7 17H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-3M7 14h10v7H7zM18 12h1"/></svg><span>FARUKH PRINT</span></strong><div><span>МУРМАНСК</span><time data-copper-clock></time></div><i></i></div></div>
+    <span class="copper-demo"><i></i> ДЕМО ПЕЧАТИ</span>
+  </div>
+  <div class="copper-health" id="fp-health-home" data-state="unknown">
+    <span class="fp-health-icon" aria-hidden="true">?</span><div role="status"><strong class="fp-health-title">Проверка статуса</strong><small class="fp-health-detail">Уточняю доступ к печати.</small></div>
+    <button id="copper-check-printer" type="button" disabled hidden>Проверить</button>
+  </div>
+  <div class="copper-cat-title"><strong>Категории</strong><span>3 РАЗДЕЛА</span></div>
   <div class="choice-grid" aria-label="Форматы этикеток">
     <button class="type-card prep" id="choose-prep" type="button"><span class="type-image"><img id="home-prep-art" alt="" decoding="async" hidden></span><span class="type-icon" aria-hidden="true">▤</span><span class="type-content"><small>01 · ПОЛУФАБРИКАТЫ</small><strong>Полуфабрикаты</strong><span>Этикетка 30 × 20 мм</span></span><span class="type-bottom"><b><span id="count-prep">0</span> позиций</b><span class="arrow">↗</span></span></button>
     <button class="type-card ready" id="choose-ready" type="button"><span class="type-image"><img id="home-ready-art" alt="" decoding="async" hidden></span><span class="type-icon" aria-hidden="true">▣</span><span class="type-content"><small>02 · ГОТОВАЯ ПРОДУКЦИЯ</small><strong>Готовая продукция</strong><span>Этикетка 58 × 40 мм</span></span><span class="type-bottom"><b><span id="count-ready">0</span> позиций</b><span class="arrow">↗</span></span></button>
     <button class="type-card" id="choose-custom" type="button"><span class="type-icon" aria-hidden="true">▧</span><span class="type-content"><small>03 · СВОИ МАКЕТЫ</small><strong>Мои этикетки</strong><span>PDF, PNG, JPG · 58 × 40 / 30 × 20 мм</span></span><span class="type-bottom"><b>Загрузить и печатать</b><span class="arrow">↗</span></span></button>
   </div>
+  <a id="staff-owner-entry" href="https://farruhk-ai-mobile.onrender.com/farukh-print/owner/" referrerpolicy="no-referrer"><span aria-hidden="true">🔒</span>Вход владельца<span aria-hidden="true">↗</span></a>
   <section id="home-quick" class="home-quick" aria-label="Быстрый доступ" hidden>
     <div class="home-quick-heading"><strong>Быстрый доступ</strong><span>Избранное и последняя позиция</span></div>
     <div id="home-quick-items" class="home-quick-items"></div>
@@ -287,6 +299,6 @@ if (typeof window.structuredClone !== 'function') {
 </form>
 </dialog>
 <div id="print-paper" class="paper-only" aria-hidden="true"></div>
-<script src="./legacy/vendor/qrcode.js?v=2" defer></script><script src="./legacy/vendor/jsqr.js?v=1" defer></script><script src="./legacy/print-pro-scanner.js?v=3" defer></script><script src="./legacy/print-updates.js?v=2" defer></script><script src="./legacy/prep-studio-images.js?v=1" defer></script><script src="./legacy/prep-studio-atlas.js?v=2" defer></script><script src="./legacy/prep-photo-library.js?v=2" defer></script><script src="./legacy/prep-sanpin-sources.js?v=1" defer></script><script src="./legacy/categories.js?v=2" defer></script><script src="./legacy/photo-utils.js?v=2" defer></script><script src="./legacy/label-svg.js?v=3" defer></script><script src="./legacy/premium-ready-label.js?v=4" defer></script><script src="./legacy/premium-prep-label.js?v=1" defer></script><script src="./legacy/prep-3d-elements.js?v=2" defer></script><script src="./legacy/prep-approved-3d-atlas.js?v=2" defer></script><script src="./legacy/print.js?v=66" defer></script><script src="./legacy/print-sync.js?v=8" defer></script><script src="./legacy/print-staff.js?v=11" defer></script><script src="./custom-labels.js?v=7" defer></script><script src="./print-unified.js?v=2" defer></script>
+<script src="./legacy/vendor/qrcode.js?v=2" defer></script><script src="./legacy/vendor/jsqr.js?v=1" defer></script><script src="./legacy/print-pro-scanner.js?v=3" defer></script><script src="./legacy/print-updates.js?v=2" defer></script><script src="./legacy/prep-studio-images.js?v=1" defer></script><script src="./legacy/prep-studio-atlas.js?v=2" defer></script><script src="./legacy/prep-photo-library.js?v=2" defer></script><script src="./legacy/prep-sanpin-sources.js?v=1" defer></script><script src="./legacy/categories.js?v=2" defer></script><script src="./legacy/photo-utils.js?v=2" defer></script><script src="./legacy/label-svg.js?v=3" defer></script><script src="./legacy/premium-ready-label.js?v=4" defer></script><script src="./legacy/premium-prep-label.js?v=1" defer></script><script src="./legacy/prep-3d-elements.js?v=2" defer></script><script src="./legacy/prep-approved-3d-atlas.js?v=2" defer></script><script src="./legacy/print.js?v=66" defer></script><script src="./legacy/print-sync.js?v=8" defer></script><script src="./legacy/print-staff.js?v=11&amp;copper=1" defer></script><script src="./custom-labels.js?v=7" defer></script><script src="./print-unified.js?v=2&amp;copper=1" defer></script>
 </body>
 </html>

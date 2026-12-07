@@ -11,7 +11,7 @@ test('Paired Print home links to protected owner entry within the installed APK 
   read('server.js'),read('print-owner-entry.js'),
  ]);
  const host=android.match(/String HOST = "([^"]+)"/)[1];
- const home=html.match(/<section id="home" class="screen">([\s\S]+?)<div class="choice-grid"/)[1];
+ const home=html.match(/<section id="home" class="screen">([\s\S]+?)<section id="custom-labels"/)[1];
  const entry=home.match(/<a id="staff-owner-entry" href="([^"]+)" referrerpolicy="no-referrer">([^\n]+)<\/a>/);
  assert.ok(entry,'Managed home has a normal link, not an employee form action');
  const url=new URL(entry[1]);

@@ -1,0 +1,82 @@
+/* FARUKH PRINT / Copper Noir. Home and the two entry screens only. */
+:root{--cn-copper:#ffc48f;--cn-ink:#fff5ee;--cn-muted:#dec8bf;--cn-line:#6d4a3e;--cn-base:#1a1215;--cn-card:#2a1c1e;--cn-metal:linear-gradient(112deg,#eb8076,#ffc18a 85%);--cn-printer:url('/farukh-print/copper/printer-v1.jpg');--cn-products:url('/farukh-print/copper/products-v1.jpg')}
+body.fp-copper{background:radial-gradient(ellipse at 82% 0%,#3b1f1b,transparent 58rem),var(--cn-base)}
+.fp-copper .app>.header{background:linear-gradient(145deg,#2c2020,#20171a);border-color:var(--cn-line)}
+.fp-copper .header .brand em,.fp-copper .header .brand-mark{color:var(--cn-copper)}
+.fp-copper .header .brand-mark{background:#462825;border:1px solid #996047;box-shadow:0 0 18px #d7794433}
+.fp-copper .header .header-actions{gap:7px}.fp-copper .header .local-text{display:none}
+.copper-clock{display:inline-block;color:var(--cn-ink);font:800 .91rem/1.1 system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}.copper-clock:not(:empty):after{content:" МСК";color:var(--cn-muted);font-size:.52rem;margin-left:2px}
+.fp-copper #home>.home-welcome{background:none;box-shadow:none;border:0;border-radius:0;padding:0 0 10px;margin:12px 0 0}.fp-copper #home>.home-welcome:after{display:none}
+.fp-copper #home .home-kicker{color:var(--cn-copper);font-size:10px;letter-spacing:1.55px}
+.fp-copper #home .home-welcome h1,.print-owner-entry .po-card h1{font-family:Georgia,'Times New Roman',serif;font-weight:500;letter-spacing:-.7px;line-height:1.08;color:var(--cn-ink)}
+.fp-copper #home .home-welcome h1{font-size:clamp(29px,4.6vw,43px);margin:7px 0 5px}
+.fp-copper #home .home-welcome p{color:var(--cn-muted);line-height:1.4}.fp-copper #home .home-status{background:#2b1d1b;border:1px solid var(--cn-line);color:var(--cn-muted)}.fp-copper #home .home-location{color:var(--cn-copper);margin:4px 0 0;font-size:12px}
+.copper-cinema{position:relative;isolation:isolate;width:100%;max-width:510px;margin:0 auto 9px;border-radius:15px;overflow:hidden;border:1px solid var(--cn-line);background:#100b0e;box-shadow:0 9px 24px #0005}
+.copper-cinema:before{content:"";display:block;padding-bottom:66.6667%}
+.copper-print-image,.copper-light{position:absolute;inset:0}.copper-print-image{background:var(--cn-printer) center/100% 100% no-repeat;filter:hue-rotate(25deg) saturate(.91);transform-origin:49.75% 52.15%}
+.copper-light{pointer-events:none;opacity:0;background:radial-gradient(ellipse at 70% 22%,#ffd1a65c,transparent 62%);mix-blend-mode:screen;z-index:2}
+.copper-paper-window{position:absolute;z-index:3;top:52.15%;left:49.75%;bottom:0;width:33%;transform:translateX(-50%);overflow:hidden}
+.copper-paper{position:absolute;left:2%;top:0;width:96%;height:auto;min-height:77%;padding:11% 6% 8%;background:linear-gradient(180deg,#121015,#b2a1a0 8%,#f4e4e0 19%,#fff5e6 63%,#dfcfc7);color:#322027;text-align:center;clip-path:polygon(0 0,100% 0,98% 95%,70% 96%,47% 94%,26% 96%,2% 94%);box-shadow:0 6px 12px #0009}
+.copper-paper strong{display:flex;align-items:center;justify-content:center;gap:4px;font:900 clamp(9px,2.4vw,14px)/1.3 Arial,sans-serif;white-space:nowrap}
+.copper-paper svg{width:12px;height:12px;flex:none}.copper-paper strong span{display:inline-block}.copper-paper>div{display:flex;justify-content:space-between;font:750 clamp(7px,1.9vw,11px)/1.2 Arial,sans-serif;margin:5px 0}.copper-paper>i{display:block;height:11px;background:repeating-linear-gradient(90deg,#271e22 0 2px,transparent 2px 4px,#271e22 4px 5px,transparent 5px 8px,#271e22 8px 11px,transparent 11px 13px)}
+.copper-demo{position:absolute;z-index:4;bottom:8px;left:9px;font:800 8px/1.1 system-ui,sans-serif;letter-spacing:1px;color:#fae3d3}.copper-demo i{display:inline-block;vertical-align:1px;width:5px;height:5px;border-radius:50%;background:var(--cn-copper);box-shadow:0 0 9px var(--cn-copper)}
+.copper-play .copper-print-image{animation:cn-push 2.7s ease both}.copper-play .copper-light{animation:cn-light 2.7s ease both}
+.copper-play .copper-paper{animation:cn-feed 1.45s .2s cubic-bezier(.15,.55,.3,1) both}.copper-play .copper-paper strong span{animation:cn-type 1.25s .66s steps(12,end) both}
+.copper-play .copper-paper>div,.copper-play .copper-paper>i{animation:cn-ink .38s 1.95s ease both}
+@keyframes cn-push{0%,100%{transform:scale(1)}53%{transform:scale(1.055)}}@keyframes cn-light{0%,100%{opacity:0}50%{opacity:1}}@keyframes cn-feed{from{transform:translateY(-105%)}to{transform:translateY(0)}}@keyframes cn-type{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}@keyframes cn-ink{from{opacity:0}to{opacity:1}}
+.copper-health{--health:#ffd086;--health-bg:#32231b;--health-line:#775337;display:flex;align-items:center;gap:8px;padding:8px 10px;margin:0 0 12px;border:1px solid var(--health-line);background:linear-gradient(90deg,var(--health-bg),var(--cn-card));color:var(--health);border-radius:10px}
+.copper-health[data-state="ready"]{--health:#9af1bd;--health-bg:#173528;--health-line:#4c7459}.copper-health[data-state="offline"]{--health:#ffaaa8;--health-bg:#351c22;--health-line:#80484c}
+.copper-health .fp-health-icon{width:26px;height:26px;border:1px solid var(--health-line);background:var(--health-bg);border-radius:50%;display:grid;place-items:center;flex:none;color:var(--health)}
+.copper-health .fp-health-title,.copper-health .fp-health-detail{display:block}.copper-health .fp-health-title{font-size:12px}.copper-health .fp-health-detail{max-width:600px;color:var(--cn-muted);font-size:10px;line-height:1.3;margin-top:3px}
+#copper-check-printer{margin-left:auto;min-height:38px;border:1px solid var(--health-line);background:var(--health-bg);color:var(--health);border-radius:7px;flex:none;font-size:11px;padding:6px 8px}#copper-check-printer[hidden]{display:none}
+.copper-cat-title{display:flex;justify-content:space-between;align-items:center;margin:0 0 8px;color:var(--cn-ink)}.copper-cat-title span{font-size:9px;letter-spacing:1.2px;color:var(--cn-muted)}
+.fp-copper #home .choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fp-copper #home .choice-grid .type-card{position:relative;isolation:isolate;overflow:hidden;border:1px solid var(--cn-line);background:var(--cn-card);border-radius:12px;color:var(--cn-ink);min-height:108px;padding:8px 9px 24px;display:flex;flex-direction:column;justify-content:flex-end;box-shadow:0 8px 18px #0003}
+.fp-copper #home #choose-ready{grid-column:1/-1;grid-row:1;min-height:138px;--food-pos:50%}
+.fp-copper #home #choose-prep{--food-pos:0%}.fp-copper #home #choose-custom{--food-pos:100%}
+.fp-copper #home .type-card:before,.fp-copper #home .type-card:after{content:"";position:absolute;inset:0;pointer-events:none}
+.fp-copper #home .type-card:before{z-index:-2;background:var(--cn-products) var(--food-pos) 49%/300% auto no-repeat}
+.fp-copper #home .type-card:after{z-index:-1;background:linear-gradient(0deg,#170e15 12%,#171016bb 39%,transparent 80%)}
+.fp-copper #home #choose-ready:before{left:32%}.fp-copper #home #choose-ready:after{background:linear-gradient(90deg,#190f15 9%,#190f15a0 49%,transparent 86%),linear-gradient(0deg,#170e15,transparent 70%)}
+.fp-copper #home .choice-grid .type-content{display:block;margin:0}
+.fp-copper #home .choice-grid .type-content strong{font-size:clamp(13px,3.8vw,22px);white-space:normal;line-height:1.12;text-wrap:initial;color:var(--cn-ink)}
+.fp-copper #home #choose-ready .type-content strong{font-size:clamp(19px,5vw,27px);font-family:Georgia,serif;font-weight:500}
+.fp-copper #home .choice-grid .type-content>span{display:inline-block;font-size:9px;color:var(--cn-copper);line-height:1.4}
+.fp-copper #home .choice-grid .type-image,.fp-copper #home .choice-grid .type-icon,.fp-copper #home .choice-grid .type-content>small{display:none}
+.fp-copper #home .choice-grid .type-bottom{position:absolute;inset:auto 8px 5px;padding:0;border:0;min-height:17px}
+.fp-copper #home .choice-grid .type-bottom b{font-size:9px;color:var(--cn-muted)}
+.fp-copper #home .choice-grid .type-bottom .arrow{color:var(--cn-copper);font-size:15px}
+.fp-copper.worker-managed #staff-owner-entry{background:var(--cn-card);color:var(--cn-copper);border-color:var(--cn-line);margin:9px 0}
+.fp-copper #open-print-owner{margin-top:9px;color:var(--cn-copper)}
+body.fp-copper.worker-managed:not(.worker-logged-in) .copper-cinema{display:none}
+.fp-copper .staff-login{border-color:var(--cn-line);background:linear-gradient(142deg,#332222,#1c1418);color:var(--cn-ink);border-radius:14px}
+.fp-copper .staff-login p{color:var(--cn-muted)}
+.fp-copper.worker-managed:not(.worker-logged-in) .staff-login:before{content:"";display:block;height:110px;margin-bottom:10px;border-radius:9px;border:1px solid var(--cn-line);background:#1b1115 var(--cn-printer) center 55%/cover}
+.fp-copper:not(.worker-logged-in) .staff-login-top>strong{font:500 1.45rem/1.2 Georgia,'Times New Roman',serif;color:var(--cn-ink)}
+.fp-copper .staff-login-form input,.print-owner-entry .po-card input{background:#1b1319;border:1px solid var(--cn-line);color:var(--cn-ink)}
+.fp-copper .staff-login-form button,.print-owner-entry .po-card button{background:var(--cn-metal);color:#20101a;border:0;font-weight:850}
+.copper-staff-roles,.copper-owner-roles{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--cn-line);background:#1a1117;padding:3px;gap:4px;margin:0 0 10px;border-radius:8px}
+.copper-staff-roles[hidden]{display:none}.copper-staff-roles a,.copper-staff-roles span,.copper-owner-roles a,.copper-owner-roles span{display:flex;align-items:center;justify-content:center;min-height:39px;font-size:13px;font-weight:700;color:var(--cn-muted);text-decoration:none;border-radius:5px}
+.copper-staff-roles [aria-current],.copper-owner-roles [aria-current]{background:var(--cn-card);color:var(--cn-copper);border:1px solid var(--cn-line)}
+body.print-owner-entry{min-height:100vh;background:radial-gradient(ellipse at 90% 0,#54251c,transparent 80%),var(--cn-base);color:var(--cn-ink);padding:10px}
+.print-owner-entry .po-card{border:1px solid var(--cn-line);padding:14px 16px 16px;box-shadow:0 14px 37px #0007;border-radius:15px;background:linear-gradient(140deg,#2f2023,#191217 75%)}
+.copper-owner-head{display:flex;justify-content:space-between;align-items:center;gap:6px}.copper-owner-head .po-brand{font-size:15px;letter-spacing:.035em;margin:4px 0;color:var(--cn-ink)}.copper-owner-head .po-brand b{color:var(--cn-copper)}
+.print-owner-entry .po-card h1{margin:10px 0;font-size:33px}.copper-owner-hero{height:clamp(104px,37vw,153px);position:relative;border:1px solid var(--cn-line);border-radius:10px;margin-bottom:9px;background:linear-gradient(0deg,#1d1118,transparent 61%),var(--cn-printer) center 53%/cover;color:#ffdbbe}
+.copper-owner-hero span{position:absolute;left:8px;bottom:7px;font:800 9px/1.1 system-ui,sans-serif;letter-spacing:1.25px}.print-owner-entry .po-card>p{font-size:12px;color:var(--cn-muted);margin:8px 0}.print-owner-entry .po-card label{margin:9px 0 4px;font-size:13px}.print-owner-entry .po-card button{margin:5px 0 10px;min-height:46px;font-size:14px}.print-owner-entry .po-card .po-error{font-size:12px;min-height:0;margin:6px 0}.print-owner-entry .po-card>a{font-size:13px;color:var(--cn-copper)}
+.fp-copper #home button:focus-visible,.fp-copper .copper-staff-roles a:focus-visible,.print-owner-entry a:focus-visible{outline:2px solid var(--cn-copper);outline-offset:2px}
+@media(min-width:700px){.fp-copper #home .choice-grid .type-card{min-height:144px}.fp-copper #home #choose-ready{min-height:172px}.fp-copper.worker-managed:not(.worker-logged-in) .staff-login:before{height:140px;background-size:cover;background-position:center 55%}}
+@media(max-width:370px){.fp-copper .header .brand-mark{width:32px;height:32px}.fp-copper .header .brand strong{font-size:16px}.fp-copper .header .status-dot{display:none}.copper-clock{font-size:.82rem}}
+@media(prefers-reduced-motion:reduce){.copper-play *, .copper-play>div{animation:none!important}}
+
+.fp-copper .staff-notice:empty{display:none}
+/* Keep the operational header compact; the logout button remains in place. */
+body.fp-copper.worker-managed.worker-logged-in .staff-login{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;padding:8px 9px;margin:9px 0 7px}
+body.fp-copper.worker-managed.worker-logged-in .staff-login-top{grid-column:1;grid-row:1;gap:4px 8px;align-items:center}
+body.fp-copper.worker-managed.worker-logged-in .staff-login .staff-logout{grid-column:2;grid-row:1;margin:0;min-height:36px;border-color:var(--cn-line);background:#352425;color:var(--cn-muted)}
+body.fp-copper.worker-managed.worker-logged-in .staff-point-picker:not([hidden]){grid-column:1/-1}
+body.fp-copper.worker-managed.worker-logged-in #home-worker-info{display:none}
+.fp-copper .print-mobile-nav{background:#211719;border-color:var(--cn-line);box-shadow:0 12px 30px #0007}
+.fp-copper .print-mobile-nav button{color:var(--cn-muted)}
+.fp-copper .print-mobile-nav button.active,.fp-copper .print-mobile-nav button[aria-current="page"]{background:var(--cn-metal);color:#28151a}
+.fp-copper #home .print-sync,.fp-copper #home .print-updates{background:linear-gradient(145deg,#2c1e21,#1d1519);border-color:var(--cn-line)}
+.copper-owner-hero{filter:hue-rotate(15deg)}

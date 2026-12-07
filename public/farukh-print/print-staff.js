@@ -50,7 +50,11 @@ const sessionText=el('p','staff-session-info','');
  });
 const logout=el('button','staff-logout','Выйти');logout.type='button';
 const notice=el('p','staff-notice');notice.setAttribute('role','status');
-panel.append(top,info,form,sessionText,pointLabel,logout,notice);
+const roles=el('nav','copper-staff-roles');roles.setAttribute('aria-label','Вход в FARUKH PRINT');
+const staffRole=el('span','','Сотрудник');staffRole.setAttribute('aria-current','page');
+const ownerRole=el('a','','Владелец');ownerRole.href='https://farruhk-ai-mobile.onrender.com/farukh-print/owner/';ownerRole.referrerPolicy='no-referrer';
+roles.append(staffRole,ownerRole);
+panel.append(top,info,roles,form,sessionText,pointLabel,logout,notice);
 head.after(panel);
 function deviceToken(){try{return JSON.parse(localStorage.getItem(DEV)||'null')?.token||''}catch{return ''}}
 const tell=(msg,error=false)=>{notice.textContent=msg;notice.dataset.error=error?'yes':'no'};
@@ -59,6 +63,7 @@ function paint(){
  const enrolled=!!deviceToken();
  // Browsing is public. Login is required only to print on a paired device.
  panel.hidden=false;
+ roles.hidden=!paired||!!staff;
  form.hidden=!paired||!enrolled||!!staff;logout.hidden=!paired||!staff;sessionText.hidden=!paired||!staff;pointLabel.hidden=!paired||!staff||allowedPoints().length<2;
  if(!enrolled&&!staff)tell('Просмотр товаров открыт. Для печати подключи устройство кодом из FARUKH AI ниже, затем войди под логином сотрудника.');
  badge.textContent=staff?'● '+staff.name:'○ Просмотр без печати';
