@@ -1,3 +1,4 @@
+import {confirmGlass,promptGlass} from './print-glass-popups.js?v=1';
 // Owner workspace for staff accounts and kitchen point reporting.
 // Only server endpoints guarded by FARUKH AI owner session can change accounts.
 const el=(tag,cls,txt)=>{
@@ -198,16 +199,16 @@ export function mountPrintStaffControl({root}){
    const row=el('div','pstaff-point-row');row.append(el('strong','',point));
    const actions=el('div','pstaff-controls');
    actions.append(button('Переименовать',async()=>{
-    const name=prompt('Новое название точки «'+point+'»:',point);
+    const name=await promptGlass(root,'Новое название точки «'+point+'»:',point);
     if(name===null||name.trim()===point)return;
     if(!name.trim())return notify('Название точки не может быть пустым.',true);
-    if(!confirm('Переименовать «'+point+'» в «'+name.trim()+'»? Все сотрудники точки получат новое назначение, их сеансы будут завершены. Исторические запросы останутся под прежним названием.'))return;
+    if(!await confirmGlass(root,'Переименовать «'+point+'» в «'+name.trim()+'»? Все сотрудники точки получат новое назначение, их сеансы будут завершены. Исторические запросы останутся под прежним названием.'))return;
     await mutate('/points','PATCH',{oldName:point,name:name.trim()},()=>{
      if(pointEqual(selection(),point))pointFilter.dataset.nextValue=name.trim();
     });
    }));
    actions.append(button('Удалить',async()=>{
-    if(!confirm('Удалить точку «'+point+'»? Это разрешено, только когда за ней нет сотрудников.'))return;
+    if(!await confirmGlass(root,'Удалить точку «'+point+'»? Это разрешено, только когда за ней нет сотрудников.'))return;
     await mutate('/points','DELETE',{name:point},()=>{
      if(pointEqual(selection(),point))pointFilter.dataset.nextValue='';
     });
@@ -244,7 +245,7 @@ export function mountPrintStaffControl({root}){
    editBox.append(editName,editLogin,editPoint.box,saveBtn,cancel);
    editBox.addEventListener('submit',async e=>{
     e.preventDefault();
-    if(!confirm('Изменить данные «'+user.name+'»? Активный сеанс сотрудника будет завершён.'))return;
+    if(!await confirmGlass(root,'Изменить данные «'+user.name+'»? Активный сеанс сотрудника будет завершён.'))return;
     const selected=editPoint.values();
      if(!selected.length)return notify('Выбери хотя бы одну точку.',true);
      await mutate('/'+encodeURIComponent(user.id),'PATCH',{name:editName.value.trim(),login:editLogin.value.trim().toLowerCase(),points:selected});
@@ -259,7 +260,7 @@ export function mountPrintStaffControl({root}){
    const resetButtons=el('div','pstaff-reset-actions');
    const resetSave=el('button','pstaff-create','Установить мой пароль');resetSave.type='submit';
    const resetAuto=button('Сгенерировать автоматически',async()=>{
-    if(!confirm('Создать новый случайный пароль для «'+user.name+'»? Старый пароль перестанет работать.'))return;
+    if(!await confirmGlass(root,'Создать новый случайный пароль для «'+user.name+'»? Старый пароль перестанет работать.'))return;
     disabled(true);
     try{
      const data=await send('/'+encodeURIComponent(user.id)+'/reset','POST');
@@ -275,7 +276,7 @@ export function mountPrintStaffControl({root}){
      if(!resetPw.value)notify('Введите свой пароль или нажми «Сгенерировать автоматически».',true);
      return;
     }
-    if(!confirm('Заменить пароль «'+user.name+'»? Его текущие сеансы завершатся.'))return;
+    if(!await confirmGlass(root,'Заменить пароль «'+user.name+'»? Его текущие сеансы завершатся.'))return;
     disabled(true);
     try{
      await send('/'+encodeURIComponent(user.id)+'/reset','POST',{password:resetPw.value});
@@ -294,12 +295,12 @@ export function mountPrintStaffControl({root}){
    accessBox.addEventListener('submit',async e=>{
     e.preventDefault();
     let days;try{days=periodPicker.days()}catch(err){notify(err.message,true);return}
-    if(!confirm((days===null?'Убрать ограничение срока доступа':'Выдать новый доступ на '+days+' дн.')+' для «'+user.name+'»? Активный сеанс будет завершён.'))return;
+    if(!await confirmGlass(root,(days===null?'Убрать ограничение срока доступа':'Выдать новый доступ на '+days+' дн.')+' для «'+user.name+'»? Активный сеанс будет завершён.'))return;
     await mutate('/'+encodeURIComponent(user.id)+'/access','POST',{accessDays:days});
    });
    const setAccess=button(expired?'Продлить':'Срок',()=>{accessBox.hidden=!accessBox.hidden;});
    const toggle=button(user.active?'Отключить':'Включить',async()=>{
-    if(!confirm((user.active?'Отключить':'Включить')+' доступ «'+user.name+'»?'))return;
+    if(!await confirmGlass(root,(user.active?'Отключить':'Включить')+' доступ «'+user.name+'»?'))return;
     await mutate('/'+encodeURIComponent(user.id)+'/status','POST',{active:!user.active});
    });
    controls.append(editBtn,setAccess,reset,toggle);

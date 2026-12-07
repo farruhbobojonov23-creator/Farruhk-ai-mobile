@@ -1,4 +1,6 @@
-import {mountGlassControl} from './print-control-glass.js?v=1';
+import './farukh-print/ready-menu-photos.js?v=1';
+import {confirmGlass} from './print-glass-popups.js?v=1';
+import {mountGlassControl} from './print-control-glass.js?v=2';
 import {helpDetails} from './ui-help.js?v=1';
 import {getTemplate as getHaccpTemplate} from './farukh-print/haccp-catalog.js?v=2';
 import './farukh-print/categories.js?v=2';
@@ -413,12 +415,13 @@ export function mountPrintControl({root}){
   for(const p of selected.slice(offset,offset+PAGE_SIZE)){
    const row=el('div','pc-row');
    const pic=el('div','pc-row-photo');
-   const source=displayPhoto(p);
+   const fallback=displayPhoto(p);
+   const source=window.FarukhReadyMenuPhotos?.find(p)||fallback;
    if(source){
     const img=el('img');img.src=source;img.alt='Фото '+p.name;img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
     const cred=p.kind==='prep'?window.FarukhPrepPhotoLibrary?.find(p):null;
     if(cred&&source===cred.url)img.title=cred.studio?'Студийный образец FARUKH PRINT':'Справочное фото. '+cred.author+' · '+cred.license+' · Wikimedia Commons';
-    img.onerror=()=>{img.remove();pic.append(el('span','pc-photo-placeholder',window.FarukhPrepPhotoLibrary?.mark(p)||'Фото недоступно'))};
+    img.onerror=()=>{if(fallback&&fallback!==source){img.onerror=null;img.src=fallback;return}img.remove();pic.append(el('span','pc-photo-placeholder',window.FarukhPrepPhotoLibrary?.mark(p)||'Фото недоступно'))};
     pic.append(img);
    }else pic.append(el('span','pc-photo-placeholder',window.FarukhPrepPhotoLibrary?.mark(p)||'Фото не загружено'));
    const desc=el('div','pc-item');
@@ -475,10 +478,12 @@ export function mountPrintControl({root}){
  async function importStarter(){
   try{
    const catalog=await import('./farukh-print/japanese-prep-catalog.js?v=1');
+   const baseline=localStorage.getItem(DB_KEY);
    const next=catalog.merge(records),added=next.length-records.length;
    const changed=next.some((p,i)=>p!==records[i]);
    if(!changed){message('Все 36 заготовок уже в каталоге. Подтверждённые сроки не изменены.');return}
-   if(!confirm('Добавить '+added+' новых полуфабрикатов и заполнить отсутствующие ПРЕДЛОЖЕННЫЕ сроки в черновиках? 12 ч при +2…+6 °C — внутренний ориентир, НЕ норма СанПиН. Неподтверждённые позиции запрещены для печати. Ранее утверждённые сроки сохраняются.'))return;
+   if(!await confirmGlass(root,'Добавить '+added+' новых полуфабрикатов и заполнить отсутствующие ПРЕДЛОЖЕННЫЕ сроки в черновиках? 12 ч при +2…+6 °C — внутренний ориентир, НЕ норма СанПиН. Неподтверждённые позиции запрещены для печати. Ранее утверждённые сроки сохраняются.'))return;
+   if(baseline!==localStorage.getItem(DB_KEY))throw Error('База изменилась. Открой действие заново.');
    commit(next,'Добавлены предложения для японских заготовок',added+' новых, 36 типов; требуется ТТК');
   }catch(e){message('Импорт полуфабрикатов не выполнен: '+e.message,true)}
  }
@@ -538,8 +543,8 @@ export function mountPrintControl({root}){
    message(wasSelected?'Обложка сброшена. На главной FARUKH PRINT появится автоматическое изображение.':'Обложка «'+p.name+'» выбрана для '+(p.kind==='prep'?'полуфабрикатов':'готовой продукции')+'. После публикации облака её увидят подключённые устройства.');
   }catch(e){message('Настройка обложки: '+e.message,true)}
  }
- function remove(p){
-  if(!confirm('Удалить этикетку «'+p.name+'»? Отменить удаление можно только через резервную копию.'))return;
+ async function remove(p){
+  if(!await confirmGlass(root,'Удалить этикетку «'+p.name+'»? Отменить удаление можно только через резервную копию.'))return;
   try{commit(records.filter(x=>x.id!==p.id),'Удалено',p.name)}catch(e){message(e.message,true)}
  }
  function exportBackup(){
@@ -600,7 +605,7 @@ export function mountPrintControl({root}){
    const skipped=converted.length-additions.length;
    if(!additions.length){message('Новых позиций нет: все '+skipped+' уже есть в общей базе. Облачные фотографии и сроки сохранены.');return}
    if(current.products.length+additions.length>1000)throw Error('Слишком много товаров для облачной базы.');
-   if(!confirm('Добавить в общую базу '+additions.length+' новых позиций из «'+file.name+'»? '+skipped+' совпадающих не изменятся. Новые карточки будут заблокированы для печати до проверки сроков владельцем.'))return;
+   if(!await confirmGlass(root,'Добавить в общую базу '+additions.length+' новых позиций из «'+file.name+'»? '+skipped+' совпадающих не изменятся. Новые карточки будут заблокированы для печати до проверки сроков владельцем.'))return;
    const upload=await fetch('/api/farukh-print/admin/catalog',{method:'PUT',credentials:'same-origin',cache:'no-store',
     headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:current.revision,products:[...current.products,...additions]})});
    const result=await upload.json().catch(()=>({}));
@@ -617,7 +622,7 @@ export function mountPrintControl({root}){
   try{
    if(file.size>5*1024*1024)throw Error('Размер копии превышает 5 МБ.');
    const parsed=validateBackup(JSON.parse(await file.text()));
-   if(!confirm('Заменить всю локальную базу ('+records.length+' шт.) данными из файла ('+parsed.length+' шт.)? Перед заменой рекомендуется скачать резервную копию.'))return;
+   if(!await confirmGlass(root,'Заменить всю локальную базу ('+records.length+' шт.) данными из файла ('+parsed.length+' шт.)? Перед заменой рекомендуется скачать резервную копию.'))return;
    // Allow recovery from corrupted data ONLY through validated import.
    localStorage.setItem(DB_KEY,JSON.stringify(parsed));pushLog('Импорт резервной копии',parsed.length+' поз.');render();window.dispatchEvent(new CustomEvent('farukh-print-catalog-local-updated',{detail:{action:'Импорт',name:'Резервная копия'}}));message('Загружено '+parsed.length+' этикеток. Проверь карточки и сроки.');
   }catch(e){message('Не удалось загрузить базу: '+e.message,true)}

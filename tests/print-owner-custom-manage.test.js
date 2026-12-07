@@ -26,7 +26,7 @@ test('standalone and FARRUH AI both mount the same owner-secured cloud library',
  const ai=read('public/index.html');
  const cloud=read('public/print-control-custom.js');
  assert.match(engine,/import\('\/print-control-custom\.js\?v=4'\)/);
- assert.match(ai,/import\('\/print-control-custom\.js\?v=5'\)/);
+ assert.match(ai,/import\('\/print-control-custom\.js\?v=6'\)/);
  assert.match(cloud,/const apiRoot='\/api\/farukh-print\/admin\/custom-labels'/);
  assert.match(cloud,/credentials:'same-origin'/);
  assert.match(cloud,/apiRoot\+path/);

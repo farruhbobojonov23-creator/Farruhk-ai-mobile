@@ -24,7 +24,7 @@ function createEnvironment(source,{loginOk=true}={}){
       :{ok:false,error:'Ошибка проверки'};
     return {ok:data.ok,status:data.ok?200:401,json:async()=>data};
   };
-  const construct=new Function('document','window','fetch','localStorage','confirm',source.replace('export function mountPrintCloudControl','function mountPrintCloudControl')+';return mountPrintCloudControl;');
+  const construct=new Function('document','window','fetch','localStorage','confirm',source.replace(/^import .*\n/,'').replace('export function mountPrintCloudControl','function mountPrintCloudControl')+';return mountPrintCloudControl;');
   construct(document,{addEventListener(){}},fetch,{getItem:()=> '[]'},()=>true)({root});
   const elements=flatten(root);
   return {calls,root,elements,form:elements.find(x=>x.className==='pcloud-owner-login'),password:elements.find(x=>x.className==='pcloud-owner-password'),status:elements.find(x=>x.className==='pcloud-status'),pair:elements.find(x=>x.textContent==='＋ Подключить телефон / планшет')};

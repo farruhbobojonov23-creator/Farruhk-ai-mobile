@@ -1,3 +1,4 @@
+import {confirmGlass,promptGlass} from './print-glass-popups.js?v=1';
 // FARUKH AI's owner-only remote catalog publishing and device administration.
 // Protected /api/farukh-print/admin/* requires the existing owner login cookie.
 // Publishing to cloud is opt-in, guarded by optimistic revision comparison.
@@ -53,7 +54,7 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false})
  const loginButton=el('button','pcloud-btn pcloud-login-button','Войти как владелец');
  loginButton.type='submit';loginLabel.append(password);loginForm.append(loginText,loginLabel,loginButton);
  const actions=el('div','pcloud-actions');
- const syncUp=btn('↑ Опубликовать локальную базу',publish);
+ const syncUp=btn('↑ Опубликовать локальную базу',()=>void publish(false));
  const syncDown=btn('↓ Загрузить базу из облака',download);
  const refresh=btn('↻ Проверить облако',refreshRemote);
  const pairing=btn('＋ Подключить телефон / планшет',pair);pairing.dataset.pgAction='pair';
@@ -64,7 +65,7 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false})
  const copyStaff=btn('⧉ Скопировать ссылку для сотрудников',async()=>{
   const url=staffUrl;
   try{await navigator.clipboard.writeText(url);tell('Ссылка для сотрудников скопирована. Отправь её на iPhone или Android. Для доступа к каталогу нужен код подключения устройства и личный логин.')}
-  catch{window.prompt('Скопируй и отправь сотруднику эту ссылку:',url)}
+  catch{await promptGlass(root,'Скопируй и отправь сотруднику эту ссылку:',url,{readonly:true})}
  });
  actions.append(staffLink,copyStaff);
  const codeBox=el('div','pcloud-pairing');codeBox.hidden=true;
@@ -149,7 +150,9 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false})
   if(standaloneOwner&&!read().length&&remoteProducts.length){tell('Нельзя заменить рабочий каталог пустой базой. Сначала загрузи базу из облака.',true);return;}
   // Interactive manual publication is confirmed. Automatic publication only
   // happens after the owner has linked identical or explicitly chosen data.
-  if(!autoMode&&!confirm('Опубликовать текущую локальную базу на все подключённые устройства? Перед публикацией проверь сроки хранения.'))return;
+  const beforeRevision=rev,beforeLocal=localStorage.getItem(KEY);
+  if(!autoMode&&!await confirmGlass(root,'Опубликовать текущую локальную базу на все подключённые устройства? Перед публикацией проверь сроки хранения.'))return;
+  if(!autoMode&&(beforeRevision!==rev||beforeLocal!==localStorage.getItem(KEY))){tell('Каталог изменился. Проверь его и повтори публикацию.',true);return;}
   const local=read(),submitted=carryOwnerPhotos(local,remoteProducts),originalRev=rev;
   lock(true);mark('Публикую изменения…',true);
   try{
@@ -169,7 +172,9 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false})
  }
  async function download(){
   if(!enabled||!fetched)return;
-  if(!confirm('Заменить локальные этикетки ('+read().length+' шт.) облачной базой ('+remoteProducts.length+' шт.)? Сначала скачай резервную копию, если есть свои изменения.'))return;
+  const beforeRevision=rev,beforeLocal=localStorage.getItem(KEY);
+  if(!await confirmGlass(root,'Заменить локальные этикетки ('+read().length+' шт.) облачной базой ('+remoteProducts.length+' шт.)? Сначала скачай резервную копию, если есть свои изменения.'))return;
+  if(beforeRevision!==rev||beforeLocal!==localStorage.getItem(KEY)){tell('Каталог изменился. Проверь его и повтори загрузку.',true);return;}
   try{
     localStorage.setItem(KEY,JSON.stringify(remoteProducts));
     window.dispatchEvent(new StorageEvent('storage',{key:KEY,newValue:JSON.stringify(remoteProducts)}));
@@ -204,7 +209,7 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false})
     const row=el('div','pcloud-device');const info=el('div');
     info.append(el('strong','',d.name),el('small','','Подключено: '+time(d.createdAt)+' · Последняя синхронизация: '+time(d.lastSeenAt)));
     const revoke=btn('Отключить',async()=>{
-      if(!confirm('Отключить синхронизацию для «'+d.name+'»? Уже сохранённые на устройстве этикетки не удалятся.'))return;
+      if(!await confirmGlass(root,'Отключить синхронизацию для «'+d.name+'»? Уже сохранённые на устройстве этикетки не удалятся.'))return;
       try{await api('/admin/devices/'+encodeURIComponent(d.id),{method:'DELETE',body:'{}'});await loadDevices();tell('Доступ к облачной синхронизации отключён: '+d.name)}
       catch(e){if(e.status===401)askForLogin();else tell('Не удалось отключить устройство: '+e.message,true)}
     },'pcloud-revoke');

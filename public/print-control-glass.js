@@ -1,3 +1,4 @@
+import {installGlassPickers} from './print-glass-popups.js?v=1';
 // Copper Noir Glass display adapter. All actions call the original controls;
 // no network requests, credentials or catalogue writes are introduced here.
 const art='/farukh-print/owner-glass/';
@@ -82,7 +83,7 @@ export function mountGlassControl({root,selectView,add,review}){
   if(target&&!target.disabled)target.click();
  });
  footer.append(primary,nav);
- root.prepend(top,hero,sub,dashboard);root.append(footer);
+ root.prepend(top,hero,sub,dashboard);root.append(footer);installGlassPickers(root);
  let current='summary',staffSelected=false;
  const syncPrimary=()=>{
   const target=root.querySelector(current==='cloud'?'[data-pg-action="pair"]':current==='custom'?'[data-pg-action="upload"]':'[data-pg-action="backup"]');

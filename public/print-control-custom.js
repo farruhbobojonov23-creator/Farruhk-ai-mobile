@@ -1,3 +1,4 @@
+import {confirmGlass} from './print-glass-popups.js?v=1';
 // FARUKH AI owner-only "Мои этикетки", matched to existing Print Control workspace.
 // Older bundled PDF.js versions expect getViewport(scale), not getViewport({scale}).
 // In the legacy API passing an object produces NaN dimensions (canvas 0 × 0).
@@ -178,7 +179,7 @@ export function mountPrintCustomControl({root}){
    if(matches(...expected)||matches(expected[1],expected[0]))return true;
    const real=actual.map(value=>Math.round(value)).join(' × ');
    const target=expected.join(' × ');
-   return confirm('Размер страницы PDF: '+real+' мм, а выбрана категория '+target+
+   return confirmGlass(root,'Размер страницы PDF: '+real+' мм, а выбрана категория '+target+
     ' мм. Приложение подгонит страницу под этикетку. Продолжить публикацию?');
   }catch(_){
    // Upload remains possible when an older device cannot inspect PDF metadata.
@@ -247,7 +248,7 @@ export function mountPrintCustomControl({root}){
   let records;
   try{records=await localTemplates()}catch(error){say('Локальные этикетки: '+error.message,true);return}
   if(!records.length){say('На этом устройстве нет локально сохранённых PDF/PNG/JPG. Облако не изменено.');return}
-  if(!confirm('Опубликовать '+records.length+' локальных макетов для сотрудников всех подключённых точек? Оригиналы останутся на устройстве.'))return;
+  if(!await confirmGlass(root,'Опубликовать '+records.length+' локальных макетов для сотрудников всех подключённых точек? Оригиналы останутся на устройстве.'))return;
   busy=true;controls();let added=0,skipped=0,failures=[];
   try{
    for(const record of records){
@@ -290,7 +291,7 @@ export function mountPrintCustomControl({root}){
  async function removeSelected(){
   if(!selected||busy||revision===null)return;
   const id=selected,item=items.find(x=>x.id===id);
-  if(!confirm('Удалить макет «'+item.name+'» у всех сотрудников?'))return;
+  if(!await confirmGlass(root,'Удалить макет «'+item.name+'» у всех сотрудников?'))return;
   busy=true;controls();
   try{
    const result=await request('/'+encodeURIComponent(id),'DELETE',{revision});
