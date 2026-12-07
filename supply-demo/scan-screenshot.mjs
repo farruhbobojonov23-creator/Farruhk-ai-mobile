@@ -76,6 +76,29 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
    g.drawImage(img,l,t,r-l,b-t,p,p,(r-l)*z,(b-t)*z);
    return c;
   };
+  // Read digits from a deterministic integer-scaled pixel crop. Canvas
+  // interpolation/filtering differs between desktop Chrome, Android and tests.
+  function ink(l,t,r,b,scale=4,threshold=183){
+   l=Math.max(0,Math.floor(l));t=Math.max(0,Math.floor(t));
+   r=Math.min(w,Math.ceil(r));b=Math.min(h,Math.ceil(b));
+   if(r-l<2||b-t<2)return null;
+   const source=document.createElement('canvas');source.width=r-l;source.height=b-t;
+   const src=source.getContext('2d',{willReadFrequently:true});
+   src.drawImage(img,l,t,source.width,source.height,0,0,source.width,source.height);
+   const pixels=src.getImageData(0,0,source.width,source.height).data;
+   const c=document.createElement('canvas'),pad=16;
+   c.width=source.width*scale+pad*2;c.height=source.height*scale+pad*2;
+   const ctx=c.getContext('2d'),out=ctx.createImageData(c.width,c.height);out.data.fill(255);
+   for(let y=0;y<source.height;y++)for(let x=0;x<source.width;x++){
+    const i=4*(y*source.width+x),grey=(77*pixels[i]+150*pixels[i+1]+29*pixels[i+2]+128)>>8;
+    if(grey>=threshold)continue;
+    for(let v=0;v<scale;v++)for(let u=0;u<scale;u++){
+     const n=4*((pad+y*scale+v)*c.width+pad+x*scale+u);out.data[n]=out.data[n+1]=out.data[n+2]=0;
+    }
+   }
+   ctx.putImageData(out,0,0);
+   return c;
+  }
   // The decimal point is a small connected mark near the baseline, unlike a
   // full-height digit. Read its position from the pixels, not from a total.
   function decimalAt(l,t,r,b){
@@ -260,15 +283,20 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
    }
   }
   const sumBounds=[sx-.39*j,sx+.18*j];
-  const expectedRaw=[footer.text.replace(/^.*?итог[оo][!:.]?\s*/iu,'').match(/\d[\d . ,]*/u)?.[0],
-   await readField(sumBounds[0],footer.bbox.y0-4,sx+.30*j,footer.bbox.y1+4)];
+  const footerStart=footer.text.replace(/^.*?итог[оo][!:.]?\s*/iu,'').match(/\d[\d . ,]*/u)?.[0];
+  const expectedRaw=[footerStart,await readField(sumBounds[0],footer.bbox.y0-4,sx+.30*j,footer.bbox.y1+4),
+   (await read(ink(sx-.52*j,footer.bbox.y0-5,sx+.24*j,footer.bbox.y1+5,4,181),7,numeric)).text];
   if(new Set(expectedRaw.map(plainNum).filter(v=>v>0)).size!==1){
    expectedRaw.push(await readField(sumBounds[0]-w*.01,footer.bbox.y0-7,sx+.40*j,footer.bbox.y1+7,13,numeric,5.0));
+   expectedRaw.push((await read(ink(sx-.51*j,footer.bbox.y0-5,sx+.40*j,footer.bbox.y1+6,5,205),13,numeric)).text);
   }
   const fullTotals=expectedRaw.filter(x=>/[,.]\d{1,2}$/u.test(clean(x)));
   const totalValues=(fullTotals.length?fullTotals:expectedRaw).map(plainNum).filter(v=>v>0);
-  const repeated=[...new Set(totalValues)].filter(v=>totalValues.filter(x=>x===v).length>=2);
-  const expectedOptions=repeated.length===1?repeated:[...new Set(totalValues)];
+  // A repeated misread does not overrule a different reading corroborated
+  // by a complete, independently read table of line totals.
+  const expectedOptions=[...new Set(totalValues)];
+  const footerVisible=totalValues.length>0;
+  const votes=x=>totalValues.filter(v=>v===x).length;
   const sourceRows=[];
   for(let i=0;i<records.length;i++){
    if(!current())return null;
@@ -312,7 +340,7 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
    }
    // Recover a clipped trailing cent only if both quantity and price were read
    // directly and agree with the independent document total.
-   if(expectedOptions.length===1)for(const q of qtys)for(const price of prices){
+   if(footerVisible)for(const q of qtys)for(const price of prices){
     if(!support(1,price))continue;
     const predicted=cents(q*price)/100,key=q+'|'+price+'|'+predicted;
     if(predicted>0&&predicted<=cap&&!seen.has(key)&&reads[2].some(t=>nearbyPrintedSum(predicted,t)))
@@ -320,7 +348,7 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
    }
    // Keep an independently repeated quantity and line cost when only the
    // printed unit price is unreadable. Never fill that printed price from OCR.
-   if(extra&&expectedOptions.length===1&&directQty.length>=3){
+   if(extra&&footerVisible&&directQty.length>=3){
     const byVotes=[...new Set(directQty)].sort((a,b)=>support(0,b)-support(0,a)),q=byVotes[0];
     if(support(0,q)>=3&&support(0,q)>=support(0,byVotes[1])+2){
      for(const amount of new Set(directAmounts)){
@@ -352,7 +380,7 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
     }
     for(const o of options[i].exact)walk(expected,i+1,total+cents(o.s),score+o.score,[...choices,o]);
    };
-   for(const x of expectedOptions)walk(cents(x),0,0,0,[]);
+   for(const x of expectedOptions)walk(cents(x),0,0,Math.min(3,votes(x)),[]);
    if(tied||jobs>35000||!solution)return null;
    // A shifted point can leave the product identical. If the OCR still has
    // competing weights on the same amount, require strong independent evidence.
@@ -437,6 +465,22 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
    }
   }
   if(!current())return null;
+  if(!solution&&footerVisible&&current()){
+   update('Перечитываю цифры отдельно от подписей столбцов…');
+   for(const [i,entry] of sourceRows.entries()){
+    if(!current())return null;
+    const {bounds,top,bottom,reads}=entry;
+    const tight=[qx+.067*g,px+.075*g,sx+.163*j];
+    for(const [col,[l,r]] of bounds.entries()){
+     const end=Math.min(r,tight[col]);
+     reads[col].push((await read(ink(l,top-1,end,bottom+1,4,187),7,numeric)).text);
+     if(!current())return null;
+     reads[col].push((await read(ink(l,top-1,end+w*.005,bottom+2,5,207),13,numeric)).text);
+    }
+    options[i]=candidates(entry);
+   }
+   solution=reconcile(options);
+  }
   if(!solution||solution.choices.some(x=>x.price&&cents(x.q*x.price)!==cents(x.s))){
    const expanded=sourceRows.map(r=>candidates(r,true)),resolved=reconcile(expanded);
    if(resolved&&(!solution||resolved.score>solution.score)){solution=resolved;options=expanded;}
@@ -444,7 +488,7 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
   const rows=options.map(o=>o.row);
   if(!solution){
    const expected=expectedOptions.length===1&&fullTotals.length?money(expectedOptions[0]):'';
-   return {...fail('Цифры не удалось сверить по скрину. Исправьте выделенные строки по оригиналу.',rows,expected),warehouseProof:expected,
+   return {...fail('Цифры не удалось сверить. Сверьте выделенные позиции и укажите итог по фото.',rows,expected),warehouseProof:'',manualTotal:footerVisible,
     rows:rows.map((r,i)=>{
      const c=options[i],best=c.exact[0];
      const wider=candidates(sourceRows[i],true);

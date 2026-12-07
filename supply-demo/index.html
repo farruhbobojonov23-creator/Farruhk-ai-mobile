@@ -59,7 +59,7 @@
 <div id="reviewSummary" class="review-summary" role="status" aria-atomic="true" hidden>
  <span id="reviewPending"></span><span id="reviewOkay"></span></div><p id="reviewEmpty" class="sub review-empty" hidden>Спорных строк больше нет. Можно показать все позиции или проверить итог.</p><div class="invoice-review-tools"><button type="button" id="nextReview" hidden>Следующая строка для сверки</button><button type="button" id="toggleReliable" hidden>Показать все строки</button></div><div id="scanCandidates" class="card" hidden></div><div id="editorRows"></div>
 <div class="fieldbar totals card"><label>Итого по накладной, ₽ <small id="expectedHelp">Необязательно</small><input id="expected" inputmode="decimal"></label><div><small>Сумма строк</small><strong id="subtotal">0 ₽</strong></div></div>
-<label id="pairConfirmation" class="reviewline" hidden><input type="checkbox" id="confirmPages">Я сверил, что итоговый лист относится к этой накладной</label><button type="button" id="checkImported" hidden>Я сверил все строки этой накладной</button></section>
+<label id="warehouseTotalCheck" class="reviewline" hidden><input type="checkbox" id="confirmWarehouseTotal">Я сверил итог с оригиналом скрина</label><label id="pairConfirmation" class="reviewline" hidden><input type="checkbox" id="confirmPages">Я сверил, что итоговый лист относится к этой накладной</label><button type="button" id="checkImported" hidden>Я сверил все строки этой накладной</button></section>
 </div><footer class="invoice-footer">
 <p id="formStatus" role="status"></p>
 <div class="invoice-footer-sum"><span id="invoiceCue" class="sub"></span><strong id="footerTotal">0 ₽</strong></div>
@@ -79,5 +79,5 @@
  <div id="compareChoices" class="compare-choices"></div>
 </dialog>
 <dialog id="photoZoom" aria-label="Фото накладной"><button type="button" id="closeZoom">Закрыть фото</button><img id="zoomedPhoto" alt="Фото накладной крупно"></dialog>
-<script type="module" src="./journal.mjs?v=32"></script>
+<script type="module" src="./journal.mjs?v=33"></script>
 </body></html>
