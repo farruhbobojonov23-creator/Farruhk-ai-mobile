@@ -209,7 +209,7 @@ function switchPage(k,{animate=false}={}){
  delete transitionRoot.dataset.supplyCut;
  document.querySelector('main')?.getBoundingClientRect();
  transitionRoot.dataset.supplyCut='fallback';
- tabTimer=setTimeout(finish,360);
+ tabTimer=setTimeout(finish,480);
 }
 reducedTabMotion.addEventListener?.('change',()=>{
  if(!reducedTabMotion.matches)return;
