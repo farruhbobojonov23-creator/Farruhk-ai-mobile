@@ -1,4 +1,4 @@
-import {looksWarehouseShot,scanWarehouseShot} from './scan-screenshot.mjs?v=4';
+import {looksWarehouseShot,scanWarehouseShot} from './scan-screenshot.mjs?v=5';
 import {clean,key,number,units,money,fmt,localDate,dateLabel,invoiceKey,emptyRow,rowData,validate,parseScan,purchases,windowFrom} from './journal-core.mjs?v=6';
 import {parseInvoiceOcr, previewCandidate, wipeGrid, deskew, isEastWest} from './scan-table.mjs?v=6';
 import {packUnits,packaged,inferPack} from './pack-units.mjs?v=3';

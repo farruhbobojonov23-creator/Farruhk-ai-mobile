@@ -5,10 +5,11 @@ const money=v=>Number.isFinite(v)?v.toFixed(2):'';
 const cents=x=>Math.round(x*100);
 const matchText=(s,p)=>p.test(clean(s));
 const numeric='0123456789., ';
-export const looksWarehouseShot=s=>/накладн/iu.test(s)&&(
+const warehouseFields=s=>/филиал/iu.test(s)&&/поставщи[кх]/iu.test(s)&&/примечани[ея]/iu.test(s);
+export const looksWarehouseShot=s=>warehouseFields(s)||/накладн/iu.test(s)&&(
  /(?:копировать|закрыть)/iu.test(s)&&/(?:номер|сохранить|филиал)/iu.test(s)||
  /филиал/iu.test(s)&&/поставщи[кх]/iu.test(s)&&/(?:примечани|добавить.{0,12}(?:сыр[ьъ]|товар))/isu.test(s));
-const confirmedWarehouseShot=s=>/(?:филиал|добавить.{0,12}сыр[ьъ])/isu.test(s)&&/поставщи[кх]/iu.test(s)&&/(?:примечани|добавить.{0,12}товар)/isu.test(s);
+const confirmedWarehouseShot=s=>warehouseFields(s)||/(?:филиал|добавить.{0,12}сыр[ьъ])/isu.test(s)&&/поставщи[кх]/iu.test(s)&&/(?:примечани|добавить.{0,12}товар)/isu.test(s);
 function day(s){
  const m=s.match(/(?:^|\D)([0-3]\d)[.,\-\/ ]{0,2}([01]\d)[.,\-\/ ]{0,2}(20\d{2})\s+\d{1,2}:\d{2}:\d{2}/u);
  if(!m)return '';
@@ -16,8 +17,8 @@ function day(s){
  return Number.isFinite(+v)&&v.toISOString().slice(0,10)===d?d:'';
 }
 export function invoiceNumberFromNote(note){
- const m=clean(note).replace(/[\s,;:]+$/u,'').match(/^(?:(?:накладная|упд)\s*[:№]?\s*|№\s*)?(\d{1,24})(?!\d)(?:$|\s*[,;:]\s*[^\d]*$)/iu);
- return m?.[1]||'';
+ const m=clean(note).replace(/[\s,;:]+$/u,'').match(/^(?:(?:накладная|упд)\s*[:№]?\s*|№\s*)?(\d{1,24}(?:\s*\/\s*\d{1,10})?)(?!\d)(?:$|\s*[,;:]\s*[^\d]*$)/iu);
+ return m?.[1]?.replace(/\s/gu,'')||'';
 }
 function fields(s){
  const next='(?:Копировать|Закрыть|Филиал|Примечание|Добавить|[<>\\n])';
@@ -171,8 +172,8 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
   const readField=(l,t,r,b,mode=7,filter=numeric,z=3.25)=>read(draw(l,t,r,b,z),mode,filter).then(v=>v.text);
   const seller=lines.find(l=>/^\s*поставщи[кх]/iu.test(l.text)&&l.bbox.y1<(table?.bbox.y0??w*.57));
   const sellerBox=seller?.words.find(x=>/поставщи[кх]/iu.test(x.text))?.bbox;
-  if(sellerBox&&(/\s+[a-z]{1,3}$/iu.test(meta.vendor)||!meta.vendor)){
-   const text=clean(await readField(sellerBox.x1+w*.011,sellerBox.y0-4,sellerBox.x1+w*.165,sellerBox.y1+4,7,'',4.6));
+  if(sellerBox&&(/\s+(?:[a-z]{1,3}|[а-яё])$/iu.test(meta.vendor)||!meta.vendor)){
+   const text=clean(await readField(sellerBox.x1+w*.011,sellerBox.y0-4,sellerBox.x1+w*.157,sellerBox.y1+4,7,'',4.6));
    if(/^[ООO0]{3}\s+[а-яё]{3,}(?:[\s«»а-яё.-]*)$/iu.test(text))meta.vendor=text.replace(/^[ООO0]{3}\s+/iu,'ООО ');
   }
   // The warehouse UI's internal "Номер" is not the supplier invoice number.
@@ -183,14 +184,17 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
    const anchor=noteLine.words.find(x=>/примечани/iu.test(x.text))?.bbox;
    if(anchor){
     const left=anchor.x1+w*.008,right=anchor.x1+w*.17;
-    const cropped=[await readField(left,anchor.y0-4,right,anchor.y1+4,7,'0123456789,.;: ',4.6),
-     await readField(left,anchor.y0-6,right,anchor.y1+6,13,'0123456789,.;: ',5.6)].map(invoiceNumberFromNote).filter(Boolean);
+    const cropped=[await readField(left,anchor.y0-4,right,anchor.y1+4,7,'0123456789/.,;: ',4.6),
+     await readField(left,anchor.y0-6,right,anchor.y1+6,13,'0123456789/.,;: ',5.6)].map(invoiceNumberFromNote).filter(Boolean);
     if(cropped.length===2&&cropped[0]===cropped[1])meta.num=cropped[0];
     else notes.push(...cropped);
    }
   }
   if(!meta.num)meta.num=new Set(notes).size===1?notes[0]:'';
-  if(meta.num&&invoiceNumberFromNote(meta.note)===meta.num&&/^\d+[\s,;:]*$/u.test(meta.note))meta.note='';
+  if(meta.num){
+   const normalized=meta.note.replace(/\s*\/\s*/gu,'/'),tail=normalized.startsWith(meta.num)?normalized.slice(meta.num.length).trim():null;
+   if(tail!==null&&/^[,;:.\s]*(?:[a-zа-яё]{1,2})?$/iu.test(tail))meta.note='';
+  }
   meta.warehouseShot=true;
   const fail=(notice,rows=[],expected='')=>({...meta,notice,rows,expected,incomplete:true});
   if(!table||!footer)return fail('На скрине не виден заголовок таблицы или строка «Итого». Нужна вся накладная.');
@@ -223,7 +227,9 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
    expectedRaw.push(await readField(sumBounds[0]-w*.01,footer.bbox.y0-7,sx+.40*j,footer.bbox.y1+7,13,numeric,5.0));
   }
   const fullTotals=expectedRaw.filter(x=>/[,.]\d{2}$/u.test(clean(x)));
-  const expectedOptions=[...new Set((fullTotals.length?fullTotals:expectedRaw).map(plainNum).filter(v=>v>0))];
+  const totalValues=(fullTotals.length?fullTotals:expectedRaw).map(plainNum).filter(v=>v>0);
+  const repeated=[...new Set(totalValues)].filter(v=>totalValues.filter(x=>x===v).length>=2);
+  const expectedOptions=repeated.length===1?repeated:[...new Set(totalValues)];
   const sourceRows=[];
   for(let i=0;i<records.length;i++){
    if(!current())return null;
@@ -244,11 +250,16 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
    const name=/[а-яё]{2,}/iu.test(aName)&&aName.length>=clean(extracted).length*.73?aName:clean(extracted).replace(/^[\s|—–-]+/u,'');
    sourceRows.push({name,u,reads,bounds,top,bottom,textColumns,hints:bounds.map(([l,r])=>decimalAt(l,top,r,bottom))});
   }
-  function candidates(entry){
+  function candidates(entry,extra=false){
    const {name,u,reads,hints}=entry;
-   const qtys=preciseValues(reads[0],hints[0]), prices=[...new Set(reads[1].flatMap(x=>raws(x,'price')))];
+   const directQty=reads[0].map(plainNum).filter(v=>v>0);
+   const qtyBase=preciseValues(reads[0],hints[0]);
+   const qtys=extra?[...new Set([...qtyBase,...directQty,...((u==='кг'||u==='л')&&hints[0]?reads[0].flatMap(x=>raws(x,'qty')):[])])]:qtyBase;
+   const prices=[...new Set(reads[1].flatMap(x=>raws(x,'price')))];
    const cap=expectedOptions.length?Math.max(...expectedOptions):50000000;
-   const sums=preciseValues(reads[2],hints[2]).filter(v=>v<=cap&&cents(v)/100===v);
+   const directAmounts=reads[2].map(plainNum).filter(v=>v>0);
+   const amountBase=preciseValues(reads[2],hints[2]);
+   const sums=(extra?[...new Set([...amountBase,...directAmounts,...reads[2].flatMap(x=>raws(x,'sum'))])]:amountBase).filter(v=>v<=cap&&cents(v)/100===v);
    const support=(col,v)=>reads[col].filter(x=>plainNum(x)===v).length;
    const seen=new Map();
    for(const q of qtys)for(const price of prices)for(const amount of sums){
@@ -264,14 +275,31 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
     if(predicted>0&&predicted<=cap&&!seen.has(key)&&reads[2].some(t=>nearbyPrintedSum(predicted,t)))
      seen.set(key,{q,s:predicted,price,calculated:true,score:4*support(0,q)+3*support(1,price)-1});
    }
+   // Keep an independently repeated quantity and line cost when only the
+   // printed unit price is unreadable. Never fill that printed price from OCR.
+   if(extra&&expectedOptions.length===1&&directQty.length>=3){
+    const byVotes=[...new Set(directQty)].sort((a,b)=>support(0,b)-support(0,a)),q=byVotes[0];
+    if(support(0,q)>=3&&support(0,q)>=support(0,byVotes[1])+2){
+     for(const amount of new Set(directAmounts)){
+      if(amount>cap||support(2,amount)<2||!prices.some(p=>p*q>=amount*.5&&p*q<=amount*2))continue;
+      if([...seen.values()].some(r=>r.q===q&&r.s===amount))continue;
+      seen.set(q+'||'+amount,{q,s:amount,price:null,calculated:true,score:4*support(0,q)+3*support(2,amount)-12});
+     }
+    }
+   }
    const exact=[...seen.values()].sort((a,b)=>b.score-a.score), best=exact[0];
    const row={name,qty:String(best?.q??''),unit:u,sum:money(best?.s),printedPrice:money(best?.price),pack:'',review:true,unitNeedsReview:!u};
    return {row,exact,hasDirect:exact.some(x=>!x.calculated)};
   }
   function reconcile(options){
    let jobs=0,solution=null,tied=false;
+   const min=[0],max=[0];
+   for(const a of [...options].reverse()){
+    if(!a.exact.length)return null;
+    const values=a.exact.map(c=>cents(c.s));min.unshift(min[0]+Math.min(...values));max.unshift(max[0]+Math.max(...values));
+   }
    const walk=(expected,i,total,score,choices)=>{
-    if(++jobs>18000||total>expected)return;
+    if(++jobs>35000||total+min[i]>expected||total+max[i]<expected)return;
     if(i===options.length){
      if(total===expected){
       if(!solution||score>solution.score){solution={expected,choices,score};tied=false;}
@@ -282,7 +310,7 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
     for(const o of options[i].exact)walk(expected,i+1,total+cents(o.s),score+o.score,[...choices,o]);
    };
    for(const x of expectedOptions)walk(cents(x),0,0,0,[]);
-   if(tied||jobs>18000||!solution)return null;
+   if(tied||jobs>35000||!solution)return null;
    // A shifted point can leave the product identical. If the OCR still has
    // competing weights on the same amount, require strong independent evidence.
    const ambiguous=solution.choices.some((best,i)=>options[i].exact.some(x=>x.s===best.s&&
@@ -321,7 +349,7 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
     for(const [j,[l,r]] of bounds.entries())reads[j].unshift(await readField(l,top,r,bottom));
     primaryReads.add(i);
    }
-   options=sourceRows.map(candidates);solution=reconcile(options);
+   options=sourceRows.map(r=>candidates(r));solution=reconcile(options);
   };
   if(sourceRows.length>=4&&sourceRows.length<=50){
    update('Сверяю количество, цену и сумму…');
@@ -330,7 +358,7 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
     const values=await quickColumn(col);
     for(const [i,value] of values.entries())sourceRows[i].reads[col]=[value];
    }
-   options=sourceRows.map(candidates);solution=reconcile(options);
+   options=sourceRows.map(r=>candidates(r));solution=reconcile(options);
   }
   if(!completeDirect(solution,options)&&options.length){
    // Isolate missed fields and rows with fractional weight before a full reread.
@@ -366,6 +394,10 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
    }
   }
   if(!current())return null;
+  if(!solution){
+   const expanded=sourceRows.map(r=>candidates(r,true)),resolved=reconcile(expanded);
+   if(resolved){solution=resolved;options=expanded;}
+  }
   const rows=options.map(o=>o.row);
   if(!solution){
    const expected=expectedOptions.length===1?money(expectedOptions[0]):'';
