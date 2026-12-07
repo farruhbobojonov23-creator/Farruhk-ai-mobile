@@ -34,15 +34,37 @@ function rectifiedReader(worker,canvas,current){
  const {width:w}=canvas;
  return async (l,r,t,b,a,mode=7,only='',blue=false)=>{
   if(!current())throw Error('cancelled');
-  const z=3.2,p=15,c=surface((r-l)*z+2*p,(b-t)*z+2*p),x=c.getContext('2d',{willReadFrequently:true});
+  const z=blue==='stretch'?4:3.2,p=15,c=surface((r-l)*z+2*p,(b-t)*z+2*p),x=c.getContext('2d',{willReadFrequently:true});
   x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
   x.beginPath();x.rect(p,p,(r-l)*z,(b-t)*z);x.clip();
   x.setTransform(z,-a*z,0,z,p-l*z,p-t*z+w*z*a/2);x.imageSmoothingQuality='high';
-  x.filter='grayscale(1) contrast(1.33) brightness(1.08)';x.drawImage(canvas,0,0);
-  if(blue){const d=x.getImageData(0,0,c.width,c.height);for(let i=0;i<d.data.length;i+=4){if(d.data[i]>207)d.data[i]=d.data[i+1]=d.data[i+2]=255;}x.putImageData(d,0,0);}
+  x.filter=blue==='stretch'?'grayscale(1)':'grayscale(1) contrast(1.33) brightness(1.08)';x.drawImage(canvas,0,0);
+  if(blue==='stretch'){
+   const d=x.getImageData(0,0,c.width,c.height),hist=new Uint32Array(256);let count=0;
+   for(let j=p;j<c.height-p;j++)for(let i=p;i<c.width-p;i++){hist[d.data[(j*c.width+i)*4]]++;count++;}
+   let min=0,max=255,sum=0;
+   for(;min<max;min++){sum+=hist[min];if(sum>=count*.012)break;}
+   sum=0;for(;max>min;max--){sum+=hist[max];if(sum>=count*.012)break;}
+   const range=Math.max(24,max-min);
+   for(let i=0;i<d.data.length;i+=4){const g=Math.min(255,Math.max(0,(d.data[i]-min)*255/range));d.data[i]=d.data[i+1]=d.data[i+2]=g;}
+   x.putImageData(d,0,0);
+  }else if(blue==='local')localInk(x,c.width,c.height);else if(blue){const d=x.getImageData(0,0,c.width,c.height);for(let i=0;i<d.data.length;i+=4){if(d.data[i]>207)d.data[i]=d.data[i+1]=d.data[i+2]=255;}x.putImageData(d,0,0);}
   await worker.setParameters({tessedit_pageseg_mode:mode,tessedit_char_whitelist:only,preserve_interword_spaces:'0'});
   return (await worker.recognize(c)).data.text;
  };
+}
+// Restore contrast locally: a shadow changes the background, not the ink.
+function localInk(ctx,w,h){
+ const im=ctx.getImageData(0,0,w,h),a=im.data,stride=w+1,ii=new Uint32Array((w+1)*(h+1));
+ for(let y=0;y<h;y++){let total=0;for(let x=0;x<w;x++){total+=a[(y*w+x)*4];ii[(y+1)*stride+x+1]=ii[y*stride+x+1]+total;}}
+ const radius=19;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const l=Math.max(0,x-radius),r=Math.min(w,x+radius+1),t=Math.max(0,y-radius),b=Math.min(h,y+radius+1);
+  const i=(y*w+x)*4,m=(ii[b*stride+r]-ii[t*stride+r]-ii[b*stride+l]+ii[t*stride+l])/((r-l)*(b-t));
+  const v=255-Math.min(255,Math.max(0,(m-a[i]-8)*7));
+  a[i]=a[i+1]=a[i+2]=v;
+ }
+ ctx.putImageData(im,0,0);
 }
 function numerals(raw,format){
  const s=compact(raw).replace(/\s/gu,'').replace(/^[.,]+|[.,]+$/gu,'');
@@ -51,8 +73,11 @@ function numerals(raw,format){
  return Number(s.replace(',','.'));
 }
 function unit(raw){
- const s=compact(raw).toLowerCase();
- return /упак|уп\b|кор\b|778/u.test(s)?'уп':/кг|kg|166/u.test(s)?'кг':/шт|шr|796|\bwt\b/u.test(s)?'шт':/^л$|^l$|112/u.test(s)?'л':'';
+ const s=compact(raw).toLowerCase(),p=s.replace(/[^\p{L}\d]/gu,'');
+ if(/упак|(?:^|[^\p{L}])(?:уп|кор|меш)(?:$|[^\p{L}])|778|990/u.test(s)||/^(?:ynak|ynак|yn|kop)$/u.test(p))return 'уп';
+ if(/кг|kg|166/u.test(s)||/^(?:kr|кr|kг)$/u.test(p))return 'кг';
+ if(/шт|шr|796/u.test(s)||/^(?:wt|шt|шг|шп|ш1|uт|uтт)$/u.test(p))return 'шт';
+ return /^(?:л|l)$/u.test(p)||/112/u.test(s)?'л':'';
 }
 function joinLines(text){
  return compact(text).replace(/[|]/gu,' ').replace(/^[\s({]*\s*\d*\s*(?=[А-Яа-яЁё])/u,'').trim();
@@ -106,20 +131,35 @@ export function columnLines(at,w,a,b){
 const profile={
  shanhai:{columns:[0,.073,.093,.218,.250,.295,.325,.368,.431,.485,.528,.577,.642,.679,.708,.766,.852,.883,.923,1],cut:[2,3,6,7,7,8,9,10,15,16]},
  marr:{columns:[0,.042,.178,.44,.502,.582,.665,.756,.84,1],cut:[2,3,3,4,5,6,7,8,8,9]},
- standard:{columns:[0,.058,.082,.294,.344,.367,.420,.468,.537,.612,.65,.705,.769,.846,.872,.933,1],cut:[2,3,5,6,6,7,7,8,12,13]}
+ standard:{columns:[0,.062,.085,.304,.355,.376,.425,.480,.550,.625,.653,.702,.776,.850,.875,.943,1],cut:[2,3,5,6,6,7,7,8,12,13]}
 };
 function fitColumns(v,kind,w){
  const p=profile[kind],best=[];
- const start=v.filter(x=>x/w>=.012&&x/w<=.19),end=v.filter(x=>x/w>=.78&&x/w<=.966);
+ if(kind==='standard'){
+  const lefts=v.filter(x=>x>=w*.009&&x<w*.065);
+  for(const l of lefts)for(let r=Math.round(w*.898);r<=w*.988;r+=2){
+   if(r-l<w*.81)continue;
+   const targets=p.columns.map(f=>l+f*(r-l));
+   const near=targets.map(t=>v.reduce((a,b)=>Math.abs(b-t)<Math.abs(a-t)?b:a,Infinity));
+   // The page edge often resembles a rule. Align to the interior boundaries.
+   const score=near.slice(1,-1).reduce((n,x,i)=>n+Math.min(w*.028,Math.abs(x-targets[i+1]))*(i>=3&&i<=12?2:1),0)/24;
+   const xs=targets.map((x,i)=>i===16||Math.abs(near[i]-x)>w*.010?x:near[i]);
+   if(xs.some((x,i)=>i>0&&x-xs[i-1]<w*.011))continue;
+   best.push({sum:score,left:l,right:r,xs});
+  }
+  return best.sort((a,b)=>a.sum-b.sum)[0]||null;
+ }
+ const start=v.filter(x=>x/w>=.010&&x/w<=(kind==='standard'?.078:.19)),end=v.filter(x=>x/w>=(kind==='standard'?.927:.78)&&x/w<=.999);
  for(const l of start)for(const r of end){
   const len=r-l;if(len<w*.67)continue;
   const targets=p.columns.map(f=>l+f*len);
   const deltas=targets.map(t=>v.reduce((a,b)=>Math.abs(b-t)<Math.abs(a-t)?b:a,Infinity));
   const errors=deltas.map((x,i)=>Math.abs(x-targets[i]));
-  const sum=errors.reduce((n,x)=>n+Math.min(x,w*.048),0)/errors.length;
+  const sum=errors.reduce((n,x,i)=>n+Math.min(x,w*.048)*(kind==='marr'&&i>=3?2:1),0)/errors.length;
   const unique=new Set(deltas).size;
+
   if(unique<p.columns.length-4)continue;
-  best.push({sum,left:l,right:r,xs:targets.map((x,i)=>errors[i]<w*.023?deltas[i]:x)});
+  best.push({sum,left:l,right:r,xs:targets.map((x,i)=>errors[i]<(kind==='standard'?w*.014:w*.023)?deltas[i]:x)});
  }
  return best.sort((a,b)=>a.sum-b.sum)[0]||null;
 }
@@ -156,10 +196,15 @@ export async function scanFlexPage(worker,file,kind,{continuation=false,text='',
   const seller=await read((wide?.306:.252)*w,(wide?.405:.405)*w,(wide?.069:.071)*h,(wide?.10:.112)*h,ang,7);
   if(!/ша[нщи][хж][аa][йи].{0,7}тор[гr]/iu.test(compact(seller+' '+source))&&!/(?:ШТП|WTP|LWTN)\s*[0О]?\d{6,9}/iu.test(source))return null;
   if(!base.num){
-   const wideNum=wide?[.315,.379,.033,.057]:[.265,.366,.038,.063];
-   const code=await read(wideNum[0]*w,wideNum[1]*w,wideNum[2]*h,wideNum[3]*h,ang,7,'ШТПЛWTN0123456789');
-   const d=await read((wide?.434:.421)*w,(wide?.484:.497)*w,(wide?.034:.039)*h,(wide?.057:.066)*h,ang,7,nd);
-   const pair=headers(code+' от '+d,kind);
+   const wideNum=wide?[.315,.385,.026,.059]:[.265,.366,.035,.068];
+   const readNum=(mode,chars,style)=>read(wideNum[0]*w,wideNum[1]*w,wideNum[2]*h,wideNum[3]*h,ang,mode,chars,style);
+   const code=await readNum(7,'ШТПЛWTPNО0123456789','local');
+   const d=await read((wide?.435:.421)*w,(wide?.488:.497)*w,(wide?.026:.034)*h,(wide?.059:.069)*h,ang,7,nd,'local');
+   let pair=headers(code+' от '+d,kind);
+   if(!pair.num){
+    const n=compact(await readNum(7,nd,'local')).replace(/\s+/gu,'');
+    if(/^0\d{6}$/u.test(n))pair=headers('ШТП'+n+' от '+d,kind);
+   }
    if(pair.num)Object.assign(base,pair);
    else {
     const id=await read(.19*w,.61*w,.017*h,.093*h,ang,11);
@@ -169,7 +214,7 @@ export async function scanFlexPage(worker,file,kind,{continuation=false,text='',
  }
  if(kind==='standard'&&!base.vendor){
   const seller=await read(.235*w,.53*w,h*.058,h*.120,0,6);
-  const std=headers(seller+' '+source,'standard');if(!std.vendor)return null;
+  const std=headers(seller+' '+source,'standard');
   Object.assign(base,std);
  }
  let lastShape=null,rows=[],expected=NaN,footer=false;
@@ -184,55 +229,95 @@ export async function scanFlexPage(worker,file,kind,{continuation=false,text='',
   if(dy>h*.108)break;
   const cols=columnLines(at,w,a,b);
   let shape=fitColumns(cols,kind,w);
-  const goodShape=shape&&shape.sum<w*.018&&(!lastShape||Math.abs(shape.left-lastShape.left)<.04*w&&Math.abs(shape.right-lastShape.right)<.048*w);
-  if(lastShape&&(!goodShape||kind==='marr'||kind==='standard'))shape=lastShape;
+  const goodShape=shape&&shape.sum<w*(kind==='marr'?.027:.018)&&(!lastShape||Math.abs(shape.left-lastShape.left)<.04*w&&Math.abs(shape.right-lastShape.right)<.048*w);
+  if(lastShape&&(!goodShape||kind==='standard'))shape=lastShape;
   if(!shape)continue;
+
   const [ns,ne,us,ue,qs,qe,ps,pe,ss,se]=profile[kind].cut,X=shape.xs;
   const tilt=(a.a+b.a)/2,T=a.y+2.4*k,B=b.y-1.8*k;
-  const field=(u,v,mode=7,only='',tight=0)=>{
+  const field=(u,v,mode=7,only='',tight=0,local=false)=>{
    const depth=B-T,height=Math.min(depth,kind==='shanhai'?20*k:30*k);
-   const t=tight===1?B-height:tight===2?(T+B-height)/2:T,end=tight===2?(T+B+height)/2:B;
-   const l=X[u]+(tight?Math.min((X[v]-X[u])*.17,8*k):2.4*k),r=X[v]-(tight?2.8:2.4)*k;
-   return read(l,r,t,end,tilt,mode,only,Boolean(only));
+   const top=tight>=4;
+   const t=top?a.y+(tight>=6?1:1.5)*k:tight===1?B-height:tight===2?(T+B-height)/2:T,end=top?Math.min(b.y-1.25*k,a.y+(tight===6?15:tight===7?16:19)*k):tight===2?(T+B+height)/2:B;
+   const l=X[u]+(tight===5?(X[v]-X[u])*.31:tight===6?7*k:tight===4||tight===7?2*k:tight?Math.min((X[v]-X[u])*.17,8*k):2.4*k),r=X[v]-(tight===6?2:tight===7?4:top?1.3:tight?2.8:2.4)*k;
+   return read(l,r,t,end,tilt,mode,only,tight>=6?'stretch':local?'local':Boolean(only));
   };
   const short=dy<(kind==='shanhai'?24:27)*k;
+  const endOfGrid=kind==='standard'&&[2,3,4,5,6,7,8].filter(j=>cols.some(p=>Math.abs(p-X[j])<=w*.012)).length<4;
   const vals=async(u,v,mode,passes)=>{
    const nums=[];
    for(const [psm,tight] of passes){
-    const raw=await field(u,v,psm,nd,tight),n=numerals(raw,mode);
+    const raw=await field(u,v,psm,nd,tight,[3,4,5].includes(tight)),n=numerals(raw,mode);
     if(isPositive(n)&&!nums.includes(n))nums.push(n);
    }
    return nums;
   };
-  if(short&&rows.length){
-   const label=await read(shape.left+2*k,X[kind==='marr'?5:7]+1*k,T,B,tilt,7);
-   const f=await vals(ss,se,'amount',[[7,0],[8,1],[7,2]]);
+  if((short||kind==='standard')&&rows.length){
+   const label=(await read(kind==='standard'?X[1]+1:shape.left+2*k,X[kind==='marr'?5:kind==='shanhai'?7:3]+1*k,T,B,tilt,7,'','local'))+
+    (kind==='standard'?' '+await read(X[1]+1,Math.min(X[1]+.135*w,X[3]-2),a.y+1,b.y-1,tilt,7,'','stretch'):'');
+   const f=await vals(ss,se,'amount',kind==='standard'?[[7,6],[7,7],[7,4],[7,0],[7,3]]:[[7,0],[7,3],[8,1],[7,2]]);
    const printed=/ит[оo]г[оo]|вс[еee]г[оo]|[кk]\s+оплат/iu.test(compact(label));
    const rawSum=rows.reduce((n,r)=>n+Number(r.sum||'0'),0);
-   if(f.length&&(printed||(kind==='shanhai'&&Math.abs(f[0]-rawSum)<.021))){
-    expected=f.find(x=>Math.abs(x-rawSum)<.021)||f[0];footer=true;break;
+   const sameAsRows=f.some(x=>cents(x)===cents(rawSum))&&rows.every(r=>Number(r.sum)>0);
+   if(f.length&&(printed||(kind==='shanhai'&&Math.abs(f[0]-rawSum)<.021)||(endOfGrid&&short&&sameAsRows))){
+    if(kind==='standard'){
+     const plausible=f.filter(amount=>balanceFlex(rows.map(r=>({...r})),amount));
+     expected=plausible.length===1?plausible[0]:f.length===1?f[0]:NaN;
+    }else expected=f.find(x=>Math.abs(x-rawSum)<.021)||f[0];
+    footer=true;break;
    }
   }
+  if(endOfGrid&&rows.length)break;
   if(short&&kind==='marr')continue;
   if(!goodShape&&kind==='shanhai'&&short)continue;
   if(goodShape&&!lastShape)lastShape=shape;
-  if(goodShape&&kind==='shanhai')lastShape=shape;
-  const qtys=await vals(qs,qe,'qty',kind==='marr'?[[7,2],[7,0],[8,2],[8,1]]:[[7,1],[7,0],[8,1],[8,2]]);
-  const prices=await vals(ps,pe,'amount',[[7,1],[7,2],[7,0]]);
-  const sums=await vals(ss,se,'amount',[[7,1],[7,2],[7,0],[8,2]]);
-  
+  if(goodShape&&(kind==='shanhai'||kind==='marr'))lastShape=shape;
+  const qtys=await vals(qs,qe,'qty',kind==='standard'?[[7,7],[7,6],[7,0],[7,3]]:kind==='marr'?[[7,3],[7,0],[8,1],[7,2]]:[[7,1],[7,0],[8,1],[8,2]]);
+  const prices=await vals(ps,pe,'amount',kind==='standard'?[[7,6],[7,7],[7,5],[7,0]]:kind==='marr'?[[7,3],[7,1],[7,0]]:[[7,1],[7,2],[7,0]]);
+  const sums=await vals(ss,se,'amount',kind==='standard'?[[7,6],[7,7],[7,5],[7,0],[7,3],[8,0]]:kind==='marr'?[[7,3],[7,1],[7,0],[8,2]]:[[7,1],[7,2],[7,0],[8,2]]);
+  if(kind==='standard'){
+   const net=await vals(8,9,'amount',[[7,5],[7,4],[7,0]]),tax=await vals(11,12,'amount',[[7,5],[7,4],[7,0]]);
+   const verified=[];
+   for(const q of qtys)for(const p of prices)for(const n of net)if(Math.abs(cents(q*p)-cents(n))<=2)
+    for(const t of tax){
+     const gross=cents(n+t)/100;
+     if(sums.includes(gross)&&!verified.some(([a,b])=>a===q&&b===gross))verified.push([q,gross]);
+    }
+   if(verified.length===1){qtys.splice(0,qtys.length,verified[0][0]);sums.splice(0,sums.length,verified[0][1]);}
+   else for(const n of net)for(const t of tax){
+    const gross=cents(n+t)/100;
+    if(t/n<=.25&&!sums.includes(gross))sums.push(gross);
+   }
+  }
+
   let n=qtys[0],v=sums[0],p=prices[0],verified=false,derived=false;
   const matches=[];
   for(const q of qtys)for(const unitPrice of prices)for(const amount of sums)if(Math.abs(cents(q*unitPrice)-cents(amount))<=2)matches.push([q,unitPrice,amount]);
   if(matches.length){[n,p,v]=matches[0];verified=true;}
-  if(!verified&&sums.length&&prices.length){
+  if(kind!=='standard'&&!verified&&sums.length&&prices.length){
    const qcalc=sums.flatMap(amount=>prices.map(price=>[Math.round(amount/price),price,amount])).filter(([q,price,amount])=>q>0&&q<10000&&Math.abs(cents(q*price)-cents(amount))<=2);
    if(qcalc.length){[n,p,v]=qcalc[0];derived=true;}
   }
-  const name=joinLines(await field(ns,ne,6)),u=unit((await field(us,ue,7))+' '+(kind==='shanhai'?await field(us-1,us,7,nd):''));
-  if(/место\s+хранения|^(?:всего|итого)/iu.test(name)||!alpha.test(name)&&!(isPositive(n)&&isPositive(v)))continue;
+  let name=joinLines(await field(ns,ne,6)),u=unit((await field(us,ue,7,'',kind==='standard'?4:0))+' '+(kind!=='marr'?await field(us-1,us,7,nd,kind==='standard'?7:0,kind==='standard') :''));
+  if(kind!=='shanhai'&&!alpha.test(name))name=joinLines(await field(ns,ne,11,'',0,true))||name;
+  if(!u&&kind!=='shanhai'){
+   const cellWidth=X[ue]-X[us],center=X[us]+cellWidth/2;
+   const baseline=B-Math.min(23*k,(B-T)*.48);
+   const alt=await read(center-cellWidth*.45,center+cellWidth*.45,baseline,B,tilt,8,'кгКГупакУПАКштШТлЛкорКОРмешМЕШwtynaKkWTYM','local');
+   u=unit(alt)||unit(await field(us,ue,8,'',1));
+  }
+  if(kind==='marr'&&v>0&&!(matches.length||derived)){
+   const qtext=await read(X[qe]-23*k,X[qe]-2*k,T,B,tilt,11,nd,'local');
+   const pp=await read(X[ps]+1,X[pe]-1,T,B,tilt,11,nd,'local');
+   const price=numerals(pp,'amount'),qq=numerals(qtext,'qty');
+   const q=price>0?Math.round(v/price):NaN;
+   if(q>0&&q<10000&&cents(q*price)===cents(v)){n=q;derived=true;}
+   else if(Number.isInteger(qq)&&qq>0&&qq<=99){n=qq;qtys.splice(0,qtys.length,qq);}
+   else if(!alpha.test(name)){n=NaN;}
+  }
+  if(/место\s+хранения|^(?:всего|итого|документ\s+составлен)/iu.test(name)||!alpha.test(name)&&!(kind==='marr'?isPositive(v):isPositive(n)&&isPositive(v)))continue;
   rows.push({name:alpha.test(name)?name:'',qty:isPositive(n)&& (verified||derived||qtys.length===1)?String(n):'',unit:u,sum:isPositive(v)?v.toFixed(2):'',pack:'',review:true,mismatch:!verified,qtyDerived:derived,
-   nameNeedsReview:!alpha.test(name),unitNeedsReview:!u,_sumCandidates:[...new Set([...sums,...qtys.flatMap(q=>prices.map(p=>cents(q*p)/100))])].slice(0,10)});
+   nameNeedsReview:!alpha.test(name),unitNeedsReview:!u,_sumCandidates:[...new Set(kind==='standard'?sums:[...sums,...qtys.flatMap(q=>prices.map(p=>cents(q*p)/100))])].slice(0,10)});
   if(kind==='marr'&&b===linesToRead[i+1]&&b.y/h>.91&&!tail&&i>10)break;
  }
  if(kind==='marr'&&!footer){
@@ -294,4 +379,89 @@ export async function scanMarrFlexPages(worker,files,headText,current){
  const expected=rest.at(-1)?.expected||'';
  const ok=Boolean(expected)&&(!first.expected||first.expected===expected)&&rest.slice(0,-1).every(x=>!x.expected)&&balanceFlex(rows,expected);
  return {...first,rows,expected,incomplete:!ok,pairNeedsReview:ok,notice:ok?'Листы «МАРР» сошлись по сумме. Подтвердите, что это одна накладная.':'Строки «МАРР» прочитаны частично: общий итог не сошёлся. Проверьте, что добавлены все листы одной накладной.'};
+}
+
+// Some transfer acts carry item rows onto the sheet with the grand total.
+// Read the actual grid and verify both independent totals (money and quantity).
+async function alidiActPage(worker,file,tail,current){
+ const im=await createImageBitmap(file);
+ if(im.width<im.height){im.close();return null;}
+ const cv=surface(im.width,im.height),{width:w,height:h}=cv;
+ const cx=cv.getContext('2d',{willReadFrequently:true});cx.filter='grayscale(1)';cx.drawImage(im,0,0);im.close();
+ const {lines,at}=gridGeometry(cv),read=rectifiedReader(worker,cv,current);
+ const lines2=lines.filter(q=>tail?q.y/h>.10&&q.y/h<.265:q.y/h>.36&&q.y/h<.91&&q.hits>=56);
+ const anchor=tail?lines2.findIndex((q,i)=>q.y/h>.114&&q.y/h<.191&&lines2[i+1]?.y-q.y>.014*h&&lines2[i+1]?.y-q.y<.036*h):
+  lines2.findIndex((q,i)=>q.y/h>.405&&q.y/h<.62&&q.y-lines2[i-1]?.y>=.012*h&&q.y-lines2[i-1]?.y<=.026*h&&(i===1||lines2[i-1]?.y-lines2[i-2]?.y>.055*h));
+ // Once inside the table, only accept a complete sequence of narrow grid bands.
+ if(anchor<0)return null;
+ const rows=[];let printed='',printedQty=0,lastShape;
+ const stableSlope=tail?lines2.slice(0,5).map(q=>q.a).sort((a,b)=>a-b)[Math.floor(Math.min(lines2.length,5)/2)]:null;
+ for(let i=anchor;i<lines2.length-1&&i<anchor+28;i++){
+  const a=lines2[i];let b=lines2[i+1];
+  if(tail&&rows.length&&b.y-a.y>h*.045)b={...a,y:a.y+Math.min(30,.035*h),a:stableSlope};
+  const dy=b.y-a.y;
+  if(dy<h*.012||dy>h*.066||Math.abs(a.a-b.a)>.058)break;
+  const cols=columnLines(at,w,a,b);
+  let score=0,shape=null;
+  for(const l of cols.filter(x=>x>.33*w&&x<.44*w)){
+   for(const r of cols.filter(x=>x-l>.025*w&&x-l<.045*w)){
+    const d=r-l,fit=[0,1,2,3,4,5.5,7,9,10.5].map(f=>{
+     const pos=l+d*f;const near=cols.reduce((u,v)=>Math.abs(v-pos)<Math.abs(u-pos)?v:u,Infinity);
+     return [pos,Math.abs(near-pos)<=d*.21?near:pos,Math.abs(near-pos)<=d*.21];
+    });
+    const hits=fit.reduce((n,x,j)=>n+(x[2]?(j===6||j===7||j===8?2:1):0),0);
+    const weight=hits-Math.abs(l/w-.38)*5-(lastShape?Math.abs(l-lastShape.xs[0])/d:0);
+    if(hits>=8&&weight>score){score=weight;shape={xs:fit.map(x=>x[1]),d,name:Math.max(w*.036,l-8.10*d)};}
+   }
+  }
+  if(!shape&&lastShape)shape=lastShape;
+  if(!shape)break;
+  const tilt=tail?stableSlope:(a.a+b.a)/2;
+  if(tail&&rows.length){
+   const footerSlope=tilt;
+   const label=compact(await read(shape.xs[0]-w*.16,shape.xs[1]+4,a.y+1,b.y-2,footerSlope,7,'','local'));
+   if(!/вс[еe]г[оo]|п[еe]р[еe]д[аa]н[оo]/iu.test(label))break;
+   const tries=async (s,e,f)=>{for(const style of ['local',true]){const n=numerals(await read(shape.xs[s]+2,shape.xs[e]-1,a.y+1,b.y-2,footerSlope,7,nd,style),f);if(isPositive(n))return n;}return NaN;};
+   const money=await tries(6,7,'amount'),qty=await tries(7,8,'qty');
+   if(isPositive(money)&&isPositive(qty)){printed=money.toFixed(2);printedQty=qty;}
+   break;
+  }
+  lastShape=shape;
+  const vals=async (j,k,format)=>{
+   const out=[];
+   for(const [psm,style,margin] of [[7,'local',2],[7,true,2],[8,'local',1]]){
+    const v=numerals(await read(shape.xs[j]+margin,shape.xs[k]-margin,a.y+2,b.y-2,tilt,psm,nd,style),format);
+    if(isPositive(v)&&!out.includes(v))out.push(v);
+   }
+   return out;
+  };
+  const prices=await vals(5,6,'amount'),amounts=await vals(6,7,'amount'),qtys=await vals(7,8,'qty');
+  if(tail&&(!prices.length||!amounts.length))continue;
+  const u=unit(await read(shape.xs[0]+1,shape.xs[1]-1,a.y+1,b.y-1,tilt,7,'','local'))||unit(await read(shape.xs[0]+1,shape.xs[1]-1,a.y+1,b.y-1,tilt,8,'ШТштКГкгУПАКупак','local'));
+  const name=joinLines(await read(shape.name,shape.xs[0]-2,a.y+1,b.y-1,tilt,6));
+  const pairs=[];
+  for(const p of prices)for(const n of qtys)for(const v of amounts)if(cents(n*p)===cents(v)&&!pairs.some(a=>a.n===n&&a.v===v))pairs.push({n,v});
+  let p=pairs.length===1?pairs[0]:null,derived=false;
+  if(!pairs.length){
+   const possibilities=[];
+   for(const price of prices)for(const v of amounts){
+    const n=Math.round(v/price);
+    if(n>0&&n<10000&&cents(n*price)===cents(v)&&!possibilities.some(a=>a.n===n&&a.v===v))possibilities.push({n,v});
+   }
+   if(possibilities.length===1){p=possibilities[0];derived=true;}
+  }
+  rows.push({name:alpha.test(name)?name:'',unit:u,qty:String(p?.n||qtys[0]||''),sum:amounts.length?(p?.v||amounts[0]).toFixed(2):'',review:true,verified:false,_confirmed:Boolean(p),qtyDerived:derived,pack:''});
+ }
+ return {rows,printed,printedQty};
+}
+export async function scanAlidiContinuation(worker,files,head,current){
+ const meta=headers(head,'alidi');
+ if(!meta.num||files.length!==2||!/акт.{0,12}при[её]ма.{0,13}передачи/isu.test(head))return null;
+ const first=await alidiActPage(worker,files[0],false,current);
+ if(!first?.rows.length)return null;
+ const last=await alidiActPage(worker,files[1],true,current);
+ if(!last?.rows.length)return null;
+ const rows=[...first.rows,...last.rows];
+ const ok=Boolean(last.printed)&&rows.every(r=>r._confirmed)&&cents(rows.reduce((n,r)=>n+Number(r.sum),0))===cents(Number(last.printed))&&rows.reduce((n,r)=>n+Number(r.qty),0)===last.printedQty;
+ return {...meta,rows,expected:last.printed,incomplete:!ok,pairNeedsReview:ok,notice:ok?'Листы «АЛИДИ» сошлись по количеству и сумме. Подтвердите, что они от одной накладной.':'Листы «АЛИДИ» прочитаны частично. Сверьте позиции и печатный итог.'};
 }

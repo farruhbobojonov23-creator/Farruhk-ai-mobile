@@ -9,7 +9,7 @@ import {scanAlidiPages} from './scan-alidi.mjs?v=1';
 import {scanShanghaiV2} from './scan-shanghai-v2.mjs?v=1';
 import {scanMarr} from './scan-marr.mjs?v=1';
 import {startOcr} from './ocr-runtime.mjs?v=1';
-import {scanFlexPage,scanMarrFlexPages,balanceFlex} from './scan-flex-grid.mjs?v=1';
+import {scanFlexPage,scanMarrFlexPages,balanceFlex,scanAlidiContinuation} from './scan-flex-grid.mjs?v=2';
 import {scanStandardV2} from './scan-standard-v2.mjs?v=1';
 import {productGraph,validLinks,priceOverview} from './product-match.mjs?v=2';
 import {renderPriceDashboard} from './price-dashboard.mjs?v=4';
@@ -454,19 +454,20 @@ $('useCamera').onclick=()=>$('camera').click();
 $('browsePhoto').onclick=()=>$('file').click();
 $('addRow').onclick=()=>{rows.push(emptyRow());redrawRows();showRow(rows.length-1);$('editorRows').lastElementChild?.querySelector('textarea')?.focus({preventScroll:true});};
 for(const id of ['camera','file'])$(id).addEventListener('change',e=>{
- const f=e.target.files?.[0];e.target.value='';if(!f||saving)return;
- if((!/^image\/(?:jpeg|png|webp)$/i.test(f.type)&&!(!f.type&&/\.(?:jpe?g|png|webp)$/i.test(f.name)))||f.size>18*1024*1024){
-  $('scanStatus').textContent='Выберите JPEG, PNG или WebP до 18 МБ.';return;
+ const incoming=Array.from(e.target.files||[]);e.target.value='';if(!incoming.length||saving)return;
+ let duplicates=0,invalid=0,limited=0;const accepted=[];
+ let bytes=photos.reduce((n,p)=>n+p.size,0);
+ for(const f of incoming){
+  if((!/^image\/(?:jpeg|png|webp)$/i.test(f.type)&&!(!f.type&&/\.(?:jpe?g|png|webp)$/i.test(f.name)))||!f.size||f.size>18*1024*1024){invalid++;continue;}
+  if([...photos,...accepted].some(p=>p.name===f.name&&p.size===f.size&&p.lastModified===f.lastModified)){duplicates++;continue;}
+  if(photos.length+accepted.length>=8||bytes+f.size>60*1024*1024){limited++;continue;}
+  bytes+=f.size;accepted.push(f);
  }
- if(photos.length>=8||photos.reduce((n,p)=>n+p.size,0)+f.size>60*1024*1024){
-  $('scanStatus').textContent='Можно добавить до 8 страниц, всего до 60 МБ.';return;
- }
- if(photos.some(p=>p.name===f.name&&p.size===f.size&&p.lastModified===f.lastModified)){
-  $('scanStatus').textContent='Это фото уже добавлено.';return;
- }
- photos.push(f);pageIndex=photos.length-1;invalidateScan();paintPages();
+ const rejected=[invalid?'Нужны JPEG, PNG или WebP до 18 МБ.':'',duplicates?'Повторы не добавлены.':'',limited?'Максимум 8 страниц и 60 МБ.':''].filter(Boolean).join(' ');
+ if(!accepted.length){$('scanStatus').textContent=rejected;return;}
+ photos.push(...accepted);pageIndex=photos.length-1;invalidateScan();paintPages();
  if($('date').value===localDate())$('date').value='';
- $('scanStatus').textContent=photos.length>1?'Добавлено страниц: '+photos.length+'. Проверяю вместе.':'Фото добавлено. Определяю формат автоматически.';
+ $('scanStatus').textContent=(photos.length>1?'Страниц: '+photos.length+'. Проверяю вместе.':'Фото добавлено. Определяю формат автоматически.')+(rejected?' '+rejected:'');
  autoScan();
 });
 function library(){
@@ -567,7 +568,7 @@ function renderScan(got){
 $('readPhoto').onclick=async()=>{
  if(!photos.length||scanning)return;
  clearTimeout(autoScanTimer);queuedScan=false;pageProof=null;$('manualFromScan').hidden=true;
- const gen=generation,snapshot=photos.slice(),source=snapshot[0];let worker,timer,expired=false,stage='setup';scanning=true;$('readPhoto').disabled=true;reviewGuide();
+ const gen=generation,snapshot=photos.slice(),source=snapshot[0];let worker,timer,expired=false,stage='setup',readingHeader=true;scanning=true;$('readPhoto').disabled=true;reviewGuide();
  const current=()=>gen===generation&&$('editor').open&&!expired;
  $('scanStatus').textContent='Загружается распознавание. Фото не отправляется на сервер.';
  const run=async()=>{
@@ -577,7 +578,7 @@ $('readPhoto').onclick=async()=>{
   if(!current())return;
   stage='setup';
   worker=await startOcr(T,{current,update:m=>{if(current())$('scanStatus').textContent=m;},
-   logger:m=>{if(current()&&m.status==='recognizing text')$('scanStatus').textContent='Читаю накладную… '+Math.floor(m.progress*100)+'%';}});
+   logger:m=>{if(current()&&readingHeader&&m.status==='recognizing text')$('scanStatus').textContent='Читаю накладную… '+Math.floor(m.progress*100)+'%';}});
   if(!current()){await worker.terminate();worker=null;return;}
   stage='reading';
   const rec=async input=>(await worker.recognize(input,{}, {text:true,blocks:true})).data;
@@ -587,6 +588,7 @@ $('readPhoto').onclick=async()=>{
   await worker.setParameters({tessedit_pageseg_mode:11,tessedit_char_whitelist:'',preserve_interword_spaces:'1'});
   const head=(await rec(rawHead)).text+'\n'+main.text;
   if(!current())return;
+  readingHeader=false;$('scanStatus').textContent='Сверяю строки и суммы по колонкам…';
   const guessed=layoutType(head);
   const isAlidi=/(?:ал[и1]ди.{0,12}про[фр]|акт.{0,10}при[её]ма.{0,11}передачи|alidi\.ru)/isu.test(head);
   const isMarr=guessed==='marr'||/реал[ие]заци[яи].{0,15}\d{2}[PР2][RРP8В]{1,2}\s*\d{5,}|спб.{0,6}wms.{0,6}new/isu.test(head);
@@ -599,12 +601,16 @@ $('readPhoto').onclick=async()=>{
   $('pairConfirmation').hidden=true;$('confirmPages').checked=false;pagesUnverified=false;
   if(snapshot.length>1||isAlidi){
    $('scanStatus').textContent='Сверяю страницы и общий итог…';
-   const gathered=isMarr?await scanMarrFlexPages(worker,snapshot,head,current):
+   let gathered=isMarr?await scanMarrFlexPages(worker,snapshot,head,current):
     isAlidi||!guessed?await scanAlidiPages(worker,snapshot,current):null;
+   if(isAlidi&&snapshot.length===2&&!gathered?.rows?.length&&current()){
+    const next=await scanAlidiContinuation(worker,snapshot,head,current);
+    if(next?.rows?.length)gathered=next;
+   }
    if(!current())return;
    pagesUnverified=!(gathered?.rows?.length&&!gathered.incomplete);
    $('pairConfirmation').hidden=pagesUnverified||!gathered?.pairNeedsReview;
-   if(isMarr&&gathered?.incomplete&&gathered.num&&gathered.rows?.length&&number(gathered.expected)>0){
+   if((isMarr||isAlidi)&&gathered?.incomplete&&gathered.num&&gathered.rows?.length&&number(gathered.expected)>0){
     pageProof=number(gathered.expected);
     gathered.notice+=' Можно сверить и исправить позиции по фото. Сохранение откроется после совпадения с печатным итогом и подтверждения листов.';
    }
@@ -636,7 +642,7 @@ $('readPhoto').onclick=async()=>{
    if(!current())return;
    if(flex?.rows?.length){
     showKind(flex.vendor||'УПД');
-    if(balanceFlex(flex.rows,flex.expected)){renderScan(flex);return;}
+    if(flex.footer&&balanceFlex(flex.rows,flex.expected)){const parsed=parseInvoiceOcr(main);renderScan({...flex,vendor:flex.vendor||parsed.vendor,num:flex.num||parsed.num,date:flex.date||parsed.date});return;}
     if(!partial)partial={...flex,notice:'УПД прочитан предварительно. Сверьте строки и итог с накладной.'};
    }
   }
@@ -702,7 +708,7 @@ $('readPhoto').onclick=async()=>{
     rows:alt.rows,source:alt.source||got.source,candidates:[...new Set([...alt.candidates,...got.candidates])].slice(0,14)};
   }
   if(partial&&(!got.rows.length||!got.expected)){
-   pagesUnverified=true;renderScan(partial);return;
+   pagesUnverified=true;renderScan({...partial,vendor:partial.vendor||got.vendor,num:partial.num||got.num,date:partial.date||got.date});return;
   }
   pagesUnverified=/(?:лист|стр(?:аница)?)[.\s]+1\s*(?:из|\/)\s*[2-9]/iu.test(head)||Boolean(isShanghai&&got.rows.length&&!got.expected);
   if(pagesUnverified)got.notice='Не виден итог всего документа. Добавьте оставшиеся страницы перед сохранением.';
