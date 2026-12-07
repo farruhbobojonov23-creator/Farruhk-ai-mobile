@@ -1,4 +1,4 @@
-import {dateLabel,money,fmt,vendorChanges} from './journal-core.mjs?v=6';
+import {dateLabel,money,fmt} from './journal-core.mjs?v=6';
 const dom=(tag,content='',cls='')=>{const el=document.createElement(tag);el.textContent=content;el.className=cls;return el;};
 const button=(text,action,cls='')=>{const b=dom('button',text,cls);b.type='button';b.onclick=action;return b;};
 const percent=x=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1}).format(x)+'%';
@@ -75,7 +75,7 @@ function compareArt(p){
  }
  return svg;
 }
-function productCard(p,openLink,lead=false){
+function productCard(p,openLink,lead=false,analytics){
  const art=dom('article','','pulse-product'+(p.comparable&&p.gap>0?' has-spread':'')+(lead?' is-lead':''));
  const head=dom('div','','pulse-product-head');
  const title=dom('div','','pulse-title');title.append(dom('h3',p.label));
@@ -109,23 +109,61 @@ function productCard(p,openLink,lead=false){
  details.append(dom('summary',p.comparable?'Все поставщики и накладные':'Накладная и сопоставление'));
  const list=dom('ul','','pulse-vendor-list');
  for(const r of p.vendors)list.append(vendorDetail(r,p));details.append(list);
- const changes=vendorChanges(p.rows,p.id);
+ const changes=analytics?.timeline?.get(p.id)||[];
  if(changes.length){
-  const trends=dom('div','','pulse-trends');trends.append(dom('h4','Как менялась цена у поставщика'));
-  for(const c of changes){
-   const row=dom('div','','pulse-trend'),delta=c.pct==null?'':(c.pct>0?'+':'')+percent(c.pct);
-   row.append(dom('span',c.vendor),dom('strong',money(c.earlier)+' → '+byUnit(c.latest,p.base)));
-   if(delta)row.append(dom('small',delta+' · '+dateLabel(c.prevDate)+' → '+dateLabel(c.lastDate)));
-   if(Number.isFinite(c.delta))row.append(changeGraphic(c));
-   trends.append(row);
-  }
+  const trends=dom('div','','pulse-trends');trends.append(dom('h4','История цены по поставщикам'));
+  for(const c of changes)trends.append(moverCard(c,false));
   details.append(trends);
  }
  if(!p.comparable)details.append(button('Связать другое написание',()=>openLink(p.id),'pulse-link-small'));
  art.append(details);return art;
 }
-export function renderPriceDashboard(nodes,products,filter,onFilter,openLink){
- const {stats,filters,list,lead,status,filterSummary}=nodes;
+function moverCard(c,includeName=true){
+ const details=dom('details','','mover-card'),header=dom('summary');
+ const what=dom('span','','mover-name');
+ if(includeName)what.append(dom('strong',c.label),dom('small',c.vendor));
+ else what.append(dom('strong',c.vendor));
+ const mark=c.delta>0?'+':c.delta<0?'−':'';
+ const difference=dom('span',mark+byUnit(Math.abs(c.delta),c.base),'mover-difference');
+ difference.dataset.tone=c.delta>0?'up':c.delta<0?'down':'same';
+ if(Number.isFinite(c.pct))difference.append(dom('small',mark+percent(Math.abs(c.pct))));
+ header.append(what,difference);details.append(header);
+ const numbers=dom('div','','mover-latest');
+ numbers.append(dom('strong',byUnit(c.earlier,c.base)+' → '+byUnit(c.latest,c.base)),changeGraphic(c),dom('small',dateLabel(c.prevDate)+' → '+dateLabel(c.lastDate)));
+ details.append(numbers);
+ const list=dom('ul','','mover-history');
+ for(const n of c.records){const item=dom('li');item.append(dom('span',dateLabel(n.date)),dom('strong',byUnit(n.price,c.base)));list.append(item);}
+ if(c.records.length>2)details.append(dom('h4','Последние цены по датам'),list);
+ return details;
+}
+function renderMovers(movers,metrics,host,analytics,products){
+ if(!movers||!host||!metrics)return;
+ movers.hidden=metrics.hidden=!products.length;host.replaceChildren();metrics.replaceChildren();if(!products.length)return;
+ const tabs=[['up','Подорожали','↑'],['down','Подешевели','↓'],['same','Без изменений','＝']];
+ let direction='',expanded=false;
+ const draw=()=>{
+  host.replaceChildren();metrics.replaceChildren();
+  const group=dom('div','','mover-toggles');group.setAttribute('role','group');group.setAttribute('aria-label','Изменения цены');
+  for(const [id,label,symbol] of tabs){
+   const b=button('',()=>{direction=direction===id?'':id;expanded=false;draw();metrics.querySelector('[data-direction="'+id+'"]')?.focus({preventScroll:true});movers.scrollIntoView({block:'nearest'});});
+   b.dataset.direction=id;b.setAttribute('aria-pressed',String(direction===id));b.append(dom('small',label),dom('strong',symbol+' '+fmt(analytics[id].length)));group.append(b);
+  }
+  metrics.append(group);host.append(dom('p','Одна позиция у одного поставщика. Сравнение с его предыдущей накладной, даже если она раньше выбранного периода.','sub mover-note'));
+  const found=direction?analytics[direction]:[analytics.up[0],analytics.down[0]].filter(Boolean);
+  if(!found.length){
+   const hasHistory=tabs.some(([id])=>analytics[id].length);
+   host.append(dom('p',!hasHistory?'Динамика появится после второй поставки того же товара у одного поставщика.':direction?'По этому фильтру нет записей.':'По повторным поставкам цены не изменились.','sub mover-empty'));return;
+  }
+  const items=dom('div','','mover-items');
+  for(const c of found.slice(0,expanded?found.length:4))items.append(moverCard(c));
+  host.append(items);
+  if(found.length>4)host.append(button(expanded?'Показать первые 4':'Все изменения · '+fmt(found.length),()=>{expanded=!expanded;draw();host.querySelector('.mover-more')?.focus({preventScroll:true});},'mover-more'));
+ };
+ draw();
+}
+export function renderPriceDashboard(nodes,products,filter,onFilter,openLink,analytics){
+ const {stats,filters,list,lead,status,filterSummary,movers,moverMetrics,moverBody}=nodes;
+ renderMovers(movers,moverMetrics,moverBody,analytics,products);
  stats.replaceChildren();filters.replaceChildren();list.replaceChildren();lead?.replaceChildren();status?.replaceChildren();
  const compared=products.filter(p=>p.comparable),gap=compared.filter(p=>p.gap>0);
  const single=products.filter(p=>!p.comparable);
@@ -139,7 +177,7 @@ export function renderPriceDashboard(nodes,products,filter,onFilter,openLink){
  const shown=filter==='all'?products:filter==='single'?single:compared;
  const spotlight=lead&&filter!=='single'&&shown[0]?.comparable?shown[0]:null;
  if(lead)lead.hidden=!spotlight;
- if(spotlight)lead.append(productCard(spotlight,openLink,true));
+ if(spotlight)lead.append(productCard(spotlight,openLink,true,analytics));
  if(status&&single.length&&filter!=='single'){
   const jump=button('',()=>onFilter('single',true),'price-status-line');
   jump.append(icon('scale'),dom('span','Без пары'),dom('strong',fmt(single.length)),dom('span','›','price-status-arrow'));
@@ -163,5 +201,5 @@ export function renderPriceDashboard(nodes,products,filter,onFilter,openLink){
   const head=dom('div','','pulse-table-head');
   ['Товар','Дешевле','Дороже','Разница'].forEach(t=>head.append(dom('span',t)));list.append(head);
  }
- for(const p of rest)list.append(productCard(p,openLink));
+ for(const p of rest)list.append(productCard(p,openLink,false,analytics));
 }

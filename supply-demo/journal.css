@@ -420,3 +420,60 @@ button.price-new.primary{width:100%;min-height:53px;display:flex;gap:9px;align-i
 .basket-plan-more[open] summary{margin-bottom:5px}
 .basket-plan-more .basket-caveat{margin-top:5px}
 .basket-plan-warning{color:var(--warn)!important;font-size:11px}
+
+/* Spend and price movement, calculated from saved invoice rows. */
+.supply-period-head{margin-top:13px;margin-bottom:7px;align-items:end}
+.supply-period-head h2,#billHead h2{font-size:clamp(16px,4.7vw,22px);line-height:1.15}
+.supply-period-head .compact select,#billHead select{max-width:170px}
+#billHead{scroll-margin:8px}
+.spend-analytics,.price-movers{
+ margin:1px 0 11px;padding:10px;border:1px solid #6b527d;border-radius:13px;
+ background:radial-gradient(ellipse at 100% 0,#6a468040,transparent 68%),linear-gradient(145deg,#211a2a,#15141b);
+ box-shadow:inset 0 1px #c5a0e74f;
+}
+.spend-lead{margin-bottom:7px}.spend-lead small{display:block;font-size:9px;letter-spacing:.1em;color:#dac8f1}
+.spend-lead strong{display:block;font-size:clamp(27px,7.1vw,39px);line-height:1.12;letter-spacing:-.035em;color:#ead8ff;overflow-wrap:anywhere}
+.spend-analytics h3{font-size:13px;margin:0 0 5px;color:#f5effc}
+.spend-rank{display:grid;gap:5px}
+.spend-vendor{width:100%;display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:1px 7px;text-align:left;
+ min-height:39px;padding:5px 7px;font-size:12px;border-radius:9px;background:#17151e;border-color:#4e405e}
+.spend-vendor-name{overflow-wrap:anywhere}.spend-vendor strong{text-align:right}
+.spend-vendor small{font-size:9px;text-align:right;color:#d3c2e8}
+.spend-vendor meter{display:block;width:100%;height:7px;align-self:center;appearance:none;background:none}
+.spend-vendor meter::-webkit-meter-bar{background:#332a42;border:0;border-radius:8px}
+.spend-vendor meter::-webkit-meter-optimum-value{background:linear-gradient(90deg,#8247ca,#be98fa);border-radius:8px}
+.spend-more{margin-top:6px}.spend-more summary{font-size:12px;color:#dfcbf3;padding:4px 0}
+.spend-more .spend-rank{margin:4px 0 7px}
+.spend-months,.mover-history{list-style:none;margin:4px 0 6px;padding:0;font-size:11px}
+.spend-months li,.mover-history li{display:flex;justify-content:space-between;gap:6px;border-top:1px solid #564568;padding:4px 0}
+.price-movers h2{font-size:17px;line-height:1.18;margin:0 0 7px}
+.mover-toggles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.mover-toggles button{display:grid;gap:1px;text-align:left;min-width:0;padding:5px 6px;border-radius:8px;background:#191621}
+.mover-toggles button[aria-pressed=true]{box-shadow:inset 0 1px #e9cef76e,0 0 12px #b274ed45;border-color:#b590df}
+.mover-toggles small{font-size:10px;color:#ddd2eb;overflow-wrap:anywhere}
+.mover-toggles strong{font-size:18px;line-height:1.08}
+.mover-toggles [data-direction=up] strong,.mover-difference[data-tone=up]{color:#ffc580}
+.mover-toggles [data-direction=down] strong,.mover-difference[data-tone=down]{color:#91f2b6}
+.mover-note,.mover-empty{font-size:11px;margin:6px 1px}
+.mover-items{display:grid;gap:5px}
+.mover-card{min-width:0;margin:2px 0;padding:6px 8px;border-radius:8px;border:1px solid #504160;background:#18151d}
+.mover-card summary{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:5px;align-items:start;cursor:pointer}
+.mover-name{display:grid;gap:1px;font-size:12px;line-height:1.22;overflow-wrap:anywhere}
+.mover-name::before{content:"";width:5px;height:5px;border-right:1px solid currentColor;border-bottom:1px solid currentColor;transform:rotate(-45deg);display:inline-block;margin-right:3px;grid-row:1;grid-column:1;align-self:center}
+.mover-card[open] .mover-name::before{transform:rotate(45deg)}
+.mover-name strong,.mover-name small{padding-left:10px}
+.mover-name strong{grid-row:1;grid-column:1}.mover-name small{font-size:10px}
+.mover-difference{font-size:12px;font-weight:770;text-align:right;max-width:130px;overflow-wrap:anywhere}
+.mover-difference small{display:block;color:inherit;font-weight:600;font-size:10px}
+.mover-latest{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1px 4px;margin-top:6px;padding-top:5px;border-top:1px solid #453956;font-size:12px}
+.mover-latest small{grid-column:1 / -1;font-size:10px}
+.mover-more{margin-top:5px;width:100%;padding:4px 6px;min-height:37px;font-size:11px}
+@media(max-width:360px){
+ .spend-vendor{font-size:11px}.mover-toggles small{font-size:9px}
+ #billHead .compact select{max-width:145px}
+}
+.mover-overview{margin:0 0 9px}
+.mover-overview .mover-toggles button{min-height:44px;background:linear-gradient(145deg,#292233,#18151e);border-color:#59496c}
+.mover-overview .mover-toggles button[aria-pressed=true]{border-color:#b590df}
+
+@media(min-width:720px){.price-stage-art{height:clamp(140px,20dvh,207px)}}

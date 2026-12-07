@@ -10,8 +10,9 @@ import {scanShanghaiV2} from './scan-shanghai-v2.mjs?v=1';
 import {scanMarr} from './scan-marr.mjs?v=1';
 import {scanStandardV2} from './scan-standard-v2.mjs?v=1';
 import {productGraph,validLinks,productCompare,priceOverview} from './product-match.mjs?v=2';
-import {renderPriceDashboard} from './price-dashboard.mjs?v=3';
+import {renderPriceDashboard} from './price-dashboard.mjs?v=4';
 import {mountSmartBuy} from './smart-buy.mjs?v=5';
+import {summarizeSpend,priceAnalytics} from './supply-analytics.mjs?v=1';
 const smartBuy=mountSmartBuy();
 const $=id=>document.getElementById(id);
 const elem=(tag,text='',cls='')=>{const x=document.createElement(tag);x.textContent=text;x.className=cls;return x;};
@@ -41,7 +42,13 @@ function card(title,detail,klass='card'){
 }
 function stat(host,label,value){const x=elem('div','','card');x.append(elem('small',label),elem('strong',value));host.append(x)}
 function summaryTotal(invoice){return invoice.rows.reduce((n,r)=>n+rowData(r).sum,0);}
-function currentPeriod(period){const start=windowFrom(period),today=localDate();return cache.filter(d=>!start||(d.date>=start&&d.date<=today));}
+function currentPeriod(period){
+ if(period==='all')return [...cache];
+ const now=new Date(),today=localDate(now);
+ const start=period==='lastmonth'?localDate(new Date(now.getFullYear(),now.getMonth()-1,1)):windowFrom(period,now);
+ const end=period==='lastmonth'?localDate(new Date(now.getFullYear(),now.getMonth(),0)):today;
+ return cache.filter(d=>!start||(d.date>=start&&d.date<=end));
+}
 function paintPages(){
  if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl='';
  const page=photos[pageIndex],host=$('photoPages');
@@ -109,9 +116,41 @@ async function viewPhoto(id,host,b){
 }
 const qtyLabel=r=>r.pack ? fmt(r.qty)+' уп. × '+fmt(r.pack)+' '+r.packUnit : fmt(r.qty)+' '+r.unit;
 const unitRate=(r)=>money(r.price)+'/'+r.base;
+function paintSpend(docs,report){
+ const host=$('spendAnalytics'),oldMore=host.querySelector('.spend-more')?.open||false;
+ host.replaceChildren();host.hidden=!docs.length;if(!docs.length)return;
+ const lead=elem('div','','spend-lead'),headline=elem('div');
+ headline.append(elem('small','ОБЪЁМ ЗАКУПОК'),elem('strong',money(report.total)));
+ lead.append(headline);host.append(lead,elem('h3','Расходы по поставщикам'));
+ const rank=elem('div','','spend-rank');
+ function supplierRow(v){
+  const b=button('',()=>{$('billVendor').value=v.id;paintJournal();$('billHead').scrollIntoView({block:'start'});},'spend-vendor');
+  const name=elem('span',v.name,'spend-vendor-name'),value=elem('strong',money(v.amount)),meta=elem('small',fmt(v.count)+' накл. · '+fmt(Math.round(v.share*10)/10)+'%');
+  const bar=elem('meter');bar.min=0;bar.max=100;bar.value=v.share;bar.setAttribute('aria-hidden','true');
+  b.append(name,value,bar,meta);return b;
+ }
+ for(const v of report.vendors.slice(0,3))rank.append(supplierRow(v));host.append(rank);
+ if(report.vendors.length>3||report.months.length>1){
+  const more=elem('details','','spend-more');more.open=oldMore;
+  more.append(elem('summary',report.vendors.length>3?'Все поставщики и суммы по месяцам':'Суммы по месяцам'));
+  if(report.vendors.length>3){const rest=elem('div','','spend-rank');for(const v of report.vendors.slice(3))rest.append(supplierRow(v));more.append(rest);}
+  if(report.months.length>1){
+   const months=elem('ul','','spend-months');
+   const monthsFmt=new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric'});
+   for(const m of report.months){const [y,n]=m.id.split('-').map(Number),line=elem('li');line.append(elem('span',monthsFmt.format(new Date(y,n-1,15))),elem('strong',money(m.amount)));months.append(line);}
+   more.append(elem('h3','Закупки по месяцам'),months);
+  }
+  host.append(more);
+ }
+}
 function paintJournal(){
- const list=currentPeriod($('journalPeriod').value).sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created),parent=$('bills'),s=$('journalStats');
- s.replaceChildren();stat(s,'Накладные',fmt(list.length));stat(s,'Поставщики',fmt(new Set(list.map(d=>key(d.vendor))).size));stat(s,'Закупки',money(list.reduce((n,d)=>n+summaryTotal(d),0)));
+ const period=currentPeriod($('journalPeriod').value).sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created),parent=$('bills'),s=$('journalStats');
+ const summary=summarizeSpend(period),picker=$('billVendor'),chosen=picker.value;
+ picker.replaceChildren();option(picker,'','Все поставщики');for(const v of summary.vendors)option(picker,v.id,v.name);
+ picker.value=summary.vendors.some(x=>x.id===chosen)?chosen:'';$('billVendorWrap').hidden=summary.vendors.length<2;
+ const list=picker.value?period.filter(d=>key(d.vendor)===picker.value):period;
+ s.replaceChildren();stat(s,'Накладные',fmt(period.length));stat(s,'Поставщики',fmt(summary.vendors.length));stat(s,'Средняя накладная',money(summary.average));
+ paintSpend(period,summary);
  parent.replaceChildren();
  if(!list.length){parent.append(card('Поставок пока нет','Сфотографируйте накладную или введите её вручную. Сюда попадут только записи после вашей сверки.'));return;}
  for(const d of list){
@@ -133,13 +172,14 @@ function paintPrices(){
  const stats=$('priceStats'),filters=$('priceFilters'),list=$('pricesList');if(!filters)return;
  const g=graph(),period=$('pricePeriod').value;
  const rows=g.rows(purchases(currentPeriod(period)));
+ const products=priceOverview(rows,g),analytics=priceAnalytics(products,g.rows(purchases(cache)));
  const controls=$('priceControls');
  const refilter=(id,fromState=false)=>{
   priceFilter=id;if(fromState)controls.open=true;
   paintPrices();filters.querySelector('[data-filter="'+id+'"]')?.focus({preventScroll:!fromState});
   if(fromState)controls.scrollIntoView({block:'nearest'});
  };
- renderPriceDashboard({stats,filters,list,lead:$('priceLead'),status:$('priceMatchState'),filterSummary:$('priceFilterSummary')},priceOverview(rows,g),priceFilter,refilter,openLinksFor);
+ renderPriceDashboard({stats,filters,list,lead:$('priceLead'),status:$('priceMatchState'),filterSummary:$('priceFilterSummary'),movers:$('priceMovers'),moverMetrics:$('priceMoverMetrics'),moverBody:$('priceMoverBody')},products,priceFilter,refilter,openLinksFor,analytics);
 }
 function compareCard(c){
  return card(c.gap>0?'Разница: '+money(c.gap)+'/'+c.unit:'Последние цены одинаковые',
@@ -169,7 +209,7 @@ function switchPage(k){
  window.scrollTo(0,0);
 }
 for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>switchPage(b.dataset.page);
-$('journalPeriod').onchange=paintJournal;$('pricePeriod').onchange=paintPrices;$('buyItem').onchange=$('buyQty').oninput=paintBuy;
+$('journalPeriod').onchange=()=>{$('billVendor').value='';paintJournal();};$('billVendor').onchange=paintJournal;$('pricePeriod').onchange=paintPrices;$('buyItem').onchange=$('buyQty').oninput=paintBuy;
 
 for(const [id,fn] of [['buySearch',paintBuy]]){
  $(id)?.addEventListener('input',()=>{refreshSuggestions();fn();});
