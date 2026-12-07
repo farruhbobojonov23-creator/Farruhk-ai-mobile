@@ -15,10 +15,10 @@ const MAX=1000;
 const uid=()=>crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2);
 const text=v=>String(v??'').trim();
 const date=v=>new Intl.DateTimeFormat('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'}).format(new Date(v));
-function readDatabase(){
-  const raw=localStorage.getItem(DB_KEY);
-  if(raw===null)return {records:[],initialized:false,broken:false};
+function readDatabase(storage=localStorage){
   try{
+    const raw=storage.getItem(DB_KEY);
+    if(raw===null)return {records:[],initialized:false,broken:false};
     const parsed=JSON.parse(raw);
     if(!Array.isArray(parsed))throw Error('В хранилище находится не массив.');
     return {records:parsed.filter(p=>p&&['ready','prep'].includes(p.kind)&&typeof p.name==='string'),initialized:true,broken:false};
@@ -63,9 +63,12 @@ function validateBackup(content){
 function el(tag,cls,content){const x=document.createElement(tag);if(cls)x.className=cls;if(content!==undefined)x.textContent=content;return x}
 function btn(label,cls,handler){const x=el('button',cls,label);x.type='button';x.addEventListener('click',handler);return x}
 const empty={name:'',kind:'prep',storage:'',hours:null,composition:'',p:'',f:'',c:'',kcal:'',weight:'',tolerance:10,point:'',needsReview:true};
-export function mountPrintControl({root}){
+export function mountPrintControl({root,ownerCatalog=null}){
  if(!root)throw Error('Контейнер центра FARUKH PRINT не найден.');
- let group='prep',query='',records=[],warn='',log=[],currentEdit=null,lastAction='',loaded=false,form,manualTemplate=false;
+ let group=ownerCatalog?'ready':'prep',query='',records=[],warn='',log=[],currentEdit=null,lastAction='',loaded=false,form,manualTemplate=false;
+ const storage=ownerCatalog||localStorage;
+ let cloudStatus=ownerCatalog?'loading':'ready',cloudDetail='',firstCloud=true;
+ const checkCloud=()=>{if(cloudStatus!=='ready')throw Error('Сначала дождись загрузки рабочего каталога из облака.');};
  let category='all',page=1,onlyPending=false;const PAGE_SIZE=8;
  const needsReview=p=>p.needsReview===true||(!p.template&&(!p.hours||!p.storage));
  const cloudPhotos=new Map();let supplementalPhotos=null,brothPhoto='',readyPhotos=null,prepLoading=null,readyLoading=null;
@@ -164,13 +167,16 @@ export function mountPrintControl({root}){
  const sub=el('div','pc-transfer');
  const transferHead=el('div');transferHead.append(el('h2','','Перенос базы'),helpDetails('Главный каталог хранится в облаке FARUKH AI и обновляется на подключённых телефонах и планшетах. Если на старом устройстве остались отдельные позиции, скачай там копию и добавь её через «Объединить старую базу» ниже.'));
  const transferActions=el('div','pc-transfer-buttons');
- const download=btn('↓ Скачать базу JSON','pc-primary',exportBackup);
+ const download=btn('↓ Скачать базу JSON','pc-primary',()=>exportBackup());
+ const legacyDownload=btn('↓ Скачать прежнюю локальную базу','pc-secondary',()=>exportBackup(true));
  const importButton=btn('↑ Загрузить базу JSON','pc-secondary',()=>fileInput.click());
  const legacyButton=btn('⇄ Объединить старую базу телефона / планшета','pc-secondary',()=>legacyFileInput.click());
  const legacyFileInput=el('input');legacyFileInput.type='file';legacyFileInput.accept='.json,application/json';legacyFileInput.hidden=true;legacyFileInput.addEventListener('change',importLegacyFromDevice);
  const fileInput=el('input');fileInput.type='file';fileInput.accept='.json,application/json';fileInput.hidden=true;fileInput.addEventListener('change',importBackup);
  const openManager=el('a','pc-secondary','Управление в FARUKH PRINT ↗');openManager.href='/farukh-print/?manage=prep';openManager.target='_blank';openManager.rel='noopener noreferrer';
- transferActions.append(download,importButton,legacyButton,openManager,fileInput,legacyFileInput);sub.append(transferHead,transferActions);
+ transferActions.append(download,importButton,legacyButton,openManager,fileInput,legacyFileInput);
+ if(ownerCatalog&&localStorage.getItem(DB_KEY)!==null)transferActions.insertBefore(legacyDownload,importButton);
+ sub.append(transferHead,transferActions);
  const integration=el('div','pc-integration');
  integration.append(el('h2','','Что уже подключено'),el('p','','Состав и сроки этикеток, быстрый поиск, просмотр готовности, выгрузка и загрузка одной базы для FARUKH PRINT. ТТК из основного FARUKH AI автоматически не подмешиваются.'));
  const roadmap=el('p','pc-roadmap','Общая база, привязка устройств, логины сотрудников и журнал доступа работают через защищённое облако. Перед печатью на новом устройстве подключи его по коду владельца и войди в аккаунт сотрудника.');
@@ -185,7 +191,7 @@ export function mountPrintControl({root}){
   group=records.some(p=>p.kind==='prep'&&needsReview(p))?'prep':'ready';query='';search.value='';category='all';onlyPending=true;page=1;
   selectView('catalog');render();
  }});
- selectView('summary',false);
+ if(ownerCatalog)selectView('catalog',false);else selectView('summary',false);
  // The editor lives in the same root; controls are never inserted from user HTML.
  const guideDialog=el('dialog','pc-dialog pc-guide-dialog');guideDialog.dataset.pgEditor='guide';guideDialog.setAttribute('aria-labelledby','pg-guide-heading');
  const guideBody=el('div','pc-guide-body');guideDialog.append(guideBody);root.append(guideDialog);
@@ -408,11 +414,12 @@ export function mountPrintControl({root}){
  dialog.append(content);root.append(dialog);
  function message(value,isError=false){warn=value;notice.hidden=!value;notice.textContent=value;notice.classList.toggle('error',isError)}
  function reload(){
-  const data=readDatabase();
+  const data=ownerCatalog&&cloudStatus!=='ready'?{records:[],initialized:false,broken:false}:readDatabase(storage);
   records=data.records;log=readLog();loaded=true;glass.counts(records);
-  if(data.broken)message('Локальная база повреждена. НЕ сохраняй новые этикетки до восстановления резервной копии: '+data.error,true);
+  if(ownerCatalog&&cloudStatus!=='ready')message(cloudDetail,cloudStatus==='error');
+  else if(data.broken)message('Локальная база повреждена. НЕ сохраняй новые этикетки до восстановления резервной копии: '+data.error,true);
   else if(!data.initialized)message('База FARUKH PRINT на этом устройстве пока пустая. Она может находиться в отдельном Android-приложении — перенеси её через файл JSON.');
-  else message('');
+  else message(cloudDetail);
   for(const [node,count] of [[statReady,records.filter(p=>p.kind==='ready').length],[statPrep,records.filter(p=>p.kind==='prep').length],[statReview,records.filter(p=>p.needsReview===true).length],[statApproved,records.filter(p=>p.needsReview!==true).length]])node.querySelector('strong').textContent=count;
   const approved=records.filter(p=>p.needsReview!==true).length;
   const percent=records.length?Math.round(100*approved/records.length):0;readinessCount.textContent=percent+'% · '+approved+' из '+records.length;
@@ -420,6 +427,15 @@ export function mountPrintControl({root}){
  }
  function renderRows(){
   table.replaceChildren();
+  if(ownerCatalog&&cloudStatus!=='ready'){
+   pagination.hidden=true;
+   const pending=el('p','pc-empty',cloudDetail||'Загружаю твои товары из облака…');
+   pending.setAttribute('role','status');table.append(pending);
+   if(cloudStatus==='error'){
+    table.append(btn('Повторить загрузку','pc-secondary',()=>location.reload()));
+   }
+   return;
+  }
   categorySelect.replaceChildren();
   const all=el('option','','Все категории');all.value='all';categorySelect.append(all);
   for(const name of categoryItems()){const option=el('option','',name);option.value=name;categorySelect.append(option)}
@@ -487,11 +503,12 @@ export function mountPrintControl({root}){
   renderRows();renderLog();loadPhotoAssets();
  }
  function commit(next,action,name,photoEdit=null){
+  checkCloud();
   if(next.length>MAX)throw Error('Лимит '+MAX+' этикеток.');
   // All edits and imports are persisted atomically through a single write.
   // Never overwrite a damaged database.
-  if(readDatabase().broken)throw Error('Текущая база повреждена. Сначала восстанови резервную копию.');
-  localStorage.setItem(DB_KEY,JSON.stringify(next));
+  if(readDatabase(storage).broken)throw Error('Текущая база повреждена. Сначала восстанови резервную копию.');
+  storage.setItem(DB_KEY,JSON.stringify(next));
   pushLog(action,name);lastAction=action+' · '+name;render();
   const detail={action,name};
   if(photoEdit){
@@ -499,22 +516,24 @@ export function mountPrintControl({root}){
    lastPhotoRequest=uid();
    detail.photoEdit={requestId:lastPhotoRequest,id:before?.id||after.id,kind:after.kind,name:before?.name||after.name,photo:after.photo||''};
   }
-  message(photoEdit?'Фото сохранено на устройстве. Передаю в каталог сотрудников…':'Сохранено на устройстве. Если облако подключено и каталоги согласованы, изменения отправляются автоматически.');
+  message(photoEdit?'Фото сохранено на устройстве. Передаю в каталог сотрудников…':ownerCatalog?'Правки сохранены локально. Чтобы их увидели сотрудники, опубликуй изменения в «Облаке».':'Сохранено на устройстве. Если облако подключено и каталоги согласованы, изменения отправляются автоматически.');
   window.dispatchEvent(new CustomEvent('farukh-print-catalog-local-updated',{detail}));
  }
  async function importStarter(){
   try{
+   checkCloud();
    const catalog=await import('./farukh-print/japanese-prep-catalog.js?v=1');
-   const baseline=localStorage.getItem(DB_KEY);
+   const baseline=storage.getItem(DB_KEY);
    const next=catalog.merge(records),added=next.length-records.length;
    const changed=next.some((p,i)=>p!==records[i]);
    if(!changed){message('Все 36 заготовок уже в каталоге. Подтверждённые сроки не изменены.');return}
    if(!await confirmGlass(root,'Добавить '+added+' новых полуфабрикатов и заполнить отсутствующие ПРЕДЛОЖЕННЫЕ сроки в черновиках? 12 ч при +2…+6 °C — внутренний ориентир, НЕ норма СанПиН. Неподтверждённые позиции запрещены для печати. Ранее утверждённые сроки сохраняются.'))return;
-   if(baseline!==localStorage.getItem(DB_KEY))throw Error('База изменилась. Открой действие заново.');
+   if(baseline!==storage.getItem(DB_KEY))throw Error('База изменилась. Открой действие заново.');
    commit(next,'Добавлены предложения для японских заготовок',added+' новых, 36 типов; требуется ТТК');
   }catch(e){message('Импорт полуфабрикатов не выполнен: '+e.message,true)}
  }
  function edit(product,fromTemplate=false,mode=''){
+  try{checkCloud()}catch(e){message(e.message,true);return;}
   manualTemplate=fromTemplate===true?'ready':fromTemplate==='prep'?'prep':'';
   currentEdit=product?.id||null;const v=product||{...empty,kind:group,...(manualTemplate?{tolerance:''}:{})};
   formTitle.textContent=manualTemplate==='prep'?'Новая этикетка · Премиум 30 × 20 мм':manualTemplate==='ready'?'Новая этикетка · Премиум 58 × 40 мм':(product?'Изменить':'Добавить')+' · '+(v.kind==='ready'?'58 × 40 мм':'30 × 20 мм');
@@ -578,14 +597,14 @@ export function mountPrintControl({root}){
   if(!await confirmGlass(root,'Удалить этикетку «'+p.name+'»? Отменить удаление можно только через резервную копию.'))return;
   try{commit(records.filter(x=>x.id!==p.id),'Удалено',p.name)}catch(e){message(e.message,true)}
  }
- function exportBackup(){
+ function exportBackup(legacy=false){
   try{
-   const state=readDatabase();
+   const state=readDatabase(legacy?localStorage:storage);
    if(state.broken)throw Error('База повреждена. Экспорт не выполнен.');
    const backup={format:'farukh-print-catalog-v1',createdAt:new Date().toISOString(),products:state.records};
    const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
    const url=URL.createObjectURL(blob);
-   const a=el('a');a.href=url;a.download='farukh-print-backup-'+new Date().toISOString().slice(0,10)+'.json';
+   const a=el('a');a.href=url;a.download=(legacy?'farukh-print-previous-local-':'farukh-print-backup-')+new Date().toISOString().slice(0,10)+'.json';
    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),8000);
    pushLog('Экспорт резервной копии',state.records.length+' поз.');log=readLog();renderLog();
    message('База выгружена. Передай JSON на Android-устройство и импортируй в FARUKH PRINT → Управление этикетками.');
@@ -625,6 +644,8 @@ export function mountPrintControl({root}){
     converted.push(item);
    }
    if(!converted.length)throw Error('В резервной копии нет подходящих карточек.');
+   checkCloud();
+   const baseline=ownerCatalog?.token();
    // The source of truth is the current owner-authorized server revision,
    // NEVER a stale local browser catalog. Add new names only; preserve cloud
    // photos, approved expiry settings, staff and device access unchanged.
@@ -641,7 +662,8 @@ export function mountPrintControl({root}){
     headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:current.revision,products:[...current.products,...additions]})});
    const result=await upload.json().catch(()=>({}));
    if(!upload.ok)throw Error((result.error||'Не удалось опубликовать')+(upload.status===409?' База изменилась — повтори импорт файла.':''));
-   localStorage.setItem(DB_KEY,JSON.stringify(result.products));
+   if(!ownerCatalog)localStorage.setItem(DB_KEY,JSON.stringify(result.products));
+   else if(ownerCatalog.token()===baseline&&!ownerCatalog.snapshot()?.dirty)ownerCatalog.accept(result.products,result.revision);
    pushLog('Объединение старой базы',additions.length+' нов. / '+skipped+' совп.');
    render();
    window.dispatchEvent(new Event('farukh-print-cloud-refresh'));
@@ -655,7 +677,7 @@ export function mountPrintControl({root}){
    const parsed=validateBackup(JSON.parse(await file.text()));
    if(!await confirmGlass(root,'Заменить всю локальную базу ('+records.length+' шт.) данными из файла ('+parsed.length+' шт.)? Перед заменой рекомендуется скачать резервную копию.'))return;
    // Allow recovery from corrupted data ONLY through validated import.
-   localStorage.setItem(DB_KEY,JSON.stringify(parsed));pushLog('Импорт резервной копии',parsed.length+' поз.');render();window.dispatchEvent(new CustomEvent('farukh-print-catalog-local-updated',{detail:{action:'Импорт',name:'Резервная копия'}}));message('Загружено '+parsed.length+' этикеток. Проверь карточки и сроки.');
+   checkCloud();storage.setItem(DB_KEY,JSON.stringify(parsed));pushLog('Импорт резервной копии',parsed.length+' поз.');render();window.dispatchEvent(new CustomEvent('farukh-print-catalog-local-updated',{detail:{action:'Импорт',name:'Резервная копия'}}));message('Загружено '+parsed.length+' этикеток. Проверь карточки и сроки.');
   }catch(e){message('Не удалось загрузить базу: '+e.message,true)}
  }
  window.addEventListener('farukh-print-photo-sync-result',event=>{
@@ -667,6 +689,16 @@ export function mountPrintControl({root}){
  window.addEventListener('farukh-print-cloud-catalog',event=>{
   cloudPhotos.clear();for(const p of event.detail?.products||[]){if(!window.FarukhPrintPhotos?.isPhoto(p.photo))continue;cloudPhotos.set(p.id,p.photo);cloudPhotos.set(photoKey(p),p.photo)}renderRows();
  });
- window.addEventListener('storage',event=>{if([DB_KEY,LOG_KEY].includes(event.key))render()});
- return {render,kind:()=>group,count:()=>records.length};
+ window.addEventListener('storage',event=>{if([ownerCatalog?.key||DB_KEY,LOG_KEY].includes(event.key))render()});
+ return {render,kind:()=>group,count:()=>records.length,setCloudStatus(state,detail=''){
+  if(!ownerCatalog)return;
+  cloudStatus=state;cloudDetail=detail;
+  if(state==='ready'&&firstCloud){
+   firstCloud=false;
+   const data=readDatabase(storage);
+   if(!data.records.some(p=>p.kind==='ready')&&data.records.some(p=>p.kind==='prep'))group='prep';
+  }
+  render();
+ }};
+
 }

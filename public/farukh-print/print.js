@@ -4,12 +4,6 @@ const KEY='farukh-print:catalog:v1';
 // Названия получены от владельца. СанПиН 2.3/2.4.4282-26 (с 01.09.2026)
 // не задаёт единого срока годности для каждой из этих заготовок.
 // Черновики НЕ пригодны для печати до подтверждения технологической документации.
-const STARTER_PREP_NAMES=[
- 'Соус спайси','Соус сырный','Фирменный соус','Огурцы','Капуста',
- 'Такуан','Форель','Угорь','Креветка','Курица готовая','Снежный краб',
- 'Сливочный соус','Перец','Омлет','Морковь','Бульон Том Ям',
- 'Унаги соус','Терияки соус','Сладкий чили'
-];
 // Рекомендации по оформлению сведений без назначения вымышленных сроков.
 // Категория описывает ожидаемый способ использования, но не доказывает
 // безопасность, отсутствие термообработки или исходную температуру.
@@ -122,7 +116,6 @@ const makeId=()=>globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.
 // SanPiN or the manufacturer; printing stays disabled until separate approval.
 const SPICY_PROPOSAL={storage:'+2…+6 °C',hours:48,recipeMemo:'Майонез «Печагин» 67%, сухие специи; смешивание без нагрева.',needsReview:true};
 function isSpicy(p){return p.kind==='prep'&&str(p.name).toLocaleLowerCase('ru')==='соус спайси'}
-function draftFor(name){const row={id:makeId(),kind:'prep',name,storage:'',hours:null,point:'',needsReview:true};return isSpicy(row)?{...row,...SPICY_PROPOSAL}:row}
 function fillSpicyProposal(){
  let changed=false;
  for(const row of products){
@@ -137,21 +130,12 @@ function fillSpicyProposal(){
  }
  return changed;
 }
-function mergeStarterPrep(){
- const existing=new Set(products.filter(p=>p.kind==='prep').map(p=>str(p.name).toLocaleLowerCase('ru')));
- const additions=STARTER_PREP_NAMES.filter(name=>!existing.has(name.toLocaleLowerCase('ru')));
- if(additions.length)products.push(...additions.map(draftFor));
- return additions.length;
-}
 function load(){
  let saved=null;
  try{saved=localStorage.getItem(KEY);const old=JSON.parse(saved||'[]');products=Array.isArray(old)?old.filter(x=>x&&['ready','prep'].includes(x.kind)&&typeof x.name==='string').slice(0,1000):[]}catch{products=[]}
- // Only fresh installations are seeded automatically. Existing user data is
- // never overwritten and can be supplemented with the explicit import button.
- // A staff-only first visit must not create a separate local catalogue before
- // the owner's approved cloud catalogue is downloaded.
- if(saved===null){if(!window.FARUKH_PRINT_EMPLOYEE_ENTRY){mergeStarterPrep();save()}}
- else if(!window.FARUKH_PRINT_EMPLOYEE_ENTRY&&fillSpicyProposal())save()
+ // No automatic preparation starters on a freshly installed WebView.
+ // Preserve all saved rows and keep starter imports behind the explicit template action.
+ if(saved!==null&&!window.FARUKH_PRINT_EMPLOYEE_ENTRY&&fillSpicyProposal())save();
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(products));return true}catch(e){alert('Не удалось сохранить базу на этом устройстве: '+e.message);return false}}
 function node(tag,cls,txt){const x=document.createElement(tag);if(cls)x.className=cls;if(txt!==undefined)x.textContent=txt;return x}
@@ -1353,21 +1337,7 @@ function boot(){
  import('/farukh-print/supplemental-photos.js?v=1').then(m=>{bundledPrepPhotos=m;if(!$('home').hidden)homeFeatureArt();if(!$('catalog').hidden)renderCatalog();if(isManaged()||cloudPaired)return;const marker='farukh-print:import:'+m.version;if(localStorage.getItem(marker))return;products=m.merge(products);if(save())localStorage.setItem(marker,'1');renderHome();if(!$('catalog').hidden)renderCatalog();}).catch(e=>status('Фото: '+e.message,true));
  import('/farukh-print/haccp-catalog.js?v=2').then(m=>{HACCP=m;if(!isManaged()&&!cloudPaired&&!localStorage.getItem('farukh-print:import:'+m.version)){products=m.merge(products);if(save())localStorage.setItem('farukh-print:import:'+m.version,'1');}renderHome();if(!$('catalog').hidden)renderCatalog();}).catch(e=>status('ХАССП: '+e.message,true));
  importReadyCatalog();
- // Add once for standalone owner installations; paired/staff clients receive
- // the same version directly from the protected FARUKH AI cloud catalogue.
  load();
- void import('/farukh-print/japanese-prep-catalog.js?v=1').then(catalog=>{
-  if(isManaged()||cloudPaired)return;
-  const marker='farukh-print:import:'+catalog.version;
-  if(localStorage.getItem(marker))return;
-  const before=products,updated=catalog.merge(products);
-  if(updated.some((p,i)=>p!==before[i])&&updated.length<=1000){
-   products=updated;
-   if(!save()){products=before;return}
-  }
-  localStorage.setItem(marker,'1');
-  renderHome();if(!$('catalog').hidden)renderCatalog();if(!$('manage').hidden)renderManage();
- }).catch(e=>status('Предложения сроков для полуфабрикатов: '+e.message,true));
  renderHome();$('printed-at').value=nowLocal();
  renderWorker();
  window.addEventListener('farukh-print-staff-changed',e=>updateWorkerSession(e.detail?.staff||null));

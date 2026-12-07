@@ -24,5 +24,5 @@ test('Owner confirmations are explicit and cancelled by default',async()=>{
   assert.doesNotMatch(code,/\bconfirm\(/);
  }
  assert.match(cloud,/btn\('↑ Опубликовать локальную базу',\(\)=>void publish\(false\)\)/);
- assert.match(cloud,/beforeRevision!==rev\|\|beforeLocal!==localStorage\.getItem\(KEY\)/);
+ assert.match(cloud,/beforeRevision!==rev\|\|beforeLocal!==stampLocal\(\)/);
 });

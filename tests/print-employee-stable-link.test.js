@@ -26,7 +26,8 @@ test('Employee URL blocks owner management before device pairing without permane
  const staff=await source('public/farukh-print/print-staff.js');
  const sync=await source('public/farukh-print/print-sync.js');
  assert.match(app,/const isManaged=\(\)=>window\.FARUKH_PRINT_EMPLOYEE_ENTRY===true/);
- assert.match(app,/if\(!window\.FARUKH_PRINT_EMPLOYEE_ENTRY\)\{mergeStarterPrep\(\);save\(\)\}/);
+ assert.doesNotMatch(app,/mergeStarterPrep/);
+ assert.match(app,/saved!==null&&!window\.FARUKH_PRINT_EMPLOYEE_ENTRY&&fillSpicyProposal\(\)/);
  assert.match(app,/if\(isManaged\(\)\)return/);
  assert.match(staff,/const employeeEntry=window\.FARUKH_PRINT_EMPLOYEE_ENTRY===true/);
  assert.match(staff,/form\.hidden=step!=='signin'\|\|!paired\|\|!enrolled/);

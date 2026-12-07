@@ -10,7 +10,7 @@ test('Glass workspace uses existing product, staff, cloud and backup actions',as
  assert.match(glass,/if\(target&&!target.disabled\)target.click\(\)/);
  assert.match(glass,/root.dispatch|root.addEventListener\('farukh-print-glass-cloud'/);
  assert.doesNotMatch(glass,/fetch\(|localStorage|document.cookie/);
- assert.match(cloud,/await loadDevices\(\);glassLink\('ready'\)/);
+ assert.match(cloud,/glassLink\('ready'\);\s*await loadDevices\(\)\.catch/);
  for(const page of [app,owner])assert.match(page,/print-control-glass\.css\?v=7" media="screen"/);
  assert.match(css,/\.pg-dock-wrap\{position:sticky;bottom:0/);
 });

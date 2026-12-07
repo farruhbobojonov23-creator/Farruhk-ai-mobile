@@ -31,7 +31,7 @@ const carryOwnerPhotos=(local,remoteProducts)=>{
 };
 const el=(tag,cl,text)=>{const e=document.createElement(tag);if(cl)e.className=cl;if(text!==undefined)e.textContent=text;return e};
 const btn=(label,handler,cls='pcloud-btn')=>{const b=el('button',cls,label);b.type='button';b.onclick=handler;return b};
-const read=()=>{try{const data=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(data)?data:[]}catch{throw Error('Локальная база повреждена. Восстанови резервную копию.')}}
+const read=(storage=localStorage)=>{try{const data=JSON.parse(storage.getItem(KEY)||'[]');return Array.isArray(data)?data:[]}catch{throw Error('Локальная база повреждена. Восстанови резервную копию.')}}
 // Store compact agreement only after owner-approved publication/download.
 // Without this, server-side validation normalizes optional fields and a page
 // reload incorrectly disables automatic publishing even for an agreed catalog.
@@ -44,7 +44,10 @@ async function api(path,options={}){
  if(!r.ok)throw Object.assign(Error(data.error||'Не удалось связаться с облаком.'),{status:r.status});
  return data;
 }
-export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false}){
+export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false,ownerCatalog=null,onCatalogState=()=>{}}){
+ const storage=ownerCatalog||localStorage;
+ const readLocal=()=>read(storage);
+ const stampLocal=()=>ownerCatalog?ownerCatalog.token():localStorage.getItem(KEY);
  const box=el('section','pcloud');
  const title=el('h2','','Состояние системы');
  const signalRow=el('div','pa-signalbar');
@@ -139,6 +142,7 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false})
  const askForLogin=()=>{
    glassLink('login');
    loginRequired=true;fetched=false;auto=false;loginForm.hidden=false;codeBox.hidden=true;
+   onCatalogState('error','Сессия закончилась. Войди в управление снова.');
    if(standaloneOwner){box.querySelector('a[href="/farukh-print/owner/"]').hidden=false;tell('Сессия закончилась. Войди в кабинет владельца снова.',true);updateState();return;}
    tell('Требуется вход владельца для выдачи кодов и управления базой. FARUKH AI может открываться без пароля, но здесь нужна отдельная авторизация.',true);
    updateState();
@@ -155,19 +159,22 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false})
    enabled=!!info.enabled;
    if(!enabled){
     tell(info.permanent?'Нужно настроить защищённый вход владельца FARUKH AI.':'Облачная синхронизация пока недоступна: требуется постоянное хранилище Яндекс Диска.',true);
-    glassLink('offline');updateState();return;
+    onCatalogState('error','Облачный каталог недоступен. Стартовые заготовки не подставлены.');glassLink('offline');updateState();return;
    }
    await refreshRemote();
-  }catch(e){glassLink('offline');tell('Не удалось проверить облако: '+e.message,true)}
+  }catch(e){onCatalogState('error','Не удалось открыть облачный каталог. '+e.message);glassLink('offline');tell('Не удалось проверить облако: '+e.message,true)}
  }
  async function refreshRemote(){
   if(!enabled||busy)return;
   lock(true);mark('Облако: проверяю…');glassLink('checking');
   try{
     const data=await api('/admin/catalog');
-    fetched=true;rev=data.revision;remoteProducts=data.products;loginRequired=false;loginForm.hidden=true;
+    rev=data.revision;remoteProducts=data.products;
+    if(ownerCatalog)ownerCatalog.refresh(data.products,data.revision);
+    fetched=true;loginRequired=false;loginForm.hidden=true;
+    onCatalogState('ready',ownerCatalog?.snapshot()?.dirty?'Показана твоя локальная копия с неопубликованными правками. Облако её не заменяло.':'');
     if(typeof window.dispatchEvent==='function')window.dispatchEvent(new CustomEvent('farukh-print-cloud-catalog',{detail:{products:remoteProducts}}));
-    const local=read();
+    const local=readLocal();
     const accepted=agreed();
     // Restore the owner's previously confirmed automatic mode ONLY when
     // neither the remote revision nor either database has drifted.
@@ -179,8 +186,10 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false})
     auto=!standaloneOwner&&(same||continued);
     if(same&&!standaloneOwner)remember(rev,local,remoteProducts);
     mark(same?'Каталоги совпадают · версия '+rev:auto?'Общий каталог · версия '+rev:'Есть неопубликованные отличия · версия '+rev,!same&&!auto);
-    tell('В облаке: '+remoteProducts.length+' · На устройстве: '+local.length);
-    await loadDevices();glassLink('ready');
+    const dirty=ownerCatalog?.snapshot()?.dirty;
+    tell(dirty?'Локальные правки сохранены. Они не заменены облачной версией.':'В облаке: '+remoteProducts.length+' · На устройстве: '+local.length);
+    glassLink('ready');
+    await loadDevices().catch(()=>{devices.replaceChildren(el('p','pcloud-empty','Не удалось загрузить список устройств.'));});
     // Resume changes saved offline or just before a page reload, but ONLY
     // when the owner-approved remote revision is still unchanged.
     if(auto&&!same){
@@ -188,23 +197,25 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false})
       setTimeout(()=>{queue=queue.then(()=>publish(true)).catch(e=>tell('Автосинхронизация: '+e.message,true))},0);
     }
     if(typeof window.dispatchEvent==='function')window.dispatchEvent(new Event('farukh-print-owner-authenticated'));
-  }catch(e){fetched=false;auto=false;glassLink('offline');mark('Облако: недоступно',true);if(e.status===401)askForLogin();else tell('Облачный каталог не загружен: '+e.message,true)}
+  }catch(e){fetched=false;auto=false;glassLink('offline');mark('Облако: недоступно',true);if(e.status===401)askForLogin();else{onCatalogState('error','Облачный каталог не загружен. '+e.message);tell('Облачный каталог не загружен: '+e.message,true)}}
   finally{lock(false);updateState()}
  }
  async function publish(autoMode=false){
-  if(!enabled||rev===null)return;
-  if(standaloneOwner&&!read().length&&remoteProducts.length){tell('Нельзя заменить рабочий каталог пустой базой. Сначала загрузи базу из облака.',true);return;}
+  if(!enabled||!fetched||rev===null)return;
+  if(ownerCatalog?.snapshot()?.revision!==undefined&&ownerCatalog.snapshot().revision!==rev){tell('Облако изменилось после твоих правок. Скачай копию правок и сверь её с новой базой перед публикацией.',true);return;}
+  if(standaloneOwner&&!readLocal().length&&remoteProducts.length){tell('Нельзя заменить рабочий каталог пустой базой. Сначала загрузи базу из облака.',true);return;}
   // Interactive manual publication is confirmed. Automatic publication only
   // happens after the owner has linked identical or explicitly chosen data.
-  const beforeRevision=rev,beforeLocal=localStorage.getItem(KEY);
+  const beforeRevision=rev,beforeLocal=stampLocal();
   if(!autoMode&&!await confirmGlass(root,'Опубликовать текущую локальную базу на все подключённые устройства? Перед публикацией проверь сроки хранения.'))return;
-  if(!autoMode&&(beforeRevision!==rev||beforeLocal!==localStorage.getItem(KEY))){tell('Каталог изменился. Проверь его и повтори публикацию.',true);return;}
-  const local=read(),submitted=carryOwnerPhotos(local,remoteProducts),originalRev=rev;
+  if(!autoMode&&(beforeRevision!==rev||beforeLocal!==stampLocal())){tell('Каталог изменился. Проверь его и повтори публикацию.',true);return;}
+  const local=readLocal(),submitted=carryOwnerPhotos(local,remoteProducts),originalRev=rev;
   lock(true);mark('Публикую изменения…',true);
   try{
     const out=await api('/admin/catalog',{method:'PUT',body:JSON.stringify({revision:originalRev,products:submitted})});
     rev=out.revision;remoteProducts=out.products;auto=!standaloneOwner;
-    if(JSON.stringify(local)!==JSON.stringify(submitted)){
+    if(ownerCatalog){if(stampLocal()===beforeLocal){ownerCatalog.accept(out.products,out.revision);onCatalogState('ready');renderLocal?.();}}
+    else if(JSON.stringify(local)!==JSON.stringify(submitted)){
       localStorage.setItem(KEY,JSON.stringify(submitted));
       renderLocal?.();
     }
@@ -218,12 +229,13 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false})
  }
  async function download(){
   if(!enabled||!fetched)return;
-  const beforeRevision=rev,beforeLocal=localStorage.getItem(KEY);
-  if(!await confirmGlass(root,'Заменить локальные этикетки ('+read().length+' шт.) облачной базой ('+remoteProducts.length+' шт.)? Сначала скачай резервную копию, если есть свои изменения.'))return;
-  if(beforeRevision!==rev||beforeLocal!==localStorage.getItem(KEY)){tell('Каталог изменился. Проверь его и повтори загрузку.',true);return;}
+  const beforeRevision=rev,beforeLocal=stampLocal();
+  if(!await confirmGlass(root,'Заменить локальные этикетки ('+readLocal().length+' шт.) облачной базой ('+remoteProducts.length+' шт.)? Сначала скачай резервную копию, если есть свои изменения.'))return;
+  if(beforeRevision!==rev||beforeLocal!==stampLocal()){tell('Каталог изменился. Проверь его и повтори загрузку.',true);return;}
   try{
-    localStorage.setItem(KEY,JSON.stringify(remoteProducts));
-    window.dispatchEvent(new StorageEvent('storage',{key:KEY,newValue:JSON.stringify(remoteProducts)}));
+    if(ownerCatalog){ownerCatalog.accept(remoteProducts,rev);onCatalogState('ready');}
+    else{localStorage.setItem(KEY,JSON.stringify(remoteProducts));
+    window.dispatchEvent(new StorageEvent('storage',{key:KEY,newValue:JSON.stringify(remoteProducts)}));}
     renderLocal?.();
     auto=!standaloneOwner;if(!standaloneOwner)remember(rev,remoteProducts,remoteProducts);
     mark('Каталог синхронизирован · версия '+rev);tell(standaloneOwner?'База загружена из облака. Изменения публикуются по кнопке.':'База загружена из облака. Теперь изменения через управляющий центр будут публиковаться автоматически.');
@@ -232,8 +244,8 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false})
  }
  async function pair(){
   if(busy||!enabled||loginRequired||!fetched)return;
-  if(!remoteProducts.length&&read().length){
-    tell('Сначала нажми «Опубликовать локальную базу», чтобы на устройства отправились твои '+read().length+' этикеток, а не пустой каталог.',true);
+  if(!remoteProducts.length&&readLocal().length){
+    tell('Сначала нажми «Опубликовать локальную базу», чтобы на устройства отправились твои '+readLocal().length+' этикеток, а не пустой каталог.',true);
     return;
   }
   lock(true);
@@ -305,10 +317,11 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false})
     id:edit.id,name:edit.name,kind:edit.kind,photo:edit.photo,revision:snapshot.revision
    })});
    const next=snapshot.products.map(p=>p.id===out.product.id?out.product:p);
+   if(ownerCatalog)ownerCatalog.rebasePhoto(snapshot.revision,out.revision);
    if(!fetched||rev===null||rev<=out.revision){
     rev=out.revision;remoteProducts=next;fetched=true;paintStats();
-    const same=JSON.stringify(read())===JSON.stringify(remoteProducts);
-    if(!standaloneOwner&&wasAgreed)remember(rev,read(),remoteProducts);
+    const same=JSON.stringify(readLocal())===JSON.stringify(remoteProducts);
+    if(!standaloneOwner&&wasAgreed)remember(rev,readLocal(),remoteProducts);
     auto=!standaloneOwner&&(same||wasAgreed);
     mark(same?'Каталог синхронизирован · версия '+rev:'Фото отправлено · версия '+rev,!same);
    }
