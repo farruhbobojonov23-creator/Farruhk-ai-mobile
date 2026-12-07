@@ -13,9 +13,10 @@ export function validQuantity(v){
  const n=number(v);return Number.isFinite(n)&&n>=.001&&n<=QTY_LIMIT?n:null;
 }
 function parseTerms(v){
- const fee=amountInCents(v?.fee), minimum=amountInCents(v?.minimum);
- return fee===null||minimum===null?null:{fee,minimum};
+ return {fee:amountInCents(v?.fee),minimum:amountInCents(v?.minimum)};
 }
+const deliveryFor=(v,subtotal)=>v.freeFrom!==null&&subtotal>=v.freeFrom?0:v.fee;
+const vendorTotal=v=>v.offers.reduce((s,x)=>s+(x?.cost||0),0);
 const roundedCost=(unitPrice,qty)=>{
  if(!Number.isFinite(unitPrice)||unitPrice<0||unitPrice>TERMS_LIMIT)return null;
  const cents=Math.round(unitPrice*qty*100);
@@ -30,7 +31,8 @@ function subsetCosts(v,size){
  return a;
 }
 function group(v,mask,products,subtotal){
- return {id:v.id,vendor:v.name,minimum:v.minimum,fee:v.fee,subtotal,total:subtotal+v.fee,
+ const fee=deliveryFor(v,subtotal);
+ return {id:v.id,vendor:v.name,minimum:v.minimum,fee,subtotal,total:subtotal+fee,
   items:products.flatMap((p,i)=>(Array.isArray(mask)?mask[i]:mask&(1<<i))?[{id:p.id,name:p.label,qty:p.quantity,unit:p.base,...v.offers[i]}]:[])};
 }
 function cheapestPlan(vendors,products,size){
@@ -42,8 +44,8 @@ function cheapestPlan(vendors,products,size){
   const subtotalByMask=subsetCosts(v,size);
   const maxSubtotal=subtotalByMask[v.mask];
   if(maxSubtotal<v.minimum)continue;
-  if(v.mask===full){
-   const total=maxSubtotal+v.fee;
+  if(v.mask===full&&deliveryFor(v,maxSubtotal)!==null){
+   const total=maxSubtotal+deliveryFor(v,maxSubtotal);
    if(!one||total<one.total)one=group(v,full,products,maxSubtotal);
   }
   const next=dp.slice(),nextUsed=used.slice(),t=new Uint16Array(size);
@@ -51,8 +53,8 @@ function cheapestPlan(vendors,products,size){
    if(!Number.isFinite(dp[mask]))continue;
    const available=v.mask&~mask;
    for(let s=available;s;s=(s-1)&available){
-    const subtotal=subtotalByMask[s];if(subtotal<v.minimum)continue;
-    const to=mask|s,cost=dp[mask]+subtotal+v.fee,visits=used[mask]+1;
+    const subtotal=subtotalByMask[s],delivery=deliveryFor(v,subtotal);if(subtotal<v.minimum||delivery===null)continue;
+    const to=mask|s,cost=dp[mask]+subtotal+delivery,visits=used[mask]+1;
     if(cost<next[to]||(cost===next[to]&&visits<nextUsed[to])){
      next[to]=cost;nextUsed[to]=visits;t[to]=s;
     }
@@ -77,7 +79,7 @@ function bigPlan(vendors,products){
  let one=null,best=null,nodes=0,truncated=false;
  for(let j=0;j<m;j++){
   const v=vendors[j];if(!v.offers.every(Boolean))continue;
-  const sum=v.offers.reduce((t,o)=>t+o.cost,0);if(sum<v.minimum)continue;
+  const sum=v.offers.reduce((t,o)=>t+o.cost,0);if(sum<v.minimum||deliveryFor(v,sum)===null)continue;
   const g=group(v,all,products,sum);
   if(!one||g.total<one.total){one=g;best={total:g.total,used:1,route:Array(n).fill(j)};}
  }
@@ -97,16 +99,23 @@ function bigPlan(vendors,products){
   if(++nodes>maxNodes){truncated=true;return;}
   const bound=total+suffix[k];
   if(best&&(bound>best.total||(bound===best.total&&used>=best.used)))return;
-  for(let j=0;j<m;j++)if(counts[j]&&sub[j]+left[k][j]<vendors[j].minimum)return;
-  if(k===n){best={total,used,route:route.slice()};return;}
+  for(let j=0;j<m;j++)if(counts[j]&&(sub[j]+left[k][j]<vendors[j].minimum||deliveryFor(vendors[j],sub[j]+left[k][j])===null))return;
+  if(k===n){
+   let delivered=total;
+   for(let j=0;j<m;j++)if(counts[j]){const fee=deliveryFor(vendors[j],sub[j]);if(fee===null)return;delivered+=fee;}
+   if(!best||delivered<best.total||(delivered===best.total&&used<best.used))best={total:delivered,used,route:route.slice()};
+   return;
+  }
   const {i,choices}=ordered[k];
-  // Prefer the lowest incremental price (including opening a new delivery).
-  const sorted=choices.slice().sort((a,b)=>vendors[a].offers[i].cost+(counts[a]?0:vendors[a].fee)-vendors[b].offers[i].cost-(counts[b]?0:vendors[b].fee));
+  // Heuristic sorting only; branch lower bounds deliberately ignore freight
+  // because a growing order can cross the free-delivery threshold.
+  const extra=j=>vendors[j].offers[i].cost+(counts[j]?0:(deliveryFor(vendors[j],sub[j]+vendors[j].offers[i].cost)||0));
+  const sorted=choices.slice().sort((a,b)=>extra(a)-extra(b));
   for(const j of sorted){
    const v=vendors[j],cost=v.offers[i].cost,extra=counts[j]?0:1;
-   if(sub[j]+cost+left[k+1][j]<v.minimum)continue;
+   if(sub[j]+cost+left[k+1][j]<v.minimum||deliveryFor(v,sub[j]+cost+left[k+1][j])===null)continue;
    counts[j]++;sub[j]+=cost;route[i]=j;
-   visit(k+1,total+cost+(extra?v.fee:0),used+extra);sub[j]-=cost;counts[j]--;
+   visit(k+1,total+cost,used+extra);sub[j]-=cost;counts[j]--;
    if(truncated)break;
   }
  }
@@ -121,7 +130,8 @@ function bigPlan(vendors,products){
  groups.sort((a,b)=>b.subtotal-a.subtotal||a.vendor.localeCompare(b.vendor,'ru'));
  return {one,truncated,plan:{groups,total:best.total,subtotal:groups.reduce((t,v)=>t+v.subtotal,0),delivery:groups.reduce((t,v)=>t+v.fee,0),exact:!truncated}};
 }
-export function estimateBasket(lines,terms){
+export function estimateBasket(lines,terms,{freeFrom=null}={}){
+ const threshold=freeFrom===null?null:amountInCents(freeFrom);
  if(!Array.isArray(lines)||!lines.length)return {status:'empty'};
  if(lines.length>BASKET_LIMIT)return {status:'limit'};
  const products=lines.map(x=>({...x,quantity:validQuantity(x.qty)}));
@@ -139,23 +149,32 @@ export function estimateBasket(lines,terms){
    if(cost===null)continue;
    const id=vendorKey(q.vendor);
    let v=map.get(id);
-   if(!v){v={id,name:q.vendor,mask:0,offers:Array(products.length).fill(null),...parseTerms(terms?.get(id))};map.set(id,v);}
+   if(!v){v={id,name:q.vendor,mask:0,offers:Array(products.length).fill(null),freeFrom:threshold,...parseTerms(terms?.get(id))};map.set(id,v);}
    if(!v.offers[i]||v.offers[i].cost>cost)v.offers[i]={cost,price:q.price,date:q.date,docs:q.docs||[],ordered,packages,step};
    if(products.length<=DP_LIMIT)v.mask|=1<<i;best=Math.min(best,cost);
   }
   if(!Number.isFinite(best))missing.push(p.label);else goodsOnly+=best;
  }
  const all=[...map.values()].sort((a,b)=>a.name.localeCompare(b.name,'ru'));
- const known=all.filter(v=>Number.isInteger(v.fee)&&Number.isInteger(v.minimum)),unknown=all.filter(v=>!Number.isInteger(v.fee)||!Number.isInteger(v.minimum)).map(x=>x.name);
- const summary={goodsOnly:missing.length?null:goodsOnly,unknown,canCompare:known.length,byVendor:all.map(v=>({id:v.id,name:v.name}))};
+ const known=all.filter(v=>v.minimum!==null&&(v.fee!==null||v.freeFrom!==null));
+ const unknown=all.filter(v=>v.minimum===null||(v.fee===null&&v.freeFrom===null)).map(x=>x.name);
+ const unknownFee=known.filter(v=>v.fee===null&&v.freeFrom!==null&&v.minimum<v.freeFrom&&
+  v.offers.some(r=>r&&r.cost<v.freeFrom)).map(v=>v.name);
+ const summary={goodsOnly:missing.length?null:goodsOnly,unknown,unknownFee,canCompare:known.length,byVendor:all.map(v=>({id:v.id,name:v.name}))};
  if(missing.length)return {...summary,status:'missing',missing};
  if(known.length>40)return {...summary,status:'limit'};
  const missingTerms=products.filter((_,i)=>!known.some(v=>v.offers[i])).map(x=>x.label);
  if(missingTerms.length)return {...summary,status:'conditions',missingTerms};
- const result=products.length<=DP_LIMIT?cheapestPlan(known,products,1<<products.length):bigPlan(known,products);
+ const solve=vs=>products.length<=DP_LIMIT?cheapestPlan(vs,products,1<<products.length):bigPlan(vs,products);
+ const result=solve(known);
  if(!result.plan){
   if(result.truncated)return {...summary,status:'search'};
-  const minima=known.map(v=>({vendor:v.name,short:v.minimum-v.offers.reduce((n,o)=>n+(o?.cost||0),0)})).filter(v=>v.short>0);
+  if(unknownFee.length){
+   // This pass is diagnostic only: we never show prices or orders assuming free freight.
+   const hypothetical=solve(known.map(v=>v.fee===null?{...v,fee:0}:v));
+   if(hypothetical.plan||hypothetical.truncated)return {...summary,status:'delivery',below:unknownFee};
+  }
+  const minima=known.map(v=>({vendor:v.name,short:v.minimum-vendorTotal(v)})).filter(v=>v.short>0);
   return {...summary,status:'blocked',minima};
  }
  return {...summary,...result,status:'ok'};

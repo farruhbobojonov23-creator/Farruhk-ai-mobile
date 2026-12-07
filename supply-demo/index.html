@@ -2,7 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#151124">
 <title>FARRUH SUPPLY AI · Журнал поставок</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob:; style-src 'self'; connect-src 'self' https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; base-uri 'none'; object-src 'none'; form-action 'none'">
-<link rel="stylesheet" href="./journal.css?v=9">
+<link rel="stylesheet" href="./journal.css?v=10">
 </head><body>
 <header class="top"><div class="brand"><span class="mark" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M6 18 18 6M9 6h9v9" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><strong>FARRUH <span>SUPPLY AI</span></strong></div><span class="local">На этом устройстве</span></header>
 <main>
@@ -21,6 +21,12 @@
 <section id="buy" class="screen smart-screen" hidden>
 <div class="hero pulse-hero"><p class="eyebrow">FARRUH SUPPLY · ЗАКУПКА</p><h1>Умная закупка</h1><p>Что у кого брать с учётом доставки и минималок</p></div>
 <div id="smartBuy">
+ <div class="basket-panel schedule-panel" id="supplierCalendar">
+  <div class="schedule-head"><h2>График отправки</h2><span>Доставка 0 ₽ от 5 000 ₽</span></div>
+  <div id="supplierDays" class="schedule-days"></div>
+  <label>Какой день посчитать<select id="basketOrderDay"><option value="all">Все дни</option></select></label>
+  <p class="sub" id="basketDayNote">Это дни отправки заказов, не даты доставки.</p>
+ </div>
  <div class="basket-panel">
   <div class="basket-panel-head"><h2>Список закупки</h2><span id="basketCount" class="basket-count">0 / 40</span></div>
   <label class="basket-search">Найти товар<input id="basketSearch" type="search" placeholder="Название из накладной"></label>
@@ -29,7 +35,7 @@
  </div>
  <div id="basketResult" aria-live="polite"></div>
  <details id="basketTerms" class="basket-panel basket-terms"><summary>Доставка и минималки</summary>
-  <p class="sub">Укажите условия поставщиков. Если доставки или минималки нет, введите 0. Пустое поле не считается нулём.</p>
+  <p class="sub">Доставка бесплатна от 5 000 ₽ товаров у одного поставщика. Ниже порога введите стоимость доставки. Минималка заказа задаётся отдельно: если её нет, введите 0.</p>
   <div id="basketTermRows"></div></details>
 </div>
 <details class="basket-panel basket-quick"><summary>Сравнить один товар без доставки</summary>
@@ -66,5 +72,5 @@
  <div id="orderDraftList"></div><p id="orderDraftStatus" class="order-copy-status" role="status"></p>
 </dialog>
 <dialog id="photoZoom" aria-label="Фото накладной"><button type="button" id="closeZoom">Закрыть фото</button><img id="zoomedPhoto" alt="Фото накладной крупно"></dialog>
-<script type="module" src="./journal.mjs?v=11"></script>
+<script type="module" src="./journal.mjs?v=12"></script>
 </body></html>

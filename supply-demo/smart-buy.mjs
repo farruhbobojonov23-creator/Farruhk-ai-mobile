@@ -1,7 +1,8 @@
 import {clean,key,fmt,money,dateLabel,itemKey,latestByVendor} from './journal-core.mjs?v=6';
-import {BASKET_LIMIT,estimateBasket,conditionKey,validQuantity,amountInCents} from './basket-optimizer.mjs?v=1';
+import {BASKET_LIMIT,estimateBasket,conditionKey,validQuantity,amountInCents} from './basket-optimizer.mjs?v=2';
 
-import {mountOrderDrafts} from './order-drafts.mjs?v=1';
+import {mountOrderDrafts} from './order-drafts.mjs?v=2';
+import {FREE_FROM_RUB,orderDays,allowedOrderDay,orderDayLabel,orderDayOf,matchesOrderDay} from './supplier-schedule.mjs?v=1';
 
 const STORE='farruh-supply-smart-buy-v1';
 const el=(tag,text='',cls='')=>{const x=document.createElement(tag);x.textContent=text;x.className=cls;return x;};
@@ -22,16 +23,18 @@ function readDraft(){
   if(Array.isArray(x)&&typeof x[0]==='string'&&x[0].startsWith('v:')&&x[0].length<300)
    terms.set(x[0],{fee:validField(x[1]?.fee),minimum:validField(x[1]?.minimum)});
  }
- return {basket,terms};
+ return {basket,terms,day:allowedOrderDay(v.day)?v.day:'all'};
 }
 export function mountSmartBuy(){
  if(!byId('smartBuy'))return {update(){}};
  const drafts=mountOrderDrafts();
- let {basket,terms}=readDraft(),catalog=new Map(),vendors=new Map(),resolveId=x=>x,timer;
+ let {basket,terms,day}=readDraft(),catalog=new Map(),vendors=new Map(),resolveId=x=>x,timer;
  const add=byId('basketAdd'),search=byId('basketSearch'),pick=byId('basketItem'),lineHost=byId('basketLines'),msg=byId('basketMessage');
- const termsBox=byId('basketTerms'),out=byId('basketResult');
+ const termsBox=byId('basketTerms'),out=byId('basketResult'),daySelect=byId('basketOrderDay');
+ const activeQuotes=quotes=>quotes.filter(q=>matchesOrderDay(q.vendor,day));
+ const estimate=()=>estimateBasket(makeList(),terms,{freeFrom:FREE_FROM_RUB});
  function persist(){
-  try{localStorage.setItem(STORE,JSON.stringify({basket,terms:[...terms]}));}
+  try{localStorage.setItem(STORE,JSON.stringify({basket,terms:[...terms],day}));}
   catch{msg.textContent='Список работает, но не сохранится после закрытия приложения.';}
  }
  function makeList(){
@@ -41,9 +44,29 @@ export function mountSmartBuy(){
    if(group.has(id)){
     const old=group.get(id),a=validQuantity(old.qty),b=validQuantity(r.qty);
     old.qty=a!==null&&b!==null?String(a+b):'';
-   }else group.set(id,{...p,id,label:p?.label||r.label||'Товар больше не виден в журнале',base:p?.base||r.base,qty:r.qty,quotes:p?.quotes||[]});
+   }else group.set(id,{...p,id,label:p?.label||r.label||'Товар больше не виден в журнале',base:p?.base||r.base,qty:r.qty,quotes:activeQuotes(p?.quotes||[])});
   }
   return [...group.values()];
+ }
+ function loadCalendar(){
+  const rows=byId('supplierDays');if(!rows||!daySelect)return;
+  for(const d of orderDays){
+   const row=el('div','','schedule-line');
+   row.append(el('strong',d.short),el('span',d.suppliers.join(', ')));rows.append(row);
+   option(daySelect,d.id,d.title);
+  }
+  daySelect.value=day;
+  daySelect.onchange=()=>setDay(daySelect.value);
+ }
+ function setDay(next){
+  day=allowedOrderDay(next)?next:'all';
+  if(daySelect)daySelect.value=day;
+  persist();paintAll();
+ }
+ function paintCalendar(){
+  const note=byId('basketDayNote');if(!note)return;
+  note.textContent=day==='all'?'Это дни отправки заказов, не даты доставки.':
+   'В расчёте только поставщики на выбранный день: '+orderDayLabel(day)+'. Товары из списка не удаляются.';
  }
  function picker(){
   const old=pick.value,q=key(search.value),used=new Set(basket.map(r=>resolveId(r.id)));
@@ -67,7 +90,8 @@ export function mountSmartBuy(){
   for(const [i,r] of basket.entries()){
    const p=catalog.get(resolveId(r.id));
    const card=el('article','','basket-line'),what=el('div','','basket-line-name');
-   what.append(el('strong',p?.label||r.label),el('small',p?.quotes.length?supplierCount(p.quotes.length):'Нет цены для этой позиции'));
+   const offers=activeQuotes(p?.quotes||[]);
+   what.append(el('strong',p?.label||r.label),el('small',offers.length?supplierCount(offers.length):day==='all'?'Нет цены для этой позиции':'Нет цены на выбранный день'));
    const [l,x]=field('Нужно, '+(p?.base||r.base||'ед.'),{value:r.qty});
    x.setAttribute('aria-label','Количество: '+(p?.label||r.label));
    x.oninput=()=>{r.qty=validField(x.value);persist();queue();};
@@ -78,17 +102,21 @@ export function mountSmartBuy(){
  }
  function paintTerms(){
   const host=byId('basketTermRows'),wanted=new Set(makeList().flatMap(r=>r.quotes.map(q=>conditionKey(q.vendor))));
-  const list=[...vendors.entries()].filter(([id])=>!basket.length||wanted.has(id)).sort((a,b)=>a[1].localeCompare(b[1],'ru'));
+  const list=[...vendors.entries()].filter(([id,name])=>matchesOrderDay(name,day)&&(!basket.length||wanted.has(id))).sort((a,b)=>a[1].localeCompare(b[1],'ru'));
   host.replaceChildren();
   if(!list.length)host.append(el('p','Условия появятся, когда в журнале есть цены поставщика.','sub'));
   for(const [id,name] of list){
    const t=terms.get(id)||{fee:'',minimum:''};
    const row=el('div','','basket-term'),h=el('strong',name);
-   const [fl,f]=field('Доставка, ₽',{value:t.fee,placeholder:'Не задана'});
+   const [fl,f]=field('Доставка до 5 000 ₽',{value:t.fee,placeholder:'Не указана'});
    const [ml,m]=field('Минимум товаров, ₽',{value:t.minimum,placeholder:'Не задан'});
    f.setAttribute('aria-label','Доставка: '+name);m.setAttribute('aria-label','Минимум: '+name);
    const badge=el('p','','basket-term-status');
-   const status=()=>badge.textContent=amountInCents(t.fee)!==null&&amountInCents(t.minimum)!==null?'Условия заданы':'Не учитывается в итоговом расчёте';
+   const status=()=>{
+    const weekday=orderDayLabel(orderDayOf(name)),minimum=amountInCents(t.minimum),fee=amountInCents(t.fee);
+    const qualifier=minimum===null?'укажите минималку или 0':fee===null&&minimum<FREE_FROM_RUB*100?'ниже 5 000 ₽ доставка не указана':'условия заданы';
+    badge.textContent=(weekday?'Отправка: '+weekday+' · ':'')+qualifier;
+   };
    const change=()=>{t.fee=validField(f.value);t.minimum=validField(m.value);terms.set(id,t);persist();status();queue();};
    f.oninput=m.oninput=change;status();row.append(h,fl,ml,badge);host.append(row);
   }
@@ -100,7 +128,8 @@ export function mountSmartBuy(){
  const openTerms=()=>{termsBox.open=true;termsBox.scrollIntoView({block:'start',behavior:'smooth'});};
  function groupCard(group){
   const card=el('article','','basket-group'),top=el('div','','basket-group-head'),h=el('div');
-  h.append(el('strong',group.vendor),el('small','Минимум '+rub(group.minimum)+' · доставка '+rub(group.fee)));
+  const weekday=orderDayLabel(orderDayOf(group.vendor));
+  h.append(el('strong',group.vendor),el('small',(weekday?'Отправка: '+weekday+' · ':'')+'минимум '+rub(group.minimum)+' · доставка '+rub(group.fee)));
   top.append(h,el('strong',rub(group.total),'basket-money'));card.append(top);
   const body=el('ul','','basket-group-list');
   for(const p of group.items){
@@ -115,16 +144,24 @@ export function mountSmartBuy(){
   card.append(body);return card;
  }
  function paintResult(){
-  const r=estimateBasket(makeList(),terms);drafts.update(r.status==='ok'?r.plan:null);out.replaceChildren();
+  const r=estimate();drafts.update(r.status==='ok'?r.plan:null);out.replaceChildren();
   if(r.status==='empty'){out.append(notice('Результат закупки','Добавьте продукты и укажите количество.'));return;}
   if(r.status==='invalid'){out.append(notice('Проверьте количество','Укажите количество от 0,001 до 100 000. Для шт., уп., листов и пар используйте целые числа: '+r.invalid.join(', ')+'.'));return;}
   if(r.status==='limit'){out.append(notice('Список слишком большой','Для точного расчёта оставьте не больше '+BASKET_LIMIT+' позиций.'));return;}
   if(r.status==='search'){out.append(notice('Нужен более короткий список','Не удалось найти полный вариант за один расчёт. Сократите список, чтобы проверить все варианты.'));return;}
-  if(r.status==='missing'){out.append(notice('Пока нет всех цен','Не удалось найти цену в нужной единице: '+r.missing.join(', ')+'.'));return;}
+  if(r.status==='missing'){
+   const panel=notice(day==='all'?'Пока нет всех цен':'Часть товаров не попала в этот день',
+    (day==='all'?'Не удалось найти цену в нужной единице: ':'Нет подходящего поставщика на выбранный день: ')+r.missing.join(', ')+'.');
+   if(day!=='all')panel.append(button('Показать все дни',()=>setDay('all')));out.append(panel);return;
+  }
   const rough=r.goodsOnly!==null?' По одним ценам товаров выходит от '+rub(r.goodsOnly)+', без доставки и минималок.':'';
   if(r.status==='conditions'){
    const panel=notice('Нужны условия поставщиков','Для полного расчёта не хватает условий на: '+r.missingTerms.join(', ')+'.'+rough);
    panel.append(button('Указать доставку и минимум',openTerms));out.append(panel);return;
+  }
+  if(r.status==='delivery'){
+   const panel=notice('Нужна стоимость доставки ниже 5 000 ₽','Не указана доставка для: '+r.below.join(', ')+'.'+rough);
+   panel.append(button('Указать доставку',openTerms));out.append(panel);return;
   }
   if(r.status==='blocked'){
    const why=r.minima.length?r.minima.map(x=>x.vendor+': до минималки не хватает '+rub(x.short)).join('; ')+'.':'Для этого списка ни одно распределение не проходит все минималки.';
@@ -141,18 +178,19 @@ export function mountSmartBuy(){
     (r.plan.exact?'Делить заказ не выгоднее: у «':'Среди проверенных вариантов делить заказ не выгоднее: у «')+r.one.vendor+'» дешевле или столько же.','basket-result-delta'));
   }else top.append(el('p','Нет одного поставщика, который покрывает весь список и проходит по минималке.','basket-result-delta'));
   if(drafts.available)top.append(button('Подготовить заказы',()=>{
-   const fresh=estimateBasket(makeList(),terms);
+   const fresh=estimate();
    if(fresh.status!=='ok'){paintResult();return;}
    drafts.open(fresh.plan);
   },'primary order-cta'));
   top.append(button('Изменить условия доставки',openTerms,'basket-edit-terms'));
   out.append(top);
-  if(r.unknown.length)out.append(notice('Не все поставщики учтены','Нет условий: '+r.unknown.join(', ')+'.'));
+  if(r.unknown.length)out.append(notice('Не для всех заданы минималки','Укажите условия: '+r.unknown.join(', ')+'.'));
+  if(r.unknownFee.length)out.append(notice('У части поставщиков доставка ниже порога неизвестна','В расчёте не использованы заказы до 5 000 ₽ у: '+r.unknownFee.join(', ')+'.'));
   for(const v of r.plan.groups)out.append(groupCard(v));
   out.append(el('p','Цены взяты из последних сохранённых накладных. Если известна фасовка, количество округляется до целых упаковок. Перед заказом уточните цену, наличие и условия.','sub basket-caveat'));
  }
  function queue(){clearTimeout(timer);timer=setTimeout(paintResult,110);}
- function paintAll(){picker();paintLines();paintTerms();paintResult();}
+ function paintAll(){paintCalendar();picker();paintLines();paintTerms();paintResult();}
  pick.onchange=()=>{add.disabled=!pick.value||basket.length>=BASKET_LIMIT;};search.oninput=picker;
  add.onclick=()=>{
   const p=catalog.get(pick.value);if(!p||basket.length>=BASKET_LIMIT)return;
@@ -160,6 +198,7 @@ export function mountSmartBuy(){
   basket.push({id:p.id,label:p.label,base:p.base,qty:'1'});search.value='';msg.textContent='';
   persist();paintAll();
  };
+ loadCalendar();
  return {update(g,rows){
   resolveId=g.root;const all=new Map();vendors=new Map();
   for(const r of rows){

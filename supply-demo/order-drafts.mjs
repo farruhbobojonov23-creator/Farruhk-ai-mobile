@@ -1,5 +1,7 @@
 import {clean,fmt} from './journal-core.mjs?v=6';
 
+import {orderDayOf,orderDayLabel} from './supplier-schedule.mjs?v=1';
+
 const STORE='farruh-supply-order-drafts-v1';
 const MAX=14000;
 const el=(tag,text='',cls='')=>{const node=document.createElement(tag);node.textContent=text;node.className=cls;return node;};
@@ -80,7 +82,8 @@ export function mountOrderDrafts(){
   host.replaceChildren();status.textContent='';stale.hidden=true;
   for(const {g,template} of rows){
    const box=el('fieldset','','order-panel'),heading=el('legend',g.vendor),actions=el('div','','order-actions');
-   const info=el('p',g.items.length+' поз. · редактируемый текст','sub');
+   const weekday=orderDayLabel(orderDayOf(g.vendor));
+   const info=el('p',(weekday?'Отправка: '+weekday+' · ':'')+g.items.length+' поз. · редактируемый текст','sub');
    const area=el('textarea','','order-message');area.rows=Math.min(14,Math.max(7,g.items.length+5));area.maxLength=MAX;
    area.setAttribute('aria-label','Сообщение для '+g.vendor);area.value=cached.text.get(g.id)??template;
    const copy=button('Скопировать',async()=>{

@@ -159,3 +159,12 @@ dialog{box-sizing:border-box;width:min(790px,96vw);max-height:94dvh;overflow:aut
 .order-stale,.order-copy-status{margin:6px 0 8px;color:#b1ebce;font-size:12px}
 .order-stale{color:#ffd29d}
 .order-copy-status:not(:empty){position:sticky;bottom:0;padding:6px;background:#20172e;border-radius:8px;border:1px solid #4e3a65}
+
+.schedule-head{display:flex;justify-content:space-between;align-items:start;gap:8px}
+.schedule-head h2{font-size:15px;margin:0;line-height:1.18}
+.schedule-head>span{font-size:10px;color:#a4f1ce;white-space:nowrap;padding:4px 6px;border-radius:9px;background:#173037}
+.schedule-days{display:grid;gap:3px;margin:8px 0}
+.schedule-line{display:grid;grid-template-columns:25px minmax(0,1fr);gap:6px;color:#dfd2f0;font-size:12px}
+.schedule-line strong{color:#dcbfff}
+.schedule-panel>label{color:#d9c7ec;font-size:11px}
+.schedule-panel .sub{margin-top:5px;color:#bdaed4;font-size:11px}
