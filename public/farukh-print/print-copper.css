@@ -305,3 +305,14 @@ body.fp-copper.worker-managed.worker-logged-in #home .home-welcome h1{font-size:
 .fp-copper #catalog .catalog-reset[hidden]{display:none}
 .fp-copper #catalog .catalog-reset:hover{background:#53362e}
 .fp-copper #catalog .catalog-reset:focus-visible{outline:2px solid var(--cn-copper);outline-offset:2px}
+
+/* Storage guidance belongs to the selected label, not every tile. */
+.fp-copper #catalog .fp-preview-storage{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;padding:7px 8px;background:#302125;border:1px solid var(--cn-line);border-radius:9px;color:var(--cn-ink)}
+.fp-copper #catalog .fp-preview-storage[hidden]{display:none}
+.fp-copper #catalog .fp-preview-storage>div{min-width:0}
+.fp-copper #catalog .fp-preview-storage span,.fp-copper #catalog .fp-preview-storage strong{display:block;line-height:1.2}
+.fp-copper #catalog .fp-preview-storage span{font-size:10px;color:var(--cn-muted);margin-bottom:3px}
+.fp-copper #catalog .fp-preview-storage strong{font-size:12px;overflow-wrap:anywhere}
+.fp-copper #catalog .fp-preview-storage[data-review="true"] strong{color:#ffd497}
+.fp-copper #catalog #preview-advice{min-height:44px;padding:6px 9px;flex:none;color:var(--cn-copper);background:#452d29;border:1px solid #91624e;border-radius:8px;font-size:12px;font-weight:800}
+.fp-copper #catalog #preview-advice:focus-visible{outline:2px solid var(--cn-copper);outline-offset:2px}

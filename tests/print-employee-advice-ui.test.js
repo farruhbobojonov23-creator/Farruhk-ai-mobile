@@ -6,22 +6,19 @@ import {storageAdviceFor} from '../public/farukh-print/storage-advice.js';
 import {products as ready} from '../public/farukh-print/ready-catalog.js';
 import {templates} from '../public/farukh-print/haccp-catalog.js';
 
-test('Variant B has a visible independent advice button on every gallery tile',async()=>{
+test('Kitchen advice lives next to the selected product’s storage line, not on catalog tiles',async()=>{
  const main=await fs.readFile(new URL('../public/farukh-print/print.js',import.meta.url),'utf8');
  const html=await fs.readFile(new URL('../public/farukh-print/index.html',import.meta.url),'utf8');
- const css=await fs.readFile(new URL('../public/farukh-print/print.css',import.meta.url),'utf8');
  const begin=main.indexOf('function renderCatalog(){');
  const end=main.indexOf('function openManage(',begin);
  const render=main.slice(begin,end);
- assert.match(render,/const tipsButton=node\('button','product-tips','▣ Советы'\)/);
- assert.match(render,/tipsButton\.onclick=\(\)=>openProductAdvice\(p\)/);
- assert.ok(render.indexOf('bottom.append')<render.indexOf('tipsButton.onclick'));
- assert.match(render,/item\.append\(tipsButton,qrButton,meta\)/);
- assert.match(css,/\.product-tile \.product-tips/);
- assert.match(html,/(?:\.\/|legacy\/)print\.js\?v=\d+/);
- assert.match(html,/\.\/print\.css\?v=\d+/);
+ assert.doesNotMatch(render,/product-tips|tipsButton/);
+ assert.match(render,/item\.append\(meta,qrButton\)/);
+ assert.match(html,/id="preview-storage-value"[\s\S]*id="preview-advice"[^>]+aria-haspopup="dialog"/);
+ assert.match(main,/\$\('preview-advice'\)\.onclick=\(\)=>\{const p=current\(\);if\(p\)openProductAdvice\(p\)/);
+ assert.match(main,/storage\.hidden=!p/);
+ assert.match(main,/active\?\.id!==p\.id/);
 });
-
 test('Every product category has readable neighbors and safety notes',async()=>{
  const base=JSON.parse(await fs.readFile(new URL('../print-recovery-catalog.json',import.meta.url),'utf8'));
  const items=[...base,...ready,...templates];
@@ -54,7 +51,7 @@ test('Kitchen advice UI separates reading from authorizing a print',async()=>{
  assert.match(ui,/print-advice-neighbor-grid/);
  assert.match(ui,/\!product\.needsReview&&Number\(product\.hours\)>0&&!!product\.storage/);
  assert.match(ui,/printBtn\.disabled=!available/);
- assert.match(app,/renderCatalog\(\);openWorkerPreview\(\)/);
+ assert.doesNotMatch(app.slice(app.indexOf('function openProductAdvice'),app.indexOf('// 203 dpi printer')),/onPrint:/);
  assert.doesNotMatch(ui,/\b(?:print|save|deleteDB|authorize)\s*\(/);
  assert.match(ui,/срок и температура определяются маркировкой/i);
 });
