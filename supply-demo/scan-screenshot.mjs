@@ -50,6 +50,10 @@ function nearbyPrintedSum(value,raw){
  if(!/^\d{2,9}(?:\.\d{0,2})?$/.test(t))return false;
  if(full.startsWith(t)&&(t.length>=full.length-2))return true;
  const seen=t.replace('.','');
+ // The warehouse UI omits trailing fractional zeroes. Compare the digits of
+ // that printed representation too, but only if OCR saw every digit.
+ const printed=full.replace(/0+$/u,'').replace(/\.$/u,'');
+ if(!t.includes('.')&&printed.includes('.')&&seen===printed.replace('.',''))return true;
  return seen.length===digits.length&&[...seen].filter((x,i)=>x!==digits[i]).length<=1;
 }
 function rawLines(data){
@@ -331,17 +335,24 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
    const amountBase=preciseValues(reads[2],hints[2]);
    const sums=(extra?[...new Set([...amountBase,...directAmounts,...reads[2].flatMap(x=>raws(x,'sum'))])]:amountBase).filter(v=>v<=cap&&cents(v)/100===v);
    const support=(col,v)=>reads[col].filter(x=>plainNum(x)===v).length;
+   const digitSupport=v=>{
+    // A complete amount with a lost decimal mark is still pixel evidence.
+    // Rank it below an exact literal read; row arithmetic and footer still apply.
+    if(Number.isInteger(v))return 0;
+    const digits=v.toFixed(2).replace(/0+$/u,'').replace('.','');
+    return Math.min(4,reads[2].filter(x=>clean(x).replace(/\s/gu,'')===digits).length);
+   };
    const seen=new Map();
    for(const q of qtys)for(const price of prices)for(const amount of sums){
     if(q>100000||price>10000000||amount>50000000||Math.abs(cents(q*price)-cents(amount))>Math.max(1,Math.ceil(q*.5)+1))continue;
-    const candidate={q,s:amount,price,score:4*support(0,q)+3*support(1,price)+3*support(2,amount)+
+    const candidate={q,s:amount,price,score:4*support(0,q)+3*support(1,price)+3*support(2,amount)+4*digitSupport(amount)+
      (cents(q*price)===cents(amount)&&support(0,q)>0?14:0)};
     seen.set(q+'|'+price+'|'+amount,candidate);
    }
    // Recover a clipped trailing cent only if both quantity and price were read
    // directly and agree with the independent document total.
    if(footerVisible)for(const q of qtys)for(const price of prices){
-    if(!support(1,price))continue;
+    if(!support(1,price)||!support(0,q)&&!hints[0])continue;
     const predicted=cents(q*price)/100,key=q+'|'+price+'|'+predicted;
     if(predicted>0&&predicted<=cap&&!seen.has(key)&&reads[2].some(t=>nearbyPrintedSum(predicted,t)))
      seen.set(key,{q,s:predicted,price,calculated:true,score:4*support(0,q)+3*support(1,price)+13});

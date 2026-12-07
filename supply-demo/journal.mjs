@@ -1,4 +1,4 @@
-import {looksWarehouseShot,scanWarehouseShot} from './scan-screenshot.mjs?v=7';
+import {looksWarehouseShot,scanWarehouseShot} from './scan-screenshot.mjs?v=8';
 import {clean,key,number,units,money,fmt,localDate,dateLabel,invoiceKey,emptyRow,rowData,validate,parseScan,purchases,windowFrom} from './journal-core.mjs?v=6';
 import {parseInvoiceOcr, previewCandidate, wipeGrid, deskew, isEastWest} from './scan-table.mjs?v=6';
 import {packUnits,packaged,inferPack} from './pack-units.mjs?v=3';
@@ -664,7 +664,7 @@ function renderScan(got){
 $('readPhoto').onclick=async()=>{
  if(!photos.length||scanning)return;
  clearTimeout(autoScanTimer);queuedScan=false;pageProof=null;warehouseEditor=false;warehouseProof=null;warehouseManual=false;$('warehouseTotalCheck').hidden=true;$('confirmWarehouseTotal').checked=false;$('expected').readOnly=false;$('manualFromScan').hidden=true;
- const gen=generation,originals=photos.slice();let worker,rawWorker,lastJob,timer,progressTimer,partialAlidi,expired=false,stage='setup';scanning=true;$('readPhoto').disabled=true;reviewGuide();
+ const gen=generation,originals=photos.slice();let worker,rawWorker,lastJob,timer,progressTimer,partialAlidi,warehouseFallback,expired=false,stage='setup';scanning=true;$('readPhoto').disabled=true;reviewGuide();
  const current=()=>gen===generation&&$('editor').open&&!expired&&!cancelled;
  let cancelled=false,completed=false,reconfigured=false;
  const aborted=new Promise((_,reject)=>{abortActiveScan=()=>{cancelled=true;reject(new Error('cancelled'));};});
@@ -699,8 +699,9 @@ $('readPhoto').onclick=async()=>{
    $('scanStatus').textContent='Читаю колонки со скрина…';
    const progress=message=>{if(current())$('scanStatus').textContent=message;};
    let shot=await scanWarehouseShot(worker,source,{head:text,current,update:progress});
+   if(shot?.incomplete&&shot.rows.length)warehouseFallback=shot;
    const defects=r=>r.rows.filter(row=>row.scanIssue||!row.unit).length;
-   if(shot?.rows.length&&current()&&(shot.incomplete&&(shot.warehouseProof||shot.canNormalize||shot.manualTotal)&&Date.now()-started<35000||shot.canNormalize&&defects(shot))){
+   if(shot?.rows.length&&current()&&(shot.incomplete&&(shot.warehouseProof||shot.canNormalize||shot.manualTotal)&&Date.now()-started<65000||shot.canNormalize&&defects(shot))){
     progress('Перечитываю таблицу в другом масштабе…');
     const retry=await scanWarehouseShot(worker,source,{head:text,current,variant:shot.canNormalize?'normalized':'crisp',update:progress});
     if(retry?.warehouseProof&&(!shot.warehouseProof||retry.warehouseProof===shot.warehouseProof)&&retry.rows.length>=shot.rows.length&&
@@ -904,9 +905,17 @@ $('readPhoto').onclick=async()=>{
   if(pagesUnverified)got.notice='Не виден итог всего документа. Добавьте оставшиеся страницы перед сохранением.';
   renderScan(got);
  };
- try{await Promise.race([run(),aborted,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('time')),originals.length>1?145000:95000);})]);completed=current();}
+ try{await Promise.race([run(),aborted,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('time')),originals.length>1?145000:120000);})]);completed=current();}
  catch(e){
-  if(current()&&e?.message==='time'&&partialAlidi){
+  if(current()&&e?.message==='time'&&warehouseFallback){
+   warehouseEditor=true;pagesUnverified=true;
+   warehouseManual=Boolean(warehouseFallback.manualTotal);
+   $('warehouseTotalCheck').hidden=!warehouseManual;
+   $('scanKind').hidden=false;$('scanKind').textContent='Формат: скрин складской накладной';
+   if($('expected').value===lastScanHeader.expected){$('expected').value='';delete lastScanHeader.expected;}
+   const partial={...warehouseFallback,expected:'',notice:'Показаны прочитанные строки. Проверьте выделенные поля и итог по оригиналу.'};
+   renderScan(partial);
+  }else if(current()&&e?.message==='time'&&partialAlidi){
    pagesUnverified=true;renderScan({...partialAlidi,notice:'Часть строк прочитана, но общий итог не подтверждён. Проверьте фото обоих листов.'});
   }else if(current())$('scanStatus').textContent=stage==='setup'?'Не удалось загрузить распознавание. Фото сохранено на экране: проверьте соединение и нажмите «Повторить».':stage==='photo'?'Не удалось открыть файл. Выберите оригинал JPEG, PNG или WebP.':e?.message==='time'?'Распознавание заняло слишком много времени. Фото не потеряно: попробуйте снова с чётким снимком.':'Не удалось обработать таблицу. Фото не потеряно: нажмите «Повторить» или добавьте более чёткий снимок.';
   if(current())$('manualFromScan').hidden=pagesUnverified;
