@@ -121,11 +121,17 @@ export function mountSmartBuy(){
    f.oninput=m.oninput=change;status();row.append(h,fl,ml,badge);host.append(row);
   }
  }
- function notice(title,copy){
-  const card=el('div','','basket-notice');
+ function notice(title,copy,tone='info'){
+  const card=el('div','','basket-notice');card.dataset.tone=tone;
   card.append(el('strong',title),el('p',copy,'sub'));return card;
  }
  const openTerms=()=>{termsBox.open=true;termsBox.scrollIntoView({block:'start',behavior:'smooth'});};
+ function blockedOrder(panel){
+  if(!drafts.available)return panel;
+  const hint=el('p','Кнопка станет доступна, когда заказ можно будет собрать.','sub basket-order-hint');
+  const action=button('Подготовить заказы',()=>{},'order-inactive');action.disabled=true;
+  panel.append(action,hint);return panel;
+ }
  function groupCard(group){
   const card=el('article','','basket-group'),top=el('div','','basket-group-head'),h=el('div');
   const weekday=orderDayLabel(orderDayOf(group.vendor));
@@ -145,27 +151,28 @@ export function mountSmartBuy(){
  }
  function paintResult(){
   const r=estimate();drafts.update(r.status==='ok'?r.plan:null);out.replaceChildren();
-  if(r.status==='empty'){out.append(notice('Результат закупки','Добавьте продукты и укажите количество.'));return;}
-  if(r.status==='invalid'){out.append(notice('Проверьте количество','Укажите количество от 0,001 до 100 000. Для шт., уп., листов и пар используйте целые числа: '+r.invalid.join(', ')+'.'));return;}
-  if(r.status==='limit'){out.append(notice('Список слишком большой','Для точного расчёта оставьте не больше '+BASKET_LIMIT+' позиций.'));return;}
-  if(r.status==='search'){out.append(notice('Нужен более короткий список','Не удалось найти полный вариант за один расчёт. Сократите список, чтобы проверить все варианты.'));return;}
+  if(r.status==='empty'){out.append(blockedOrder(notice('Результат закупки','Добавьте продукты и укажите количество.')));return;}
+  if(r.status==='invalid'){out.append(blockedOrder(notice('Проверьте количество','Для весовых товаров укажите количество, для шт., уп., листов и пар — целые числа: '+r.invalid.join(', ')+'.','warn')));return;}
+  if(r.status==='limit'){out.append(blockedOrder(notice('Список слишком большой','Оставьте не больше '+BASKET_LIMIT+' позиций.','warn')));return;}
+  if(r.status==='search'){out.append(blockedOrder(notice('Нужен более короткий список','Не удалось найти полный вариант за один расчёт. Сократите список, чтобы проверить все варианты.','warn')));return;}
   if(r.status==='missing'){
    const panel=notice(day==='all'?'Пока нет всех цен':'Часть товаров не попала в этот день',
-    (day==='all'?'Не удалось найти цену в нужной единице: ':'Нет подходящего поставщика на выбранный день: ')+r.missing.join(', ')+'.');
-   if(day!=='all')panel.append(button('Показать все дни',()=>setDay('all')));out.append(panel);return;
+    (day==='all'?'Нет цены в нужной единице: ':'Нет подходящего поставщика на выбранный день: ')+r.missing.join(', ')+'.','warn');
+   if(day!=='all')panel.append(button('Показать все дни',()=>setDay('all')));out.append(blockedOrder(panel));return;
   }
   const rough=r.goodsOnly!==null?' По одним ценам товаров выходит от '+rub(r.goodsOnly)+', без доставки и минималок.':'';
   if(r.status==='conditions'){
-   const panel=notice('Нужны условия поставщиков','Для полного расчёта не хватает условий на: '+r.missingTerms.join(', ')+'.'+rough);
-   panel.append(button('Указать доставку и минимум',openTerms));out.append(panel);return;
+   const panel=notice('Нужны условия поставщиков','Для полного расчёта не хватает условий на: '+r.missingTerms.join(', ')+'.'+rough,'warn');
+   panel.append(button('Указать доставку и минимум',openTerms));out.append(blockedOrder(panel));return;
   }
   if(r.status==='delivery'){
-   const panel=notice('Нужна стоимость доставки ниже 5 000 ₽','Не указана доставка для: '+r.below.join(', ')+'.'+rough);
-   panel.append(button('Указать доставку',openTerms));out.append(panel);return;
+   const panel=notice('Нужна цена доставки ниже 5 000 ₽','Не указана доставка для: '+r.below.join(', ')+'.'+rough,'warn');
+   panel.append(button('Указать доставку',openTerms));out.append(blockedOrder(panel));return;
   }
   if(r.status==='blocked'){
    const why=r.minima.length?r.minima.map(x=>x.vendor+': до минималки не хватает '+rub(x.short)).join('; ')+'.':'Для этого списка ни одно распределение не проходит все минималки.';
-   out.append(notice('Заказ не проходит по условиям',why+rough));return;
+   const panel=notice('Заказ не проходит по условиям',why+rough,'blocked');
+   panel.append(button('Проверить условия',openTerms));out.append(blockedOrder(panel));return;
   }
   const top=el('div','','basket-result-card'),header=el('div','','basket-result-caption');
   header.append(el('span',r.plan.groups.length>1?'РАЗДЕЛИТЬ ЗАКАЗ':'ОДИН ПОСТАВЩИК'),el('strong',rub(r.plan.total)));

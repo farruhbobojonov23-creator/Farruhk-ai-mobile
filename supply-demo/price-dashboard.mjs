@@ -25,6 +25,18 @@ function vendorDetail(r,p){
  if(p.comparable)right.append(dom('small',gap>0?'+'+byUnit(gap,p.base)+' к меньшей цене':'Лучшая цена'));
  row.append(left,right);return row;
 }
+// Compare only observed dates for one supplier; no placeholder history.
+function changeGraphic(change){
+ const ns='http://www.w3.org/2000/svg', svg=document.createElementNS(ns,'svg');
+ svg.setAttribute('viewBox','0 0 76 24');svg.setAttribute('aria-hidden','true');
+ svg.setAttribute('class','pulse-change-art');
+ const y0=change.delta>0?18:change.delta<0?6:12, y1=24-y0;
+ function part(tag,attrs){const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);svg.append(el);}
+ part('path',{d:`M4,${y0} L72,${y1} V23 H4 Z`,class:'pulse-change-fill'});
+ part('path',{d:`M4,${y0} L72,${y1}`,class:'pulse-change-line'});
+ part('circle',{cx:4,cy:y0,r:2});part('circle',{cx:72,cy:y1,r:2.4});
+ return svg;
+}
 function productCard(p,openLink){
  const art=dom('article','','pulse-product'+(p.comparable&&p.gap>0?' has-spread':''));
  const head=dom('div','','pulse-product-head');
@@ -52,6 +64,7 @@ function productCard(p,openLink){
    const row=dom('div','','pulse-trend'),delta=c.pct==null?'':(c.pct>0?'+':'')+percent(c.pct);
    row.append(dom('span',c.vendor),dom('strong',money(c.earlier)+' → '+byUnit(c.latest,p.base)));
    if(delta)row.append(dom('small',delta+' · '+dateLabel(c.prevDate)+' → '+dateLabel(c.lastDate)));
+   if(Number.isFinite(c.delta))row.append(changeGraphic(c));
    trends.append(row);
   }
   details.append(trends);
