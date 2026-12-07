@@ -169,14 +169,53 @@ function paintPrices(){
 function paint(){
  refreshSuggestions();paintJournal();paintPrices();const g=graph();productCompareView.update(g,g.rows(purchases(cache)));
 }
-function switchPage(k){
- if(!points.includes(k))return;
+const reducedTabMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+const transitionRoot=document.documentElement;
+const pageButtons=[...document.querySelectorAll('[data-page]')];
+let tabEpoch=0,tabTransition=null,tabTimer;
+function renderPage(k){
  activePage=k;points.forEach(x=>$(x).hidden=x!==k);
  try{sessionStorage.setItem('supply-active-tab',k);}catch{}
- for(const b of document.querySelectorAll('[data-page]')){if(b.dataset.page===k)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
+ for(const b of pageButtons){if(b.dataset.page===k)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
  window.scrollTo(0,0);
 }
-for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>switchPage(b.dataset.page);
+function finishTabMotion(){
+ clearTimeout(tabTimer);tabTransition=null;
+ delete transitionRoot.dataset.supplyMotion;delete transitionRoot.dataset.supplyCut;
+}
+function switchPage(k,{animate=false}={}){
+ if(!points.includes(k))return;
+ // A new tap always wins, including a tap back while the first capture is pending.
+ if(k===activePage&&!tabTransition&&animate)return;
+ const epoch=++tabEpoch;
+ tabTransition?.skipTransition();
+ finishTabMotion();
+ const commit=()=>{if(epoch===tabEpoch)renderPage(k);};
+ const finish=()=>{if(epoch===tabEpoch)finishTabMotion();};
+ if(!animate||reducedTabMotion.matches||document.visibilityState!=='visible'||k===activePage){commit();return;}
+ const direction=points.indexOf(k)>points.indexOf(activePage)?'next':'prev';
+ transitionRoot.dataset.supplyMotion=direction;
+ if(typeof document.startViewTransition==='function'&&CSS.supports('view-transition-name','supply-page')){
+  try{
+   transitionRoot.dataset.supplyCut='snapshot';
+   const transition=document.startViewTransition(commit);tabTransition=transition;
+   transition.ready.catch(()=>{});
+   transition.finished.then(finish,finish);
+   return;
+  }catch{}
+ }
+ commit();
+ // WebViews without snapshot support get the same short entrance on live content.
+ delete transitionRoot.dataset.supplyCut;
+ document.querySelector('main')?.getBoundingClientRect();
+ transitionRoot.dataset.supplyCut='fallback';
+ tabTimer=setTimeout(finish,360);
+}
+reducedTabMotion.addEventListener?.('change',()=>{
+ if(!reducedTabMotion.matches)return;
+ tabTransition?.skipTransition();finishTabMotion();
+});
+for(const b of pageButtons)b.onclick=()=>switchPage(b.dataset.page,{animate:true});
 $('journalPeriod').onchange=()=>{$('billVendor').value='';paintJournal();};$('billVendor').onchange=paintJournal;$('pricePeriod').onchange=paintPrices;
 
 const linkModal=$('productLinks');

@@ -388,3 +388,50 @@ button.price-new.primary{width:100%;min-height:53px;display:flex;gap:9px;align-i
 .compare-choices{display:grid;gap:5px;margin-top:9px;max-height:52dvh;overflow:auto;padding:1px}
 .compare-choice{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:7px;align-items:center;text-align:left;min-width:0;font-size:13px}
 .compare-choice span{overflow-wrap:anywhere}.compare-choice[aria-pressed=true]{border-color:#a780c9;background:var(--glass)}
+
+/* Obsidian film cut: a single violet light pass, with a reduced-motion bypass. */
+html[data-supply-motion=next]{--cut-in:22px;--cut-out:-16px;--cut-light-from:-104%;--cut-light-to:104%;--cut-reveal:inset(0 0 0 24%)}
+html[data-supply-motion=prev]{--cut-in:-22px;--cut-out:16px;--cut-light-from:104%;--cut-light-to:-104%;--cut-reveal:inset(0 24% 0 0)}
+@keyframes supply-frame-in{
+ 0%{opacity:.20;transform:translate3d(var(--cut-in),3px,0) scale(1.011);filter:blur(1.8px) brightness(.85);clip-path:var(--cut-reveal)}
+ 44%{opacity:.94;filter:blur(.55px) brightness(1.10);clip-path:inset(0)}
+ 100%{opacity:1;transform:none;filter:none;clip-path:inset(0)}
+}
+@keyframes supply-frame-out{
+ from{opacity:1;transform:none}
+ to{opacity:0;transform:translate3d(var(--cut-out),0,0) scale(.997);filter:blur(1.1px)}
+}
+@keyframes supply-violet-pass{
+ 0%{opacity:0;transform:translateX(var(--cut-light-from))}
+ 38%{opacity:.56}
+ 100%{opacity:0;transform:translateX(var(--cut-light-to))}
+}
+@keyframes supply-violet-latch{
+ 0%{opacity:.6;transform:scaleX(.5)}
+ 60%{opacity:1;transform:scaleX(1.18)}
+ 100%{opacity:1;transform:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ html[data-supply-motion] .bottom button[aria-current]::after{animation:supply-violet-latch 300ms cubic-bezier(.19,.6,.24,1) both}
+ html[data-supply-cut=snapshot] main{view-transition-name:supply-page}
+ html[data-supply-cut=snapshot] .top{view-transition-name:supply-header}
+ html[data-supply-cut=snapshot] .bottom{view-transition-name:supply-navigation}
+ ::view-transition{overflow:clip;pointer-events:none}
+ ::view-transition-group(root),::view-transition-group(supply-page),
+ ::view-transition-group(supply-header),::view-transition-group(supply-navigation){animation:none}
+ ::view-transition-old(root),::view-transition-old(supply-header),::view-transition-old(supply-navigation){animation:none;opacity:0}
+ ::view-transition-new(root),::view-transition-new(supply-header),::view-transition-new(supply-navigation){animation:none}
+ ::view-transition-image-pair(supply-page){isolation:isolate}
+ ::view-transition-old(supply-page){animation:supply-frame-out 185ms ease-out both}
+ ::view-transition-new(supply-page){animation:supply-frame-in 305ms cubic-bezier(.16,.76,.22,1) both}
+ html[data-supply-cut] .screen:not([hidden]) .price-stage{overflow:clip}
+ html[data-supply-cut] .screen:not([hidden]) .price-stage::after{
+  content:"";position:absolute;inset:0 0 6%;pointer-events:none;z-index:2;
+  background:linear-gradient(103deg,transparent 32%,#7939df23 43%,#c393ff8c 50%,#9d5fe734 57%,transparent 68%);
+  animation:supply-violet-pass 305ms ease-out both;
+ }
+ html[data-supply-cut=fallback] main{overflow-x:clip}
+ html[data-supply-cut=fallback] .screen:not([hidden]){
+  animation:supply-frame-in 305ms cubic-bezier(.16,.76,.22,1) both
+ }
+}
