@@ -285,7 +285,24 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false,o
     signal.dataset.signal=state;
     const options=el('details','pa-device-options'),summary=el('summary','','⋯');
     summary.setAttribute('aria-label','Действия с устройством '+d.name);
-    options.append(summary,revoke);row.append(info,signal,options);devices.append(row);
+    const details=el('div','pp-device-history');details.hidden=true;details.setAttribute('role','status');
+    const showHistory=btn('Последние операции',async()=>{
+      if(!details.hidden){details.hidden=true;return;}
+      details.hidden=false;details.textContent='Проверяю журнал…';
+      try{
+        const data=await api('/admin/staff/device-activity?id='+encodeURIComponent(d.id));
+        details.replaceChildren();
+        if(!data.events?.length)details.append(el('p','','В журнале по устройству пока нет данных.'));
+        else for(const e of data.events){
+          const entry=el('div','pp-note-row');
+          const result=({sent:'Передано принтеру',failed:'Ошибка отправки',system:'Диалог печати',pending:'Ожидает результата'})[e.result]||'Запрос';
+          entry.append(el('strong','',(e.staff||'Сотрудник')+' · '+(e.product||'Этикетка')),
+           el('small','',(e.point||'Точка не записана')+' · '+time(e.at)+' МСК · '+result));
+          details.append(entry);
+        }
+      }catch(e){details.textContent='Не удалось загрузить журнал: '+e.message;}
+    },'pcloud-btn pp-device-events');
+    options.append(summary,showHistory,revoke);row.append(info,signal,options,details);devices.append(row);
   }
  }
  loginForm.addEventListener('submit',async event=>{

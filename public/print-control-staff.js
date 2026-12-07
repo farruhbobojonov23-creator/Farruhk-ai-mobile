@@ -64,7 +64,8 @@ const smallTime=at=>{
 export function mountPrintStaffControl({root}){
  const panel=el('section','pstaff pstaff-workspace');
  const header=el('div','pstaff-header');
- header.append(el('h2','','Управление сотрудниками'),el('span','pstaff-role','ВЛАДЕЛЕЦ · 4 ТОЧКИ'));
+ const ownerBadge=el('span','pstaff-role','ВЛАДЕЛЕЦ');
+ header.append(el('h2','','Управление сотрудниками'),ownerBadge);
  const summary=el('p','pstaff-info','Выбирай точку, находи поваров, меняй их данные и смотри запросы печати. Сотрудникам доступна только печать утверждённых этикеток.');
  const notification=el('p','pstaff-message');
  notification.setAttribute('role','status');
@@ -85,13 +86,18 @@ export function mountPrintStaffControl({root}){
  const reportPeriod=el('label','pstaff-period-field');reportPeriod.append(el('span','','Период отчёта'),period);
  const managePoints=el('details','pstaff-points');
  const pointsHeading=el('summary','','Настроить названия точек');
- const pointsInfo=el('p','','Четыре точки доступны для назначения. Можно дать сотруднику доступ к одной, нескольким или всем точкам. При переименовании разрешения обновляются, активные сеансы закрываются.');
+ const pointsInfo=el('p','','Выбери точку, чтобы открыть её команду, устройства и историю.');
  const pointForm=el('form','pstaff-point-form');
  const newPoint=el('input');newPoint.placeholder='Название новой точки';newPoint.maxLength=60;newPoint.required=true;newPoint.setAttribute('aria-label','Новая точка');
  const addPoint=el('button','pstaff-create','＋ Добавить точку');addPoint.type='submit';
  pointForm.append(newPoint,addPoint);
- const pointRows=el('div','pstaff-point-rows');
- managePoints.append(pointsHeading,pointsInfo,pointForm,pointRows);
+ const pointRows=el('div','pstaff-point-rows pp-point-list');
+ const pointDetail=el('section','pp-point-detail');pointDetail.hidden=true;
+ const pointGrid=el('div','pp-point-grid');pointGrid.append(pointRows,pointDetail);
+ pointsHeading.textContent='Добавить точку';managePoints.classList.add('pp-create-point');
+ addPoint.dataset.ppAdd='true';managePoints.append(pointsHeading,pointForm);
+ const archiveList=el('div','pp-archive-list'),archiveSummary=el('summary','','Архив сотрудников');
+ const archivedStaff=el('details','pp-staff-archive');archivedStaff.append(archiveSummary,archiveList);archivedStaff.hidden=true;
  const createHeading=el('h3','','Добавить сотрудника');
  const createForm=el('form','pstaff-form');
  const field=(label,placeholder)=>{
@@ -136,9 +142,12 @@ export function mountPrintStaffControl({root}){
  const workerReport=el('div','pstaff-worker-report');
  const topProductsHeading=el('h3','','Популярные товары по запросам');
  const topProducts=el('div','pstaff-products');
+ const moreProducts=el('details','pp-staff-archive');
+ const moreProductsSummary=el('summary','','Показать остальные товары');
+ const remainingProducts=el('div','pstaff-products');moreProducts.append(moreProductsSummary,remainingProducts);
  const topProductsHint=el('p','pstaff-report-note','Количество запросов и отправок не означает подтверждённую физическую печать.');
  const alertsHeading=el('h3','','Уведомления владельцу');
- const alertsHelp=el('p','pstaff-report-note','Здесь показываются ошибки отправки на принтер и устройства без связи более 20 минут. Это сообщения внутри FARUKH AI, не push-уведомления.');
+ const alertsHelp=el('p','pstaff-report-note','Ошибки отправки и устройства, от которых давно не было сигнала. Отсутствие сигнала не означает поломку.');
  const alertCount=el('span','pstaff-alert-count','Нет новых ошибок');
  const alerts=el('div','pstaff-alerts');
  const activityTitle=el('h3','','История печати · фильтры');
@@ -165,18 +174,26 @@ export function mountPrintStaffControl({root}){
   panel.dataset.staffView=key;
   for(const [name,,section] of staffPages)section.hidden=key!==name;
   for(const tab of tabs){const chosen=tab.dataset.tab===key;tab.classList.toggle('active',chosen);tab.setAttribute('aria-selected',String(chosen))}
+  root.dispatchEvent(new CustomEvent('farukh-print-staff-view',{detail:{view:key}}));
+  if(key==='points')void loadPointActivity();
  }
  const workerDetails=el('details','pstaff-worker-details');workerDetails.append(el('summary','','Статистика сотрудников по отдельности'),workerReport);
  const createDetails=el('details','pstaff-create-details');createDetails.append(el('summary','','Новый сотрудник'),createForm);
- overviewPanel.append(summary,reportPeriod,metrics,reportHead,reportNote,reportGrid,workerDetails,topProductsHeading,topProducts,topProductsHint,alertsHeading,alertsHelp,alertCount,alerts);
- teamPanel.append(search,createDetails,secret,rosterHead,staffList);
+ overviewPanel.append(summary,reportPeriod,metrics,reportHead,reportNote,reportGrid,workerDetails,topProductsHeading,topProducts,moreProducts,topProductsHint,alertsHeading,alertsHelp,alertCount,alerts);
+ teamPanel.append(search,createDetails,secret,rosterHead,staffList,archivedStaff);
  historyPanel.append(activityTitle,activityFilters,historyCount,activity);
- pointsPanel.append(managePoints);
+ pointsPanel.append(pointsInfo,managePoints,pointGrid);
  panel.append(header,tabNav,filters,notification,overviewPanel,teamPanel,historyPanel,pointsPanel);
  selectTab('overview');
  root.insertBefore(panel,root.querySelector('.pc-toolbar')||null);
 
- let points=[],users=[],report=null,events=[],alertRows=[],historyTotal=0,authorized=false,busy=false,historyTimer=null;
+ let points=[],fixedPoints=[],users=[],report=null,events=[],alertRows=[],historyTotal=0,authorized=false,busy=false,historyTimer=null;
+ let selectedPoint='',pointTab='team',pointData=null,pointRequest=null,pointLoadError=false;
+ const pointMedia=()=>window.matchMedia('(min-width: 900px)');
+ const pointWide=()=>pointMedia().matches;
+ const byPoint=(name)=>pointData?.find(r=>pointEqual(r.point,name));
+ const stateLabel=e=>({sent:'Передано принтеру',failed:'Ошибка отправки',system:'Диалог печати',pending:'Ожидает результата'})[e.result||'pending']||'Запрос';
+ const choosePoint=(point,tab='team')=>{selectedPoint=point;pointTab=tab;renderPointRows();};
  const notify=(message,error=false)=>{notification.textContent=message;notification.dataset.error=error?'yes':'no'};
  const disabled=on=>{busy=on;addPoint.disabled=on;addStaff.disabled=on;reload.disabled=on};
  const selection=()=>pointFilter.value;
@@ -195,40 +212,125 @@ export function mountPrintStaffControl({root}){
   }
   secret.hidden=false;
  }
+ async function loadPointActivity(){
+  if(!authorized||pointRequest)return pointRequest;
+  pointRequest=(async()=>{
+   try{const data=await fetchStaff('/point-activity');pointData=data.rows||[];pointLoadError=false;}
+   catch{pointLoadError=true;pointData=null;}
+   finally{pointRequest=null;renderPointRows();}
+  })();
+  return pointRequest;
+ }
+ function showPointHistory(point){
+  pointFilter.value=point;staffFilter.value='';productFilter.value='';statusFilter.value='';startDate.value='';endDate.value='';
+  selectTab('history');void historyLoad().catch(e=>notify(e.message,true));
+ }
+ function pointMenu(point){
+  if(fixedPoints.some(name=>pointEqual(name,point)))return el('small','pp-fixed','Основная точка');
+  const menu=el('details','pp-more');const trigger=el('summary','','⋯');trigger.setAttribute('aria-label','Действия с точкой '+point);
+  const actions=el('div','pp-menu-actions');
+  actions.append(button('Переименовать',async()=>{
+   const name=await promptGlass(root,'Новое название точки «'+point+'»:',point);
+   if(name===null||name.trim()===point)return;
+   if(!name.trim())return notify('Название точки не может быть пустым.',true);
+   if(!await confirmGlass(root,'Переименовать «'+point+'» в «'+name.trim()+'»? Сеансы сотрудников точки завершатся, её старая история не изменится.'))return;
+   await mutate('/points','PATCH',{oldName:point,name:name.trim()},()=>{
+    selectedPoint=name.trim();if(pointEqual(selection(),point))pointFilter.dataset.nextValue=name.trim();
+   });
+  }));
+  const remove=button('Удалить точку',async()=>{
+   if(!await confirmGlass(root,'Удалить точку «'+point+'»? Это разрешено, только когда за ней нет сотрудников.'))return;
+   await mutate('/points','DELETE',{name:point},()=>{selectedPoint='';if(pointEqual(selection(),point))pointFilter.dataset.nextValue='';});
+  });
+  remove.dataset.danger='true';actions.append(remove);menu.append(trigger,actions);return menu;
+ }
+ function pointDetails(point,workers,data){
+  const container=el('div','pp-point-inner');
+  const heading=el('div','pp-point-heading');
+  heading.append(el('h3','',point),pointMenu(point));container.append(heading);
+  const last=data?.events?.[0];
+  const latest=el('div','pp-latest');
+  latest.append(el('strong','','Последняя операция'),el('p','',last?(last.staff||'Сотрудник')+' · '+(last.product||'Этикетка'):'Нет данных'),
+   el('small','',last?smallTime(last.at)+' · '+stateLabel(last):pointLoadError?'Журнал сейчас недоступен.':pointData?'В журнале этой точки пока нет операций.':'Проверяю журнал…'));
+  container.append(latest);
+  const subtabs=el('nav','pp-point-tabs');subtabs.setAttribute('aria-label','Данные точки '+point);
+  for(const [id,label] of [['team','Команда'],['devices','Устройства'],['history','История']]){
+   const b=button(label,()=>choosePoint(point,id));b.classList.toggle('active',pointTab===id);
+   b.setAttribute('aria-pressed',String(pointTab===id));subtabs.append(b);
+  }
+  container.append(subtabs);
+  if(pointTab==='team'){
+   const list=el('div','pp-point-team');
+   for(const u of workers)list.append(staffCard(u));
+   if(!workers.length)list.append(el('p','pstaff-empty','На точке пока нет сотрудников.'));
+   const add=button('+ Добавить сотрудника на точку',()=>{
+    pointFilter.value=point;selectTab('team');renderStaff();createPointPicker.render(points,[point]);
+    createDetails.open=true;name.input.focus();
+   },'pstaff-create');container.append(list,add);
+  }else if(pointTab==='devices'){
+   for(const d of data?.devices||[]){
+    const row=el('div','pp-note-row');row.append(el('strong','',d.name),
+     el('small','','Последняя связь: '+smallTime(d.lastSeenAt)),
+     el('span','',(d.last.staff||'Сотрудник')+' · '+(d.last.product||'Этикетка')+' · '+smallTime(d.last.at)));
+    container.append(row);
+   }
+   if(!data?.devices?.length)container.append(el('p','pstaff-empty',pointLoadError?'Устройства сейчас не удалось проверить.':pointData?'В журнале этой точки нет связанных устройств.':'Проверяю журнал…'));
+   container.append(el('small','pp-note','Устройство относится к точке по последней записи в журнале, не по геолокации.'));
+  }else{
+   for(const e of data?.events||[]){
+    const row=el('div','pp-note-row');
+    row.append(el('strong','',(e.staff||'Сотрудник')+' · '+(e.product||'Этикетка')),
+     el('small','',smallTime(e.at)+' · '+e.copies+' шт. · '+stateLabel(e)));
+    if(e.result==='failed')row.dataset.error='true';
+    container.append(row);
+   }
+   if(!data?.events?.length)container.append(el('p','pstaff-empty','Нет записей для показа.'));
+   container.append(button('Вся история точки',()=>showPointHistory(point)));
+  }
+  return container;
+ }
  function renderPointRows(){
-  pointRows.replaceChildren();
+  pointRows.replaceChildren();pointDetail.replaceChildren();pointDetail.hidden=true;
+  const wide=pointWide();
+  if(!points.some(p=>pointEqual(p,selectedPoint)))selectedPoint=wide?(points[0]||''):'';
   for(const point of points){
-   const row=el('div','pstaff-point-row');row.append(el('strong','',point));
-   const actions=el('div','pstaff-controls');
-   actions.append(button('Переименовать',async()=>{
-    const name=await promptGlass(root,'Новое название точки «'+point+'»:',point);
-    if(name===null||name.trim()===point)return;
-    if(!name.trim())return notify('Название точки не может быть пустым.',true);
-    if(!await confirmGlass(root,'Переименовать «'+point+'» в «'+name.trim()+'»? Все сотрудники точки получат новое назначение, их сеансы будут завершены. Исторические запросы останутся под прежним названием.'))return;
-    await mutate('/points','PATCH',{oldName:point,name:name.trim()},()=>{
-     if(pointEqual(selection(),point))pointFilter.dataset.nextValue=name.trim();
-    });
-   }));
-   actions.append(button('Удалить',async()=>{
-    if(!await confirmGlass(root,'Удалить точку «'+point+'»? Это разрешено, только когда за ней нет сотрудников.'))return;
-    await mutate('/points','DELETE',{name:point},()=>{
-     if(pointEqual(selection(),point))pointFilter.dataset.nextValue='';
-    });
-   }));
-   row.append(actions);pointRows.append(row);
+   const workers=users.filter(u=>!u.archivedAt&&userPoints(u).some(x=>pointEqual(x,point)));
+   const data=byPoint(point),chosen=pointEqual(point,selectedPoint);
+   const row=button('',()=>choosePoint(chosen&&!wide?'':point),'pp-point-row');
+   const text=el('span','pp-point-label');
+   text.append(el('strong','',point),el('small','','Сотрудники: '+workers.length+' · Устройства: '+(data?data.devices.length:'—')));
+   row.append(text);
+   if(data?.failed24h)row.append(el('span','pp-error-pill','Ошибки за 24 ч: '+data.failed24h));
+   row.append(el('span','pp-arrow',chosen&&!wide?'⌃':'›'));
+   row.setAttribute('aria-expanded',String(chosen));row.classList.toggle('selected',chosen);pointRows.append(row);
+   if(chosen){
+    const details=pointDetails(point,workers,data);
+    if(wide){pointDetail.hidden=false;pointDetail.append(details);}else pointRows.append(details);
+   }
   }
  }
  function renderStaff(){
   staffList.replaceChildren();
   const phrase=search.value.trim().toLocaleLowerCase('ru'),chosen=selection();
-  const visible=users.filter(u=>(!chosen||userPoints(u).some(p=>pointEqual(p,chosen)))&&
+  const visible=users.filter(u=>!u.archivedAt&&(!chosen||userPoints(u).some(p=>pointEqual(p,chosen)))&&
     (!phrase||(u.name+' '+u.login+' '+userPoints(u).join(' ')).toLocaleLowerCase('ru').includes(phrase)))
    .sort((a,b)=>Number(b.active)-Number(a.active)||a.name.localeCompare(b.name,'ru'));
-  if(!visible.length){
-   staffList.append(el('p','pstaff-empty',users.length?'По этому фильтру сотрудники не найдены.':'Сотрудников ещё нет. Создай доступ выше.'));return;
+  if(!visible.length)staffList.append(el('p','pstaff-empty','По этому фильтру сотрудников нет.'));
+  for(const user of visible)staffList.append(staffCard(user));
+  archiveList.replaceChildren();
+  const archived=users.filter(u=>u.archivedAt);
+  archivedStaff.hidden=!archived.length;archiveSummary.textContent='Архив сотрудников · '+archived.length;
+  for(const u of archived){
+   const row=el('div','pp-note-row');
+   row.append(el('strong','',u.name),el('small','',userPoints(u).join(', ')),button('Восстановить',async()=>{
+    if(!await confirmGlass(root,'Восстановить «'+u.name+'»? Доступ останется отключённым.'))return;
+    await mutate('/'+encodeURIComponent(u.id)+'/archive','POST',{archived:false});
+   }));
+   archiveList.append(row);
   }
-  for(const user of visible){
-   const card=el('div','pstaff-item');
+ }
+ function staffCard(user){
+   const card=el('div','pstaff-item pp-staff-compact');
    const identity=el('div','pstaff-identity');
    identity.append(el('strong','',user.name),el('small','',user.login+' · '+userPoints(user).join(', ')));
    const expired=user.expired===true;
@@ -306,12 +408,17 @@ export function mountPrintStaffControl({root}){
     await mutate('/'+encodeURIComponent(user.id)+'/status','POST',{active:!user.active});
    });
    if(user.active)toggle.dataset.danger='true';
-   controls.append(editBtn,setAccess,reset,toggle);
-   card.append(identity,controls,editBox,accessBox,resetBox);staffList.append(card);
-  }
+   const archive=button('Удалить в архив',async()=>{
+    if(!await confirmGlass(root,'Убрать «'+user.name+'» в архив? Вход сразу закроется, история сохранится.'))return;
+    await mutate('/'+encodeURIComponent(user.id)+'/archive','POST',{archived:true});
+   });
+   archive.dataset.danger='true';controls.append(editBtn,setAccess,reset,toggle,archive);
+   const menu=el('details','pp-more');const summary=el('summary','','⋯');summary.setAttribute('aria-label','Действия: '+user.name);
+   menu.append(summary,controls,editBox,accessBox,resetBox);
+   card.append(identity,menu);return card;
  }
  function renderReport(){
-  reportGrid.replaceChildren();workerReport.replaceChildren();topProducts.replaceChildren();
+  reportGrid.replaceChildren();workerReport.replaceChildren();topProducts.replaceChildren();remainingProducts.replaceChildren();
   nStaff.textContent=report?.summary?.staff??'—';
   nActive.textContent=report?.summary?.active??'—';
   nRequests.textContent=report?.summary?.requests??'—';
@@ -343,8 +450,9 @@ export function mountPrintStaffControl({root}){
    const row=el('div','pstaff-product-row');
    row.append(el('b','','#'+(index+1)),el('strong','',product.name),
     el('span','',product.requests+' запросов · '+product.requestedLabels+' этикеток запрошено · '+product.transmittedJobs+' передано · '+product.failedJobs+' ошибок'));
-   topProducts.append(row);
+   (index<3?topProducts:remainingProducts).append(row);
   }
+  moreProducts.hidden=!remainingProducts.children.length;
   if(!topProducts.children.length)topProducts.append(el('p','pstaff-empty','За выбранный период запросов нет.'));
   reportNote.textContent=report?.note||reportNote.textContent;
  }
@@ -354,12 +462,18 @@ export function mountPrintStaffControl({root}){
   alertCount.textContent=visible.length?'Требуют внимания: '+visible.length:'Ошибок и длительных отключений не обнаружено';
   alertCount.dataset.active=visible.length?'yes':'no';
   if(!visible.length){alerts.append(el('p','pstaff-empty','Уведомлений пока нет.'));return}
-  for(const row of visible.slice(0,20)){
-   const box=el('div','pstaff-alert-item');
-   box.append(el('strong','',row.type==='offline'?'Нет связи с устройством':'Ошибка отправки на принтер'));
-   box.append(el('small','',(row.device||'')+(row.point?' · '+row.point:'')+' · '+smallTime(row.at)));
-   box.append(el('span','',row.message||'Нет сведений'));
-   alerts.append(box);
+  for(const [type,title] of [['print_error','Ошибки отправки'],['offline','Давно не было связи']]){
+   const list=visible.filter(e=>e.type===type);
+   if(!list.length)continue;
+   const group=el('details','pp-alert-group');group.dataset.type=type;
+   group.append(el('summary','',title+' · '+list.length));
+   for(const row of list){
+    const box=el('div','pp-note-row');
+    box.append(el('strong','',(row.device||'Устройство')+(row.point?' · '+row.point:'')),
+     el('small','',smallTime(row.at)),el('span','',row.message||'Нет сведений'));
+    group.append(box);
+   }
+   alerts.append(group);
   }
  }
  function renderActivity(){
@@ -425,15 +539,15 @@ export function mountPrintStaffControl({root}){
   disabled(true);
   try{
    const [p,u]=await Promise.all([fetchStaff('/points'),fetchStaff('')]);
-   points=p.points;users=u.staff;authorized=true;
+   points=p.points;fixedPoints=p.fixed||[];users=u.staff;authorized=true;ownerBadge.textContent='ВЛАДЕЛЕЦ · ТОЧКИ: '+points.length;
    root.dispatchEvent(new CustomEvent('farukh-print-glass-points',{detail:{count:points.length}}));
    const prior=pointFilter.dataset.nextValue!==undefined?pointFilter.dataset.nextValue:selection();
    delete pointFilter.dataset.nextValue;
    fillOptions(pointFilter,points,{all:true,value:prior});
    createPointPicker.render(points,createPointPicker.values());
    renderPointRows();renderStaff();
-   await reloadMetrics();
-   notify('Готово. Сотрудников: '+users.length+'; точек настроено: '+points.length+'.');
+   await Promise.all([reloadMetrics(),panel.dataset.staffView==='points'?loadPointActivity():null]);
+   notify('Сотрудников: '+users.filter(u=>!u.archivedAt).length+' · Точки: '+points.length);
   }catch(e){
    if(e.status===401){root.dispatchEvent(new CustomEvent('farukh-print-glass-points'));notify('Войди как владелец в облачном управлении выше.',true);}
    else notify('Не удалось обновить данные: '+e.message,true);
@@ -452,7 +566,7 @@ export function mountPrintStaffControl({root}){
  pointForm.addEventListener('submit',async e=>{
   e.preventDefault();
   const value=newPoint.value.trim();if(!value)return;
-  await mutate('/points','POST',{name:value},()=>{newPoint.value='';pointFilter.dataset.nextValue=value});
+  await mutate('/points','POST',{name:value},()=>{newPoint.value='';selectedPoint=value;managePoints.open=false;});
  });
  createForm.addEventListener('submit',async e=>{
   e.preventDefault();
@@ -485,6 +599,7 @@ export function mountPrintStaffControl({root}){
  productFilter.addEventListener('input',debounceHistory);
  for(const field of [startDate,endDate,statusFilter])field.addEventListener('change',debounceHistory);
  window.addEventListener('farukh-print-owner-authenticated',()=>void reloadAll());
+ pointMedia().addEventListener?.('change',renderPointRows);
  void reloadAll();
  return {refresh:reloadAll};
 }

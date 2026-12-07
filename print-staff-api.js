@@ -3,6 +3,7 @@
 // Password hashes and device-bound hashed sessions persist in protected store.
 // Every login and printing request checks staff expiry against server time.
 import crypto from 'node:crypto';
+import {pointActivity,deviceActivity} from './print-point-activity.js';
 import {getTemplate} from './public/farukh-print/haccp-catalog.js';
 const USERS='farukh-print-staff.json',HISTORY='farukh-print-staff-activity.json',POINTS='farukh-print-points.json',SESSIONS='farukh-print-staff-sessions.json';
 const MAX_STAFF=80,MAX_EVENTS=4000,MAX_SESSIONS=200;
@@ -13,11 +14,11 @@ const token=()=>crypto.randomBytes(32).toString('base64url');
 const hash=(pass,salt)=>crypto.scryptSync(pass,salt,32,{N:16384,r:8,p:1}).toString('hex');
 // Missing expiry on legacy employee records means indefinite access.
 const expiryReached=(u,now=Date.now())=>!!u.expiresAt&&(!Number.isFinite(Date.parse(u.expiresAt))||Date.parse(u.expiresAt)<=now);
-const canAccess=(u,now=Date.now())=>!!u&&u.active!==false&&!expiryReached(u,now);
+const canAccess=(u,now=Date.now())=>!!u&&!u.archivedAt&&u.active!==false&&!expiryReached(u,now);
 const assignedPoints=u=>Array.isArray(u?.points)&&u.points.length?u.points:[u?.point].filter(Boolean);
 const userSafe=u=>({id:u.id,name:u.name,login:u.login,point:assignedPoints(u)[0]||'',points:assignedPoints(u),role:'Повар · только печать',
  active:u.active!==false,accessAllowed:canAccess(u),expired:expiryReached(u),
- expiresAt:u.expiresAt||null,createdAt:u.createdAt});
+ expiresAt:u.expiresAt||null,createdAt:u.createdAt,archivedAt:u.archivedAt||null});
 const expiryFromDays=(days,now=Date.now())=>{
  if(days===null)return null;
  if(!Number.isInteger(days)||days<1||days>3650)throw bad(400,'Срок доступа должен быть от 1 до 3650 дней либо без ограничения.');
@@ -153,7 +154,7 @@ export function installPrintStaffApi(app,{store,auth,printOwner,enabled,protectD
    const session=sessions.find(x=>x.hash===id&&x.deviceId===req.farukhPrintDevice.id);
    if(!session)return res.status(401).json({ok:false,error:'Сеанс сотрудника завершён. Войди снова.'});
    const user=users.find(x=>x.id===session.userId);
-   if(!user||user.active===false)return res.status(403).json({ok:false,error:'Доступ сотрудника отключён владельцем.'});
+   if(!user||user.archivedAt||user.active===false)return res.status(403).json({ok:false,error:'Доступ сотрудника отключён владельцем.'});
    if(expiryReached(user))return res.status(403).json({ok:false,error:'Срок доступа сотрудника истёк. Обратись к управляющему для продления.'});
    req.farukhStaff=user;req.farukhSession=id;req.farukhSessionData=session;next();
   }catch(e){return res.status(e.status||503).json({ok:false,error:'Не удалось проверить права сотрудника.'})}
@@ -176,7 +177,22 @@ export function installPrintStaffApi(app,{store,auth,printOwner,enabled,protectD
   next();
  };
  app.get('/api/farukh-print/admin/staff/points',owner,safe(async(req,res)=>{
-  res.set('Cache-Control','no-store');res.json({ok:true,points:await readPoints()});
+  res.set('Cache-Control','no-store');res.json({ok:true,points:await readPoints(),fixed:FOUR_POINTS});
+ }));
+ app.get('/api/farukh-print/admin/staff/point-activity',owner,safe(async(req,res)=>{
+  const [points,events,devices]=await Promise.all([readPoints(),readHistoryForOwner(),
+   store.readUncached?store.readUncached('farukh-print-devices.json',[]):store.read('farukh-print-devices.json',[])]);
+  if(!Array.isArray(devices))throw bad(503,'Не удалось прочитать устройства.');
+  res.set('Cache-Control','no-store');res.json({ok:true,rows:pointActivity(points,events,devices)});
+ }));
+ app.get('/api/farukh-print/admin/staff/device-activity',owner,safe(async(req,res)=>{
+  const id=trim(req.query?.id,90);
+  const devices=await (store.readUncached?store.readUncached('farukh-print-devices.json',[]):store.read('farukh-print-devices.json',[]));
+  if(!Array.isArray(devices))throw bad(503,'Не удалось прочитать устройства.');
+  const device=id&&devices.find(d=>d.id===id&&!d.revoked);
+  if(!device)throw bad(404,'Устройство не найдено.');
+  const events=deviceActivity(id,await readHistoryForOwner());
+  res.set('Cache-Control','no-store');res.json({ok:true,events});
  }));
  app.post('/api/farukh-print/admin/staff/points',owner,safe(async(req,res)=>{
   const name=pointName(req.body?.name);
@@ -228,6 +244,7 @@ export function installPrintStaffApi(app,{store,auth,printOwner,enabled,protectD
    const actual=requestedPoints(req.body,await readPoints());
    const users=await readUsers(),employee=users.find(u=>u.id===req.params.id);
    if(!employee)throw bad(404,'Сотрудник не найден.');
+   if(employee.archivedAt)throw bad(409,'Сначала восстанови сотрудника из архива.');
    if(users.some(u=>u.id!==employee.id&&u.login===login))throw bad(409,'Этот логин уже занят.');
    const changed=employee.name!==name||employee.login!==login||JSON.stringify(assignedPoints(employee))!==JSON.stringify(actual);
    employee.name=name;employee.login=login;employee.point=actual[0];employee.points=actual;
@@ -255,7 +272,7 @@ export function installPrintStaffApi(app,{store,auth,printOwner,enabled,protectD
   const points=[...new Set([...configured,...users.flatMap(assignedPoints),...valid.map(e=>e.point)].filter(Boolean))];
   if(point&&!points.some(p=>samePoint(p,point)))throw bad(404,'Точка не найдена.');
   const rows=points.filter(p=>!point||samePoint(p,point)).map(p=>{
-   const workers=users.filter(u=>assignedPoints(u).some(allowed=>samePoint(allowed,p))),logs=valid.filter(e=>samePoint(e.point,p));
+   const workers=users.filter(u=>!u.archivedAt&&assignedPoints(u).some(allowed=>samePoint(allowed,p))),logs=valid.filter(e=>samePoint(e.point,p));
    return {point:p,staff:workers.length,active:workers.filter(u=>canAccess(u)).length,requests:logs.length,
     labels:logs.reduce((acc,e)=>acc+(Number.isSafeInteger(e.copies)&&e.copies>0?e.copies:0),0),
     lastRequestAt:logs.length?logs.reduce((a,e)=>a>e.at?a:e.at,''):null,
@@ -313,6 +330,7 @@ export function installPrintStaffApi(app,{store,auth,printOwner,enabled,protectD
   await store.transaction(async()=>{
    const users=await readUsers();target=users.find(x=>x.id===req.params.id);
    if(!target)throw bad(404,'Сотрудник не найден.');
+   if(target.archivedAt)throw bad(409,'Сначала восстанови сотрудника из архива.');
    changed=(target.expiresAt||null)!==expiresAt;
    if(changed){
     target.expiresAt=expiresAt;
@@ -331,6 +349,7 @@ export function installPrintStaffApi(app,{store,auth,printOwner,enabled,protectD
   await store.transaction(async()=>{
    const all=await readUsers();target=all.find(x=>x.id===req.params.id);
    if(!target)throw bad(404,'Сотрудник не найден.');
+   if(target.archivedAt)throw bad(409,'Сначала восстанови сотрудника из архива.');
    target.salt=salt;target.passhash=hash(password,salt);target.active=true;
    await store.write(USERS,all);
   });
@@ -344,10 +363,27 @@ export function installPrintStaffApi(app,{store,auth,printOwner,enabled,protectD
   let target;
   await store.transaction(async()=>{
    const all=await readUsers();target=all.find(x=>x.id===req.params.id);if(!target)throw bad(404,'Сотрудник не найден.');
+   if(target.archivedAt)throw bad(409,'Сначала восстанови сотрудника из архива.');
    target.active=req.body.active;await store.write(USERS,all);
   });
   if(!target.active)await revokeSessions(target.id);
   res.json({ok:true,staff:userSafe(target)});
+ }));
+ app.post('/api/farukh-print/admin/staff/:id/archive',owner,safe(async(req,res)=>{
+  const archived=req.body?.archived;
+  if(typeof archived!=='boolean')throw bad(400,'Укажи действие с архивом.');
+  invalidateFastTickets();
+  const target=await store.transaction(async()=>{
+   const users=await readUsers(),u=users.find(x=>x.id===req.params.id);
+   if(!u)throw bad(404,'Сотрудник не найден.');
+   if(archived){u.archivedAt=u.archivedAt||new Date().toISOString();}
+   else {if(!u.archivedAt)throw bad(409,'Сотрудник уже в основном списке.');delete u.archivedAt;}
+   u.active=false;
+   await store.write(USERS,users);return u;
+  });
+  await revokeSessions(target.id);
+  res.set('Cache-Control','no-store');
+  res.json({ok:true,staff:userSafe(target),notice:archived?'Сотрудник в архиве. Вход закрыт, история сохранена.':'Сотрудник восстановлен. Доступ остаётся отключённым.'});
  }));
  app.get('/api/farukh-print/admin/staff/activity',owner,safe(async(req,res)=>{
   const start=String(req.query?.from||''),end=String(req.query?.to||'');
@@ -422,7 +458,7 @@ export function installPrintStaffApi(app,{store,auth,printOwner,enabled,protectD
   const expected=account?.passhash||'0'.repeat(64);
   const actual=hash(password,salt);
   if(!crypto.timingSafeEqual(Buffer.from(actual,'hex'),Buffer.from(expected,'hex'))||!account)throw bad(401,'Неверный логин или пароль.');
-  if(account.active===false)throw bad(401,'Неверный логин или пароль.');
+  if(account.archivedAt||account.active===false)throw bad(401,'Неверный логин или пароль.');
   if(expiryReached(account))throw bad(403,'Срок доступа сотрудника истёк. Обратись к управляющему для продления.');
   const session=token(),since=new Date().toISOString();
   await store.transaction(async()=>{

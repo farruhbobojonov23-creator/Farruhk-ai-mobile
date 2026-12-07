@@ -72,7 +72,7 @@ export function mountGlassControl({root,selectView,add,openCatalog,review}){
   const lab=create('span');lab.append(create('strong','',label),create('small','',note));
   b.append(image(key==='review'?'catalog':key),lab,create('span','pg-chevron','›'));return b;
  };
- quick.append(shortcut('Команда','Сотрудники и доступы','staff',()=>{selectView('staff');showLabels(root,'team')}),
+ quick.append(shortcut('Команда','Сотрудники и доступы','staff',()=>{selectView('staff');showLabels(root,'points')}),
   shortcut('Облако','Устройства и связь','cloud',()=>selectView('cloud')));
  dashboard.append(create('h2','pg-sr-only','Сводка каталога'),metrics,quick);
  const backupCard=create('section','pg-backup-card'),backupDate=create('strong','','На этом устройстве нет записи о скачивании');
@@ -82,6 +82,10 @@ export function mountGlassControl({root,selectView,add,openCatalog,review}){
  const primary=button('','pg-primary',()=>{
   if(current==='summary'||current==='catalog'){add();return}
   if(current==='staff'){
+   if(staffView==='points'){
+    const form=root.querySelector('.pstaff-points');if(form){form.open=true;form.querySelector('input')?.focus();}
+    return;
+   }
    showLabels(root,'team');const details=root.querySelector('.pstaff-create-details');
    if(details){details.open=true;details.querySelector('summary')?.focus({preventScroll:true});details.scrollIntoView({block:'nearest'});}
    return;
@@ -91,12 +95,15 @@ export function mountGlassControl({root,selectView,add,openCatalog,review}){
  });
  footer.append(primary,nav);
  root.prepend(top,hero,sub,dashboard);root.append(footer);installGlassPickers(root);
- let current='summary',staffSelected=false;
+ let current='summary',staffSelected=false,staffView='overview';
  const syncPrimary=()=>{
+  primary.hidden=current==='staff'&&!['points','team'].includes(staffView);
+  if(current==='staff'){const label=staffView==='points'?'+ Добавить точку':'+ Добавить сотрудника';if(primary.textContent!==label)primary.textContent=label;}
   const target=root.querySelector(current==='cloud'?'[data-pg-action="pair"]':current==='custom'?'[data-pg-action="upload"]':'[data-pg-action="backup"]');
   const disabled=['cloud','custom','backup'].includes(current)&&(!target||target.disabled);
   if(primary.disabled!==disabled)primary.disabled=disabled;
  };
+ root.addEventListener('farukh-print-staff-view',event=>{staffView=event.detail?.view||'overview';syncPrimary();});
  const panelActions=new MutationObserver(syncPrimary);
  panelActions.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
  // Guard state against arbitrary or stale labels. Colour follows verified responses.
@@ -120,7 +127,7 @@ export function mountGlassControl({root,selectView,add,openCatalog,review}){
   heroArt.hidden=key==='summary';crystalPrinter.hidden=key!=='summary';
   statusbar.hidden=key!=='summary';
   dashboard.hidden=key!=='summary';backupCard.hidden=key!=='backup';
-  if(key==='staff'&&!staffSelected&&root.querySelector('.pstaff-tab[data-tab=team]')){showLabels(root,'team');staffSelected=true;}
+  if(key==='staff'&&!staffSelected&&root.querySelector('.pstaff-tab[data-tab=points]')){showLabels(root,'points');staffSelected=true;}
   sub.hidden=key!=='catalog'&&key!=='custom';
   for(const b of tabs){const active=b.dataset.view===(key==='custom'?'catalog':key);b.classList.toggle('pg-selected',active);b.setAttribute('aria-current',active?'page':'false');}
   catalog.setAttribute('aria-pressed',String(key==='catalog'));custom.setAttribute('aria-pressed',String(key==='custom'));
