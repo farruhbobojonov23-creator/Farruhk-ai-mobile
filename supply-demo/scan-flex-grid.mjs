@@ -31,7 +31,7 @@ export function gridGeometry(canvas){
  return {lines,at};
 }
 function rectifiedReader(worker,canvas,current){
- const {width:w}=canvas;
+ const {width:w}=canvas;let last='';
  return async (l,r,t,b,a,mode=7,only='',blue=false)=>{
   if(!current())throw Error('cancelled');
   const z=blue==='stretch'?4:3.2,p=15,c=surface((r-l)*z+2*p,(b-t)*z+2*p),x=c.getContext('2d',{willReadFrequently:true});
@@ -49,7 +49,8 @@ function rectifiedReader(worker,canvas,current){
    for(let i=0;i<d.data.length;i+=4){const g=Math.min(255,Math.max(0,(d.data[i]-min)*255/range));d.data[i]=d.data[i+1]=d.data[i+2]=g;}
    x.putImageData(d,0,0);
   }else if(blue==='local')localInk(x,c.width,c.height);else if(blue){const d=x.getImageData(0,0,c.width,c.height);for(let i=0;i<d.data.length;i+=4){if(d.data[i]>207)d.data[i]=d.data[i+1]=d.data[i+2]=255;}x.putImageData(d,0,0);}
-  await worker.setParameters({tessedit_pageseg_mode:mode,tessedit_char_whitelist:only,preserve_interword_spaces:'0'});
+  const signature=mode+'|'+only;
+  if(last!==signature){await worker.setParameters({tessedit_pageseg_mode:mode,tessedit_char_whitelist:only,preserve_interword_spaces:'0'});last=signature;}
   return (await worker.recognize(c)).data.text;
  };
 }

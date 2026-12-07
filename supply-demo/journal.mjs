@@ -9,7 +9,7 @@ import {scanAlidiPages} from './scan-alidi.mjs?v=1';
 import {scanShanghaiV2} from './scan-shanghai-v2.mjs?v=1';
 import {scanMarr} from './scan-marr.mjs?v=1';
 import {startOcr} from './ocr-runtime.mjs?v=2';
-import {scanFlexPage,scanMarrFlexPages,balanceFlex,scanAlidiContinuation} from './scan-flex-grid.mjs?v=3';
+import {scanFlexPage,scanMarrFlexPages,balanceFlex,scanAlidiContinuation} from './scan-flex-grid.mjs?v=4';
 import {scanStandardV2} from './scan-standard-v2.mjs?v=1';
 import {productGraph,validLinks,priceOverview} from './product-match.mjs?v=2';
 import {renderPriceDashboard} from './price-dashboard.mjs?v=4';
@@ -72,14 +72,14 @@ function paintPages(){
   $('scanStatus').textContent=photos.length?'Набор страниц изменён. Нажмите «Распознать» ещё раз.':'Фото убрано. Добавьте его или заполните накладную вручную.';
  }));
 }
-let autoScanTimer=null,queuedScan=false,pageProof=null;
+let autoScanTimer=null,queuedScan=false,pageProof=null,abortActiveScan=null,spareScan=null,spareTimer=null;
 function autoScan(){
  clearTimeout(autoScanTimer);
  autoScanTimer=setTimeout(()=>{if(!$('editor').open||!photos.length)return;if(scanning)queuedScan=true;else $('readPhoto').click();},750);
 }
-function clearPhoto(){clearTimeout(autoScanTimer);queuedScan=false;pageProof=null;$('pairConfirmation').hidden=true;$('confirmPages').checked=false;photos=[];pageIndex=0;pagesUnverified=false;lastScanHeader={};paintPages();}
+function clearPhoto(){abortActiveScan?.();clearTimeout(autoScanTimer);queuedScan=false;pageProof=null;$('pairConfirmation').hidden=true;$('confirmPages').checked=false;photos=[];pageIndex=0;pagesUnverified=false;lastScanHeader={};paintPages();}
 function invalidateScan(){
- ++generation;
+ ++generation;abortActiveScan?.();
  for(const [k,value] of Object.entries(lastScanHeader))if($(k).value===value)$(k).value='';
  lastScanHeader={};batchEligible=false;hideReliable=false;triage=false;pageProof=null;$('manualFromScan').hidden=true;$('scanKind').hidden=true;$('readPhoto').textContent='Распознать';
  rows=rows.filter(r=>!r.scanOrigin);if(!rows.length)rows=[emptyRow()];
@@ -437,6 +437,7 @@ function reset(){
 }
 function openInvoice(mode='manual'){
  editorMode=mode;reset();$('editor').showModal();showStep(mode==='manual'?'fields':'photo');reviewGuide();
+ if(mode!=='manual')prepareScanner();
  if(mode==='camera')$('camera').click();
  if(mode==='file')$('file').click();
 }
@@ -482,6 +483,30 @@ function library(){
 }
 // Camera originals stay in the receipt. Only OCR uses a bounded image so
 // high-resolution phones don't allocate a full-size canvas for every parser.
+function discardSpare(){
+ clearTimeout(spareTimer);spareTimer=null;
+ const old=spareScan;spareScan=null;
+ if(old)old.promise.then(w=>w?.terminate().catch(()=>{}));
+}
+function holdScanner(entry){
+ discardSpare();spareScan=entry;spareTimer=setTimeout(discardSpare,60000);
+}
+function prepareScanner(){
+ if(scanning||spareScan)return;
+ const entry={update:()=>{}};
+ entry.promise=library().then(T=>startOcr(T,{update:m=>entry.update(m)})).catch(()=>null);
+ holdScanner(entry);
+}
+async function scanner(T,options){
+ const entry=spareScan;spareScan=null;clearTimeout(spareTimer);
+ if(entry){
+  entry.update=options.update;
+  const w=await entry.promise;
+  if(w){if(options.current())return w;await w.terminate().catch(()=>{});return null;}
+ }
+ return options.current()?startOcr(T,options):null;
+}
+window.addEventListener('pagehide',discardSpare);
 async function workingPhoto(file){
  const img=await createImageBitmap(file);
  try{
@@ -585,9 +610,13 @@ function renderScan(got){
 $('readPhoto').onclick=async()=>{
  if(!photos.length||scanning)return;
  clearTimeout(autoScanTimer);queuedScan=false;pageProof=null;$('manualFromScan').hidden=true;
- const gen=generation,originals=photos.slice();let worker,timer,expired=false,stage='setup',readingHeader=true;scanning=true;$('readPhoto').disabled=true;reviewGuide();
- const current=()=>gen===generation&&$('editor').open&&!expired;
+ const gen=generation,originals=photos.slice();let worker,rawWorker,lastJob,timer,progressTimer,expired=false,stage='setup';scanning=true;$('readPhoto').disabled=true;reviewGuide();
+ const current=()=>gen===generation&&$('editor').open&&!expired&&!cancelled;
+ let cancelled=false,completed=false,reconfigured=false;
+ const aborted=new Promise((_,reject)=>{abortActiveScan=()=>{cancelled=true;reject(new Error('cancelled'));};});
  $('scanStatus').textContent='Загружается распознавание. Фото не отправляется на сервер.';
+ const started=Date.now(),clock=$('scanElapsed');clock.hidden=false;clock.textContent='0 с';
+ progressTimer=setInterval(()=>{if(current())clock.textContent=Math.floor((Date.now()-started)/1000)+' с';},1000);
  const run=async()=>{
   const T=await library();
   stage='photo';
@@ -596,22 +625,44 @@ $('readPhoto').onclick=async()=>{
   const source=snapshot[0],image=await ocrImage(source);
   if(!current())return;
   stage='setup';
-  worker=await startOcr(T,{current,update:m=>{if(current())$('scanStatus').textContent=m;},
-   logger:m=>{if(current()&&readingHeader&&m.status==='recognizing text')$('scanStatus').textContent='Читаю накладную… '+Math.floor(m.progress*100)+'%';}});
-  if(!current()){await worker.terminate();worker=null;return;}
-  stage='reading';
-  const rec=async input=>(await worker.recognize(input,{}, {text:true,blocks:true})).data;
-  const main=await rec(image);
-  if(!current())return;
+  rawWorker=await scanner(T,{current,update:m=>{if(current())$('scanStatus').textContent=m;}});
+  if(!current()||!rawWorker){if(rawWorker)await rawWorker.terminate().catch(()=>{});rawWorker=null;return;}
+  const job=(method,args)=>{
+   if(!current())throw Error('cancelled');
+   const pending=rawWorker[method](...args);lastJob=pending;
+   const clear=()=>{if(lastJob===pending)lastJob=null;};
+   pending.then(clear,clear);return pending;
+  };
+  worker={recognize:(...args)=>job('recognize',args),setParameters:(...args)=>job('setParameters',args),reinitialize:(...args)=>{reconfigured=true;return job('reinitialize',args);}};
+  stage='reading';$('scanStatus').textContent='Читаю шапку накладной…';
+  const rec=async(input,blocks=false)=>(await worker.recognize(input,{}, {text:true,blocks})).data;
   const rawHead=await ocrImage(source,.27,true);
-  await worker.setParameters({tessedit_pageseg_mode:11,tessedit_char_whitelist:'',preserve_interword_spaces:'1'});
-  const head=(await rec(rawHead)).text+'\n'+main.text;
+  const headMode={tessedit_pageseg_mode:11,tessedit_char_whitelist:'',preserve_interword_spaces:'1'};
+  await worker.setParameters(headMode);
+  const shortHead=(await rec(rawHead)).text;
   if(!current())return;
-  readingHeader=false;$('scanStatus').textContent='Сверяю строки и суммы по колонкам…';
-  const guessed=layoutType(head);
-  const isAlidi=/(?:ал[и1]ди.{0,12}про[фр]|акт.{0,10}при[её]ма.{0,11}передачи|alidi\.ru)/isu.test(head);
-  const isMarr=guessed==='marr'||/реал[ие]заци[яи].{0,15}\d{2}[PР2][RРP8В]{1,2}\s*\d{5,}|спб.{0,6}wms.{0,6}new/isu.test(head);
-  const isShanghai=guessed==='shanhai'||/(?:шан[хж]ай|шан[хж][аa][йи])[^\n]{0,6}тор[гr]|(?:ШТП|WTP|LWTN)\s*[0О]?\d{6,9}/iu.test(head);
+  let head=shortHead,main=null;
+  const full=async()=>{
+   if(!main){
+    await worker.setParameters({tessedit_pageseg_mode:3,tessedit_char_whitelist:'',preserve_interword_spaces:'0'});
+    main=await rec(image,true);
+    head=shortHead+'\n'+main.text;
+    if(current())await worker.setParameters(headMode);
+   }
+   return main;
+  };
+  const identify=t=>{
+   const guessed=layoutType(t);
+   const isAlidi=/(?:ал[и1]ди.{0,12}про[фр]|акт.{0,10}при[её]ма.{0,11}передачи|alidi\.ru)/isu.test(t);
+   const isMarr=guessed==='marr'||/реал[ие]заци[яи].{0,15}\d{2}[PР2][RРP8В]{1,2}\s*\d{5,}|спб.{0,6}wms.{0,6}new/isu.test(t);
+   const isShanghai=guessed==='shanhai'||/(?:шан[хж]ай|шан[хж][аa][йи])[^\n]{0,6}тор[гr]|(?:ШТП|WTP|LWTN)\s*[0О]?\d{6,9}/iu.test(t);
+   return {guessed,isAlidi,isMarr,isShanghai};
+  };
+  let type=identify(head);
+  if(!type.guessed&&!type.isAlidi&&!type.isMarr&&!type.isShanghai){await full();type=identify(head);}
+  if(!current())return;
+  const {guessed,isAlidi,isMarr,isShanghai}=type;
+  $('scanStatus').textContent='Сверяю строки и суммы по колонкам…';
   const showKind=name=>{$('scanKind').hidden=false;$('scanKind').textContent='Формат: '+name+' (автоматически)';};
   if(isAlidi)showKind('АЛИДИ');
   else if(isMarr)showKind('МАРР');
@@ -650,7 +701,16 @@ $('readPhoto').onclick=async()=>{
    const flex=await scanMarrFlexPages(worker,snapshot,head,current);
    if(!current())return;
    if(flex?.rows?.length&&!flex.incomplete){renderScan(flex);return;}
-   // Keep the strict, previously working single-page reader as a second pass.
+   // Some forms place the printed grand total beneath the ruled table.
+   // Read the whole page only when the quicker grid pass could not confirm it.
+   await full();if(!current())return;
+   if(flex?.rows?.length&&!flex.expected){
+    const total=head.match(/ит[оo]го\s+с[уy]мма\s*[:=]?\s*([\d ]{3,12})[,. ](\d{2})\b/iu);
+    const printed=total?total[1].replace(/\s/gu,'')+'.'+total[2]:'';
+    if(printed&&balanceFlex(flex.rows,printed)){
+     renderScan({...flex,expected:printed,incomplete:false,notice:'Распознана реализация «МАРР».'});return;
+    }
+   }
    const strict=await scanMarr(worker,source,head,current);
    if(!current())return;
    if(strict?.rows?.length){renderScan(strict);return;}
@@ -661,10 +721,11 @@ $('readPhoto').onclick=async()=>{
    if(!current())return;
    if(flex?.rows?.length){
     showKind(flex.vendor||'УПД');
-    if(flex.footer&&balanceFlex(flex.rows,flex.expected)){const parsed=parseInvoiceOcr(main);renderScan({...flex,vendor:flex.vendor||parsed.vendor,num:flex.num||parsed.num,date:flex.date||parsed.date});return;}
+    if(flex.footer&&balanceFlex(flex.rows,flex.expected)){const parsed=main?parseInvoiceOcr(main):parseInvoiceOcr({text:head});renderScan({...flex,vendor:flex.vendor||parsed.vendor,num:flex.num||parsed.num,date:flex.date||parsed.date});return;}
     if(!partial)partial={...flex,notice:'УПД прочитан предварительно. Сверьте строки и итог с накладной.'};
    }
   }
+  await full();if(!current())return;
   const choice='auto';
   const notice=layoutNotice(head,image.width>image.height);
   if(notice){pagesUnverified=true;candidateButtons([]);$('scanStatus').textContent=notice;return;}
@@ -733,13 +794,22 @@ $('readPhoto').onclick=async()=>{
   if(pagesUnverified)got.notice='Не виден итог всего документа. Добавьте оставшиеся страницы перед сохранением.';
   renderScan(got);
  };
- try{await Promise.race([run(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('time')),235000);})]);}
+ try{await Promise.race([run(),aborted,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('time')),95000);})]);completed=current();}
  catch(e){
   if(current())$('scanStatus').textContent=stage==='setup'?'Не удалось загрузить распознавание. Фото сохранено на экране: проверьте соединение и нажмите «Повторить».':stage==='photo'?'Не удалось открыть файл. Выберите оригинал JPEG, PNG или WebP.':e?.message==='time'?'Распознавание заняло слишком много времени. Фото не потеряно: попробуйте снова с чётким снимком.':'Не удалось обработать таблицу. Фото не потеряно: нажмите «Повторить» или добавьте более чёткий снимок.';
   if(current())$('manualFromScan').hidden=pagesUnverified;
   expired=true;
  }
- finally{clearTimeout(timer);if(worker)await worker.terminate().catch(()=>{});scanning=false;$('readPhoto').disabled=false;$('readPhoto').textContent='Повторить';reviewGuide();if(queuedScan)autoScan();}
+ finally{clearTimeout(timer);clearInterval(progressTimer);clock.hidden=true;abortActiveScan=null;if(rawWorker){
+   const old=rawWorker;
+   if(completed&&!reconfigured)holdScanner({promise:Promise.resolve(old)});
+   else if(lastJob){
+    let cleanup;
+    Promise.race([lastJob.catch(()=>{}),new Promise(resolve=>{cleanup=setTimeout(resolve,12000);})])
+     .finally(()=>{clearTimeout(cleanup);old.terminate().catch(()=>{});});
+   }else old.terminate().catch(()=>{});
+  }
+  scanning=false;$('readPhoto').disabled=false;$('readPhoto').textContent='Повторить';reviewGuide();if(queuedScan)autoScan();}
 };
 let pastedBills=[];
 const imports=$('reviewImport');
