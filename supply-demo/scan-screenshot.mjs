@@ -246,7 +246,7 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
   }
   function candidates(entry){
    const {name,u,reads,hints}=entry;
-   const qtys=preciseValues(reads[0],hints[0]), prices=hints[1]?preciseValues(reads[1],hints[1]):[...new Set(reads[1].flatMap(x=>raws(x,'price')))];
+   const qtys=preciseValues(reads[0],hints[0]), prices=[...new Set(reads[1].flatMap(x=>raws(x,'price')))];
    const cap=expectedOptions.length?Math.max(...expectedOptions):50000000;
    const sums=preciseValues(reads[2],hints[2]).filter(v=>v<=cap&&cents(v)/100===v);
    const support=(col,v)=>reads[col].filter(x=>plainNum(x)===v).length;
@@ -259,7 +259,7 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
    // Recover a clipped trailing cent only if both quantity and price were read
    // directly and agree with the independent document total.
    if(expectedOptions.length===1)for(const q of qtys)for(const price of prices){
-    if(!support(1,price)&&!hints[1])continue;
+    if(!support(1,price))continue;
     const predicted=cents(q*price)/100,key=q+'|'+price+'|'+predicted;
     if(predicted>0&&predicted<=cap&&!seen.has(key)&&reads[2].some(t=>nearbyPrintedSum(predicted,t)))
      seen.set(key,{q,s:predicted,price,calculated:true,score:4*support(0,q)+3*support(1,price)-1});
