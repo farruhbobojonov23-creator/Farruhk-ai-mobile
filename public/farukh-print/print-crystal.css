@@ -547,3 +547,77 @@ body.fp-copper,body.print-owner-shell,body.print-owner-entry{background:radial-g
  .fp-entry-printer,.print-owner-entry .po-card .copper-owner-hero{display:none}
 }
 }
+
+/* Variant 03: real crystal controls in a side rail, no duplicate toolbar. */
+@media screen{
+.fp-side-art{
+ display:inline-block;flex:none;width:34px;height:34px;
+ background:url('/farukh-print/crystal/catalog-tools.svg?v=1') var(--ct-x,0%) var(--ct-y,0%)/400% 200% no-repeat;
+}
+.fp-side-art[data-art="qr"]{--ct-x:33.33333%}
+.fp-side-art[data-art="filter"]{--ct-x:66.66667%}
+.fp-side-art[data-art="star"]{--ct-x:100%}
+.fp-side-art[data-art="print"]{--ct-y:100%}
+.fp-side-art[data-art="reload"]{--ct-x:66.66667%;--ct-y:100%}
+.fp-side-art[data-art="more"]{--ct-x:100%;--ct-y:100%}
+.fp-copper .app[data-fp-screen="catalog"]>.staff-login{display:none!important}
+.fp-copper #catalog .worker-dashboard{padding:0;margin:0 0 5px;border:0;background:none;box-shadow:none}
+.fp-copper #catalog .worker-dashboard[data-sync="ready"],.fp-copper #catalog .worker-heading{display:none!important}
+.fp-copper #catalog .worker-sync{margin:0;padding:0;color:#ffe0ac;font-size:12px;line-height:1.45;border:0}
+.fp-copper #catalog .sub-head{margin:0}
+.fp-copper #catalog .catalog-search-row{margin:5px 0 4px}
+.fp-copper #catalog .catalog-search-row .fp-side-art{width:30px;height:30px;margin:0}
+.fp-copper #catalog .catalog-summary{min-height:23px;margin:3px 0 6px;gap:6px;flex-wrap:wrap;align-items:center;justify-content:flex-start;font-size:11px}
+.fp-copper #catalog #catalog-review-count:not(.is-review){display:none}
+#catalog-active-filter{color:#b4eaff;max-width:62%;overflow-wrap:anywhere}
+#catalog-mini-point{margin-left:auto;color:#c6ddf3;min-width:0;overflow-wrap:anywhere}
+#catalog-online:not([hidden]){flex:0 0 7px;height:7px;border-radius:50%;background:#8deaaf;box-shadow:0 0 8px #73dfaba7}
+.fp-side-browse{display:grid;grid-template-columns:minmax(0,1fr) 45px;gap:4px;align-items:start}
+.fp-side-products{min-width:0}
+.fp-side-rail{
+ position:sticky;top:0;display:grid;gap:3px;justify-items:center;
+ padding-top:2px;padding-left:1px;border-left:1px solid #709dc638;
+}
+.fp-copper #catalog .fp-side-btn,.fp-copper #catalog .fp-card-quick{
+ display:grid;place-items:center;border:0;background:none;border-radius:10px;box-shadow:none;
+ min-width:44px;min-height:44px;padding:0;margin:0;touch-action:manipulation;
+}
+.fp-copper #catalog .fp-side-btn[aria-pressed="true"]{
+ background:radial-gradient(ellipse,#9edbff4a,transparent 72%);outline:1px solid #84d5ff7d;
+}
+.fp-copper #catalog .fp-side-btn:disabled,.fp-copper #catalog .fp-card-quick:disabled{opacity:.48;filter:saturate(.6)}
+.fp-copper #catalog .fp-card-quick .fp-side-art{width:32px;height:32px}
+.fp-copper #catalog .fp-card-actions{grid-template-columns:minmax(0,1fr) 44px}
+.fp-copper #catalog .product-list{gap:8px}
+.fp-copper #catalog .product-tile .product-favorite{width:38px;height:38px}
+.fp-side-sheet{
+ width:min(calc(100% - 24px),445px);max-height:calc(100% - 28px);overflow:auto;
+ padding:14px;margin:auto;border:1px solid #789ec4;border-radius:16px;color:#eff8ff;
+ background:linear-gradient(140deg,#253d62,#101d32);box-shadow:0 18px 38px #020916b3;
+}
+.fp-side-sheet header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}
+.fp-side-sheet header h2{margin:0;font-size:20px}
+.fp-side-sheet button,.fp-side-sheet a{min-height:44px;color:#d9f4ff}
+.fp-side-sheet header button{min-width:44px;background:#20344c;border:1px solid #7699bc;border-radius:10px;font-size:22px}
+.fp-side-sheet .catalog-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0}
+.fp-side-sheet .category-chip{justify-content:space-between;text-align:left;background:#1b2e4b;border-color:#527497}
+.fp-side-sheet .category-chip.selected,.fp-side-sheet .worker-tab.selected{background:#3b6087;border-color:#a1ebff;color:white}
+.fp-side-sheet .worker-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 8px}
+.fp-side-sheet .worker-shortcuts{margin:6px 0}
+.fp-side-sheet #catalog-owner-entry{display:flex;align-items:center;text-decoration:none}
+}
+@media screen{
+.fp-copper #catalog .catalog-summary #catalog-mini-point{margin-left:auto;padding:0;border:0;background:none;color:#c6ddf3}
+.fp-copper #catalog .catalog-summary #catalog-online:not([hidden]){padding:0;border:0;width:7px;height:7px}
+.fp-copper #catalog .fp-side-rail #pro-qr-open{background:none;border:0;box-shadow:none}
+.fp-copper #catalog .product-favorite .fp-side-art{width:22px;height:22px}
+.fp-copper .app[data-fp-screen="catalog"]>.header .status-dot{display:none}
+.fp-copper .app[data-fp-screen="catalog"] #fp-service-open{
+ min-height:44px;min-width:44px;padding:0;background:none;border:0;box-shadow:none;
+}
+.fp-copper .app[data-fp-screen="catalog"] #fp-service-open svg{display:none}
+.fp-copper .app[data-fp-screen="catalog"] #fp-service-open::before{
+ content:"";display:block;width:30px;height:30px;
+ background:url('/farukh-print/crystal/catalog-tools.svg?v=1') 33.33333% 100%/400% 200% no-repeat;
+}
+}

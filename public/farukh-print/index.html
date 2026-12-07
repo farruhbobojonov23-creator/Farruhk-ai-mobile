@@ -77,8 +77,8 @@ if (typeof window.structuredClone !== 'function') {
   }
 })();
 </script>
-<link rel="stylesheet" href="/farukh-print/print-crystal.css?v=4">
-<script src="/farukh-print/print-copper.js?v=3" defer></script>
+<link rel="stylesheet" href="/farukh-print/print-crystal.css?v=5">
+<script src="/farukh-print/print-copper.js?v=4" defer></script>
 <link rel="stylesheet" href="/farukh-print/crystal/art.css?v=2" media="screen"></head>
 <body class="fp-copper">
 <div class="app">
@@ -164,34 +164,26 @@ if (typeof window.structuredClone !== 'function') {
     <div class="worker-heading"><div><small class="worker-eyebrow">FARUKH PRINT · РАБОЧЕЕ МЕСТО</small>
       <h1>Печать этикеток</h1><p id="worker-staff-info">Для печати войди под личным логином.</p>
     </div><div class="worker-point" id="worker-point">Точка не выбрана</div></div>
-    <div class="worker-tabs" role="group" aria-label="Тип этикеток">
-      <button id="worker-prep-tab" class="worker-tab selected" type="button">Полуфабрикаты <small>30 × 20</small></button>
-      <button id="worker-ready-tab" class="worker-tab" type="button">Готовая продукция <small>58 × 40</small></button>
-    </div>
-    <div class="worker-sync"><span id="worker-sync-status">Проверяю обновления каталога…</span>
-      <button id="worker-refresh" type="button">↻ Обновить товары</button></div>
+    <div class="worker-sync"><span id="worker-sync-status">Проверяю обновления каталога…</span></div>
   </section>
   <div class="sub-head"><button class="back" id="catalog-back" type="button">← Назад</button><div><div class="eyebrow" id="catalog-kicker">ГОТОВАЯ ПРОДУКЦИЯ</div><h2 id="catalog-title">Этикетки 58 × 40</h2></div></div>
-  <div class="catalog-search-row"><label class="search-wrap"><span aria-hidden="true">⌕</span><input id="catalog-search" type="search" placeholder="Название товара или ингредиента..." autocomplete="off" aria-label="Поиск товаров"></label><button id="catalog-reset" type="button" class="catalog-reset" aria-label="Сбросить поиск и фильтры" hidden>Сбросить</button></div>
-  <div class="catalog-summary" aria-live="polite"><strong id="catalog-found">0 позиций</strong><span id="catalog-review-count">Проверка сроков</span></div>
-  <div class="pro-toolbar" role="group" aria-label="Быстрые действия с товарами">
-    <button id="pro-qr-open" type="button" class="pro-tool-button">▦ Сканировать QR</button>
-    <button id="pro-batch-toggle" type="button" class="pro-tool-button" aria-pressed="false">☷ Пакетная печать</button>
-  </div>
+  <div class="catalog-search-row"><label class="search-wrap"><span aria-hidden="true" class="fp-side-art" data-art="search"></span><input id="catalog-search" type="search" placeholder="Найти товар или ингредиент…" autocomplete="off" aria-label="Поиск товаров"></label><button id="catalog-reset" type="button" class="catalog-reset" aria-label="Сбросить поиск и фильтры" hidden>Сбросить</button></div>
+  <div class="catalog-summary" aria-live="polite"><strong id="catalog-found">0 позиций</strong><span id="catalog-active-filter" hidden></span><span id="catalog-mini-point" hidden></span><span id="catalog-online" role="img" aria-label="Каталог синхронизирован" hidden></span><span id="catalog-review-count">Проверка сроков</span></div>
   <div id="pro-batch-actions" class="pro-batch-actions" hidden>
     <strong id="pro-batch-count">Выбрано 0 из 10</strong>
     <div><button id="pro-batch-clear" type="button" class="pro-tool-button">Очистить</button>
     <button id="pro-batch-start" type="button" class="pro-batch-primary" disabled>Печатать выбранные</button></div>
     <small>Только утверждённые позиции одного формата. Дата должна совпадать для каждой заготовки. Задания отправляются по одному, без автоматического повтора.</small>
   </div>
-  <nav id="catalog-categories" class="catalog-categories" aria-label="Категории готовой продукции" hidden></nav>
-  <div class="worker-shortcuts" id="worker-shortcuts" hidden>
-    <button id="worker-fav-filter" type="button" aria-pressed="false">☆ Избранные</button>
-    <button id="worker-repeat" type="button" disabled>↻ Повторить последнюю отправку</button>
-    <small id="worker-repeat-hint"></small>
-  </div>
   <p id="catalog-print-feedback" class="fp-catalog-feedback" role="status" aria-live="polite" hidden></p>
-  <div class="catalog-grid"><div class="product-panel"><div id="product-list" class="product-list"></div><div id="catalog-empty" class="empty" hidden>Пока нет товаров. Добавь их в разделе «Управление этикетками».</div></div>
+  <div class="catalog-grid"><div class="product-panel"><div class="fp-side-browse"><div class="fp-side-products"><div id="product-list" class="product-list"></div><div id="catalog-empty" class="empty" hidden>Пока нет товаров. Добавь их в разделе «Управление этикетками».</div></div>
+    <aside class="fp-side-rail" aria-label="Инструменты каталога">
+      <button id="pro-qr-open" class="pro-tool-button fp-side-btn" type="button" aria-label="Сканировать QR" title="Сканировать QR"><span class="fp-side-art" data-art="qr" aria-hidden="true"></span></button>
+      <button id="catalog-filter-open" class="fp-side-btn" type="button" aria-label="Категории" title="Категории" aria-haspopup="dialog"><span class="fp-side-art" data-art="filter" aria-hidden="true"></span></button>
+      <button id="worker-fav-filter" class="fp-side-btn" type="button" aria-label="Избранные" title="Избранные" aria-pressed="false" hidden><span class="fp-side-art" data-art="star" aria-hidden="true"></span></button>
+      <button id="worker-refresh" class="fp-side-btn" type="button" aria-label="Обновить товары" title="Обновить товары" hidden><span class="fp-side-art" data-art="reload" aria-hidden="true"></span></button>
+      <button id="catalog-more-open" class="fp-side-btn" type="button" aria-label="Другие действия" title="Другие действия" aria-haspopup="dialog"><span class="fp-side-art" data-art="more" aria-hidden="true"></span></button>
+    </aside></div></div>
   <div class="printing-panel" id="printing-panel">
     <div class="fp-preview-head"><button id="worker-close-preview" class="worker-close-preview" type="button" hidden>← К товарам</button><div class="panel-heading"><strong>Этикетка</strong><span id="print-size-badge" class="badge">58 × 40 мм</span></div></div>
     <div class="fp-preview-body">
@@ -217,6 +209,23 @@ if (typeof window.structuredClone !== 'function') {
     <div class="fp-preview-footer"><p id="print-message" role="status" aria-live="polite" class="print-message">Ожидаю выбора товара.</p><div class="fp-output-bar"><div class="fp-count-field"><label for="copies">Количество этикеток</label><div class="fp-counter"><button type="button" data-counter="copies" data-step="-1" aria-label="Уменьшить количество">−</button><input id="copies" type="number" min="1" max="20" value="1" inputmode="numeric" aria-label="Количество этикеток"><button type="button" data-counter="copies" data-step="1" aria-label="Увеличить количество">+</button></div></div><button class="button button-main" id="print-now" type="button">▣ Печатать этикетку <span>→</span></button></div></div>
   </div></div>
 </section>
+<dialog id="catalog-filters" class="fp-side-sheet" aria-labelledby="catalog-filters-title">
+  <header><h2 id="catalog-filters-title">Категории</h2><button type="button" data-catalog-close aria-label="Закрыть категории">×</button></header>
+  <nav id="catalog-categories" class="catalog-categories" aria-label="Категории товаров" hidden></nav>
+</dialog>
+<dialog id="catalog-actions" class="fp-side-sheet" aria-labelledby="catalog-actions-title">
+  <header><h2 id="catalog-actions-title">Действия</h2><button type="button" data-catalog-close aria-label="Закрыть действия">×</button></header>
+    <div class="worker-tabs" role="group" aria-label="Тип этикеток">
+      <button id="worker-prep-tab" class="worker-tab selected" type="button">Полуфабрикаты <small>30 × 20</small></button>
+      <button id="worker-ready-tab" class="worker-tab" type="button">Готовая продукция <small>58 × 40</small></button>
+    </div>
+  <button id="pro-batch-toggle" class="pro-tool-button" type="button" aria-pressed="false">Пакетная печать</button>
+  <div class="worker-shortcuts" id="worker-shortcuts" hidden>
+    <button id="worker-repeat" type="button" disabled>Повторить последнюю отправку</button>
+    <small id="worker-repeat-hint"></small>
+  </div>
+  <a id="catalog-owner-entry" href="https://farruhk-ai-mobile.onrender.com/farukh-print/owner/" referrerpolicy="no-referrer">Управление →</a>
+</dialog>
 <div id="worker-preview-backdrop" class="worker-preview-backdrop" hidden></div>
 <section id="manage" class="screen" hidden>
   <div class="sub-head"><button class="back" id="manage-back" type="button">← Назад</button><div><div class="eyebrow" id="manage-context">ЛОКАЛЬНАЯ БАЗА</div><h2>Управление этикетками</h2></div></div>
@@ -298,6 +307,6 @@ if (typeof window.structuredClone !== 'function') {
 </form>
 </dialog>
 <div id="print-paper" class="paper-only" aria-hidden="true"></div>
-<script src="./legacy/vendor/qrcode.js?v=2" defer></script><script src="./legacy/vendor/jsqr.js?v=1" defer></script><script src="./legacy/print-pro-scanner.js?v=3" defer></script><script src="./legacy/print-updates.js?v=2&amp;compact=1" defer></script><script src="./legacy/prep-studio-images.js?v=1" defer></script><script src="./legacy/prep-studio-atlas.js?v=2" defer></script><script src="./legacy/prep-photo-library.js?v=2" defer></script><script src="./legacy/prep-sanpin-sources.js?v=1" defer></script><script src="./legacy/categories.js?v=2" defer></script><script src="./legacy/photo-utils.js?v=2" defer></script><script src="./legacy/ready-menu-photos.js?v=1" defer></script><script src="./legacy/label-svg.js?v=3" defer></script><script src="./legacy/premium-ready-label.js?v=4" defer></script><script src="./legacy/premium-prep-label.js?v=1" defer></script><script src="./legacy/prep-3d-elements.js?v=2" defer></script><script src="./legacy/prep-approved-3d-atlas.js?v=2" defer></script><script src="./legacy/print.js?v=67&amp;cohesion=2&amp;preview=1&amp;search=1&amp;advice=1&amp;grid=1&amp;menu-hq=1&amp;manual-photo=1" defer></script><script src="./legacy/print-sync.js?v=8&amp;compact=1" defer></script><script src="./legacy/print-staff.js?v=12&amp;copper=3" defer></script><script src="./custom-labels.js?v=7" defer></script><script src="./print-unified.js?v=2&amp;copper=1" defer></script>
+<script src="./legacy/vendor/qrcode.js?v=2" defer></script><script src="./legacy/vendor/jsqr.js?v=1" defer></script><script src="./legacy/print-pro-scanner.js?v=3" defer></script><script src="./legacy/print-updates.js?v=2&amp;compact=1" defer></script><script src="./legacy/prep-studio-images.js?v=1" defer></script><script src="./legacy/prep-studio-atlas.js?v=2" defer></script><script src="./legacy/prep-photo-library.js?v=2" defer></script><script src="./legacy/prep-sanpin-sources.js?v=1" defer></script><script src="./legacy/categories.js?v=2" defer></script><script src="./legacy/photo-utils.js?v=2" defer></script><script src="./legacy/ready-menu-photos.js?v=1" defer></script><script src="./legacy/label-svg.js?v=3" defer></script><script src="./legacy/premium-ready-label.js?v=4" defer></script><script src="./legacy/premium-prep-label.js?v=1" defer></script><script src="./legacy/prep-3d-elements.js?v=2" defer></script><script src="./legacy/prep-approved-3d-atlas.js?v=2" defer></script><script src="./legacy/print.js?v=68&amp;cohesion=2&amp;preview=1&amp;search=1&amp;advice=1&amp;grid=1&amp;menu-hq=1&amp;manual-photo=1" defer></script><script src="./legacy/print-sync.js?v=8&amp;compact=1" defer></script><script src="./legacy/print-staff.js?v=12&amp;copper=3" defer></script><script src="./custom-labels.js?v=7" defer></script><script src="./print-unified.js?v=2&amp;copper=1" defer></script>
 </body>
 </html>

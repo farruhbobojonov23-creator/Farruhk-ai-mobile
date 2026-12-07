@@ -240,7 +240,7 @@ function renderProductVisual(p){
  return visual;
 }
 function renderShortcuts(){
- const worker=isManaged()&&!!workerLoggedIn;$('worker-shortcuts').hidden=!worker;if(!worker)return;
+ const worker=isManaged()&&!!workerLoggedIn;$('worker-shortcuts').hidden=!worker;$('worker-fav-filter').hidden=!worker;if(!worker)return;
  $('worker-fav-filter').classList.toggle('selected',favoritesOnly);
  $('worker-fav-filter').setAttribute('aria-pressed',String(favoritesOnly));
  const row=lastSent(),p=row&&products.find(x=>x.id===row.id&&x.kind===row.kind);
@@ -297,6 +297,10 @@ function renderWorker(){
  document.body.classList.toggle('worker-managed',managed);
  document.body.classList.toggle('worker-logged-in',showWorker);
  $('worker-dashboard').hidden=!showWorker;
+ $('worker-refresh').hidden=!showWorker;
+ $('catalog-mini-point').hidden=!showWorker;
+ $('catalog-mini-point').textContent=showWorker?workerLoggedIn.point:'';
+ $('catalog-online').hidden=!showWorker||$('worker-dashboard').dataset.sync!=='ready';
  renderShortcuts();
  $('worker-staff-info').textContent=showWorker?'Повар: '+workerLoggedIn.name:'Войди под личным логином.';
  $('worker-point').textContent=showWorker?'Точка · '+workerLoggedIn.point:'Точка не выбрана';
@@ -340,6 +344,8 @@ function updatePremiumNav(section){
  }
 }
 function show(section){
+ const shell=$('fp-workspace-scroll')?.parentElement;if(shell)shell.dataset.fpScreen=section;
+ for(const id of ['catalog-actions','catalog-filters'])if($(id)?.hasAttribute('open'))$(id).close();
  for(const id of ['home','catalog','manage','custom-labels','service-settings'])if($(id))$(id).hidden=id!==section;
  updatePremiumNav(section);
  const workspace=$('fp-workspace-scroll');if(workspace)workspace.scrollTop=0;
@@ -474,7 +480,7 @@ function renderCategories(rows){
   const button=node('button','category-chip'+(name===activeCategory?' selected':''));
   button.type='button';button.setAttribute('aria-pressed',String(name===activeCategory));
   button.append(node('span','',name||'Все'),node('small','',String(count)));
-  button.onclick=()=>{activeCategory=name;selected=null;closeWorkerPreview();renderCatalog()};
+  button.onclick=()=>{activeCategory=name;selected=null;closeWorkerPreview();if($('catalog-filters')?.hasAttribute('open'))$('catalog-filters').close();renderCatalog()};
   frag.append(button);
  }
  bar.append(frag);bar.hidden=rows.length===0;
@@ -505,7 +511,10 @@ function renderCatalog(){
  const items=rows.filter(p=>(!activeCategory||productGroup(p)===activeCategory)&&catalogSearchMatches(p,words)&&(!worker||!favoritesOnly||favorite.has(p.id)))
   .sort((a,b)=>worker?Number(favorite.has(b.id))-Number(favorite.has(a.id))||a.name.localeCompare(b.name,'ru'):a.name.localeCompare(b.name,'ru'));
  if(selected&&!rows.some(p=>p.id===selected))selected=null;
- $('catalog-found').textContent=items.length+' из '+rows.length+' позиций';
+ $('catalog-found').textContent=items.length===rows.length?String(items.length)+' поз.':items.length+' из '+rows.length;
+ $('catalog-active-filter').hidden=!activeCategory;
+ $('catalog-active-filter').textContent=activeCategory;
+ $('catalog-filter-open').disabled=rows.length===0;
  const pending=items.filter(p=>p.needsReview).length;
  $('catalog-review-count').textContent=pending?'На проверке: '+pending:'Нет пометок «на проверке»';
  $('catalog-review-count').classList.toggle('is-review',!!pending);
@@ -562,7 +571,8 @@ function renderCatalog(){
    };
    quantity.append(step(-1),count,step(1));
    const print=node('button','fp-card-quick');print.type='button';
-   print.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h12l4 4v10H4zM15 5v5h5M8 11h3M8 15h8"/></svg><span>Печать</span>';
+   const printArt=node('span','fp-side-art');printArt.dataset.art='print';printArt.setAttribute('aria-hidden','true');print.append(printArt);
+   print.title='Быстрая печать';
    print.dataset.eligible=String(canQuick(p));print.setAttribute('aria-label','Быстрая печать: '+p.name);
    print.onclick=()=>{
     if(!canPrint()||busy||batchRunning||!canQuick(p))return;
@@ -575,7 +585,14 @@ function renderCatalog(){
    actions.append(quantity,print);item.append(actions);
    if(p.needsReview){visual.append(node('small','fp-card-review','Требует проверки'));}
   }
-  if(worker){const star=node('button','product-favorite'+(favorite.has(p.id)?' is-favorite':''),favorite.has(p.id)?'★':'☆');star.type='button';star.setAttribute('aria-label',(favorite.has(p.id)?'Убрать из избранного: ':'В избранное: ')+p.name);star.setAttribute('aria-pressed',String(favorite.has(p.id)));star.onclick=()=>toggleFav(p.id);item.append(star)}
+  if(worker){
+   const saved=favorite.has(p.id),star=node('button','product-favorite'+(saved?' is-favorite':''));
+   star.type='button';star.setAttribute('aria-label',(saved?'Убрать из избранного: ':'В избранное: ')+p.name);
+   star.setAttribute('aria-pressed',String(saved));
+   const icon=node('span',saved?'fp-side-art':'',saved?'':'☆');icon.setAttribute('aria-hidden','true');
+   if(saved)icon.dataset.art='star';
+   star.append(icon);star.onclick=()=>toggleFav(p.id);item.append(star);
+  }
   cards.append(item);
  }
  list.append(cards);
@@ -1385,14 +1402,25 @@ function boot(){
  window.addEventListener('farukh-print-sync-status',e=>{
    const data=e.detail||{};
    $('worker-sync-status').textContent=data.message||'Каталог: ожидание связи';
+   const healthy=data.state==='ready'&&data.connected===true;
+   $('worker-dashboard').dataset.sync=healthy?'ready':'warning';
+   $('catalog-online').hidden=!healthy||!workerLoggedIn;
+   $('catalog-online').title=healthy?$('worker-sync-status').textContent:'';
    window.FARUKH_PRINT_STAFF_API?.clearPrepared?.();
    updatePrintAccessUI();
  });
+ for(const [button,panel] of [['catalog-filter-open','catalog-filters'],['catalog-more-open','catalog-actions']]){
+  const dialog=$(panel);
+  $(button).onclick=()=>{closeWorkerPreview();if(!dialog.hasAttribute('open'))dialog.showModal();};
+  dialog.querySelector('[data-catalog-close]').onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>{if(!$('catalog').hidden)$(button).focus({preventScroll:true})});
+ }
  $('worker-fav-filter').onclick=()=>{favoritesOnly=!favoritesOnly;renderCatalog()};
- $('worker-repeat').onclick=()=>void repeatLast();
+ $('worker-repeat').onclick=()=>{if($('catalog-actions').hasAttribute('open'))$('catalog-actions').close();void repeatLast();};
  $('worker-ready-tab').onclick=()=>openCatalog('ready');
  $('worker-prep-tab').onclick=()=>openCatalog('prep');
  $('worker-refresh').onclick=()=>{
+  $('worker-dashboard').dataset.sync='warning';$('catalog-online').hidden=true;
   const api=window.FARUKH_PRINT_DEVICE_SYNC;
   if(!api){$('worker-sync-status').textContent='Обновление недоступно: проверь подключение устройства';return}
   if(!api.state().connected){
@@ -1429,6 +1457,7 @@ function boot(){
  };
  $('pro-batch-toggle').onclick=()=>{
   if(!canPrint()||batchRunning||busy)return;
+  if($('catalog-actions').hasAttribute('open'))$('catalog-actions').close();
   batchMode=!batchMode;batchSelection.clear();renderCatalog();
  };
  $('pro-batch-clear').onclick=()=>{batchSelection.clear();renderCatalog()};

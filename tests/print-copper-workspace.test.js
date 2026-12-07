@@ -41,7 +41,7 @@ test('Aurora Crystal replaces Copper on both roles and keeps the preview paper n
  const [staff,manager,login,css,icons]=await Promise.all([
   'public/farukh-print/index.html','views/print-owner-shell.html','print-owner-entry.js',
   'public/farukh-print/print-crystal.css','public/farukh-print/crystal/art.css'].map(read));
- assert.match(staff,/print-crystal\.css\?v=4/);
+ assert.match(staff,/print-crystal\.css\?v=5/);
  for (const html of [staff,manager,login]){
   assert.match(html,/print-crystal\.css\?v=\d+/);
   assert.match(html,/crystal\/art\.css\?v=2/);
@@ -92,4 +92,18 @@ test('Two doors show no credential fields until employee role is chosen',async()
  assert.match(staff,/preview.onclick=[^\n]+changeView\('browse'\)/);
  assert.match(css,/\[data-fp-entry="pick"\] #fp-workspace-scroll/);
  assert.match(owner,/class="fp-entry-back" href="\/farukh-print\/staff\/" data-staff-return/);
+});
+
+test('Side rail uses crystal controls and puts categories into a dismissible dialog',async()=>{
+ const [page,js,css]=await Promise.all([
+  read('public/farukh-print/index.html'),read('public/farukh-print/print.js'),read('public/farukh-print/print-crystal.css')
+ ]);
+ const rail=page.match(/<aside class="fp-side-rail"[^>]*>([\s\S]*?)<\/aside>/)?.[1]||'';
+ for(const id of ['pro-qr-open','catalog-filter-open','worker-fav-filter','worker-refresh','catalog-more-open'])assert.match(rail,new RegExp('id="'+id+'"'));
+ assert.match(page,/<dialog id="catalog-filters"[\s\S]*?<nav id="catalog-categories"/);
+ assert.match(page,/<dialog id="catalog-actions"[\s\S]*?id="worker-repeat"/);
+ assert.match(css,/catalog-tools.svg/);
+ assert.match(css,/#catalog-review-count:not\(\.is-review\)\{display:none\}/);
+ assert.match(js,/data.state==='ready'&&data.connected===true/);
+ assert.match(js,/void doPrint\(false\)/);
 });

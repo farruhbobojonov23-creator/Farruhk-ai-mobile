@@ -5,7 +5,7 @@
  var gateway='https://farukh-print-staff-gateway.onrender.com/farukh-print/staff/';
  var home='https://farruhk-ai-mobile.onrender.com/farukh-print/owner/';
  var from=location.hostname==='farukh-print-staff-gateway.onrender.com'?'staff-gateway':'staff-app';
- var enters=document.querySelectorAll('#copper-enter-owner,#staff-owner-entry,#open-print-owner');
+ var enters=document.querySelectorAll('#copper-enter-owner,#staff-owner-entry,#open-print-owner,#catalog-owner-entry');
  for(var el=0;el<enters.length;el++)enters[el].href=home+'?from='+from;
  var exits=document.querySelectorAll('[data-staff-return]');
  if(exits.length){
