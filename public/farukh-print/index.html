@@ -77,7 +77,7 @@ if (typeof window.structuredClone !== 'function') {
   }
 })();
 </script>
-<link rel="stylesheet" href="/farukh-print/print-copper.css?v=4">
+<link rel="stylesheet" href="/farukh-print/print-copper.css?v=5">
 <script src="/farukh-print/print-copper.js?v=3" defer></script>
 </head>
 <body class="fp-copper">
@@ -143,24 +143,16 @@ if (typeof window.structuredClone !== 'function') {
       <div id="custom-list" class="custom-list" aria-label="Сохранённые макеты"></div>
     </div>
     <div class="custom-card custom-print-panel">
-      <button id="custom-close-preview" class="worker-close-preview" type="button" hidden>← К моим шаблонам</button>
-      <h3>Предпросмотр и печать</h3>
-      <div id="fp-health-custom" class="fp-health" data-state="unknown" role="status" aria-live="polite"><span class="fp-health-icon" aria-hidden="true">?</span><span class="fp-health-content"><strong class="fp-health-title">Bluetooth не проверен</strong><span class="fp-health-detail">Нажми «Проверить Bluetooth».</span></span></div>
+      <div class="fp-preview-head"><button id="custom-close-preview" class="worker-close-preview" type="button" hidden>← К макетам</button><h3>Предпросмотр и печать</h3></div>
       <div id="custom-editor" hidden>
-        <div class="custom-fields">
+        <div class="fp-preview-body"><div class="custom-preview-box"><canvas id="custom-preview" hidden role="img" aria-label="Предпросмотр моей этикетки"></canvas><p class="custom-empty" id="custom-preview-empty">Подготавливаю макет…</p></div><div id="fp-health-custom" class="fp-health" data-state="unknown" role="status" aria-live="polite"><span class="fp-health-icon" aria-hidden="true">?</span><span class="fp-health-content"><strong class="fp-health-title">Bluetooth не проверен</strong><span class="fp-health-detail">Нажми «Проверить Bluetooth».</span></span></div><div class="custom-fields fp-template-fields">
           <label>Название шаблона<input id="custom-name" type="text" maxlength="100" placeholder="Например: С Днём матери!"></label>
           <label>Размер этикетки
             <select id="custom-size"><option value="58x40">58 × 40 мм · горизонтально</option><option value="30x20">30 × 20 мм · горизонтально</option></select>
           </label>
           <div class="custom-line"><label><input type="checkbox" id="custom-rotate"> Повернуть макет на 90°</label></div>
-        </div>
-        <div class="custom-preview-box"><canvas id="custom-preview" hidden role="img" aria-label="Предпросмотр моей этикетки"></canvas><p class="custom-empty" id="custom-preview-empty">Подготавливаю макет…</p></div>
-        <div class="custom-fields">
-          <div class="fp-count-field"><label for="custom-copies">Количество этикеток</label><div class="fp-counter"><button type="button" data-counter="custom-copies" data-step="-1" aria-label="Уменьшить количество">−</button><input id="custom-copies" type="number" value="1" min="1" max="20" inputmode="numeric" aria-label="Количество этикеток"><button type="button" data-counter="custom-copies" data-step="1" aria-label="Увеличить количество">+</button></div></div>
-          <details class="fp-diagnostics"><summary>Принтер и диагностика</summary><div class="fp-custom-tools"><button class="button button-ghost fp-custom-check" id="custom-select-printer" type="button">⌁ Выбрать V3 BT</button><button class="button button-ghost fp-custom-check" id="custom-check-printer" type="button">◎ Проверить Bluetooth</button></div></details>
-          <div class="custom-actions"><button id="custom-save" class="button button-ghost" type="button">✓ Сохранить</button><button id="custom-delete" class="button button-ghost" type="button">Удалить</button></div>
-          <button id="custom-print" class="button button-main" type="button">▣ Печатать этикетку</button>
-        </div>
+        </div><details class="fp-diagnostics"><summary>Принтер и диагностика</summary><div class="fp-custom-tools"><button class="button button-ghost fp-custom-check" id="custom-select-printer" type="button">⌁ Выбрать V3 BT</button><button class="button button-ghost fp-custom-check" id="custom-check-printer" type="button">◎ Проверить Bluetooth</button></div></details><div class="custom-actions"><button id="custom-save" class="button button-ghost" type="button">✓ Сохранить</button><button id="custom-delete" class="button button-ghost" type="button">Удалить</button></div></div>
+        <div class="fp-preview-footer"><div class="fp-output-bar"><div class="fp-count-field"><label for="custom-copies">Количество этикеток</label><div class="fp-counter"><button type="button" data-counter="custom-copies" data-step="-1" aria-label="Уменьшить количество">−</button><input id="custom-copies" type="number" value="1" min="1" max="20" inputmode="numeric" aria-label="Количество этикеток"><button type="button" data-counter="custom-copies" data-step="1" aria-label="Увеличить количество">+</button></div></div><button id="custom-print" class="button button-main" type="button">▣ Печатать этикетку</button></div></div>
       </div>
       <p id="custom-preview-empty-only" class="custom-empty">Выбери карточку шаблона для просмотра и печати.</p>
       <p id="custom-status" class="custom-status" role="status" aria-live="polite">Загрузить шаблон можно один раз; он сохранится на этом устройстве.</p>
@@ -201,11 +193,11 @@ if (typeof window.structuredClone !== 'function') {
   </div>
   <div class="catalog-grid"><div class="product-panel"><div id="product-list" class="product-list"></div><div id="catalog-empty" class="empty" hidden>Пока нет товаров. Добавь их в разделе «Управление этикетками».</div></div>
   <div class="printing-panel" id="printing-panel">
-    <button id="worker-close-preview" class="worker-close-preview" type="button" hidden>← К списку товаров</button>
-    <div class="panel-heading"><strong>Просмотр этикетки</strong><span id="print-size-badge" class="badge">58 × 40 мм</span></div>
+    <div class="fp-preview-head"><button id="worker-close-preview" class="worker-close-preview" type="button" hidden>← К товарам</button><div class="panel-heading"><strong>Этикетка</strong><span id="print-size-badge" class="badge">58 × 40 мм</span></div></div>
+    <div class="fp-preview-body">
+    <div class="preview-wrap"><div id="preview-svg" class="preview-svg" role="img" aria-label="Векторный предпросмотр этикетки" hidden></div><canvas id="preview-canvas" role="img" aria-label="Резервный предпросмотр этикетки" hidden></canvas><div id="no-preview" class="preview-hint">Выбери товар для просмотра</div></div>
     <div id="fp-health-product" class="fp-health" data-state="unknown" role="status" aria-live="polite"><span class="fp-health-icon" aria-hidden="true">?</span><span class="fp-health-content"><strong class="fp-health-title">Bluetooth не проверен</strong><span class="fp-health-detail">Нажми «Проверить Bluetooth».</span></span></div>
     <p id="print-access-note" class="print-access-note" role="status">Каталог открыт для просмотра. Для печати требуется вход сотрудника и привязка устройства к FARUKH AI.</p>
-    <div class="preview-wrap"><div id="preview-svg" class="preview-svg" role="img" aria-label="Векторный предпросмотр этикетки" hidden></div><canvas id="preview-canvas" role="img" aria-label="Резервный предпросмотр этикетки" hidden></canvas><div id="no-preview" class="preview-hint">Выбери товар для просмотра</div></div>
     <button class="button button-ghost fix-unconfirmed" id="fix-label" type="button" hidden>⚙ Заполнить срок и условия хранения →</button>
     <div id="haccp-controls" hidden>
       <p id="haccp-help" class="print-note"></p>
@@ -216,13 +208,12 @@ if (typeof window.structuredClone !== 'function') {
     <div class="fp-date-row"><label class="field">Дата и время изготовления<input id="printed-at" type="datetime-local"></label>
     <button id="printed-at-now" class="button button-ghost" type="button" title="Поставить текущее время, продолжить автоматическое обновление">↻ Сейчас</button></div>
     <label class="field" id="point-field" hidden>Название точки<input id="point-name" type="text" maxlength="40" placeholder="Например, Плазма"></label>
-    <div class="print-row"><div class="fp-count-field"><label for="copies">Количество этикеток</label><div class="fp-counter"><button type="button" data-counter="copies" data-step="-1" aria-label="Уменьшить количество">−</button><input id="copies" type="number" min="1" max="20" value="1" inputmode="numeric" aria-label="Количество этикеток"><button type="button" data-counter="copies" data-step="1" aria-label="Увеличить количество">+</button></div></div><button class="button button-ghost" id="select-printer" type="button">⌁ Принтер V3 BT</button></div>
-    <details class="fp-diagnostics"><summary>Принтер и диагностика</summary><div class="fp-check-row" aria-label="Проверки перед печатью"><button class="button button-ghost check-printer" id="check-printer" type="button">◎ Проверить Bluetooth · V3 BT</button>
+    <details class="fp-diagnostics"><summary>Принтер и диагностика</summary><div class="fp-printer-select"><button class="button button-ghost" id="select-printer" type="button">⌁ Принтер V3 BT</button></div><div class="fp-check-row" aria-label="Проверки перед печатью"><button class="button button-ghost check-printer" id="check-printer" type="button">◎ Проверить Bluetooth · V3 BT</button>
     <button class="button button-ghost check-printer" id="print-geometry-check" type="button">▤ Проверить размер и SVG без печати</button></div>
     <button class="system-print" id="print-system" type="button">Системная печать / PDF</button></details>
-    <button class="button button-main" id="print-now" type="button">▣ Печатать этикетку <span>→</span></button>
-    <p id="print-message" role="status" aria-live="polite" class="print-message">Ожидаю выбора товара.</p>
-    <p class="print-note">Android: печать напрямую через Bluetooth. В браузере — системная печать. Проверь первую наклейку на принтере V3 BT.</p>
+      <p class="print-note">Android: печать напрямую через Bluetooth. В браузере — системная печать. Проверь первую наклейку на принтере V3 BT.</p>
+    </div>
+    <div class="fp-preview-footer"><p id="print-message" role="status" aria-live="polite" class="print-message">Ожидаю выбора товара.</p><div class="fp-output-bar"><div class="fp-count-field"><label for="copies">Количество этикеток</label><div class="fp-counter"><button type="button" data-counter="copies" data-step="-1" aria-label="Уменьшить количество">−</button><input id="copies" type="number" min="1" max="20" value="1" inputmode="numeric" aria-label="Количество этикеток"><button type="button" data-counter="copies" data-step="1" aria-label="Увеличить количество">+</button></div></div><button class="button button-main" id="print-now" type="button">▣ Печатать этикетку <span>→</span></button></div></div>
   </div></div>
 </section>
 <div id="worker-preview-backdrop" class="worker-preview-backdrop" hidden></div>
@@ -306,6 +297,6 @@ if (typeof window.structuredClone !== 'function') {
 </form>
 </dialog>
 <div id="print-paper" class="paper-only" aria-hidden="true"></div>
-<script src="./legacy/vendor/qrcode.js?v=2" defer></script><script src="./legacy/vendor/jsqr.js?v=1" defer></script><script src="./legacy/print-pro-scanner.js?v=3" defer></script><script src="./legacy/print-updates.js?v=2&amp;compact=1" defer></script><script src="./legacy/prep-studio-images.js?v=1" defer></script><script src="./legacy/prep-studio-atlas.js?v=2" defer></script><script src="./legacy/prep-photo-library.js?v=2" defer></script><script src="./legacy/prep-sanpin-sources.js?v=1" defer></script><script src="./legacy/categories.js?v=2" defer></script><script src="./legacy/photo-utils.js?v=2" defer></script><script src="./legacy/label-svg.js?v=3" defer></script><script src="./legacy/premium-ready-label.js?v=4" defer></script><script src="./legacy/premium-prep-label.js?v=1" defer></script><script src="./legacy/prep-3d-elements.js?v=2" defer></script><script src="./legacy/prep-approved-3d-atlas.js?v=2" defer></script><script src="./legacy/print.js?v=66&amp;cohesion=2" defer></script><script src="./legacy/print-sync.js?v=8&amp;compact=1" defer></script><script src="./legacy/print-staff.js?v=11&amp;copper=3" defer></script><script src="./custom-labels.js?v=7" defer></script><script src="./print-unified.js?v=2&amp;copper=1" defer></script>
+<script src="./legacy/vendor/qrcode.js?v=2" defer></script><script src="./legacy/vendor/jsqr.js?v=1" defer></script><script src="./legacy/print-pro-scanner.js?v=3" defer></script><script src="./legacy/print-updates.js?v=2&amp;compact=1" defer></script><script src="./legacy/prep-studio-images.js?v=1" defer></script><script src="./legacy/prep-studio-atlas.js?v=2" defer></script><script src="./legacy/prep-photo-library.js?v=2" defer></script><script src="./legacy/prep-sanpin-sources.js?v=1" defer></script><script src="./legacy/categories.js?v=2" defer></script><script src="./legacy/photo-utils.js?v=2" defer></script><script src="./legacy/label-svg.js?v=3" defer></script><script src="./legacy/premium-ready-label.js?v=4" defer></script><script src="./legacy/premium-prep-label.js?v=1" defer></script><script src="./legacy/prep-3d-elements.js?v=2" defer></script><script src="./legacy/prep-approved-3d-atlas.js?v=2" defer></script><script src="./legacy/print.js?v=66&amp;cohesion=2&amp;preview=1" defer></script><script src="./legacy/print-sync.js?v=8&amp;compact=1" defer></script><script src="./legacy/print-staff.js?v=11&amp;copper=3" defer></script><script src="./custom-labels.js?v=7" defer></script><script src="./print-unified.js?v=2&amp;copper=1" defer></script>
 </body>
 </html>

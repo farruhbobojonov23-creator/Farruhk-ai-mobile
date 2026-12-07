@@ -875,6 +875,8 @@ function updatePreview(){
    pg.drawImage(canvas,0,0);prev.hidden=false;
   }
   previewError='';$('no-preview').textContent='Выбери товар для просмотра';
+  // Recheck the UI against this valid preview, not the previous product’s error.
+  updatePrintAccessUI();
   status(canPrint()?(native?'Готово. Bluetooth-печать из приложения.':'Готово. Браузер откроет системную печать.'):'Просмотр этикетки. Для печати войди под логином сотрудника.');
  }catch(e){
   previewError=e.message;$('preview-canvas').hidden=true;

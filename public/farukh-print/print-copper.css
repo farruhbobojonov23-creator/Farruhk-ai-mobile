@@ -218,3 +218,81 @@ body.fp-copper.worker-managed.worker-logged-in #home .home-welcome h1{font-size:
  .fp-copper .header .copper-settings{min-width:29px;width:29px;height:29px;min-height:29px}
  .fp-copper .header .copper-clock:not(:empty):after{font-size:.46rem;margin-left:1px}
 }
+
+/* Label review: the paper and the action stay visually separate, with no change to the artwork. */
+.fp-copper #catalog .printing-panel,.fp-copper #custom-labels .custom-print-panel{
+  flex-direction:column;min-width:0;gap:0;max-height:min(86vh,820px);overflow:hidden;
+  border-color:var(--cn-line);background:#21171d;
+}
+.fp-copper #catalog .printing-panel{display:flex}
+.fp-copper #custom-labels #custom-editor:not([hidden]){display:flex;flex-direction:column;min-height:0;flex:1}
+.fp-copper .fp-preview-head{display:flex;align-items:center;justify-content:space-between;gap:7px;min-width:0;flex:none;margin-bottom:8px}
+.fp-copper #catalog .fp-preview-head .panel-heading{flex:1;min-width:0;margin:0;display:flex;align-items:center;justify-content:space-between;gap:5px}
+.fp-copper #catalog .fp-preview-head .panel-heading strong,.fp-copper #custom-labels .fp-preview-head h3{margin:0;color:var(--cn-ink);font:500 clamp(17px,4.2vw,24px)/1.07 Georgia,'Times New Roman',serif}
+.fp-copper #catalog .fp-preview-head .badge{white-space:nowrap;margin:0;background:#422b2b;border-color:var(--cn-line);color:var(--cn-copper);font-size:10px;padding:5px 6px}
+.fp-copper .fp-preview-head .worker-close-preview:not([hidden]){position:static!important;z-index:auto;display:inline-flex!important;align-items:center;justify-content:center;flex:none;width:auto!important;min-height:37px!important;margin:0!important;padding:5px 7px!important;font-size:10px;line-height:1.18}
+.fp-copper .fp-preview-body{flex:1 1 auto;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;padding:2px 2px 5px}
+.fp-copper #catalog .preview-wrap,.fp-copper #custom-labels .custom-preview-box{
+  display:flex;align-items:center;justify-content:center;width:100%;margin:0 0 10px;padding:12px;
+  min-height:110px;border:1px solid #d5c6bb;border-radius:12px;background:#fff9f3;box-shadow:none;
+}
+.fp-copper #catalog #preview-svg{margin:auto;min-width:0;width:100%;max-width:470px;max-height:none;box-shadow:none}
+.fp-copper #catalog #preview-svg svg{display:block;width:100%;height:auto;max-height:min(43vh,335px);margin:auto;overflow:visible}
+.fp-copper #catalog #preview-canvas,.fp-copper #custom-labels .custom-preview-box canvas{
+  display:block;width:min(100%,470px);height:auto;max-height:min(43vh,335px);max-width:100%;
+  object-fit:contain;object-position:center;background:white;border:0;border-radius:0;box-shadow:none;
+}
+.fp-copper #catalog :is(#preview-svg,#preview-canvas,#no-preview)[hidden],.fp-copper #custom-labels #custom-preview[hidden]{display:none!important}
+.fp-copper #catalog #no-preview,.fp-copper #custom-labels #custom-preview-empty{color:#634c44;text-align:center;padding:10px 4px}
+.fp-copper #catalog .fp-date-row{background:#2c2025;border-color:var(--cn-line)}
+.fp-copper #catalog .fp-printer-select #select-printer{width:100%;min-height:42px}
+.fp-copper .fp-preview-footer{flex:none;padding:7px 0 0;border-top:1px solid var(--cn-line);margin-top:5px}
+.fp-copper .fp-output-bar{display:grid;grid-template-columns:minmax(108px,.82fr) minmax(0,1.18fr);gap:8px;align-items:end;min-width:0}
+.fp-copper .fp-output-bar .fp-count-field{margin:0;min-width:0}.fp-copper .fp-output-bar .fp-count-field>label{color:var(--cn-muted);font-size:10px;line-height:1.15;display:block;margin:0 0 4px}
+.fp-copper .fp-output-bar .fp-counter{grid-template-columns:37px minmax(24px,1fr) 37px;gap:3px;margin:0}
+.fp-copper .fp-output-bar .fp-counter button,.fp-copper .fp-output-bar .fp-counter input{min-height:43px;padding:0;min-width:0;width:100%;border-radius:8px}
+.fp-copper .fp-output-bar .fp-counter input{border:1px solid var(--cn-line);background:#1b141b;color:var(--cn-ink);text-align:center}
+.fp-copper #catalog .fp-output-bar #print-now,.fp-copper #custom-labels .fp-output-bar #custom-print{
+  position:static!important;margin:0;width:100%;min-height:48px;padding:7px 5px;line-height:1.19;
+  white-space:normal;overflow-wrap:normal;box-shadow:none;border-radius:9px;font-size:clamp(12px,3.8vw,15px);
+}
+.fp-copper #catalog .fp-preview-footer #print-message,.fp-copper #custom-labels .custom-print-panel>#custom-status{
+  margin:0 0 6px;max-height:46px;min-height:0;padding:5px 7px;overflow:auto;line-height:1.2;font-size:10px;
+}
+.fp-copper #custom-labels .custom-print-panel>#custom-status{flex:none;margin:5px 0 0}
+.fp-copper #custom-labels .fp-template-fields{margin-bottom:8px}
+.fp-copper.worker-managed #custom-labels #custom-editor .fp-template-fields{display:none!important}
+@media(min-width:771px){
+ .fp-copper #catalog .printing-panel,.fp-copper #custom-labels .custom-print-panel{display:flex}
+}
+@media(max-width:770px){
+ body.fp-copper.worker-preview-open #catalog .printing-panel,body.fp-copper.fp-custom-preview-open #custom-labels .custom-print-panel{
+   display:flex!important;overflow:hidden!important;padding:10px 11px max(11px,env(safe-area-inset-bottom,0px))!important;max-height:min(91vh,850px)!important;max-height:min(91dvh,850px)!important
+ }
+ body.fp-copper.worker-managed.worker-logged-in:not(.worker-preview-open) #catalog .printing-panel{display:none}
+ body.fp-copper.print-guest:not(.worker-preview-open) #catalog .printing-panel{display:none}
+ body.fp-copper:not(.fp-custom-preview-open) #custom-labels .custom-print-panel{display:none}
+ .fp-copper #catalog .preview-wrap,.fp-copper #custom-labels .custom-preview-box{padding:8px;margin-bottom:8px}
+ .fp-copper #catalog .fp-preview-head .panel-heading strong{font-size:17px}
+}
+@media(max-width:350px){
+ .fp-copper #catalog .fp-preview-head .panel-heading{flex-wrap:wrap}
+ .fp-copper .fp-output-bar{gap:6px}
+ .fp-copper .fp-output-bar .fp-counter{grid-template-columns:34px minmax(22px,1fr) 34px}
+}
+.fp-copper #catalog .fp-preview-head .panel-heading{background:none;border:0;box-shadow:none;padding:0}
+.fp-copper #custom-labels .fp-preview-head #custom-close-preview,.fp-copper #catalog .fp-preview-head #worker-close-preview{background:#392621;color:var(--cn-ink);border:1px solid var(--cn-line);box-shadow:none}
+.fp-copper #catalog .fp-preview-head .badge{background:#442b25;color:var(--cn-copper);border-color:#986c51}
+.fp-copper #catalog .fp-preview-footer #print-message,.fp-copper #custom-labels .custom-print-panel>#custom-status{background:#332224;color:var(--cn-muted);border-color:var(--cn-line)}
+.fp-copper #catalog .fp-preview-footer #print-message[data-error="yes"],.fp-copper #custom-labels .custom-print-panel>#custom-status[data-error="yes"]{background:#3a1c24;color:#ffbbb4;border-color:#854957}
+.fp-copper #catalog .fp-preview-body .fp-diagnostics,.fp-copper #custom-labels .fp-preview-body .fp-diagnostics{background:#2b1d21;border-color:var(--cn-line);box-shadow:none}
+.fp-copper #catalog .fp-output-bar .fp-counter,.fp-copper #custom-labels .fp-output-bar .fp-counter{background:#281b21;border-color:var(--cn-line);padding:3px}
+.fp-copper #catalog .fp-preview-body .fp-health,.fp-copper #custom-labels .fp-preview-body .fp-health{
+ --pb:#6d533a;--ps:#392a20;--pc:#ffdbad;--pd:#e7ceb6;
+ background:var(--ps);border:1px solid var(--pb);box-shadow:none;
+}
+.fp-copper #catalog .fp-preview-body .fp-health[data-state="ready"],.fp-copper #custom-labels .fp-preview-body .fp-health[data-state="ready"]{--pb:#4d765e;--ps:#173629;--pc:#a6eec0;--pd:#d3e6d9}
+.fp-copper #catalog .fp-preview-body .fp-health[data-state="offline"],.fp-copper #custom-labels .fp-preview-body .fp-health[data-state="offline"]{--pb:#8c5155;--ps:#3b2028;--pc:#ffbbb4;--pd:#f1d0d0}
+.fp-copper #catalog .fp-preview-body .fp-health-icon,.fp-copper #custom-labels .fp-preview-body .fp-health-icon{background:var(--ps);border:1px solid var(--pb);color:var(--pc);box-shadow:none;width:31px;height:31px;flex-basis:31px;font-size:16px}
+.fp-copper #catalog .fp-preview-body .fp-health-title,.fp-copper #custom-labels .fp-preview-body .fp-health-title{color:var(--pc)}
+.fp-copper #catalog .fp-preview-body .fp-health-detail,.fp-copper #custom-labels .fp-preview-body .fp-health-detail{color:var(--pd)}
