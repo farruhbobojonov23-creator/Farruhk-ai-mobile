@@ -157,14 +157,19 @@ function accountForm(slug,role,points=[]){
  });
  return append(make('div'),make('p','Выбери временный пароль и передай его вместе с логином. Он действует 24 часа.'),account);
 }
+function passwordReset(slug,role,m){
+ return detail('Новый временный пароль',form([controls('Временный пароль',field('password','password','',secretOptions))],
+  'Сбросить пароль',async (d,f)=>{
+   await api(where(slug,'reset-'+role),{id:m.id,password:d.password});f.reset();await render();note('Пароль изменён, прежние входы закрыты.');
+  }));
+}
+function accountStatus(m){
+ return stateChip(!m.enabled?'Отключён':m.mustChangePassword?'Временный пароль':'Активен',!m.enabled?'off':m.mustChangePassword?'pending':'active');
+}
 function accountCard(slug,role,m,canManage=true){
- const fields=[make('p','Логин: '+m.login+(m.point?' · '+m.point:'')),
-   stateChip(!m.enabled?'Отключён':m.mustChangePassword?'Временный пароль':'Активен',!m.enabled?'off':m.mustChangePassword?'pending':'active')];
+ const fields=[make('p','Логин: '+m.login+(m.point?' · '+m.point:'')),accountStatus(m)];
  if(m.enabled&&canManage){
-  fields.push(detail('Новый временный пароль',form([controls('Временный пароль',field('password','password','',secretOptions))],
-   'Сбросить пароль',async (d,f)=>{
-    await api(where(slug,'reset-'+role),{id:m.id,password:d.password});f.reset();await render();note('Пароль изменён, прежние входы закрыты.');
-   })));
+  fields.push(passwordReset(slug,role,m));
   if(role==='cook')fields.push(button('Закрыть доступ',async()=>{
    if(!window.confirm('Закрыть доступ сотруднику '+m.name+'?'))return;
    await api(where(slug,'revoke'),{id:m.id});await render();note('Доступ сотрудника закрыт.');
@@ -176,7 +181,6 @@ async function managerState(slug,id,action,message){
  await api(where(slug,'state-manager'),{id,action});await render();note(message);
 }
 function managerCard(slug,m,canReset){
- const base=accountCard(slug,'manager',m,canReset);
  const edit=form([
   controls('Имя',field('name','text',m.name,{required:true,maxLength:65,autocomplete:'off'})),
   controls('Логин',field('login','text',m.login,{...userOptions,autocomplete:'off'})),
@@ -193,10 +197,25 @@ function managerCard(slug,m,canReset){
   if(!window.confirm('Убрать «'+m.name+'» из списка и закрыть доступ? Аккаунт можно восстановить из архива.'))return;
   await managerState(slug,m.id,'archive','Управляющий убран в архив. Доступ закрыт.');
  },'account-danger');
- const editor=detail('Редактировать аккаунт',edit);
- const existing=base.querySelector('details');
- if(existing)existing.before(editor);else base.append(editor);
- return append(base,append(make('div',null,'account-actions'),change,archive));
+ const name=make('h3',m.name);
+ const monogram=make('span',[...m.name.trim()][0]?.toLocaleUpperCase('ru')||'•','account-monogram');
+ monogram.setAttribute('aria-hidden','true');
+ const heading=append(make('div',null,'account-identity'),name,make('small','Логин: '+m.login));
+ const chip=accountStatus(m);chip.classList.add('account-row-status');
+ const more=make('summary','⋯','account-more');
+ more.setAttribute('aria-label','Действия: '+m.name);more.title='Действия с аккаунтом';
+ const editor=detail('Изменить имя и логин',edit);
+ const actions=append(make('div',null,'account-menu-body'),make('strong','Действия с аккаунтом'),editor);
+ if(m.enabled&&canReset)actions.append(passwordReset(slug,'manager',m));
+ actions.append(append(make('div',null,'account-actions'),change,archive));
+ const menu=append(make('details',null,'account-menu'),more,actions);
+ menu.addEventListener('toggle',()=>{
+  if(menu.open&&menu.isConnected)for(const other of menu.closest('.pilot-panel').querySelectorAll('.account-menu[open]'))if(other!==menu)other.open=false;
+ });
+ menu.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&menu.open){menu.open=false;more.focus();event.stopPropagation();}
+ });
+ return append(make('section',null,'pilot-card pg-backup-card account-compact'),monogram,heading,chip,menu);
 }
 function managerArchive(slug,rows){
  const title='Архив управляющих ('+rows.length+')';
@@ -222,13 +241,22 @@ async function ownerView(){
   ],'Сохранить доступ',async d=>{
    await api(where(c.slug,'access'),{enabled:d.enabled==='on',through:d.through||null});await render();note('Срок и статус сохранены.');
   });
-  const manager=on?detail('Создать вход управляющему',accountForm(c.slug,'manager')):make('p','Для создания аккаунта открой доступ доставке.');
+  const manager=on?detail('+ Добавить управляющего',accountForm(c.slug,'manager')):make('p','Для создания аккаунта открой доступ доставке.');
   const accessText=on?'Доступ открыт':c.enabled?'Срок истёк':'Доступ закрыт';
   const date=c.through?.split('-').reverse().join('.');
-  panel.append(card(c.name,append(make('div',null,'pilot-row'),stateChip(accessText,on?'active':'off')),
-   make('p',date?'Доступ до '+date+' включительно (МСК)':'Без ограничения по дате'),
-   make('p','Точки: '+c.points.join(', ')),detail('Срок и состояние',gate),manager));
-  for(const m of members.filter(v=>!v.archivedAt))panel.append(managerCard(c.slug,m,on));
+  const current=members.filter(v=>!v.archivedAt);
+  const plural=new Intl.PluralRules('ru');
+  const count=(n,words)=>n+' '+(words[plural.select(n)]||words.many);
+  const companySummary=append(make('div',null,'company-compact-head'),make('h2',c.name),stateChip(accessText,on?'active':'off'));
+  const companyDetails=append(make('div',null,'company-access-body'),make('p',date?'Доступ до '+date+' включительно (МСК)':'Без ограничения по дате'),
+   make('p','Точки: '+c.points.join(', ')),gate);
+  panel.append(append(make('section',null,'pilot-card pg-backup-card company-compact'),companySummary,
+   make('p',count(c.points.length,{one:'точка',few:'точки',many:'точек'})+' · '+count(current.length,{one:'управляющий',many:'управляющих'})),
+   detail('Условия доступа',companyDetails)));
+  panel.append(make('h2','Управляющие','company-team-title'));
+  for(const m of current)panel.append(managerCard(c.slug,m,on));
+  if(!current.length)panel.append(make('p','Пока нет управляющих.','company-empty'));
+  panel.append(append(make('section',null,'pilot-card pg-backup-card company-add'),manager));
   const archived=members.filter(v=>v.archivedAt);
   if(archived.length)panel.append(managerArchive(c.slug,archived));
  }

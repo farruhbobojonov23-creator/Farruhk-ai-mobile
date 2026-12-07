@@ -195,3 +195,68 @@ body,#pilot-app{min-height:100vh}
 #pilot-app #print-control #print-control-root.pg-root .account-archive-identity small{color:var(--company-sub)}
 #pilot-app #print-control #print-control-root.pg-root .account-archive-row button{min-height:44px!important;white-space:normal}
 }
+
+@media screen{
+#pilot-app #print-control #print-control-root.pg-root .company-compact-head{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0;
+}
+#pilot-app #print-control #print-control-root.pg-root .company-compact-head h2{margin:0;overflow-wrap:anywhere}
+#pilot-app #print-control #print-control-root.pg-root .company-team-title{
+ margin:6px 4px 0;color:var(--company-fg);font:800 16px/1.3 system-ui,sans-serif;
+}
+#pilot-app #print-control #print-control-root.pg-root .company-empty{
+ margin:0 4px;color:var(--company-sub);font-size:13px;
+}
+#pilot-app #print-control #print-control-root.pg-root .company-access-body{display:grid;gap:7px}
+#pilot-app #print-control #print-control-root.pg-root .company-access-body p{margin:0}
+#pilot-app #print-control #print-control-root.pg-root .company-add details{margin:0}
+#pilot-app #print-control #print-control-root.pg-root .company-add details>summary{
+ background:linear-gradient(115deg,#84d9f5,#b4a6ff)!important;
+ color:#10213c!important;-webkit-text-fill-color:#10213c!important;
+}
+#pilot-app #print-control #print-control-root.pg-root .account-compact{
+ position:relative;display:grid;
+ grid-template-columns:36px minmax(0,1fr) minmax(0,35%) 44px;
+ grid-template-areas:'icon identity status more' 'menu menu menu menu';
+ align-items:center;gap:0 8px;padding:8px!important;min-width:0;
+}
+#pilot-app #print-control #print-control-root.pg-root .account-monogram{
+ grid-area:icon;width:36px;aspect-ratio:1;display:grid;place-items:center;border-radius:10px;
+ border:1px solid #8fd6fa70;background:linear-gradient(150deg,#306184,#202d57);
+ color:#bcf2ff;font:800 17px/1 system-ui,sans-serif;
+}
+#pilot-app #print-control #print-control-root.pg-root .account-identity{
+ grid-area:identity;display:grid;gap:3px;min-width:0;overflow-wrap:anywhere;
+}
+#pilot-app #print-control #print-control-root.pg-root .account-identity h3{
+ margin:0;color:var(--company-fg)!important;font:800 14px/1.25 system-ui,sans-serif;
+}
+#pilot-app #print-control #print-control-root.pg-root .account-identity small{
+ color:var(--company-sub);font:500 11px/1.35 system-ui,sans-serif;
+}
+#pilot-app #print-control #print-control-root.pg-root .account-row-status{grid-area:status;justify-self:start}
+#pilot-app #print-control #print-control-root.pg-root .account-compact .account-menu{
+ grid-area:menu;border:0!important;border-radius:0;background:transparent!important;margin:0;min-height:0;
+}
+#pilot-app #print-control #print-control-root.pg-root .account-menu>.account-more{
+ position:absolute;top:8px;right:8px;display:grid!important;place-items:center;justify-content:center!important;
+ width:44px;height:44px;padding:0!important;box-sizing:border-box;
+ border:1px solid transparent!important;background:transparent!important;font:800 22px/1 system-ui,sans-serif;
+}
+#pilot-app #print-control #print-control-root.pg-root .account-menu[open]>.account-more{
+ background:#263f61!important;border:1px solid var(--company-rim)!important;border-radius:10px;
+}
+#pilot-app #print-control #print-control-root.pg-root .account-menu>.account-more::after{content:none}
+#pilot-app #print-control #print-control-root.pg-root .account-menu-body{
+ display:grid;gap:5px;margin-top:9px;border:1px solid var(--company-rim);border-radius:11px;
+ background:#172b46;color:var(--company-fg);
+}
+#pilot-app #print-control #print-control-root.pg-root .account-menu-body>strong{font-size:13px;padding:2px 0}
+@media(max-width:430px){
+ #pilot-app #print-control #print-control-root.pg-root .account-compact{
+  grid-template-columns:36px minmax(0,1fr) 44px;
+  grid-template-areas:'icon identity more' 'icon status more' 'menu menu menu';
+ }
+ #pilot-app #print-control #print-control-root.pg-root .account-row-status{margin-top:4px}
+}
+}
