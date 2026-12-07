@@ -2,7 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#151124">
 <title>FARRUH SUPPLY AI · Журнал поставок</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob:; style-src 'self'; connect-src 'self' https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; base-uri 'none'; object-src 'none'; form-action 'none'">
-<link rel="stylesheet" href="./journal.css?v=7">
+<link rel="stylesheet" href="./journal.css?v=8">
 </head><body>
 <header class="top"><div class="brand"><span class="mark" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M6 18 18 6M9 6h9v9" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><strong>FARRUH <span>SUPPLY AI</span></strong></div><span class="local">На этом устройстве</span></header>
 <main>
@@ -18,8 +18,24 @@
 <button type="button" id="priceLink">Связать названия</button></div>
 <div id="priceFilters" class="pulse-filters" role="group" aria-label="Какие товары показать"></div>
 <div id="pricesList" class="pulse-list" aria-live="polite"></div></section>
-<section id="buy" class="screen" hidden><div class="hero"><p class="eyebrow">СЛЕДУЮЩАЯ ЗАКУПКА</p><h1>У кого заказать</h1><p>По последним учтённым накладным. Цену следующей поставки уточняйте.</p></div>
-<div class="fieldbar"><label>Товар<select id="buyItem"></select></label><label id="buyQtyLabel">Сколько нужно<input id="buyQty" inputmode="decimal" value="10"></label></div><div class="match-bar"><label>Найти товар<input type="search" id="buySearch" placeholder="Например, Снежный краб"></label><button type="button" id="buyLink">Связать названия</button></div><div id="buyList"></div></section>
+<section id="buy" class="screen smart-screen" hidden>
+<div class="hero pulse-hero"><p class="eyebrow">FARRUH SUPPLY · ЗАКУПКА</p><h1>Умная закупка</h1><p>Что у кого брать с учётом доставки и минималок</p></div>
+<div id="smartBuy">
+ <div class="basket-panel">
+  <div class="basket-panel-head"><h2>Список закупки</h2><span id="basketCount" class="basket-count">0 / 40</span></div>
+  <label class="basket-search">Найти товар<input id="basketSearch" type="search" placeholder="Название из накладной"></label>
+  <div class="basket-pick"><label>Товар<select id="basketItem"></select></label><button id="basketAdd" type="button" class="primary" disabled>Добавить</button></div>
+  <p id="basketMessage" class="sub" role="status"></p><div id="basketLines"></div>
+ </div>
+ <div id="basketResult" aria-live="polite"></div>
+ <details id="basketTerms" class="basket-panel basket-terms"><summary>Доставка и минималки</summary>
+  <p class="sub">Укажите условия поставщиков. Если доставки или минималки нет, введите 0. Пустое поле не считается нулём.</p>
+  <div id="basketTermRows"></div></details>
+</div>
+<details class="basket-panel basket-quick"><summary>Сравнить один товар без доставки</summary>
+ <div class="fieldbar"><label>Товар<select id="buyItem"></select></label><label id="buyQtyLabel">Сколько нужно<input id="buyQty" inputmode="decimal" value="10"></label></div>
+ <div class="match-bar"><label>Найти товар<input type="search" id="buySearch" placeholder="Например, Снежный краб"></label><button type="button" id="buyLink">Связать названия</button></div><div id="buyList"></div>
+</details></section>
 <p id="appStatus" role="status"></p>
 </main>
 <nav class="bottom" aria-label="Разделы"><button type="button" data-page="journal" aria-current="page"><span>01</span> Приёмка</button><button type="button" data-page="prices"><span>02</span> Цены</button><button type="button" data-page="buy"><span>03</span> Закупка</button></nav>
@@ -44,5 +60,5 @@
 <div class="fieldbar"><label>Первое написание<select id="linkA"></select></label><label>Второе написание<select id="linkB"></select></label></div>
 <button type="button" id="applyLink" class="primary">Это один товар</button><p id="linkStatus" class="sub" role="status"></p><div id="linksList"></div></dialog>
 <dialog id="photoZoom" aria-label="Фото накладной"><button type="button" id="closeZoom">Закрыть фото</button><img id="zoomedPhoto" alt="Фото накладной крупно"></dialog>
-<script type="module" src="./journal.mjs?v=9"></script>
+<script type="module" src="./journal.mjs?v=10"></script>
 </body></html>

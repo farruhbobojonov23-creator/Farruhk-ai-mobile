@@ -1,0 +1,172 @@
+import {clean,key,fmt,money,dateLabel,itemKey,latestByVendor} from './journal-core.mjs?v=6';
+import {BASKET_LIMIT,estimateBasket,conditionKey,validQuantity,amountInCents} from './basket-optimizer.mjs?v=1';
+
+const STORE='farruh-supply-smart-buy-v1';
+const el=(tag,text='',cls='')=>{const x=document.createElement(tag);x.textContent=text;x.className=cls;return x;};
+const byId=id=>document.getElementById(id);
+const rub=cents=>money(cents/100);
+const button=(text,fn,cls='')=>{const b=el('button',text,cls);b.type='button';b.onclick=fn;return b;};
+const option=(host,value,label)=>host.append(new Option(label,value));
+const kv=(text,value,cls='')=>{const x=el('div','','basket-metric'+(cls?' '+cls:''));x.append(el('span',text),el('strong',value));return x;};
+const supplierPlural=new Intl.PluralRules('ru-RU');
+const supplierCount=n=>n+' '+({one:'поставщик',few:'поставщика',many:'поставщиков',other:'поставщика'})[supplierPlural.select(n)];
+const validField=x=>typeof x==='string'?x.slice(0,24):'';
+function readDraft(){
+ let v={};try{v=JSON.parse(localStorage.getItem(STORE)||'{}')||{};}catch{}
+ const basket=Array.isArray(v.basket)?v.basket.filter(r=>typeof r?.id==='string'&&r.id.length<=400).slice(0,BASKET_LIMIT)
+  .map(r=>({id:r.id,qty:validField(r.qty),label:clean(r.label).slice(0,180),base:clean(r.base).slice(0,12)})):[];
+ const terms=new Map();
+ if(Array.isArray(v.terms))for(const x of v.terms.slice(0,300)){
+  if(Array.isArray(x)&&typeof x[0]==='string'&&x[0].startsWith('v:')&&x[0].length<300)
+   terms.set(x[0],{fee:validField(x[1]?.fee),minimum:validField(x[1]?.minimum)});
+ }
+ return {basket,terms};
+}
+export function mountSmartBuy(){
+ if(!byId('smartBuy'))return {update(){}};
+ let {basket,terms}=readDraft(),catalog=new Map(),vendors=new Map(),resolveId=x=>x,timer;
+ const add=byId('basketAdd'),search=byId('basketSearch'),pick=byId('basketItem'),lineHost=byId('basketLines'),msg=byId('basketMessage');
+ const termsBox=byId('basketTerms'),out=byId('basketResult');
+ function persist(){
+  try{localStorage.setItem(STORE,JSON.stringify({basket,terms:[...terms]}));}
+  catch{msg.textContent='Список работает, но не сохранится после закрытия приложения.';}
+ }
+ function makeList(){
+  const group=new Map();
+  for(const r of basket){
+   const id=resolveId(r.id),p=catalog.get(id);
+   if(group.has(id)){
+    const old=group.get(id),a=validQuantity(old.qty),b=validQuantity(r.qty);
+    old.qty=a!==null&&b!==null?String(a+b):'';
+   }else group.set(id,{...p,id,label:p?.label||r.label||'Товар больше не виден в журнале',base:p?.base||r.base,qty:r.qty,quotes:p?.quotes||[]});
+  }
+  return [...group.values()];
+ }
+ function picker(){
+  const old=pick.value,q=key(search.value),used=new Set(basket.map(r=>resolveId(r.id)));
+  const found=[...catalog.values()].filter(p=>!used.has(p.id)&&(!q||key(p.label).includes(q)||p.names.some(n=>key(n).includes(q))))
+   .sort((a,b)=>a.label.localeCompare(b.label,'ru'));
+  pick.replaceChildren();option(pick,'',found.length?'Выберите товар':q?'Нет совпадений':catalog.size?'Все товары уже в списке':'Нет доступных товаров');
+  for(const p of found)option(pick,p.id,p.label+' · '+p.base);
+  if(found.some(p=>p.id===old))pick.value=old;
+  else if(q&&found.length===1)pick.value=found[0].id;
+  add.disabled=!pick.value||basket.length>=BASKET_LIMIT;pick.disabled=!found.length;
+ }
+ function field(label,opts={}){
+  const l=el('label',label),x=el('input');x.inputMode='decimal';x.maxLength=24;x.value=opts.value||'';
+  if(opts.placeholder)x.placeholder=opts.placeholder;
+  l.append(x);return [l,x];
+ }
+ function paintLines(){
+  lineHost.replaceChildren();
+  byId('basketCount').textContent=basket.length+' / '+BASKET_LIMIT;
+  if(!basket.length){lineHost.append(el('p','Добавьте товары из накладных. Здесь будет ваш список на закупку.','sub'));return;}
+  for(const [i,r] of basket.entries()){
+   const p=catalog.get(resolveId(r.id));
+   const card=el('article','','basket-line'),what=el('div','','basket-line-name');
+   what.append(el('strong',p?.label||r.label),el('small',p?.quotes.length?supplierCount(p.quotes.length):'Нет цены для этой позиции'));
+   const [l,x]=field('Нужно, '+(p?.base||r.base||'ед.'),{value:r.qty});
+   x.setAttribute('aria-label','Количество: '+(p?.label||r.label));
+   x.oninput=()=>{r.qty=validField(x.value);persist();queue();};
+   const remove=button('✕',()=>{basket.splice(i,1);persist();paintAll();},'basket-remove');
+   remove.setAttribute('aria-label','Убрать '+(p?.label||r.label));
+   card.append(what,l,remove);lineHost.append(card);
+  }
+ }
+ function paintTerms(){
+  const host=byId('basketTermRows'),wanted=new Set(makeList().flatMap(r=>r.quotes.map(q=>conditionKey(q.vendor))));
+  const list=[...vendors.entries()].filter(([id])=>!basket.length||wanted.has(id)).sort((a,b)=>a[1].localeCompare(b[1],'ru'));
+  host.replaceChildren();
+  if(!list.length)host.append(el('p','Условия появятся, когда в журнале есть цены поставщика.','sub'));
+  for(const [id,name] of list){
+   const t=terms.get(id)||{fee:'',minimum:''};
+   const row=el('div','','basket-term'),h=el('strong',name);
+   const [fl,f]=field('Доставка, ₽',{value:t.fee,placeholder:'Не задана'});
+   const [ml,m]=field('Минимум товаров, ₽',{value:t.minimum,placeholder:'Не задан'});
+   f.setAttribute('aria-label','Доставка: '+name);m.setAttribute('aria-label','Минимум: '+name);
+   const badge=el('p','','basket-term-status');
+   const status=()=>badge.textContent=amountInCents(t.fee)!==null&&amountInCents(t.minimum)!==null?'Условия заданы':'Не учитывается в итоговом расчёте';
+   const change=()=>{t.fee=validField(f.value);t.minimum=validField(m.value);terms.set(id,t);persist();status();queue();};
+   f.oninput=m.oninput=change;status();row.append(h,fl,ml,badge);host.append(row);
+  }
+ }
+ function notice(title,copy){
+  const card=el('div','','basket-notice');
+  card.append(el('strong',title),el('p',copy,'sub'));return card;
+ }
+ const openTerms=()=>{termsBox.open=true;termsBox.scrollIntoView({block:'start',behavior:'smooth'});};
+ function groupCard(group){
+  const card=el('article','','basket-group'),top=el('div','','basket-group-head'),h=el('div');
+  h.append(el('strong',group.vendor),el('small','Минимум '+rub(group.minimum)+' · доставка '+rub(group.fee)));
+  top.append(h,el('strong',rub(group.total),'basket-money'));card.append(top);
+  const body=el('ul','','basket-group-list');
+  for(const p of group.items){
+   const row=el('li','','basket-group-item'),detail=el('div');
+   const src=p.docs.length?' · № '+p.docs.join(', '):'';
+   const quantity=p.ordered>p.qty
+    ?'Нужно '+fmt(p.qty)+' '+p.unit+' · заказать '+fmt(p.ordered)+' '+p.unit+' ('+fmt(p.packages)+' уп.)'
+    :fmt(p.qty)+' '+p.unit+(p.packages?' · '+fmt(p.packages)+' уп.':'');
+   detail.append(el('strong',p.name),el('small',quantity),el('small',money(p.price)+'/'+p.unit+' · '+dateLabel(p.date)+src));
+   row.append(detail,el('b',rub(p.cost)));body.append(row);
+  }
+  card.append(body);return card;
+ }
+ function paintResult(){
+  const r=estimateBasket(makeList(),terms);out.replaceChildren();
+  if(r.status==='empty'){out.append(notice('Результат закупки','Добавьте продукты и укажите количество.'));return;}
+  if(r.status==='invalid'){out.append(notice('Проверьте количество','Укажите количество от 0,001 до 100 000. Для шт., уп., листов и пар используйте целые числа: '+r.invalid.join(', ')+'.'));return;}
+  if(r.status==='limit'){out.append(notice('Список слишком большой','Для точного расчёта оставьте не больше '+BASKET_LIMIT+' позиций.'));return;}
+  if(r.status==='search'){out.append(notice('Нужен более короткий список','Не удалось найти полный вариант за один расчёт. Сократите список, чтобы проверить все варианты.'));return;}
+  if(r.status==='missing'){out.append(notice('Пока нет всех цен','Не удалось найти цену в нужной единице: '+r.missing.join(', ')+'.'));return;}
+  const rough=r.goodsOnly!==null?' По одним ценам товаров выходит от '+rub(r.goodsOnly)+', без доставки и минималок.':'';
+  if(r.status==='conditions'){
+   const panel=notice('Нужны условия поставщиков','Для полного расчёта не хватает условий на: '+r.missingTerms.join(', ')+'.'+rough);
+   panel.append(button('Указать доставку и минимум',openTerms));out.append(panel);return;
+  }
+  if(r.status==='blocked'){
+   const why=r.minima.length?r.minima.map(x=>x.vendor+': до минималки не хватает '+rub(x.short)).join('; ')+'.':'Для этого списка ни одно распределение не проходит все минималки.';
+   out.append(notice('Заказ не проходит по условиям',why+rough));return;
+  }
+  const top=el('div','','basket-result-card'),header=el('div','','basket-result-caption');
+  header.append(el('span',r.plan.groups.length>1?'РАЗДЕЛИТЬ ЗАКАЗ':'ОДИН ПОСТАВЩИК'),el('strong',rub(r.plan.total)));
+  top.append(header,el('p',r.plan.exact?'Минимальная сумма у поставщиков с заданными условиями.':'Лучший из проверенных вариантов. Для длинного списка расчёт не перебрал все комбинации.','sub'));
+  const stats=el('div','','basket-result-metrics');stats.append(kv('Товары',rub(r.plan.subtotal)),kv('Доставка',rub(r.plan.delivery)));
+  top.append(stats);
+  if(r.one){
+   const saving=r.one.total-r.plan.total;
+   top.append(el('p',saving>0?'На '+rub(saving)+' дешевле, чем купить всё у «'+r.one.vendor+'» за '+rub(r.one.total)+'.':
+    (r.plan.exact?'Делить заказ не выгоднее: у «':'Среди проверенных вариантов делить заказ не выгоднее: у «')+r.one.vendor+'» дешевле или столько же.','basket-result-delta'));
+  }else top.append(el('p','Нет одного поставщика, который покрывает весь список и проходит по минималке.','basket-result-delta'));
+  top.append(button('Изменить условия доставки',openTerms,'basket-edit-terms'));
+  out.append(top);
+  if(r.unknown.length)out.append(notice('Не все поставщики учтены','Нет условий: '+r.unknown.join(', ')+'.'));
+  for(const v of r.plan.groups)out.append(groupCard(v));
+  out.append(el('p','Цены взяты из последних сохранённых накладных. Если известна фасовка, количество округляется до целых упаковок. Перед заказом уточните цену, наличие и условия.','sub basket-caveat'));
+ }
+ function queue(){clearTimeout(timer);timer=setTimeout(paintResult,110);}
+ function paintAll(){picker();paintLines();paintTerms();paintResult();}
+ pick.onchange=()=>{add.disabled=!pick.value||basket.length>=BASKET_LIMIT;};search.oninput=picker;
+ add.onclick=()=>{
+  const p=catalog.get(pick.value);if(!p||basket.length>=BASKET_LIMIT)return;
+  if(basket.some(r=>resolveId(r.id)===p.id))return;
+  basket.push({id:p.id,label:p.label,base:p.base,qty:'1'});search.value='';msg.textContent='';
+  persist();paintAll();
+ };
+ return {update(g,rows){
+  resolveId=g.root;const all=new Map();vendors=new Map();
+  for(const r of rows){
+   const id=itemKey(r);if(!all.has(id))all.set(id,[]);all.get(id).push(r);
+   vendors.set(conditionKey(r.vendor),r.vendor);
+  }
+  catalog=new Map([...all].map(([id,rs])=>{
+   const p=g.products.get(id);
+   const quotes=latestByVendor(rs,id).map(q=>{
+    const dates=rs.filter(r=>key(r.vendor)===key(q.vendor)&&r.date===q.date);
+    const sizes=[...new Set(dates.map(r=>r.pack&&r.packUnit===q.base?r.pack:0))];
+    return {...q,step:sizes.length===1?sizes[0]:0};
+   });
+   return [id,{id,label:p?.label||rs[0].name,base:rs[0].base,names:[...new Set(rs.map(r=>r.name))],quotes}];
+  }));
+  clearTimeout(timer);paintAll();
+ }};
+}

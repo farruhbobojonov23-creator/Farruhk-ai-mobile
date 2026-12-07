@@ -1,0 +1,162 @@
+import {clean,key,number} from './journal-core.mjs?v=6';
+export const BASKET_LIMIT=40;
+const DP_LIMIT=12;
+const QTY_LIMIT=100000;
+const TERMS_LIMIT=100000000;
+const vendorKey=v=>'v:'+key(v);
+export function conditionKey(v){return vendorKey(v);}
+export function amountInCents(v){
+ const q=number(v);
+ return clean(v)&&q>=0&&q<=TERMS_LIMIT?Math.round(q*100):null;
+}
+export function validQuantity(v){
+ const n=number(v);return Number.isFinite(n)&&n>=.001&&n<=QTY_LIMIT?n:null;
+}
+function parseTerms(v){
+ const fee=amountInCents(v?.fee), minimum=amountInCents(v?.minimum);
+ return fee===null||minimum===null?null:{fee,minimum};
+}
+const roundedCost=(unitPrice,qty)=>{
+ if(!Number.isFinite(unitPrice)||unitPrice<0||unitPrice>TERMS_LIMIT)return null;
+ const cents=Math.round(unitPrice*qty*100);
+ return Number.isSafeInteger(cents)&&cents<=1e12?cents:null;
+};
+function subsetCosts(v,size){
+ const a=new Float64Array(size);
+ for(let s=1;s<size;s++){
+  const bit=s&-s,idx=31-Math.clz32(bit);
+  a[s]=a[s^bit]+(v.offers[idx]?.cost??Infinity);
+ }
+ return a;
+}
+function group(v,mask,products,subtotal){
+ return {id:v.id,vendor:v.name,minimum:v.minimum,fee:v.fee,subtotal,total:subtotal+v.fee,
+  items:products.flatMap((p,i)=>(Array.isArray(mask)?mask[i]:mask&(1<<i))?[{id:p.id,name:p.label,qty:p.quantity,unit:p.base,...v.offers[i]}]:[])};
+}
+function cheapestPlan(vendors,products,size){
+ const full=size-1;
+ let dp=new Float64Array(size);dp.fill(Infinity);dp[0]=0;
+ let used=new Uint8Array(size);used.fill(255);used[0]=0;
+ const traces=[];let one=null;
+ for(const v of vendors){
+  const subtotalByMask=subsetCosts(v,size);
+  const maxSubtotal=subtotalByMask[v.mask];
+  if(maxSubtotal<v.minimum)continue;
+  if(v.mask===full){
+   const total=maxSubtotal+v.fee;
+   if(!one||total<one.total)one=group(v,full,products,maxSubtotal);
+  }
+  const next=dp.slice(),nextUsed=used.slice(),t=new Uint16Array(size);
+  for(let mask=0;mask<size;mask++){
+   if(!Number.isFinite(dp[mask]))continue;
+   const available=v.mask&~mask;
+   for(let s=available;s;s=(s-1)&available){
+    const subtotal=subtotalByMask[s];if(subtotal<v.minimum)continue;
+    const to=mask|s,cost=dp[mask]+subtotal+v.fee,visits=used[mask]+1;
+    if(cost<next[to]||(cost===next[to]&&visits<nextUsed[to])){
+     next[to]=cost;nextUsed[to]=visits;t[to]=s;
+    }
+   }
+  }
+  traces.push({v,t});dp=next;used=nextUsed;
+ }
+ if(!Number.isFinite(dp[full]))return {plan:null,one};
+ const groups=[];let mask=full;
+ for(let i=traces.length-1;i>=0;i--){
+  const {v,t}=traces[i],s=t[mask];if(!s)continue;
+  const sub=v.offers.reduce((n,o,j)=>s&(1<<j)?n+o.cost:n,0);
+  groups.push(group(v,s,products,sub));mask^=s;
+ }
+ groups.sort((a,b)=>b.subtotal-a.subtotal||a.vendor.localeCompare(b.vendor,'ru'));
+ return {plan:{groups,total:dp[full],subtotal:groups.reduce((n,g)=>n+g.subtotal,0),delivery:groups.reduce((n,g)=>n+g.fee,0),exact:true},one};
+}
+// Larger lists use a bounded branch-and-bound. A feasible candidate is never
+// called the minimum unless the search finishes with a proof.
+function bigPlan(vendors,products){
+ const n=products.length,m=vendors.length,maxNodes=240000,all=Array(n).fill(true);
+ let one=null,best=null,nodes=0,truncated=false;
+ for(let j=0;j<m;j++){
+  const v=vendors[j];if(!v.offers.every(Boolean))continue;
+  const sum=v.offers.reduce((t,o)=>t+o.cost,0);if(sum<v.minimum)continue;
+  const g=group(v,all,products,sum);
+  if(!one||g.total<one.total){one=g;best={total:g.total,used:1,route:Array(n).fill(j)};}
+ }
+ const ordered=Array.from({length:n},(_,i)=>{
+  const choices=vendors.flatMap((v,j)=>v.offers[i]?[j]:[]);
+  const fees=choices.map(j=>vendors[j].offers[i].cost);
+  return {i,choices,min:Math.min(...fees),spread:Math.max(...fees)-Math.min(...fees)};
+ }).sort((a,b)=>a.choices.length-b.choices.length||b.spread-a.spread);
+ const suffix=new Float64Array(n+1),left=Array.from({length:n+1},()=>new Float64Array(m));
+ for(let k=n-1;k>=0;k--){
+  const {i,min}=ordered[k];suffix[k]=suffix[k+1]+min;
+  for(let j=0;j<m;j++)left[k][j]=left[k+1][j]+(vendors[j].offers[i]?.cost||0);
+ }
+ const sub=new Float64Array(m),counts=new Uint8Array(m),route=Array(n).fill(-1);
+ function visit(k,total,used){
+  if(truncated)return;
+  if(++nodes>maxNodes){truncated=true;return;}
+  const bound=total+suffix[k];
+  if(best&&(bound>best.total||(bound===best.total&&used>=best.used)))return;
+  for(let j=0;j<m;j++)if(counts[j]&&sub[j]+left[k][j]<vendors[j].minimum)return;
+  if(k===n){best={total,used,route:route.slice()};return;}
+  const {i,choices}=ordered[k];
+  // Prefer the lowest incremental price (including opening a new delivery).
+  const sorted=choices.slice().sort((a,b)=>vendors[a].offers[i].cost+(counts[a]?0:vendors[a].fee)-vendors[b].offers[i].cost-(counts[b]?0:vendors[b].fee));
+  for(const j of sorted){
+   const v=vendors[j],cost=v.offers[i].cost,extra=counts[j]?0:1;
+   if(sub[j]+cost+left[k+1][j]<v.minimum)continue;
+   counts[j]++;sub[j]+=cost;route[i]=j;
+   visit(k+1,total+cost+(extra?v.fee:0),used+extra);sub[j]-=cost;counts[j]--;
+   if(truncated)break;
+  }
+ }
+ visit(0,0,0);
+ if(!best)return {plan:null,one,truncated};
+ const groups=[];
+ for(let j=0;j<m;j++){
+  const assignments=best.route.map(v=>v===j);if(!assignments.some(Boolean))continue;
+  const cost=vendors[j].offers.reduce((t,o,i)=>t+(assignments[i]?o.cost:0),0);
+  groups.push(group(vendors[j],assignments,products,cost));
+ }
+ groups.sort((a,b)=>b.subtotal-a.subtotal||a.vendor.localeCompare(b.vendor,'ru'));
+ return {one,truncated,plan:{groups,total:best.total,subtotal:groups.reduce((t,v)=>t+v.subtotal,0),delivery:groups.reduce((t,v)=>t+v.fee,0),exact:!truncated}};
+}
+export function estimateBasket(lines,terms){
+ if(!Array.isArray(lines)||!lines.length)return {status:'empty'};
+ if(lines.length>BASKET_LIMIT)return {status:'limit'};
+ const products=lines.map(x=>({...x,quantity:validQuantity(x.qty)}));
+ const invalid=products.filter(x=>x.quantity===null||(['шт','уп','лист','пар'].includes(x.base)&&!Number.isInteger(x.quantity))).map(x=>x.label);
+ if(invalid.length)return {status:'invalid',invalid};
+ const map=new Map(),missing=[];let goodsOnly=0;
+ for(let i=0;i<products.length;i++){
+  const p=products[i];let best=Infinity;
+  for(const q of p.quotes||[]){
+   if(!clean(q.vendor)||p.base!==q.base)continue;
+   const step=Number.isFinite(q.step)&&q.step>0?q.step:0;
+   const packages=step?Math.max(1,Math.ceil(p.quantity/step-1e-9)):null;
+   const ordered=packages?Math.round(packages*step*1e6)/1e6:p.quantity;
+   const cost=roundedCost(q.price,ordered);
+   if(cost===null)continue;
+   const id=vendorKey(q.vendor);
+   let v=map.get(id);
+   if(!v){v={id,name:q.vendor,mask:0,offers:Array(products.length).fill(null),...parseTerms(terms?.get(id))};map.set(id,v);}
+   if(!v.offers[i]||v.offers[i].cost>cost)v.offers[i]={cost,price:q.price,date:q.date,docs:q.docs||[],ordered,packages,step};
+   if(products.length<=DP_LIMIT)v.mask|=1<<i;best=Math.min(best,cost);
+  }
+  if(!Number.isFinite(best))missing.push(p.label);else goodsOnly+=best;
+ }
+ const all=[...map.values()].sort((a,b)=>a.name.localeCompare(b.name,'ru'));
+ const known=all.filter(v=>Number.isInteger(v.fee)&&Number.isInteger(v.minimum)),unknown=all.filter(v=>!Number.isInteger(v.fee)||!Number.isInteger(v.minimum)).map(x=>x.name);
+ const summary={goodsOnly:missing.length?null:goodsOnly,unknown,canCompare:known.length,byVendor:all.map(v=>({id:v.id,name:v.name}))};
+ if(missing.length)return {...summary,status:'missing',missing};
+ if(known.length>40)return {...summary,status:'limit'};
+ const missingTerms=products.filter((_,i)=>!known.some(v=>v.offers[i])).map(x=>x.label);
+ if(missingTerms.length)return {...summary,status:'conditions',missingTerms};
+ const result=products.length<=DP_LIMIT?cheapestPlan(known,products,1<<products.length):bigPlan(known,products);
+ if(!result.plan){
+  if(result.truncated)return {...summary,status:'search'};
+  const minima=known.map(v=>({vendor:v.name,short:v.minimum-v.offers.reduce((n,o)=>n+(o?.cost||0),0)})).filter(v=>v.short>0);
+  return {...summary,status:'blocked',minima};
+ }
+ return {...summary,...result,status:'ok'};
+}

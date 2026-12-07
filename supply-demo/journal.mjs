@@ -11,6 +11,8 @@ import {scanMarr} from './scan-marr.mjs?v=1';
 import {scanStandardV2} from './scan-standard-v2.mjs?v=1';
 import {productGraph,validLinks,productCompare,priceOverview} from './product-match.mjs?v=2';
 import {renderPriceDashboard} from './price-dashboard.mjs?v=1';
+import {mountSmartBuy} from './smart-buy.mjs?v=1';
+const smartBuy=mountSmartBuy();
 const $=id=>document.getElementById(id);
 const elem=(tag,text='',cls='')=>{const x=document.createElement(tag);x.textContent=text;x.className=cls;return x;};
 const byIdb=(req)=>new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
@@ -153,7 +155,7 @@ function paintBuy(){
  if(vendors.length>1){const c=productCompare(vendors);out.prepend(compareCard(c),card('На объём '+fmt(qty)+' '+c.unit+': разница '+money(c.gap*qty),'Без доставки и минимального заказа.'));}
  else out.prepend(card('Пока один поставщик','Добавьте вторую накладную или свяжите написания одного товара.'));
 }
-function paint(){refreshSuggestions();paintJournal();paintPrices();paintBuy();}
+function paint(){refreshSuggestions();paintJournal();paintPrices();paintBuy();const g=graph();smartBuy.update(g,g.rows(purchases(cache)));}
 function switchPage(k){
  if(!points.includes(k))return;
  activePage=k;points.forEach(x=>$(x).hidden=x!==k);
