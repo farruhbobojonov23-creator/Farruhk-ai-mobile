@@ -41,7 +41,7 @@ test('Aurora Crystal replaces Copper on both roles and keeps the preview paper n
  const [staff,manager,login,css,icons]=await Promise.all([
   'public/farukh-print/index.html','views/print-owner-shell.html','print-owner-entry.js',
   'public/farukh-print/print-crystal.css','public/farukh-print/crystal/art.css'].map(read));
- assert.match(staff,/print-crystal\.css\?v=3/);
+ assert.match(staff,/print-crystal\.css\?v=4/);
  for (const html of [staff,manager,login]){
   assert.match(html,/print-crystal\.css\?v=\d+/);
   assert.match(html,/crystal\/art\.css\?v=2/);
@@ -79,4 +79,17 @@ test('Crystal galleries share borderless styling and quick access reuses product
  assert.match(app,/button\.append\(renderProductVisual\(p\),node\('strong','',p\.name\)\)/);
  assert.match(app,/const visual=renderProductVisual\(p\)/);
  assert.match(page,/class="custom-category-icon" aria-hidden="true" data-crystal-art="backup"/);
+});
+
+test('Two doors show no credential fields until employee role is chosen',async()=>{
+ const [staff,owner,css]=await Promise.all([
+ read('public/farukh-print/print-staff.js'),read('print-owner-entry.js'),read('public/farukh-print/print-crystal.css')
+ ]);
+ assert.match(staff,/let view='pick'/);
+ assert.match(staff,/staffRole.onclick=\(\)=>changeView\('signin'\)/);
+ assert.match(staff,/form.hidden=step!=='signin'\|\|!paired\|\|!enrolled/);
+ assert.match(staff,/if\(next!=='signin'\)password.value='';/);
+ assert.match(staff,/preview.onclick=[^\n]+changeView\('browse'\)/);
+ assert.match(css,/\[data-fp-entry="pick"\] #fp-workspace-scroll/);
+ assert.match(owner,/class="fp-entry-back" href="\/farukh-print\/staff\/" data-staff-return/);
 });

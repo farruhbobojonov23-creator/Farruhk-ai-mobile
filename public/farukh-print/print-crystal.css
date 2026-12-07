@@ -46,20 +46,16 @@ body.fp-copper{background:radial-gradient(ellipse at 82% 0%,#1a253c,transparent 
 body.fp-copper.worker-managed:not(.worker-logged-in) .copper-cinema{display:none}
 .fp-copper .staff-login{border-color:var(--cn-line);background:linear-gradient(142deg,#1f2636,#12131e);color:var(--cn-ink);border-radius:14px}
 .fp-copper .staff-login p{color:var(--cn-muted)}
-.fp-copper.worker-managed:not(.worker-logged-in) .staff-login:before{content:"";display:block;height:110px;margin-bottom:10px;border-radius:9px;border:1px solid var(--cn-line);background:#10101c var(--cn-printer) center 55%/cover}
 .fp-copper:not(.worker-logged-in) .staff-login-top>strong{font:500 1.45rem/1.2 system-ui,sans-serif;color:var(--cn-ink)}
 .fp-copper .staff-login-form input,.print-owner-entry .po-card input{background:#11131d;border:1px solid var(--cn-line);color:var(--cn-ink)}
 .fp-copper .staff-login-form button,.print-owner-entry .po-card button{background:var(--cn-metal);color:#0f1121;border:0;font-weight:850}
-.copper-staff-roles,.copper-owner-roles{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--cn-line);background:#10111b;padding:3px;gap:4px;margin:0 0 10px;border-radius:8px}
-.copper-staff-roles[hidden]{display:none}.copper-staff-roles a,.copper-staff-roles span,.copper-owner-roles a,.copper-owner-roles span{display:flex;align-items:center;justify-content:center;min-height:39px;font-size:13px;font-weight:700;color:var(--cn-muted);text-decoration:none;border-radius:5px}
-.copper-staff-roles [aria-current],.copper-owner-roles [aria-current]{background:var(--cn-card);color:var(--cn-copper);border:1px solid var(--cn-line)}
 body.print-owner-entry{min-height:100vh;background:radial-gradient(ellipse at 90% 0,#1b2e55,transparent 80%),var(--cn-base);color:var(--cn-ink);padding:10px}
 .print-owner-entry .po-card{border:1px solid var(--cn-line);padding:14px 16px 16px;box-shadow:0 14px 37px #0007;border-radius:15px;background:linear-gradient(140deg,#1d1d32,#10111b 75%)}
 .copper-owner-head{display:flex;justify-content:space-between;align-items:center;gap:6px}.copper-owner-head .po-brand{font-size:15px;letter-spacing:.035em;margin:4px 0;color:var(--cn-ink)}.copper-owner-head .po-brand b{color:var(--cn-copper)}
 .print-owner-entry .po-card h1{margin:10px 0;font-size:33px}.copper-owner-hero{height:clamp(104px,37vw,153px);position:relative;border:1px solid var(--cn-line);border-radius:10px;margin-bottom:9px;background:linear-gradient(0deg,#10111e,transparent 61%),var(--cn-printer) center 53%/cover;color:#c9d7f4}
 .copper-owner-hero span{position:absolute;left:8px;bottom:7px;font:800 9px/1.1 system-ui,sans-serif;letter-spacing:1.25px}.print-owner-entry .po-card>p{font-size:12px;color:var(--cn-muted);margin:8px 0}.print-owner-entry .po-card label{margin:9px 0 4px;font-size:13px}.print-owner-entry .po-card button{margin:5px 0 10px;min-height:46px;font-size:14px}.print-owner-entry .po-card .po-error{font-size:12px;min-height:0;margin:6px 0}.print-owner-entry .po-card>a{font-size:13px;color:var(--cn-copper)}
-.fp-copper #home button:focus-visible,.fp-copper .copper-staff-roles a:focus-visible,.print-owner-entry a:focus-visible{outline:2px solid var(--cn-copper);outline-offset:2px}
-@media(min-width:700px){.fp-copper #home .choice-grid .type-card{min-height:144px}.fp-copper #home #choose-ready{min-height:172px}.fp-copper.worker-managed:not(.worker-logged-in) .staff-login:before{height:140px;background-size:cover;background-position:center 55%}}
+.fp-copper #home button:focus-visible,.print-owner-entry a:focus-visible{outline:2px solid var(--cn-copper);outline-offset:2px}
+@media(min-width:700px){.fp-copper #home .choice-grid .type-card{min-height:144px}.fp-copper #home #choose-ready{min-height:172px}}
 @media(max-width:370px){.fp-copper .header .brand-mark{width:32px;height:32px}.fp-copper .header .brand strong{font-size:16px}.fp-copper .header .status-dot{display:none}.copper-clock{font-size:.82rem}}
 @media(prefers-reduced-motion:reduce){.copper-play *, .copper-play>div{animation:none!important}}
 
@@ -343,7 +339,6 @@ body.fp-copper,body.print-owner-shell,body.print-owner-entry{background:radial-g
 .copper-demo{color:#daf6ff}.copper-demo::after{content:" · AURORA CRYSTAL"}
 .fp-copper .copper-cinema,.copper-owner-hero{box-shadow:inset 0 1px #d9f4ff75,0 0 22px #63d8ff3b;border-color:#76aacd}
 .copper-owner-hero{background:linear-gradient(90deg,#0b152d 4%,#0b152d33 80%),var(--cn-printer) 70% 56%/cover no-repeat;color:#c1efff}
-.fp-copper.worker-managed:not(.worker-logged-in) .staff-login:before{background-position:66% 55%;background-size:cover}
 .fp-copper #home .type-card:before{inset:5px 5px 5px 48%;opacity:.9;background-size:500% auto;background-repeat:no-repeat;background-image:var(--cn-products);background-position:var(--ac-cat,25%) center}
 .fp-copper #home #choose-ready:before{left:49%;--ac-cat:25%}
 .fp-copper #home #choose-prep:before{--ac-cat:75%}
@@ -386,9 +381,6 @@ body.fp-copper,body.print-owner-shell,body.print-owner-entry{background:radial-g
 .copper-owner-hero{
  border:0!important;box-shadow:none!important;border-radius:0!important;
  background:radial-gradient(ellipse at 73% 58%,#246eb137,transparent 63%),url('/farukh-print/crystal/printer.svg?v=2') 84% center/auto 100% no-repeat!important;
-}
-.fp-copper.worker-managed:not(.worker-logged-in) .staff-login:before{
- border:0;box-shadow:none;background:radial-gradient(ellipse at 50% 64%,#266aa735,transparent 68%),url('/farukh-print/crystal/printer.svg?v=2') center/contain no-repeat;
 }
 .fp-copper #home .choice-grid{
  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto;gap:5px;margin-bottom:10px;
@@ -494,5 +486,64 @@ body.fp-copper,body.print-owner-shell,body.print-owner-entry{background:radial-g
 }
 @media(max-width:370px){
  .fp-copper #catalog .fp-card-quick svg{display:none}
+}
+}
+
+/* Aurora Crystal · two doors. Entry chrome is separate from signed-in work. */
+@media screen{
+[data-fp-entry]:not([data-fp-entry="active"]) .copper-mode,
+[data-fp-entry]:not([data-fp-entry="active"]) #staff-owner-entry,
+[data-fp-entry]:not([data-fp-entry="active"]) #open-print-owner,
+[data-fp-entry]:not([data-fp-entry="active"]) .staff-login-top,
+[data-fp-entry="pick"] #fp-workspace-scroll,[data-fp-entry="pick"] #print-mobile-nav,
+[data-fp-entry="signin"] #fp-workspace-scroll,[data-fp-entry="signin"] #print-mobile-nav{display:none!important}
+[data-fp-entry="browse"] #home .home-welcome,[data-fp-entry="browse"] #home .copper-cinema,
+[data-fp-entry="browse"] #home #fp-health-home{display:none}
+.fp-copper .app[data-fp-entry]:not([data-fp-entry="active"])>.staff-login{
+ background:none;border:0;border-radius:0;box-shadow:none;
+ width:min(100%,470px);padding:4px 8px 8px;margin:6px auto 0;
+}
+.fp-role-gate{text-align:center}
+.fp-role-gate[hidden],.fp-entry-form[hidden],.fp-entry-back[hidden],.fp-entry-connect[hidden]{display:none!important}
+.fp-entry-printer{
+ height:clamp(135px,45vw,230px);width:100%;margin:0 auto 2px;
+ background: radial-gradient(ellipse at 50% 56%,#7a70ea45,transparent 66%),var(--cn-printer) center/contain no-repeat;
+}
+.fp-copper .staff-login .fp-entry-kicker,.print-owner-entry .po-card .fp-entry-kicker{
+ margin:6px 0;color:#d0c8ff;font-size:10px;font-weight:840;letter-spacing:.145em;line-height:1.55;
+}
+.fp-role-gate h1,.fp-entry-form h1{
+ margin:4px 0 6px;font-size:clamp(27px,7vw,37px);line-height:1.1;letter-spacing:-.04em;
+}
+.fp-copper .staff-login .fp-entry-help{margin:8px 0 12px;color:#c1d5ed;font-size:13px}
+.fp-role-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0 5px}
+.fp-role-choice{
+ display:grid;place-items:center;align-content:start;gap:4px;padding:4px;
+ border:0;background:none;color:var(--cn-ink);text-decoration:none;font:inherit;min-width:0;
+}
+.fp-role-choice>[data-crystal-art]{width:clamp(70px,24vw,125px);height:auto;max-width:100%;margin-bottom:1px}
+.fp-role-choice>strong{font-size:clamp(15px,4.6vw,19px);line-height:1.2}
+.fp-role-choice>small{font-size:11px;color:#b8cae0}
+.fp-role-choice>span:last-child{font-size:12px;font-weight:800;color:var(--cn-copper);margin-top:5px}
+.fp-role-choice:nth-child(2)>span:last-child{color:#d7cbff}
+.fp-copper .staff-login .fp-entry-muted{color:#ead3a6;margin:11px 0;font-size:11px}
+.fp-entry-muted::before{content:"";display:inline-block;width:6px;height:6px;margin-right:6px;vertical-align:1px;border-radius:50%;background:#ffcb78}
+.fp-entry-catalog,.fp-entry-back,.fp-entry-connect,.print-owner-entry .po-card>.fp-entry-back{
+ color:var(--cn-copper);background:none;border:0;display:inline-flex;align-items:center;min-height:44px;
+ font-size:13px;font-weight:800;padding:7px 2px;text-decoration:none;text-align:left;
+}
+.fp-entry-catalog{width:100%;border-top:1px solid #718dad4d;margin-top:3px}
+.fp-entry-form,.print-owner-entry .po-card{max-width:415px;margin-inline:auto}
+.fp-entry-form .staff-login-form:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:5px;align-items:stretch}
+.fp-entry-form .staff-login-form input,.print-owner-entry .po-card input{width:100%;min-height:48px;font-size:16px}
+.fp-entry-form label{margin-top:3px;font-size:12px;font-weight:740;color:#d1e4f6}
+.fp-entry-form .staff-login-form button{margin-top:6px;font-size:14px}
+.fp-copper .fp-entry-form .staff-notice[data-error="yes"],.print-owner-entry .po-card .po-error:not(:empty){color:#ffc2cb}
+.print-owner-entry{display:block;padding:clamp(12px,4vw,25px)}
+.print-owner-entry .po-card{width:100%;padding:0 6px 18px;background:none;border:0;box-shadow:none}
+.print-owner-entry .po-card .copper-owner-hero{height:clamp(75px,26vw,115px);background-position:center!important}
+.print-owner-entry .po-card .po-error:empty{display:none}
+@media (max-height:490px){
+ .fp-entry-printer,.print-owner-entry .po-card .copper-owner-hero{display:none}
 }
 }

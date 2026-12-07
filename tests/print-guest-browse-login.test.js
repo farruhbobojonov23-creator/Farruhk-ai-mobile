@@ -55,5 +55,5 @@ test('Each print uses server authorization; local editing requires verified owne
  assert.match(js,/fetch\('\/api\/farukh-print\/admin\/session'/);
  assert.match(api,/app\.get\('\/api\/farukh-print\/admin\/session',protectOwner/);
  assert.match(staff,/panel\.hidden=false/);
- assert.match(staff,/form\.hidden=!paired\|\|!enrolled\|\|!!staff/);
+ assert.match(staff,/form\.hidden=step!=='signin'\|\|!paired\|\|!enrolled/);
 });

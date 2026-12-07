@@ -38,11 +38,13 @@ const compactPoint=el('small','copper-active-point');compactPoint.hidden=true;to
 const switcher=document.getElementById('copper-enter-owner'),modeBar=switcher?.parentNode;
 const serviceSession=document.getElementById('fp-service-session');
 const roleSlot=el('div','copper-active-role');roleSlot.hidden=true;
-const info=el('p','','На подключённых устройствах доступна только печать. Войди под личным логином и паролем, полученным у управляющего.');
+const info=el('p','fp-entry-help','Введи личный логин и пароль от управляющего.');
 const form=el('form','staff-login-form');
-const login=el('input');login.placeholder='Логин сотрудника';login.autocapitalize='none';login.autocomplete='username';login.maxLength=32;
-const password=el('input');password.type='password';password.placeholder='Пароль';password.autocomplete='current-password';password.maxLength=180;
-const submit=el('button','','Войти');submit.type='submit';form.append(login,password,submit);
+const loginLabel=el('label','','Логин сотрудника'),passwordLabel=el('label','','Пароль');
+const login=el('input');login.id='fp-staff-login';login.name='username';login.placeholder='Введите логин';login.autocapitalize='none';login.autocomplete='username';login.maxLength=32;login.required=true;
+const password=el('input');password.id='fp-staff-password';password.name='password';password.type='password';password.autocomplete='current-password';password.maxLength=180;password.required=true;
+loginLabel.htmlFor=login.id;passwordLabel.htmlFor=password.id;
+const submit=el('button','','Войти');submit.type='submit';form.append(loginLabel,login,passwordLabel,password,submit);
 const sessionText=el('p','staff-session-info','');
  const pointLabel=el('label','staff-point-picker','Выбери точку для печати');
  const pointSelect=el('select','staff-point-select');pointSelect.setAttribute('aria-label','Точка печати');
@@ -54,22 +56,57 @@ const sessionText=el('p','staff-session-info','');
  });
 const logout=el('button','staff-logout','Выйти');logout.type='button';
 const notice=el('p','staff-notice');notice.setAttribute('role','status');
-const roles=el('nav','copper-staff-roles');roles.setAttribute('aria-label','Вход в FARUKH PRINT');
-const staffRole=el('span','','Сотрудник');staffRole.setAttribute('aria-current','page');
-const ownerRole=el('a','','Владелец');ownerRole.href='https://farruhk-ai-mobile.onrender.com/farukh-print/owner/?from='+(location.hostname==='farukh-print-staff-gateway.onrender.com'?'staff-gateway':'staff-app');ownerRole.referrerPolicy='no-referrer';
+const picker=el('section','fp-role-gate');picker.setAttribute('aria-labelledby','fp-role-title');
+const art=(type)=>{const span=el('span','fp-role-art');span.dataset.crystalArt=type;span.setAttribute('aria-hidden','true');return span;};
+const hero=el('div','fp-entry-printer');hero.setAttribute('aria-hidden','true');
+const title=el('h1','','Кто входит?');title.id='fp-role-title';title.tabIndex=-1;
+const roles=el('nav','fp-role-choices');roles.setAttribute('aria-label','Вход в FARUKH PRINT');
+const staffRole=el('button','fp-role-choice');staffRole.type='button';
+staffRole.append(art('summary'),el('strong','','Сотрудник'),el('small','','Печать этикеток'),el('span','','Войти →'));
+const ownerRole=el('a','fp-role-choice');ownerRole.href='https://farruhk-ai-mobile.onrender.com/farukh-print/owner/?from='+(location.hostname==='farukh-print-staff-gateway.onrender.com'?'staff-gateway':'staff-app');ownerRole.referrerPolicy='no-referrer';
+ownerRole.append(art('backup'),el('strong','','Владелец'),el('small','','Управление'),el('span','','Войти →'));
 roles.append(staffRole,ownerRole);
-panel.append(top,info,roles,form,sessionText,pointLabel,logout,notice,roleSlot);
+const preview=el('button','fp-entry-catalog','Открыть каталог →');preview.type='button';
+picker.append(hero,el('p','fp-entry-kicker','AURORA CRYSTAL · ВЫБОР РОЛИ'),title,el('p','fp-entry-help','Выберите, что нужно открыть'),roles,el('p','fp-entry-muted','Без печати до входа'),preview);
+const sign=el('section','fp-entry-form');sign.setAttribute('aria-labelledby','fp-staff-title');
+const back=el('button','fp-entry-back','← К выбору роли');back.type='button';
+const signTitle=el('h1','','Вход сотрудника');signTitle.id='fp-staff-title';signTitle.tabIndex=-1;
+const connect=el('button','fp-entry-connect','Подключить устройство →');connect.type='button';
+sign.append(back,el('p','fp-entry-kicker','AURORA CRYSTAL · СОТРУДНИК'),signTitle,info,form,connect,notice);
+const returnToPicker=el('button','fp-entry-back fp-entry-return','← К выбору входа');returnToPicker.type='button';
+let view='pick';
+function changeView(next){
+ if(busy||staff)return;
+ if(next!=='signin')password.value='';
+ view=next;paintEntry();
+ if(next==='signin')signTitle.focus();
+ else if(next==='pick')title.focus();
+ else document.getElementById('home')?.scrollIntoView?.({block:'start'});
+}
+function paintEntry(){
+ const step=staff?'active':view,enrolled=!!deviceToken();
+ root.dataset.fpEntry=step;
+ picker.hidden=step!=='pick';sign.hidden=step!=='signin';returnToPicker.hidden=step!=='browse';
+ form.hidden=step!=='signin'||!paired||!enrolled;
+ connect.hidden=step!=='signin'||(paired&&enrolled);
+ info.textContent=connect.hidden?'Введи личный логин и пароль от управляющего.':'Для печати сначала подключи устройство кодом из FARUKH AI.';
+}
+staffRole.onclick=()=>changeView('signin');
+back.onclick=()=>changeView('pick');returnToPicker.onclick=()=>changeView('pick');
+preview.onclick=()=>{document.getElementById('go-home')?.click();changeView('browse');};
+connect.onclick=()=>document.getElementById('fp-service-open')?.click();
+document.getElementById('fp-service-open')?.addEventListener('click',()=>{if(!staff){password.value='';view='browse';paintEntry();}});
+document.getElementById('go-home')?.addEventListener('click',()=>{if(!staff&&view!=='pick')changeView('pick');});
+panel.append(top,picker,sign,returnToPicker,sessionText,pointLabel,logout,roleSlot);
 head.after(panel);
 function deviceToken(){try{return JSON.parse(localStorage.getItem(DEV)||'null')?.token||''}catch{return ''}}
 const tell=(msg,error=false)=>{notice.textContent=msg;notice.dataset.error=error?'yes':'no'};
 function paint(){
  paired=employeeEntry||localStorage.getItem(MANAGED)==='1';
- const enrolled=!!deviceToken();
  // Browsing is public. Login is required only to print on a paired device.
  panel.hidden=false;
- roles.hidden=!paired||!!staff;
- form.hidden=!paired||!enrolled||!!staff;logout.hidden=!paired||!staff;sessionText.hidden=!paired||!staff;pointLabel.hidden=!paired||!staff||allowedPoints().length<2;
- if(!enrolled&&!staff)tell('Просмотр товаров открыт. Для печати подключи устройство кодом из FARUKH AI ниже, затем войди под логином сотрудника.');
+ paintEntry();
+ logout.hidden=!paired||!staff;sessionText.hidden=!paired||!staff;pointLabel.hidden=!paired||!staff||allowedPoints().length<2;
  badge.textContent=staff?'● '+staff.name:'○ Просмотр без печати';
  badge.dataset.active=staff?'yes':'no';
  compactPoint.hidden=!staff;roleSlot.hidden=!staff;
@@ -79,7 +116,7 @@ function paint(){
   if(serviceSession&&logout.parentNode!==serviceSession)serviceSession.append(logout);
  }else{
   if(modeBar&&switcher.parentNode!==modeBar)modeBar.append(switcher);
-  if(logout.parentNode!==panel)notice.before(logout);
+  if(logout.parentNode!==panel)roleSlot.before(logout);
  }
  if(staff){const deadline=staff.expiresAt?' · Доступ до '+new Date(staff.expiresAt).toLocaleString('ru-RU',{timeZone:'Europe/Moscow',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+' (Москва)':' · Без ограничения срока';
   const selected=selectedPoint();
@@ -139,7 +176,7 @@ async function signin(e){
 async function signout(){
  clearPrepared();
  try{if(session&&deviceToken())await call('/logout',{method:'POST',body:'{}'})}catch{}
- session='';staff=null;try{localStorage.removeItem(SESSION);sessionStorage.removeItem(SESSION)}catch{}
+ session='';staff=null;view='pick';try{localStorage.removeItem(SESSION);sessionStorage.removeItem(SESSION)}catch{}
  tell('Выход выполнен. Для печати войди под своим логином.');paint();
 }
 form.addEventListener('submit',signin);logout.onclick=signout;

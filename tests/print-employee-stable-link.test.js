@@ -29,7 +29,7 @@ test('Employee URL blocks owner management before device pairing without permane
  assert.match(app,/if\(!window\.FARUKH_PRINT_EMPLOYEE_ENTRY\)\{mergeStarterPrep\(\);save\(\)\}/);
  assert.match(app,/if\(isManaged\(\)\)return/);
  assert.match(staff,/const employeeEntry=window\.FARUKH_PRINT_EMPLOYEE_ENTRY===true/);
- assert.match(staff,/form\.hidden=!paired\|\|!enrolled\|\|!!staff/);
+ assert.match(staff,/form\.hidden=step!=='signin'\|\|!paired\|\|!enrolled/);
  assert.match(staff,/if\(value&&!employeeEntry\)localStorage\.setItem\(MANAGED,'1'\)/);
  assert.match(staff,/Для печати подключи устройство/);
  assert.match(sync,/localStorage\.setItem\(STAFF_MANAGED,'1'\)/); // actual pairing still persists restricted mode
