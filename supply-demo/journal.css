@@ -145,3 +145,17 @@ dialog{box-sizing:border-box;width:min(790px,96vw);max-height:94dvh;overflow:aut
 .basket-term-status{font-size:10px;color:#d2beda}
 .basket-quick .fieldbar label{min-width:0}
 .basket-edit-terms{margin-top:9px;min-height:32px;padding:4px 8px;font-size:11px;background:#251a39}
+
+/* One editable, copy-only order message per supplier. */
+.order-cta{width:100%;margin-top:10px;min-height:43px}
+#orderDrafts{max-width:650px}
+.order-intro{margin:0 0 10px;color:#d8c7e9}
+.order-panel{min-width:0;margin:0 0 9px;padding:10px;border:1px solid #573f6c;border-radius:12px;background:linear-gradient(145deg,#241833,#1b1428)}
+.order-panel legend{padding:0 5px;color:#e7d6fa;font-size:14px;font-weight:800;overflow-wrap:anywhere}
+.order-panel .sub{margin:0 0 6px}
+.order-message{display:block;width:100%;min-width:0;max-width:100%;padding:9px;resize:vertical;color:#f3e9f8;background:#14101f;border:1px solid #523a64;border-radius:9px;font-size:13px;line-height:1.43}
+.order-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:7px}
+.order-actions button{min-height:39px;padding:6px 10px;font-size:12px}
+.order-stale,.order-copy-status{margin:6px 0 8px;color:#b1ebce;font-size:12px}
+.order-stale{color:#ffd29d}
+.order-copy-status:not(:empty){position:sticky;bottom:0;padding:6px;background:#20172e;border-radius:8px;border:1px solid #4e3a65}
