@@ -80,8 +80,9 @@
  #print-control #print-control-root :is(button,a.pc-secondary,details>summary){min-height:44px!important}
  #print-control #print-control-root :is(.pc-row-controls,.pcloud-actions,.pstaff-controls,.pcustom-actions){gap:6px;max-width:100%}
  #print-control #print-control-root :is(.pc-workspace-tabs,.pstaff-tabbar){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px!important;padding:5px;max-width:100%}
+ #print-control #print-control-root .pc-workspace-tabs{grid-template-columns:minmax(0,.82fr) minmax(0,1.03fr) minmax(0,1.25fr) minmax(0,.78fr) minmax(0,1.12fr)}
  #print-control #print-control-root .pstaff-tabbar{grid-template-columns:repeat(4,minmax(0,1fr))}
- #print-control #print-control-root :is(.pc-workspace-tab,.pstaff-tab){min-width:0;padding:4px 2px!important;font-size:clamp(9px,2.55vw,12px)!important;text-align:center;line-height:1.15}
+ #print-control #print-control-root :is(.pc-workspace-tab,.pstaff-tab){min-width:0;padding:4px 2px!important;font-size:clamp(9px,2.35vw,11px)!important;text-align:center;line-height:1.15}
  #print-control #print-control-root .pc-dialog{max-width:calc(100vw - 20px)}
  #print-control #print-control-root :is(.pcloud,.pstaff,.pcustom-card){padding:12px!important}
 }
