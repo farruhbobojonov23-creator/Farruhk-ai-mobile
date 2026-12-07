@@ -62,36 +62,40 @@ export function installPrintCompanies(app,{store,printOwner,authEnabled,clock=()
    const isSession=path==='/session'&&method==='GET';
    if((path==='/enter-owner'||path==='/companies')&&!(method==='POST'&&path==='/enter-owner'||method==='GET'&&path==='/companies'))throw fail(404,'Команда не найдена.');
    if((isSession&&!scopeOf(req))||path==='/enter-owner'||path==='/companies')owner();
-   if(path==='/login'||path==='/redeem'){
-    if(method!=='POST'||data.scope!==TEST_SLUG)throw fail(403,DENY);
-    rate(req,'login',18,60_000);
+   if(path==='/redeem')throw fail(410,'Вход по приглашению заменён. Попроси выдать логин и временный пароль.');
+   if(path==='/login'||path==='/change-password'){
+    if(method!=='POST'||(data.scope!==undefined&&data.scope!==TEST_SLUG))throw fail(403,DENY);
+    rate(req,path,18,60_000);
    }
    if(path==='/auth-state'&&method==='GET')return res.json({owner:isOwner(req)});
    const {access,catalog}=await get();
    let out;
    if(isSession){
-    const scope=scopeOf(req),user=access.actor(scope?old:owner(),scope);
+    const scope=scopeOf(req),user=access.sessionUser(scope?old:owner(),scope);
     if(!user)throw fail(403,DENY);
     out={user,company:scope?access.company(scope):null};
    }else if(path==='/enter-owner'&&method==='POST'){
     const user=access.actor(owner());out={user,company:null};
    }else if(path==='/login'&&method==='POST'){
-    const {token,user}=await access.login({scope:TEST_SLUG,login:data.login,password:data.password});
-    if(old)await access.logout(old);cookie(res,token,43200);out={user,company:access.company(TEST_SLUG)};
-   }else if(path==='/redeem'&&method==='POST'){
-    const {token,user}=await access.redeem(TEST_SLUG,data);
-    if(old)await access.logout(old);cookie(res,token,43200);out={user,company:access.company(TEST_SLUG)};
+    const {token,user,maxAge}=await access.login({scope:TEST_SLUG,login:data.login,password:data.password,replaceToken:old});
+    cookie(res,token,maxAge);out={user,company:access.company(TEST_SLUG)};
+   }else if(path==='/change-password'&&method==='POST'){
+    const {token,user,maxAge}=await access.changePassword(old,TEST_SLUG,data);
+    cookie(res,token,maxAge);out={user,company:access.company(TEST_SLUG)};
    }else if(path==='/logout'&&method==='POST'){
     await access.logout(old);cookie(res,'',0);out={ok:true};
    }else if(path==='/companies'&&method==='GET'){
     out={companies:access.list(owner()).map(c=>({...c,active:access.canUse(c.slug)}))};
    }else{
-    const match=/^\/companies\/test-dostavka\/(access|invite-manager|invite-cook|members|revoke|labels|approve|preview|test-print)$/.exec(path);
+    const match=/^\/companies\/test-dostavka\/(access|managers|create-manager|reset-manager|create-cook|reset-cook|members|revoke|labels|approve|preview|test-print)$/.exec(path);
     if(!match)throw fail(404,'Команда не найдена.');
     const [,action]=match,slug=TEST_SLUG;
     if(action==='access'&&method==='POST')out={company:await access.setAccess(owner(),slug,data)};
-    else if(action==='invite-manager'&&method==='POST')out=await access.invite(owner(),slug,{role:'manager'});
-    else if(action==='invite-cook'&&method==='POST')out=await access.invite(old,slug,{role:'cook',point:data.point});
+    else if(action==='managers'&&method==='GET')out={members:access.managerAccounts(owner(),slug)};
+    else if(action==='create-manager'&&method==='POST')out={user:await access.createAccount(owner(),slug,'manager',data)};
+    else if(action==='reset-manager'&&method==='POST')out={user:await access.resetAccount(owner(),slug,'manager',data)};
+    else if(action==='create-cook'&&method==='POST')out={user:await access.createAccount(old,slug,'cook',data)};
+    else if(action==='reset-cook'&&method==='POST')out={user:await access.resetAccount(old,slug,'cook',data)};
     else if(action==='members'&&method==='GET')out={members:access.members(old,slug)};
     else if(action==='revoke'&&method==='POST')out=await access.revokeCook(old,slug,data.id);
     else if(action==='labels'&&method==='GET')out=await catalog.list(old,slug);

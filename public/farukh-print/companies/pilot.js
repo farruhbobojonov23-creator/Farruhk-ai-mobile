@@ -4,6 +4,7 @@ const app=q('pilot-app'),entry=q('pilot-entry'),control=q('print-control'),view=
 const status=q('status'),paper=q('paper'),logout=q('logout'),nav=q('print-mobile-nav'),dialog=q('pilot-preview');
 let scope=null,session=null,revision=0,generation=0,busy=false,managerTab='catalog',cookTab='home';
 const API='/api/farukh-print-companies';
+const TEST_SCOPE='test-dostavka';
 const savedScope='farukh-print:company-pilot-scope:v1';
 const workplace='https://farruhk-ai-mobile.onrender.com/farukh-print/';
 const ownerEntry=workplace+'owner/';
@@ -48,13 +49,12 @@ function choice(name,opts){
  return s;
 }
 function form(items,caption,submit){
- const f=append(make('form',null,'pilot-form staff-login-form'),...items);const b=make('button',caption,'button button-main pg-primary');b.type='submit';f.append(b);
+ const f=append(make('form',null,'pilot-form staff-login-form'),...items);f.method='post';const b=make('button',caption,'button button-main pg-primary');b.type='submit';f.append(b);
  f.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f).entries());void run(()=>submit(d,f));};
  return f;
 }
 const secretOptions={minLength:12,maxLength:128,required:true,autocomplete:'new-password'};
-const userOptions={pattern:'[a-z][a-z0-9_.\\-]{2,44}',required:true,autocomplete:'username',maxLength:45};
-const scopeOptions={pattern:'[a-z][a-z0-9\\-]{2,30}',required:true,placeholder:'test-dostavka',maxLength:31};
+const userOptions={pattern:'[a-z][a-z0-9_.\\-]{2,44}',required:true,autocomplete:'username',autocapitalize:'none',spellcheck:false,maxLength:45};
 function detail(caption,...elements){return append(make('details'),make('summary',caption),...elements)}
 async function api(url,data){
  const res=await fetch(url.replace(/^\/api(?=\/)/,API),data===undefined?{cache:'no-store'}:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data),cache:'no-store'});
@@ -81,9 +81,9 @@ function adopt(s,slug){
 function switchScreen(screen){
  app.dataset.fpScreen=screen;
  control.hidden=screen!=='manage';home.hidden=screen!=='home'||!session;catalog.hidden=screen!=='catalog';
- q('pilot-header').hidden=screen==='manage';nav.hidden=session?.user.role!=='cook';
+ q('pilot-header').hidden=screen==='manage';nav.hidden=session?.user.role!=='cook'||session.user.mustChangePassword===true;
  document.body.classList.toggle('print-owner-shell',screen==='manage');
- const staff=session?.user.role==='cook';
+ const staff=session?.user.role==='cook'&&session.user.mustChangePassword!==true;
  for(const flag of ['worker-managed','worker-logged-in'])document.body.classList.toggle(flag,staff);
  if(screen==='manage')document.body.dataset.view='print-control';else delete document.body.dataset.view;
  const scrolling=q('fp-workspace-scroll');scrolling.scrollTop=0;window.scrollTo(0,0);
@@ -98,7 +98,7 @@ function picker(){
  choices.append(door('Сотрудник','Управляющий или повар','summary','staff'),door('Владелец','Управление компаниями','backup','owner'));
  entry.replaceChildren(append(make('section',null,'fp-role-gate'),portrait,make('p','AURORA CRYSTAL · ВЫБОР РОЛИ','fp-entry-kicker'),
   make('h1','Кто входит?'),make('p','Выбери рабочий кабинет','fp-entry-help'),choices,make('p','Тестовая доставка · отдельно от «Суши Бери»','fp-entry-muted'),
-  button('Активировать одноразовое приглашение →',()=>entryForm('invite'),'fp-entry-catalog'),staffHomeLink()));
+  staffHomeLink()));
 }
 function staffHomeLink(){
  const link=make('a','← К рабочей печати','fp-entry-back pilot-return');link.href=workplace;
@@ -110,20 +110,26 @@ async function enterOwner(){
  adopt(await api('/api/enter-owner',{}),null);await render();
 }
 function entryForm(mode){
- app.dataset.fpEntry='signin';
  if(mode==='owner')return enterOwner();
- const isInvite=mode==='invite';
- const items=[];
- items.push(controls('Код доставки',field('scope','text',scope||'test-dostavka',scopeOptions)));
- if(isInvite)items.push(controls('Код приглашения',field('code','text','',{required:true,maxLength:43,minLength:43,autocomplete:'off'})),
-  controls('Имя',field('name','text','',{required:true,maxLength:65})));
- items.push(controls('Логин',field('login','text','',userOptions)),
-  controls(isInvite?'Новый пароль':'Пароль',field('password','password','',isInvite?secretOptions:{required:true,autocomplete:'current-password'})));
- const submit=isInvite?'Принять приглашение':'Войти в доставку';
- const title=isInvite?'Первый вход':'Вход сотрудника';
+ app.dataset.fpEntry='signin';
+ const items=[controls('Логин',field('login','text','',userOptions)),
+  controls('Пароль',field('password','password','',{required:true,maxLength:128,autocomplete:'current-password'}))];
  entry.replaceChildren(append(make('section',null,'fp-entry-form'),button('← К выбору роли',picker,'fp-entry-back'),
-  make('p','AURORA CRYSTAL · СОТРУДНИК','fp-entry-kicker'),make('h1',title),
-  form(items,submit,async d=>{adopt(await api(isInvite?'/api/redeem':'/api/login',d),d.scope);await render();})));
+  make('p','AURORA CRYSTAL · СОТРУДНИК','fp-entry-kicker'),make('h1','Вход сотрудника'),
+  make('p','Введи логин и пароль, которые тебе выдали. Код доставки не нужен.','fp-entry-help'),
+  form(items,'Войти',async (d,f)=>{const logged=await api('/api/login',d);f.reset();adopt(logged,TEST_SCOPE);await render();})));
+}
+function rotateForm(){
+ switchScreen('entry');entry.hidden=false;app.dataset.fpEntry='signin';logout.hidden=false;
+ entry.replaceChildren(append(make('section',null,'fp-entry-form'),
+  make('p','AURORA CRYSTAL · ПЕРВЫЙ ВХОД','fp-entry-kicker'),make('h1','Придумай свой пароль'),
+  make('p','Временный пароль больше не понадобится. Новый — не менее 12 символов.','fp-entry-help'),
+  form([controls('Новый пароль',field('password','password','',secretOptions)),
+        controls('Повтори новый пароль',field('again','password','',secretOptions))],
+   'Сохранить и войти',async (d,f)=>{
+    if(d.password!==d.again)throw Error('Пароли не совпадают.');
+    const logged=await api('/api/change-password',{password:d.password});f.reset();adopt(logged,TEST_SCOPE);await render();
+   })));
 }
 function reset(){
  session=null;generation++;logout.hidden=true;closePaper();entry.hidden=false;
@@ -140,26 +146,51 @@ async function verify(){
   throw e;
  }
 }
-function inviteUI(target,result){
- target.replaceChildren(make('p','Передай одноразовый код нужному человеку. Действует 24 часа.'),make('div',result.code,'pilot-code code'));
+function accountForm(slug,role,points=[]){
+ const items=[
+  controls('Имя',field('name','text','',{required:true,maxLength:65,autocomplete:'off'})),
+  controls('Логин',field('login','text','',{...userOptions,autocomplete:'off',placeholder:'Латиницей, например ivan'})),
+  controls('Временный пароль',field('password','password','',{...secretOptions,placeholder:'Не менее 12 символов'}))
+ ];
+ if(role==='cook')items.push(controls('Точка',choice('point',points.map(p=>[p,p]))));
+ const account=form(items,'Создать аккаунт',async (d,f)=>{
+   await api(where(slug,'create-'+role),d);f.reset();await render();
+   note('Аккаунт создан. Передай логин и временный пароль лично. При первом входе сотрудник сменит пароль.');
+ });
+ return append(make('div'),make('p','Выбери временный пароль и передай его вместе с логином. Он действует 24 часа.'),account);
+}
+function accountCard(slug,role,m,canManage=true){
+ const fields=[make('p','Логин: '+m.login+(m.point?' · '+m.point:'')),
+   make('span',!m.enabled?'Отключён':m.mustChangePassword?'Временный пароль':'Активен','pc-tag '+(m.enabled&&!m.mustChangePassword?'is-open':'is-closed'))];
+ if(m.enabled&&canManage){
+  fields.push(detail('Новый временный пароль',form([controls('Временный пароль',field('password','password','',secretOptions))],
+   'Сбросить пароль',async (d,f)=>{
+    await api(where(slug,'reset-'+role),{id:m.id,password:d.password});f.reset();await render();note('Пароль изменён, прежние входы закрыты.');
+   })));
+  if(role==='cook')fields.push(button('Закрыть доступ',async()=>{
+   if(!window.confirm('Закрыть доступ сотруднику '+m.name+'?'))return;
+   await api(where(slug,'revoke'),{id:m.id});await render();note('Доступ сотрудника закрыт.');
+  },true));
+ }
+ return card(m.name,...fields);
 }
 async function ownerView(){
  const {companies}=await api('/api/companies');
  const panel=make('section',null,'pilot-panel');
  view.replaceChildren(...ownerShell('КАБИНЕТ ВЛАДЕЛЬЦА','Компании','Одна тестовая доставка. «Суши Бери» остаётся отдельно.','summary'),panel);
  for(const c of companies){
-  const out=make('div');const on=c.active===true;
+  const on=c.active===true;const {members}=await api(where(c.slug,'managers'));
   const gate=form([
    controls('Доступ включён',field('enabled','checkbox',c.enabled)),
    controls('Дата окончания, включительно (МСК)',field('through','date',c.through||''))
   ],'Сохранить доступ',async d=>{
    await api(where(c.slug,'access'),{enabled:d.enabled==='on',through:d.through||null});await render();note('Срок и статус сохранены.');
   });
-  const manager=button('Приглашение управляющему',async()=>inviteUI(out,await api(where(c.slug,'invite-manager'),{})),true);
-  manager.disabled=!on;
-  panel.append(card(c.name,append(make('div',null,'pilot-row'),make('span',on?'Доступ открыт':'Доступ закрыт','pc-tag '+(on?'is-open':'is-closed')),make('span','Код: '+c.slug,'pc-tag')),
+  const manager=on?detail('Создать вход управляющему',accountForm(c.slug,'manager')):make('p','Для создания аккаунта открой доступ доставке.');
+  panel.append(card(c.name,append(make('div',null,'pilot-row'),make('span',on?'Доступ открыт':'Доступ закрыт','pc-tag '+(on?'is-open':'is-closed')),),
    make('p',c.through?'Действует по '+c.through+' включительно (МСК)':'Без ограничения по дате'),
-   make('p','Точки: '+c.points.join(', ')),detail('Срок и состояние',gate),manager,out));
+   make('p','Точки: '+c.points.join(', ')),detail('Срок и состояние',gate),manager));
+  for(const m of members)panel.append(accountCard(c.slug,'manager',m,on));
  }
  view.append(controlDock([['companies','Компании','summary',render]],'companies'));
 }
@@ -184,17 +215,10 @@ function approval(label){
 }
 async function managerView(){
  const [catalog,team]=await Promise.all([api(where(scope,'labels')),api(where(scope,'members'))]);revision=catalog.revision;
- const out=make('div');
- const invite=form([controls('Точка',choice('point',session.company.points.map(p=>[p,p])))],'Выдать код повару',async d=>inviteUI(out,await api(where(scope,'invite-cook'),d)));
- const people=team.members.filter(m=>m.role==='cook').map(m=>{
-  const revoke=button('Закрыть доступ',async()=>{
-   if(!window.confirm('Закрыть доступ сотруднику '+m.name+'?'))return;
-   await api(where(scope,'revoke'),{id:m.id});await render();note('Доступ сотрудника закрыт.');
-  },true);revoke.disabled=!m.enabled;
-  return append(make('div',null,'cluster'),make('span',m.name+' · '+m.point+(m.enabled?'':' · отключён')),revoke);
- });
+ const invite=accountForm(scope,'cook',session.company.points);
+ const people=team.members.filter(m=>m.role==='cook').map(m=>accountCard(scope,'cook',m));
  const catalogPanel=append(make('section',null,'pilot-panel'),card('Этикетки',detail('Добавить новую',labelForm())));
- const teamPanel=append(make('section',null,'pilot-panel'),card('Команда',detail('Пригласить повара',invite,out),...people));
+ const teamPanel=append(make('section',null,'pilot-panel'),card('Команда',detail('Создать вход повару',invite),...people));
  for(const l of catalog.labels){
   const row=card(l.name,make('span',l.approved?'Доступна поварам':'Не подтверждена','pc-tag '+(l.approved?'is-open':'')),detail('Редактировать этикетку',labelForm(l)));
   if(!l.approved)row.append(detail('Подтвердить для кухни',approval(l)));catalogPanel.append(row);
@@ -273,7 +297,8 @@ async function cookCatalog(tab){
  catalog.append(listNode);
 }
 async function render(){closePaper();await verify();if(!session)return;
- entry.hidden=true;app.dataset.fpEntry='active';logout.hidden=false;
+ if(session.user.mustChangePassword)return rotateForm();
+ entry.hidden=true;entry.replaceChildren();app.dataset.fpEntry='active';logout.hidden=false;
  if(session.user.role==='owner'){switchScreen('manage');await ownerView();}
  else if(session.user.role==='manager'){switchScreen('manage');await managerView();}
  else if(cookTab==='home')cookHome();
@@ -281,7 +306,7 @@ async function render(){closePaper();await verify();if(!session)return;
 }
 async function signOut(){if(scope)await api('/api/logout',{});scope=null;reset();}
 logout.onclick=()=>void run(signOut);
-q('pilot-home').onclick=()=>void run(()=>session?.user.role==='cook'?cookHome():picker());
+q('pilot-home').onclick=()=>void run(()=>session?.user.mustChangePassword?rotateForm():session?.user.role==='cook'?cookHome():picker());
 q('print-nav-home').onclick=()=>void run(cookHome);
 for(const tab of ['prep','ready','custom'])q('print-nav-'+tab).onclick=()=>void run(()=>cookCatalog(tab));
 q('close-preview').onclick=closePaper;
