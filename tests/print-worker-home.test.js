@@ -38,7 +38,7 @@ test('Paired employees cannot modify catalog, default point is read-only and pri
 test('FARUKH AI owner sees unpublished catalog changes and connected devices',()=>{
  assert.match(owner,/pcloud-connection-summary/);
  assert.match(owner,/Не опубликованы последние изменения/);
- assert.match(owner,/deviceState\.textContent='Устройства:/);
+ assert.match(owner,/activeCount=el\('div','pa-metric'/);
  assert.match(owner,/queue=queue\.then\(\(\)=>publish\(true\)\)/);
  assert.match(owner,/«Опубликовать локальную базу»/);
 });

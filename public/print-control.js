@@ -1,6 +1,6 @@
 import './farukh-print/ready-menu-photos.js?v=1';
 import {confirmGlass} from './print-glass-popups.js?v=1';
-import {mountGlassControl} from './print-control-glass.js?v=2';
+import {mountGlassControl} from './print-control-glass.js?v=3';
 import {helpDetails} from './ui-help.js?v=1';
 import {getTemplate as getHaccpTemplate} from './farukh-print/haccp-catalog.js?v=2';
 import './farukh-print/categories.js?v=2';
@@ -178,7 +178,7 @@ export function mountPrintControl({root}){
  templates.append(el('summary','','Эталоны этикеток 58 × 40 и 30 × 20'),templateCard,prepCard);
  download.dataset.pgAction='backup';
  root.append(head,notice,cardGrid,readiness,filters,toolbar,table,pagination,templates,normativeNotice,sub,helpDetails(integration,'Подробнее о подключении'),logSection);
- const glass=mountGlassControl({root,selectView,add:()=>edit(null),review:()=>{
+ const glass=mountGlassControl({root,selectView,add:()=>edit(null),openCatalog:()=>{onlyPending=false;query='';search.value='';category='all';page=1;selectView('catalog');render();},review:()=>{
   group=records.some(p=>p.kind==='prep'&&needsReview(p))?'prep':'ready';query='';search.value='';category='all';onlyPending=true;page=1;
   selectView('catalog');render();
  }});

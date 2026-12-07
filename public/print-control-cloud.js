@@ -4,6 +4,17 @@ import {confirmGlass,promptGlass} from './print-glass-popups.js?v=1';
 // Publishing to cloud is opt-in, guarded by optimistic revision comparison.
 const KEY='farukh-print:catalog:v1', AGREED='farukh-print:owner-cloud-agreed:v1';
 const remote='/api/farukh-print';
+// Report last sync, not whether the app is currently open. The server batches
+// device timestamps at five-minute intervals.
+export function deviceSignal(value,now=Date.now()){
+ if(!value)return 'unknown';
+ const seen=Date.parse(value);
+ return !Number.isFinite(seen)||seen>now?'unknown':now-seen<15*60*1000?'recent':'stale';
+}
+export function catalogReadiness(products){
+ const ready=products.filter(p=>p.needsReview!==true&&(p.template||(p.hours&&p.storage))).length;
+ return {ready,total:products.length,percent:products.length?Math.round(100*ready/products.length):null};
+}
 // Backward-compatible recovery for photos selected before photoStyle existed.
 // Only mark photographs changed versus the exact authenticated cloud baseline;
 // older built-in illustrations remain in the approved 3D presentation.
@@ -35,14 +46,23 @@ async function api(path,options={}){
 }
 export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false}){
  const box=el('section','pcloud');
- const title=el('h2','','Облачное управление FARUKH PRINT');
- const explanation=el('p','','Здесь публикуется единая база для подключённых телефонов и планшетов. Без специального кода и разрешения владельца устройства не подключатся.');
+ const title=el('h2','','Состояние системы');
+ const signalRow=el('div','pa-signalbar');
+ const cloudSignal=el('span','pa-cloud-signal','Связь не проверена');
+ const checkTime=el('time','pa-check-time');checkTime.hidden=true;
+ cloudSignal.setAttribute('role','status');signalRow.append(cloudSignal,checkTime);
+ const stats=el('div','pa-stats');stats.hidden=true;
+ const readiness=el('div','pa-metric'),readinessValue=el('strong','','—'),readinessNote=el('small','','');
+ const readinessBar=el('progress','pa-progress');readinessBar.max=100;readinessBar.setAttribute('aria-label','Доля этикеток, готовых к печати');
+ readiness.append(el('span','','Готовность каталога'),readinessValue,readinessNote,readinessBar);
+ const activeCount=el('div','pa-metric'),activeValue=el('strong','','—'),activeNote=el('small','','');
+ activeCount.append(el('span','','Подключённые устройства'),activeValue,activeNote);
+ stats.append(readiness,activeCount);
  const status=el('p','pcloud-status','Проверяю доступность…');
  const publishBadge=el('div','pcloud-connection-summary');
  const publishState=el('span','pcloud-state','Облако: проверка');
- const deviceState=el('span','pcloud-devices-count','Устройства: —');
- const transferHelp=el('p','pcloud-foot',standaloneOwner?'Сначала сверь каталог. Из этого кабинета изменения уходят сотрудникам только после ручной публикации.':'1. Добавь товары или собственные фото выше. 2. Опубликуй локальную базу один раз. 3. После согласования базы новые изменения будут отправляться автоматически. Подключённые планшеты проверяют изменения примерно раз в минуту.');
- publishBadge.append(publishState,deviceState);
+ const transferHelp=el('p','pcloud-foot',standaloneOwner?'Сначала сверь каталог. Правки каталога отправляются при ручной публикации. Замена отдельного фото передаётся при сохранении.':'1. Добавь товары или собственные фото выше. 2. Опубликуй локальную базу один раз. 3. После согласования базы новые изменения будут отправляться автоматически. Подключённые планшеты проверяют изменения примерно раз в минуту.');
+ publishBadge.append(publishState);
  // The rest of FARUKH AI may be in passwordless mode. Device management must
  // still require a verified owner session: never weaken the server guard.
  const loginForm=el('form','pcloud-owner-login');
@@ -58,7 +78,10 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false})
  const syncDown=btn('↓ Загрузить базу из облака',download);
  const refresh=btn('↻ Проверить облако',refreshRemote);
  const pairing=btn('＋ Подключить телефон / планшет',pair);pairing.dataset.pgAction='pair';
- actions.append(syncUp,syncDown,refresh,pairing);
+ const operations=el('details','pa-operations');
+ operations.append(el('summary','','Действия с базой и ссылка сотрудникам'));
+ pairing.className+=' pa-pair-proxy';pairing.tabIndex=-1;pairing.setAttribute('aria-hidden','true');
+ actions.append(syncUp,syncDown);
  const staffUrl='https://farukh-print-staff-gateway.onrender.com/farukh-print/staff/';
  const staffLink=el('a','pcloud-btn pcloud-staff-link','↗ Открыть страницу сотрудников');
  staffLink.href=staffUrl;staffLink.target='_blank';staffLink.rel='noopener noreferrer';
@@ -67,15 +90,18 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false})
   try{await navigator.clipboard.writeText(url);tell('Ссылка для сотрудников скопирована. Отправь её на iPhone или Android. Для доступа к каталогу нужен код подключения устройства и личный логин.')}
   catch{await promptGlass(root,'Скопируй и отправь сотруднику эту ссылку:',url,{readonly:true})}
  });
- actions.append(staffLink,copyStaff);
+ actions.append(staffLink,copyStaff);operations.append(actions);
  const codeBox=el('div','pcloud-pairing');codeBox.hidden=true;
  const codeLabel=el('small','','Код для ввода на устройстве (действует 10 минут):');
  const codeValue=el('strong','pcloud-code','');const codeUntil=el('small','','');
  codeBox.append(codeLabel,codeValue,codeUntil);
  const devicesTitle=el('h3','','Разрешённые устройства');
  const devices=el('div','pcloud-devices');
- const hint=el('p','pcloud-foot','Первую загрузку делай осознанно: она заменяет локальную базу приложения. До переноса рекомендуется сохранить JSON-копию. Устройства автоматически получают обновления при соединении с интернетом.');
- box.append(title,explanation,status,publishBadge,transferHelp,loginForm,actions,codeBox,devicesTitle,devices,hint);
+ const more=btn('',null,'pcloud-btn pa-more');
+ more.hidden=true;more.setAttribute('aria-expanded','false');
+ more.onclick=()=>{showAll=!showAll;paintDevices()};
+ operations.append(transferHelp,el('p','pcloud-foot','Загрузка заменяет локальные этикетки. Перед этим сохрани копию JSON.'));
+ box.append(title,signalRow,stats,refresh,publishBadge,loginForm,codeBox,status,devicesTitle,devices,more,operations,pairing);
  if(standaloneOwner){
   const relogin=el('a','pcloud-btn','Войти в управление');relogin.href='/farukh-print/owner/';
   loginForm.replaceWith(relogin);relogin.hidden=true;
@@ -83,13 +109,33 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false})
  }
  root.insertBefore(box,root.children[3]||null); // cloud controls after catalog counters, before editor
  let enabled=false,rev=null,remoteProducts=[],auto=false,busy=false,queue=Promise.resolve(),fetched=false,loginRequired=false;
+ let activeDevices=[],showAll=false;
+ function paintStats(){
+  const result=catalogReadiness(remoteProducts),now=Date.now();
+  const recent=activeDevices.filter(d=>deviceSignal(d.lastSeenAt,now)==='recent').length;
+  const stale=activeDevices.filter(d=>deviceSignal(d.lastSeenAt,now)==='stale').length;
+  readinessValue.textContent=result.percent===null?'—':result.percent+'%';
+  readinessNote.textContent=result.ready+' из '+result.total+' · к печати';
+  readinessBar.value=result.percent??0;readinessBar.hidden=result.percent===null;
+  activeValue.textContent=String(activeDevices.length);
+  activeNote.textContent='Недавняя связь: '+recent+' · давно: '+stale+(recent+stale<activeDevices.length?' · нет данных: '+(activeDevices.length-recent-stale):'');
+ }
  const tell=(message,err=false)=>{status.textContent=message;status.dataset.error=err?'yes':'no'};
  const mark=(label,pending=false)=>{
   publishState.textContent=label;
   publishState.dataset.pending=pending?'yes':'no';
  };
- const glassLink=state=>root.dispatchEvent?.(new CustomEvent('farukh-print-glass-cloud',{detail:{state}}));
- const lock=on=>{busy=on;for(const item of actions.querySelectorAll('button'))item.disabled=on};
+ const glassLink=state=>{
+  cloudSignal.dataset.state=state;
+  cloudSignal.textContent={ready:'Облако на связи',offline:'Ошибка проверки связи',login:'Нужен вход владельца',checking:'Проверяю связь'}[state]||'Связь не проверена';
+  const checkedAt=['ready','offline','login'].includes(state)?Date.now():null;
+  if(checkedAt!==null){checkTime.hidden=false;checkTime.dateTime=new Date(checkedAt).toISOString();checkTime.textContent='Проверено: '+time(checkedAt)+' МСК';}
+  stats.hidden=state!=='ready';if(!stats.hidden)paintStats();
+  // Do not present historical devices as up-to-date after a failed check.
+  devices.dataset.snapshot=state;
+  root.dispatchEvent?.(new CustomEvent('farukh-print-glass-cloud',{detail:{state,checkedAt}}));
+ };
+ const lock=on=>{busy=on;pairing.disabled=refresh.disabled=on;for(const item of actions.querySelectorAll('button'))item.disabled=on};
  const askForLogin=()=>{
    glassLink('login');
    loginRequired=true;fetched=false;auto=false;loginForm.hidden=false;codeBox.hidden=true;
@@ -115,8 +161,8 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false})
   }catch(e){glassLink('offline');tell('Не удалось проверить облако: '+e.message,true)}
  }
  async function refreshRemote(){
-  if(!enabled)return;
-  lock(true);mark('Облако: проверяю…');
+  if(!enabled||busy)return;
+  lock(true);mark('Облако: проверяю…');glassLink('checking');
   try{
     const data=await api('/admin/catalog');
     fetched=true;rev=data.revision;remoteProducts=data.products;loginRequired=false;loginForm.hidden=true;
@@ -132,8 +178,8 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false})
     const continued=accepted?.revision===rev&&accepted.remote===digest(remoteProducts);
     auto=!standaloneOwner&&(same||continued);
     if(same&&!standaloneOwner)remember(rev,local,remoteProducts);
-    mark(same||auto?'Каталог синхронизирован · версия '+rev:'Есть неопубликованные отличия · версия '+rev,!auto);
-    tell('Облако: '+remoteProducts.length+' позиций · версия '+rev+'. Локально: '+local.length+'. '+(standaloneOwner?(same?'Каталоги совпадают. Публикация изменений только по кнопке.':'Каталоги отличаются. Сверь их до ручной публикации.'):auto?'Каталоги совпадают, последующие изменения будут публиковаться автоматически.':'Каталоги отличаются. Выбери «Опубликовать» или «Загрузить».'),false);
+    mark(same?'Каталоги совпадают · версия '+rev:auto?'Общий каталог · версия '+rev:'Есть неопубликованные отличия · версия '+rev,!same&&!auto);
+    tell('В облаке: '+remoteProducts.length+' · На устройстве: '+local.length);
     await loadDevices();glassLink('ready');
     // Resume changes saved offline or just before a page reload, but ONLY
     // when the owner-approved remote revision is still unchanged.
@@ -164,7 +210,7 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false})
     }
     if(!standaloneOwner)remember(rev,submitted,remoteProducts);
     if(typeof window.dispatchEvent==='function')window.dispatchEvent(new CustomEvent('farukh-print-cloud-catalog',{detail:{products:remoteProducts}}));
-    mark('Опубликовано · версия '+rev);
+    mark('Опубликовано · версия '+rev);paintStats();
     tell('Опубликована версия '+rev+' · '+out.products.length+' этикеток. Телефоны и планшеты получат обновление.');
   }catch(e){
     auto=false;mark('Изменения не опубликованы',true);if(e.status===401)askForLogin();else tell('База не опубликована: '+e.message+(e.status===409?' Нельзя перезаписывать изменения с другого устройства.':'') ,true);
@@ -185,7 +231,7 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false})
   updateState();
  }
  async function pair(){
-  if(!enabled||loginRequired||!fetched)return;
+  if(busy||!enabled||loginRequired||!fetched)return;
   if(!remoteProducts.length&&read().length){
     tell('Сначала нажми «Опубликовать локальную базу», чтобы на устройства отправились твои '+read().length+' этикеток, а не пустой каталог.',true);
     return;
@@ -196,28 +242,38 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false})
     codeValue.textContent=data.code.replace(/(.{4})/g,'$1 ').trim();
     codeUntil.textContent='Действует до '+time(data.expiresAt)+' (по Москве).';
     codeBox.hidden=false;
+    codeBox.scrollIntoView({block:'center'});
     tell('Открой FARUKH PRINT на планшете или телефоне → «Подключить к центру» и введи этот код.');
   }catch(e){if(e.status===401)askForLogin();else tell('Не получилось создать код: '+e.message,true)}
   finally{lock(false);updateState()}
  }
  async function loadDevices(){
-  const result=await api('/admin/devices');devices.replaceChildren();
-  const active=result.devices.filter(x=>!x.revoked);
-  deviceState.textContent='Устройства: '+active.length+' подключено';
+  const result=await api('/admin/devices');
+  activeDevices=result.devices.filter(x=>!x.revoked);
+  paintDevices();paintStats();
+ }
+ function paintDevices(){
+  devices.replaceChildren();
+  const active=[...activeDevices].sort((a,b)=>(Date.parse(b.lastSeenAt)||0)-(Date.parse(a.lastSeenAt)||0));
+  more.hidden=active.length<=4;
+  more.textContent=showAll?'Показать только 4 последних':'Показать все устройства · '+active.length;
+  more.setAttribute('aria-expanded',String(showAll));
   if(!active.length){devices.append(el('p','pcloud-empty','Пока нет подключённых устройств. Создай код подключения.'));return}
-  for(const d of active){
-    const row=el('div','pcloud-device');const info=el('div');
-    info.append(el('strong','',d.name),el('small','','Подключено: '+time(d.createdAt)+' · Последняя синхронизация: '+time(d.lastSeenAt)));
+  const now=Date.now();
+  for(const d of (showAll?active:active.slice(0,4))){
+    const row=el('div','pcloud-device');const info=el('div','pa-device-info');
+    info.append(el('strong','',d.name),el('small','','Последняя синхронизация: '+(d.lastSeenAt?time(d.lastSeenAt)+' МСК':'—')));
     const revoke=btn('Отключить',async()=>{
       if(!await confirmGlass(root,'Отключить синхронизацию для «'+d.name+'»? Уже сохранённые на устройстве этикетки не удалятся.'))return;
       try{await api('/admin/devices/'+encodeURIComponent(d.id),{method:'DELETE',body:'{}'});await loadDevices();tell('Доступ к облачной синхронизации отключён: '+d.name)}
       catch(e){if(e.status===401)askForLogin();else tell('Не удалось отключить устройство: '+e.message,true)}
     },'pcloud-revoke');
-    const lastSeen=new Date(d.lastSeenAt).getTime();
-    const age=Date.now()-lastSeen;
-    const signal=el('span','pg-device-status',Number.isFinite(lastSeen)?(age>=0&&age<300000?'Недавняя связь':'Давно не было связи'):'Связь не проверена');
-    signal.dataset.recent=String(Number.isFinite(lastSeen)&&age>=0&&age<300000);
-    info.append(signal);row.append(info,revoke);devices.append(row);
+    const state=deviceSignal(d.lastSeenAt,now);
+    const signal=el('span','pg-device-status',{recent:'Недавняя связь',stale:'Давно не было связи',unknown:'Связь не проверена'}[state]);
+    signal.dataset.signal=state;
+    const options=el('details','pa-device-options'),summary=el('summary','','⋯');
+    summary.setAttribute('aria-label','Действия с устройством '+d.name);
+    options.append(summary,revoke);row.append(info,signal,options);devices.append(row);
   }
  }
  loginForm.addEventListener('submit',async event=>{
@@ -250,7 +306,7 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false})
    })});
    const next=snapshot.products.map(p=>p.id===out.product.id?out.product:p);
    if(!fetched||rev===null||rev<=out.revision){
-    rev=out.revision;remoteProducts=next;fetched=true;
+    rev=out.revision;remoteProducts=next;fetched=true;paintStats();
     const same=JSON.stringify(read())===JSON.stringify(remoteProducts);
     if(!standaloneOwner&&wasAgreed)remember(rev,read(),remoteProducts);
     auto=!standaloneOwner&&(same||wasAgreed);
@@ -288,7 +344,7 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false})
  let started=false;
  const begin=()=>{if(started)return;if(document.body.dataset.view!=='print-control')return;started=true;void start()};
  // Loading large FARUKH AI data and voice assistant must not wait for cloud.
- begin();
+ updateState();begin();
  window.addEventListener('hashchange',begin);
  return {refresh:refreshRemote};
 }

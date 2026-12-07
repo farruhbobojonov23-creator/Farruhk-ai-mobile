@@ -3,7 +3,7 @@ import {installGlassPickers} from './print-glass-popups.js?v=1';
 // no network requests, credentials or catalogue writes are introduced here.
 const art='/farukh-print/owner-glass/';
 const sections={
- summary:['УПРАВЛЕНИЕ ПЕЧАТЬЮ','Пульт владельца','Товары, команда и облако','Сводка'],
+ summary:['УПРАВЛЕНИЕ ПЕЧАТЬЮ','Пульт владельца','Что требует внимания прямо сейчас','Сводка'],
  catalog:['КАТАЛОГ И ЭТИКЕТКИ','Товары','Готовые блюда, заготовки и макеты.','Товары'],
  custom:['КАТАЛОГ И ЭТИКЕТКИ','Мои этикетки','Общая библиотека макетов для сотрудников.','Товары'],
  staff:['СОТРУДНИКИ И ТОЧКИ','Команда','Доступы, точки и история печати.','Команда'],
@@ -22,7 +22,7 @@ const button=(label,cls,run)=>{
 const showLabels=(root,tab)=>{
  const nav=root.querySelector('.pstaff-tab[data-tab="'+tab+'"]');nav?.click();
 };
-export function mountGlassControl({root,selectView,add,review}){
+export function mountGlassControl({root,selectView,add,openCatalog,review}){
  root.classList.add('pg-root');
  const print=document.querySelector('.po-top [data-staff-return]')||create('a','pg-print','К печати ↗');
  if(!print.hasAttribute('href')){print.href='/farukh-print/';print.target='_blank';print.rel='noopener noreferrer';}
@@ -30,7 +30,7 @@ export function mountGlassControl({root,selectView,add,review}){
  const ownerHeader=document.querySelector('.po-top');
  const logout=ownerHeader?.querySelector('form[action="/farukh-print/owner/logout"]');
  const top=create('header','pg-top'),brand=create('div','pg-brand'),name=create('div');
- name.append(create('strong','','FARUKH PRINT'),create('small','','COPPER NOIR / GLASS'));
+ name.append(create('strong','','FARUKH PRINT'),create('small','','COPPER PULSE'));
  brand.append(image('summary'),name);
  const links=create('div','pg-links');links.append(print);if(logout)links.append(logout);
  top.append(brand,links);
@@ -38,7 +38,7 @@ export function mountGlassControl({root,selectView,add,review}){
  const hero=create('section','pg-hero'),heroArt=image('summary'),text=create('div','pg-hero-text');
  const kicker=create('div','pg-kicker'),title=create('h1'),desc=create('p','pg-intro');
  const statusbar=create('div','pg-statusbar'),state=create('span','pg-signal','Связь не проверена');
- const clock=create('time','pg-clock');
+ const clock=create('time','pg-clock');clock.hidden=true;state.setAttribute('role','status');
  statusbar.append(state,clock);text.append(kicker,title,desc,statusbar);hero.append(text,heroArt);
  const nav=create('nav','pg-dock');nav.setAttribute('aria-label','Разделы управления печатью');
  const tabs=[];
@@ -53,9 +53,12 @@ export function mountGlassControl({root,selectView,add,review}){
  const dashboard=create('section','pg-dashboard');
  const metrics=create('div','pg-metrics');
  const val={};
- for(const [key,caption] of [['review','На проверке'],['ready','К печати'],['points','Точки']]){
-  const card=create('div','pg-metric');card.dataset.metric=key;
-  val[key]=create('strong','','—');card.append(val[key],create('small','',caption));metrics.append(card);
+ for(const [key,caption,note,open] of [
+  ['review','Проверить сроки','Открыть список ›',review],
+  ['ready','К печати','Перейти в каталог ›',openCatalog]
+ ]){
+  const card=button('','pg-metric',open);card.dataset.metric=key;
+  val[key]=create('strong','','—');card.append(val[key],create('small','',caption),create('span','pg-metric-note',note));metrics.append(card);
  }
  const quick=create('div','pg-quick');
  const shortcut=(label,note,key,run)=>{
@@ -63,11 +66,9 @@ export function mountGlassControl({root,selectView,add,review}){
   const lab=create('span');lab.append(create('strong','',label),create('small','',note));
   b.append(image(key==='review'?'catalog':key),lab,create('span','pg-chevron','›'));return b;
  };
- const reviewCard=shortcut('Проверить сроки','Открыть список на проверке','review',review);
- const reviewCount=create('span','pg-review-count','—');reviewCard.insertBefore(reviewCount,reviewCard.lastChild);
- quick.append(reviewCard,shortcut('Команда','Сотрудники и доступы','staff',()=>{selectView('staff');showLabels(root,'team')}),
-  shortcut('Устройства','Облако и подключения','cloud',()=>selectView('cloud')));
- dashboard.append(create('h2','pg-section-title','Сводка каталога'),metrics,create('h2','pg-section-title','Быстрые действия'),quick);
+ quick.append(shortcut('Команда','Сотрудники и доступы','staff',()=>{selectView('staff');showLabels(root,'team')}),
+  shortcut('Облако','Устройства и связь','cloud',()=>selectView('cloud')));
+ dashboard.append(create('h2','pg-sr-only','Сводка каталога'),metrics,quick);
  const backupCard=create('section','pg-backup-card'),backupDate=create('strong','','На этом устройстве нет записи о скачивании');
  backupCard.append(create('small','','Последняя резервная копия'),backupDate);
  root.insertBefore(backupCard,root.querySelector('.pc-transfer'));
@@ -96,13 +97,14 @@ export function mountGlassControl({root,selectView,add,review}){
  root.addEventListener('farukh-print-glass-cloud',event=>{
   const detail=event.detail||{};
   state.dataset.state=detail.state||'unknown';
-  state.textContent=detail.state==='ready'?'Облако на связи':detail.state==='offline'?'Облако недоступно':detail.state==='login'?'Нужен вход владельца':'Связь не проверена';
+  state.textContent=detail.state==='ready'?'Облако на связи':detail.state==='offline'?'Ошибка проверки связи':detail.state==='login'?'Нужен вход владельца':detail.state==='checking'?'Проверяю связь':'Связь не проверена';
+  const at=detail.checkedAt;
+  if(typeof at==='number'&&Number.isFinite(at)){
+   const date=new Date(at);
+   clock.textContent='Проверено в '+new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(date)+' МСК';
+   clock.dateTime=date.toISOString();clock.hidden=false;
+  }
  });
- root.addEventListener('farukh-print-glass-points',event=>{
-  const count=event.detail?.count;val.points.textContent=Number.isInteger(count)&&count>=0?count:'—';
- });
- const updateClock=()=>{const now=new Date();clock.textContent=new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now)+' МСК';clock.dateTime=now.toISOString();};
- updateClock();setInterval(updateClock,30000);
  function view(key){
   current=key;
   const [above,name,info]=sections[key]||sections.summary;
@@ -122,7 +124,7 @@ export function mountGlassControl({root,selectView,add,review}){
  function counts(records){
   const waiting=p=>p.needsReview===true||(!p.template&&(!p.hours||!p.storage));
   const count=records.filter(waiting).length;
-  val.review.textContent=reviewCount.textContent=count;
+  val.review.textContent=count;
   val.ready.textContent=records.length-count;
  }
  function backup(log){

@@ -221,3 +221,61 @@
 #print-control #print-control-root.pg-root button.pg-day[aria-current="date"]{border-color:var(--pg)!important}
 #print-control #print-control-root.pg-root button.pg-suggestions{min-height:38px!important;justify-self:start;padding:5px 12px!important;font-size:11px;color:var(--pg)!important;-webkit-text-fill-color:var(--pg)!important}
 }
+
+/* Copper Pulse summary + Aurora telemetry. Owner UI only. */
+@media screen{
+#print-control #print-control-root.pg-root .pg-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#print-control #print-control-root.pg-root{gap:9px}
+#print-control #print-control-root.pg-root[data-pg-tone="summary"] .pg-hero{
+ min-height:clamp(151px,43vw,227px);border-color:#c98164!important;
+ box-shadow:inset 0 0 24px #ed955c30,0 4px 22px #c76c3e29!important;
+ background:linear-gradient(90deg,#23131cee 0%,#23131cda 31%,#23131c47 58%,#220f1900 76%),url('/farukh-print/owner-glass/hero.webp') 62% 58%/cover no-repeat!important;
+}
+#print-control #print-control-root.pg-root[data-pg-tone="summary"] .pg-hero h1{max-width:13ch;font:790 clamp(25px,6.5vw,46px)/1.03 system-ui,sans-serif;letter-spacing:-.04em}
+#print-control #print-control-root.pg-root[data-pg-tone="summary"] .pg-intro{max-width:25ch}
+#print-control #print-control-root.pg-root:not([data-pg-tone="summary"]) .pg-hero{min-height:76px;border-radius:15px}
+#print-control #print-control-root.pg-root:not([data-pg-tone="summary"]) .pg-hero-text{padding:9px 12px}
+#print-control #print-control-root.pg-root:not([data-pg-tone="summary"]) .pg-hero h1{font:790 clamp(21px,5.5vw,34px)/1.08 system-ui,sans-serif;margin:4px 0}
+#print-control #print-control-root.pg-root:not([data-pg-tone="summary"]) .pg-hero .pg-art{max-height:73px}
+#print-control #print-control-root.pg-root .pg-metrics{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
+#print-control #print-control-root.pg-root button.pg-metric{gap:5px;justify-items:start;text-align:left;width:100%;line-height:1.25}
+#print-control #print-control-root.pg-root button.pg-metric[data-metric="review"]{background:linear-gradient(150deg,#52312b,#251b24)!important;border-color:#a16c4c!important}
+#print-control #print-control-root.pg-root button.pg-metric[data-metric="ready"]{background:linear-gradient(150deg,#264037,#211a25)!important;border-color:#5a8b72!important}
+#print-control #print-control-root.pg-root .pg-metric-note{font-size:10px;color:#e5cbc4!important;-webkit-text-fill-color:#e5cbc4!important}
+#print-control #print-control-root.pg-root .pg-dock-wrap{padding:4px;gap:4px}
+#print-control #print-control-root.pg-root .pg-dock{padding:3px}
+#print-control #print-control-root.pg-root :is(.pg-signal,.pa-cloud-signal)[data-state="ready"]{color:#b4f7d4!important;-webkit-text-fill-color:#b4f7d4!important;background:#1a342b!important;border-color:#558d72!important}
+#print-control #print-control-root.pg-root :is(.pg-signal,.pa-cloud-signal)[data-state="offline"]{color:#ffacbc!important;-webkit-text-fill-color:#ffacbc!important;background:#421e30!important;border-color:#b46585!important}
+#print-control #print-control-root.pg-root :is(.pg-signal,.pa-cloud-signal)[data-state="login"]{color:#ffd58b!important;-webkit-text-fill-color:#ffd58b!important;background:#402d23!important;border-color:#9b7551!important}
+#print-control #print-control-root.pg-root[data-pg-tone="cloud"]{--pg:#c9c9ff;--pg-tone:#292c4f;--pg-border:#646fa6;--pg-rim:#e6deff;--pg-panel:linear-gradient(157deg,#3a4064,#222b46 62%,#171e34)}
+#print-control #print-control-root.pg-root[data-pg-tone="cloud"] :is(.pcloud,.pg-hero,.pg-dock-wrap,.pa-operations,.pcloud-device){background:var(--pg-panel)!important;border-color:var(--pg-border)!important}
+#print-control #print-control-root.pg-root .pcloud{display:grid;gap:8px;padding:12px}
+#print-control #print-control-root.pg-root .pcloud h2{font-size:19px}
+#print-control #print-control-root.pg-root .pa-pair-proxy{display:none!important}
+#print-control #print-control-root.pg-root .pa-signalbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#print-control #print-control-root.pg-root :is(.pa-cloud-signal,.pg-device-status){width:fit-content;border:1px solid #777d9c66;border-radius:20px;background:#24283e!important;color:#d7daef!important;-webkit-text-fill-color:#d7daef!important;font-size:10px;padding:4px 7px;font-weight:760}
+#print-control #print-control-root.pg-root .pa-cloud-signal::before{content:"";display:inline-block;width:6px;height:6px;vertical-align:1px;margin-right:5px;border-radius:50%;background:currentColor;box-shadow:0 0 9px currentColor}
+#print-control #print-control-root.pg-root .pa-check-time{font-size:10px;color:#dddffa!important;-webkit-text-fill-color:#dddffa!important}
+#print-control #print-control-root.pg-root .pa-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#print-control #print-control-root.pg-root .pa-metric{min-width:0;display:grid;gap:4px;align-content:start;padding:10px;border:1px solid #6775b2;border-radius:12px;background:linear-gradient(155deg,#3a426e,#1e273d);font-size:11px;color:#e8eaff;box-shadow:inset 0 1px #c4caff44,0 3px 9px #070b2166}
+#print-control #print-control-root.pg-root .pa-metric strong{font:800 clamp(24px,6vw,38px)/1 system-ui,sans-serif;color:#b4efd2!important;-webkit-text-fill-color:#b4efd2!important}
+#print-control #print-control-root.pg-root .pa-metric:nth-child(2) strong{color:var(--pg)!important;-webkit-text-fill-color:var(--pg)!important}
+#print-control #print-control-root.pg-root .pa-progress{width:100%;height:6px;accent-color:#92eaca}
+#print-control #print-control-root.pg-root .pcloud-connection-summary{margin:0!important}
+#print-control #print-control-root.pg-root .pcloud-status{margin:0;padding:7px 9px!important}
+#print-control #print-control-root.pg-root .pcloud-device{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;padding:7px 8px;margin-bottom:6px}
+#print-control #print-control-root.pg-root .pa-device-info{min-width:0;overflow-wrap:anywhere}
+#print-control #print-control-root.pg-root .pa-device-info small{margin-top:2px;font-size:10px}
+#print-control #print-control-root.pg-root .pg-device-status{grid-column:1;margin:0}
+#print-control #print-control-root.pg-root .pg-device-status::before{box-shadow:0 0 8px currentColor}
+#print-control #print-control-root.pg-root [data-snapshot="ready"] .pg-device-status[data-signal="recent"]{color:#b4f7d4!important;-webkit-text-fill-color:#b4f7d4!important;background:#1a342b!important;border-color:#558d72!important}
+#print-control #print-control-root.pg-root [data-snapshot="ready"] .pg-device-status[data-signal="stale"]{color:#ffd58b!important;-webkit-text-fill-color:#ffd58b!important;background:#402d23!important;border-color:#9b7551!important}
+#print-control #print-control-root.pg-root :is(.pcloud-devices:not([data-snapshot="ready"]) .pcloud-device,.pcloud-devices:not([data-snapshot="ready"]) + .pa-more){display:none}
+#print-control #print-control-root.pg-root .pa-device-options{grid-column:2;grid-row:1/span 2;margin:0;min-width:43px}
+#print-control #print-control-root.pg-root .pa-device-options[open]{grid-column:1/-1;grid-row:3}
+#print-control #print-control-root.pg-root .pa-device-options summary{cursor:pointer;list-style:none;display:grid;place-items:center;min-width:44px;min-height:44px;font-size:20px}
+#print-control #print-control-root.pg-root .pa-device-options summary::-webkit-details-marker{display:none}
+#print-control #print-control-root.pg-root .pa-operations{border:1px solid var(--pg-border);border-radius:12px;padding:8px}
+#print-control #print-control-root.pg-root .pa-operations summary{cursor:pointer;font-size:12px;font-weight:750;min-height:30px}
+#print-control #print-control-root.pg-root .pa-operations .pcloud-actions{margin:5px 0}
+}

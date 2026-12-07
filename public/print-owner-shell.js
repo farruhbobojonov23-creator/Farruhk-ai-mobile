@@ -3,7 +3,7 @@ const root=document.getElementById('print-control-root');
 const status=document.getElementById('po-status');
 try{
  const [local,cloud,staff,custom]=await Promise.all([
-  import('/print-control.js?v=32'),import('/print-control-cloud.js?v=12'),
+  import('/print-control.js?v=33'),import('/print-control-cloud.js?v=13'),
   import('/print-control-staff.js?v=11'),import('/print-control-custom.js?v=6')
  ]);
  const control=local.mountPrintControl({root});
