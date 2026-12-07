@@ -2,18 +2,22 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#151124">
 <title>FARRUH SUPPLY AI · Журнал поставок</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob:; style-src 'self'; connect-src 'self' https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; base-uri 'none'; object-src 'none'; form-action 'none'">
-<link rel="stylesheet" href="./journal.css?v=6">
+<link rel="stylesheet" href="./journal.css?v=7">
 </head><body>
-<header class="top"><div class="brand"><span class="mark" aria-hidden="true">↗</span><strong>FARRUH <span>SUPPLY AI</span></strong></div><span class="local">На этом устройстве</span></header>
+<header class="top"><div class="brand"><span class="mark" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M6 18 18 6M9 6h9v9" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><strong>FARRUH <span>SUPPLY AI</span></strong></div><span class="local">На этом устройстве</span></header>
 <main>
 <section id="journal" class="screen"><div class="hero"><p class="eyebrow">КАМЕРА → СВЕРКА → ПРИЁМКА</p><h1>Журнал поставок</h1><p>Фотографируйте накладные и сохраняйте фактические цены.</p>
 <div class="row"><button type="button" class="primary" id="photo">Сфотографировать накладную</button><button type="button" id="manual">Ввести вручную</button><button type="button" id="importReview">Вставить накладные</button></div></div>
 <div class="stats" id="journalStats"></div>
 <div class="between"><h2>Накладные</h2><label class="compact">Период<select id="journalPeriod"><option value="all">Весь журнал</option><option value="week">Эта неделя</option><option value="month">Этот месяц</option></select></label></div>
 <div id="bills"></div></section>
-<section id="prices" class="screen" hidden><div class="hero"><p class="eyebrow">АНАЛИТИКА ПО НАКЛАДНЫМ</p><h1>Пульс цен</h1><p>Сравнение фактических цен по накладным, с датой каждой поставки.</p></div>
-<div class="fieldbar"><label>Период<select id="pricePeriod"><option value="all">За всё время</option><option value="week">Эта неделя</option><option value="month">Этот месяц</option></select></label><label>Товар<select id="priceItem"></select></label></div>
-<div class="match-bar"><label>Найти товар<input type="search" id="priceSearch" placeholder="Например, Снежный краб"></label><button type="button" id="priceLink">Связать названия</button></div><div class="stats" id="priceStats"></div><div id="pricesList"></div></section>
+<section id="prices" class="screen pulse-screen" hidden>
+<div class="hero pulse-hero"><p class="eyebrow">FARRUH SUPPLY · АНАЛИТИКА</p><h1>Пульс цен</h1><p>Где дешевле по последним накладным</p></div>
+<div id="priceStats" class="pulse-kpis"></div>
+<div class="pulse-toolbar"><label>Период<select id="pricePeriod"><option value="all">За всё время</option><option value="week">Эта неделя</option><option value="month">Этот месяц</option></select></label>
+<button type="button" id="priceLink">Связать названия</button></div>
+<div id="priceFilters" class="pulse-filters" role="group" aria-label="Какие товары показать"></div>
+<div id="pricesList" class="pulse-list" aria-live="polite"></div></section>
 <section id="buy" class="screen" hidden><div class="hero"><p class="eyebrow">СЛЕДУЮЩАЯ ЗАКУПКА</p><h1>У кого заказать</h1><p>По последним учтённым накладным. Цену следующей поставки уточняйте.</p></div>
 <div class="fieldbar"><label>Товар<select id="buyItem"></select></label><label id="buyQtyLabel">Сколько нужно<input id="buyQty" inputmode="decimal" value="10"></label></div><div class="match-bar"><label>Найти товар<input type="search" id="buySearch" placeholder="Например, Снежный краб"></label><button type="button" id="buyLink">Связать названия</button></div><div id="buyList"></div></section>
 <p id="appStatus" role="status"></p>
@@ -40,5 +44,5 @@
 <div class="fieldbar"><label>Первое написание<select id="linkA"></select></label><label>Второе написание<select id="linkB"></select></label></div>
 <button type="button" id="applyLink" class="primary">Это один товар</button><p id="linkStatus" class="sub" role="status"></p><div id="linksList"></div></dialog>
 <dialog id="photoZoom" aria-label="Фото накладной"><button type="button" id="closeZoom">Закрыть фото</button><img id="zoomedPhoto" alt="Фото накладной крупно"></dialog>
-<script type="module" src="./journal.mjs?v=8"></script>
+<script type="module" src="./journal.mjs?v=9"></script>
 </body></html>

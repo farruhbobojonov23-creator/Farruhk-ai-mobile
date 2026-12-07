@@ -9,7 +9,8 @@ import {scanAlidiPages} from './scan-alidi.mjs?v=1';
 import {scanShanghaiV2} from './scan-shanghai-v2.mjs?v=1';
 import {scanMarr} from './scan-marr.mjs?v=1';
 import {scanStandardV2} from './scan-standard-v2.mjs?v=1';
-import {productGraph,validLinks,productCompare} from './product-match.mjs?v=1';
+import {productGraph,validLinks,productCompare,priceOverview} from './product-match.mjs?v=2';
+import {renderPriceDashboard} from './price-dashboard.mjs?v=1';
 const $=id=>document.getElementById(id);
 const elem=(tag,text='',cls='')=>{const x=document.createElement(tag);x.textContent=text;x.className=cls;return x;};
 const byIdb=(req)=>new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
@@ -77,7 +78,7 @@ function refreshSuggestions(){
  $('vendors').replaceChildren();
  for(const v of vendors)option($('vendors'),v,v);
  const g=graph(),all=purchases(cache);
- for(const tuple of [['priceItem','priceSearch'],['buyItem','buySearch']]){
+ for(const tuple of [['buyItem','buySearch']]){
   const [id,search]=tuple,sel=$(id),old=g.root(sel.value),q=key($(search)?.value||'');
   const shown=new Set();
   for(const r of g.rows(all)){
@@ -125,25 +126,13 @@ function paintJournal(){
   parent.append(details);
  }
 }
+let priceFilter='compare';
 function paintPrices(){
- const out=$('pricesList'),stats=$('priceStats'),which=$('priceItem').value,period=$('pricePeriod').value;
- const rows=graph().rows(purchases(currentPeriod(period))).filter(r=>itemKey(r)===which);
- out.replaceChildren();stats.replaceChildren();
- if(!rows.length){out.append(card('Нет данных','Проверьте период, название товара и сохранённые накладные.'));return;}
- const qty=rows.reduce((n,r)=>n+r.converted,0),sum=rows.reduce((n,r)=>n+r.sum,0);
- stat(stats,'Куплено',fmt(qty)+' '+rows[0].base);stat(stats,'Потрачено',money(sum));stat(stats,'Средняя',money(sum/qty)+'/'+rows[0].base);
- const vendors=latestByVendor(rows,which),comparison=productCompare(vendors);
- if(comparison)out.append(compareCard(comparison));
- for(const r of vendors)out.append(card(r.vendor+' · '+money(r.price)+'/'+r.base,dateLabel(r.date)+' · № '+r.docs.join(', ')));
- const changes=vendorChanges(rows,which);
- if(!changes.length&&vendors.length===1)out.append(card('Пока один поставщик','Если товар уже есть под другим названием, свяжите написания.'));
- for(const x of changes){
-  const pct=x.pct===null?'':(x.pct>0?'+':'')+fmt(x.pct)+'%';
-  const node=card(x.vendor+(pct?' · '+pct:''),money(x.earlier)+' → '+money(x.latest)+' за '+rows[0].base);
-  node.append(elem('p',dateLabel(x.prevDate)+' → '+dateLabel(x.lastDate),'sub'));
-  out.append(node);
- }
-
+ const stats=$('priceStats'),filters=$('priceFilters'),list=$('pricesList');if(!filters)return;
+ const g=graph(),period=$('pricePeriod').value;
+ const rows=g.rows(purchases(currentPeriod(period)));
+ const refilter=id=>{priceFilter=id;paintPrices();$('priceFilters').querySelector('[data-filter="'+id+'"]')?.focus({preventScroll:true});};
+ renderPriceDashboard({stats,filters,list},priceOverview(rows,g),priceFilter,refilter,openLinksFor);
 }
 function compareCard(c){
  return card(c.gap>0?'Разница: '+money(c.gap)+'/'+c.unit:'Последние цены одинаковые',
@@ -172,9 +161,9 @@ function switchPage(k){
  window.scrollTo(0,0);
 }
 for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>switchPage(b.dataset.page);
-$('journalPeriod').onchange=paintJournal;$('pricePeriod').onchange=$('priceItem').onchange=paintPrices;$('buyItem').onchange=$('buyQty').oninput=paintBuy;
+$('journalPeriod').onchange=paintJournal;$('pricePeriod').onchange=paintPrices;$('buyItem').onchange=$('buyQty').oninput=paintBuy;
 
-for(const [id,fn] of [['priceSearch',paintPrices],['buySearch',paintBuy]]){
+for(const [id,fn] of [['buySearch',paintBuy]]){
  $(id)?.addEventListener('input',()=>{refreshSuggestions();fn();});
 }
 const linkModal=$('productLinks');
@@ -188,8 +177,8 @@ function linkOptions(first){
  if(p)for(const q of entries){if(q.base===p.base&&g.root(q.id)!==g.root(p.id))option(selB,q.id,label(q));}
  const list=$('linksList');list.replaceChildren();
  for(const l of links){
-  const a=g.products.get(l.a),b=g.products.get(l.b);if(!a||!b)continue;
-  const line=card('',a.label+' ↔ '+b.label);
+  const a=g.lookup(l.a),b=g.lookup(l.b);if(!a||!b)continue;
+  const line=card('',g.alias(l.a)+' ↔ '+g.alias(l.b));
   line.append(button('Удалить связь',()=>{
    if(saveLinks(links.filter(x=>x!==l))){linkOptions(selA.value);$('linkStatus').textContent='Связь удалена.';paint();}
   }));list.append(line);
@@ -200,9 +189,9 @@ function saveLinks(next){
  try{localStorage.setItem(LINK_STORE,JSON.stringify(next));links=next;return true;}
  catch{$('linkStatus').textContent='Не удалось сохранить связь на устройстве.';return false;}
 }
+function openLinksFor(id){if(!linkModal)return;$('linkStatus').textContent='';linkOptions(id);linkModal.showModal();}
 if(linkModal){
- const open=id=>{$('linkStatus').textContent='';linkOptions($(id).value);linkModal.showModal();};
- $('priceLink').onclick=()=>open('priceItem');$('buyLink').onclick=()=>open('buyItem');
+ $('priceLink').onclick=()=>openLinksFor('');$('buyLink').onclick=()=>openLinksFor($('buyItem').value);
  $('closeLinks').onclick=()=>linkModal.close();
  $('linkA').onchange=()=>linkOptions($('linkA').value);
  $('applyLink').onclick=()=>{
