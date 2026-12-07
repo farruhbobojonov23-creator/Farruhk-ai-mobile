@@ -1,4 +1,4 @@
-import {looksWarehouseShot,scanWarehouseShot} from './scan-screenshot.mjs?v=3';
+import {looksWarehouseShot,scanWarehouseShot} from './scan-screenshot.mjs?v=4';
 import {clean,key,number,units,money,fmt,localDate,dateLabel,invoiceKey,emptyRow,rowData,validate,parseScan,purchases,windowFrom} from './journal-core.mjs?v=6';
 import {parseInvoiceOcr, previewCandidate, wipeGrid, deskew, isEastWest} from './scan-table.mjs?v=6';
 import {packUnits,packaged,inferPack} from './pack-units.mjs?v=3';
@@ -34,7 +34,8 @@ const dbReady=new Promise((resolve,reject)=>{
 });
 const getData=async()=>byIdb((await dbReady).transaction('invoices').objectStore('invoices').getAll());
 let cache=[],rows=[],photos=[],pageIndex=0,photoUrl='',generation=0,scanning=false,saving=false,ocrLib,activePage='journal';
-let warehouseEditor=false;
+let warehouseEditor=false,warehouseProof=null;
+const cents=n=>Math.round(n*100);
 let pagesUnverified=false,lastScanHeader={},hideReliable=false,triage=false,batchEligible=false,editorMode='manual',rowOpen=new WeakMap();
 const LINK_STORE='farruh-supply-product-links-v1';
 let links=[];try{links=validLinks(JSON.parse(localStorage.getItem(LINK_STORE)||'[]'));}catch{}
@@ -84,8 +85,9 @@ function autoScan(){
  clearTimeout(autoScanTimer);
  autoScanTimer=setTimeout(()=>{if(!$('editor').open||!photos.length)return;if(scanning)queuedScan=true;else $('readPhoto').click();},750);
 }
-function clearPhoto(){abortActiveScan?.();clearTimeout(autoScanTimer);queuedScan=false;pageProof=null;$('pairConfirmation').hidden=true;$('confirmPages').checked=false;photos=[];pageIndex=0;pagesUnverified=false;lastScanHeader={};paintPages();}
+function clearPhoto(){warehouseEditor=false;warehouseProof=null;$('expected').readOnly=false;abortActiveScan?.();clearTimeout(autoScanTimer);queuedScan=false;pageProof=null;$('pairConfirmation').hidden=true;$('confirmPages').checked=false;photos=[];pageIndex=0;pagesUnverified=false;lastScanHeader={};paintPages();}
 function invalidateScan(){
+ warehouseEditor=false;warehouseProof=null;$('expected').readOnly=false;
  ++generation;abortActiveScan?.();
  for(const [k,value] of Object.entries(lastScanHeader))if($(k).value===value)$(k).value='';
  lastScanHeader={};batchEligible=false;hideReliable=false;triage=false;pageProof=null;$('manualFromScan').hidden=true;$('scanKind').hidden=true;$('readPhoto').textContent='Распознать';
@@ -322,10 +324,12 @@ function showRow(i){
  spot.open=true;rowOpen.set(rows[i],true);editorScroll(spot);
 }
 function reviewGuide(){
+ $('expectedHelp').textContent=warehouseProof>0?'По строке «Итого» на скрине':'Необязательно';
  const want=number($('expected').value),visibleRows=rows.filter(material),pending=visibleRows.filter(needsReview).length;
  const complete=visibleRows.length>0&&visibleRows.length===rows.length&&Number.isFinite(want)&&
-  Math.abs(want-rows.reduce((n,r)=>n+number(r.sum),0))<.02&&rows.every(rowReady);
- $('checkImported').hidden=!(batchEligible&&complete&&rows.some(r=>r.review));
+  (warehouseEditor?cents(want)===rows.reduce((n,r)=>n+cents(number(r.sum)),0):Math.abs(want-rows.reduce((n,r)=>n+number(r.sum),0))<.02)&&rows.every(rowReady);
+ const openIssues=rows.some(r=>r.scanIssue&&r.review);
+ $('checkImported').hidden=!((batchEligible||warehouseProof>0)&&complete&&!openIssues&&rows.some(r=>r.review));
  const checked=rows.filter(reviewed).length,blocked=visibleRows.filter(r=>!rowReady(r)).length;
  const issues=visibleRows.filter(r=>rowReady(r)&&r.review).length;
  $('toggleReliable').hidden=!triage||checked===0;
@@ -347,9 +351,14 @@ function reviewGuide(){
    Math.abs(want-pageProof)<.005&&Math.abs(sum-pageProof)<=.02;
   pagesUnverified=!corrected;pair.hidden=!corrected;if(!corrected)$('confirmPages').checked=false;
  }
+ let gap=0;
+ if(warehouseProof>0){
+  gap=cents(warehouseProof)-visibleRows.reduce((n,r)=>{const a=number(r.sum);return n+(Number.isFinite(a)?cents(a):0);},0);
+  pagesUnverified=!complete||cents(want)!==cents(warehouseProof);
+ }
  let step='rows',cue='Проверьте позиции',tone='warn';
  if(scanning){step='photo';cue='Распознаю документ';}
- else if(pagesUnverified){step='photo';cue=warehouseEditor?'Сверьте скрин и итог':'Нужны все страницы';tone='invalid';}
+ else if(pagesUnverified){step=warehouseProof>0?'rows':'photo';cue=warehouseProof>0&&gap?'Итог не сходится на '+receiptMoney(Math.abs(gap)/100):warehouseEditor?'Сверьте скрин и итог':'Нужны все страницы';tone='invalid';}
  else if(!visibleRows.length&&editorMode!=='manual'){step='photo';cue=photos.length?'Распознайте фото':'Добавьте фото или заполните вручную';}
  else if(!headerReady()){step='fields';cue=warehouseEditor&&!clean($('num').value)?'Укажите номер из примечания':'Заполните данные';}
  else if(!visibleRows.length)cue='Добавьте позиции';
@@ -370,7 +379,7 @@ $('expected').addEventListener('input',editedReceipt);
 for(const i of fieldIds)$(i).addEventListener('input',editedReceipt);
 $('confirmPages').addEventListener('change',editedReceipt);
 for(const b of document.querySelectorAll('[data-invoice-step]'))b.onclick=()=>showStep(b.dataset.invoiceStep);
-if($('nextReview'))$('nextReview').onclick=()=>{const i=rows.findIndex(needsReview);if(i>=0)showRow(i);};
+if($('nextReview'))$('nextReview').onclick=()=>{const flagged=rows.findIndex(r=>r.scanIssue&&needsReview(r));const i=flagged>=0?flagged:rows.findIndex(needsReview);if(i>=0)showRow(i);};
 $('toggleReliable').onclick=()=>{hideReliable=!hideReliable;redrawRows();};
 function redrawRows(){
  const parent=$('editorRows');parent.replaceChildren();
@@ -386,7 +395,7 @@ function redrawRows(){
   head.append(elem('strong','Позиция '+(i+1)),button('Убрать',()=>{rows.splice(i,1);if(!rows.length)rows.push(emptyRow());redrawRows();}));x.append(head);
   const summary=()=>{
    caption.textContent=clean(r.name)||'Позиция '+(i+1);
-   badge.textContent=material(r)&&!rowReady(r)?'Исправить':needsReview(r)?'На сверку':rowReady(r)?(r.ocr?'✓ Сверено':money(number(r.sum))):'Заполнить';
+   badge.textContent=material(r)&&!rowReady(r)?'Исправить':r.scanIssue&&r.review?'Сверьте цифры':needsReview(r)?'На сверку':rowReady(r)?(r.ocr?'✓ Сверено':money(number(r.sum))):'Заполнить';
    badge.dataset.tone=material(r)&&!rowReady(r)?'invalid':needsReview(r)?'warn':rowReady(r)?'ready':'empty';
   };
   const name=field(x,'Товар',{value:r.name,max:180,multiline:true}),cells=elem('div','','linecalc');
@@ -402,6 +411,7 @@ function redrawRows(){
   const unitWarning=elem('p','Единица в накладной не прочиталась. Выберите её с фото.','warn sub');
   if(r.unitNeedsReview)x.append(unitWarning);
   if(number(r.printedPrice)>0)x.append(elem('p','Цена за единицу на скрине: '+money(number(r.printedPrice)),'sub'));
+  if(r.scanIssue)x.append(elem('p',r.scanIssue,'warn sub'));
   if(r.nameNeedsReview)x.append(elem('p','Название не удалось прочитать уверенно. Сверьте и впишите его с фото.','warn sub'));
   if(r.qtyDerived)x.append(elem('p','Количество рассчитано по цене и сумме. Сверьте его с документом.','sub'));
   if(r.ttnGross)x.append(elem('p','Вес брутто в накладной: '+fmt(r.ttnGross)+' кг. В цену за единицу он не входит.','sub'));
@@ -427,6 +437,7 @@ function redrawRows(){
    }
    Object.assign(r,{name:name.value,qty:qty.value,unit:unit.value,sum:sum.value,
     packManual:specified,pack:packaged(unit.value)?pack.value:'',packUnit:packaged(unit.value)?packUnit.value:''});
+   if(event&&(event.target===qty||event.target===sum))delete r.printedPrice;
    if(event&&r.ocr){r.review=true;r.verified=false;check.checked=false;confirm.hidden=false;}
    setup.hidden=!packaged(r.unit);unitWarning.hidden=!!r.unit;
    note.textContent=setup.hidden?'':!specified&&suggested?'Фасовка из названия. Сверьте перед сохранением.':'Если продаётся упаковками, укажите, сколько в одной.';
@@ -618,7 +629,7 @@ function renderScan(got){
  const incoming=Array.isArray(got.rows)?got.rows:[];
  $('rawText').value=got.source||'';$('ocrDetails').hidden=!got.source;
  const expected=number(got.expected),sum=incoming.reduce((n,r)=>n+number(r.sum),0);
- const reconciled=incoming.length>0&&Number.isFinite(expected)&&Math.abs(sum-expected)<.02;
+ const reconciled=incoming.length>0&&Number.isFinite(expected)&&(warehouseEditor?cents(sum)===cents(expected):Math.abs(sum-expected)<.02);
  const candidates=got.candidates||[];
  candidateButtons(reconciled?[]:candidates);
  applyScanHeader(got);
@@ -631,10 +642,10 @@ function renderScan(got){
   }));
   rows=[...manual,...added];triage=true;hideReliable=false;redrawRows();
   const reviewCount=added.filter(needsReview).length;
-  const summary='Заполнено позиций: '+added.length+' из '+incoming.length+'. '+(reconciled?'Итог сошёлся. ':'Проверьте итог. ');
+  const summary=(warehouseEditor?'Найдено строк: '+added.length:'Заполнено позиций: '+added.length+' из '+incoming.length)+'. '+(reconciled?'Итог сошёлся. ':'Проверьте итог. ');
   $('scanStatus').textContent=(got.notice?got.notice+' ':'')+summary+(reviewCount?'Строк для сверки: '+reviewCount+'.':'Несверенных строк нет.');
   if(!headerReady())showStep('fields');
-  else {showStep('rows');const next=rows.findIndex(needsReview);if(next>=0&&next===rows.findIndex(r=>!hiddenByReview(r))) {
+  else {showStep('rows');const flagged=rows.findIndex(r=>r.scanIssue&&needsReview(r));const next=flagged>=0?flagged:rows.findIndex(needsReview);if(next>=0&&(flagged>=0||next===rows.findIndex(r=>!hiddenByReview(r)))) {
    const spot=$('editorRows').querySelector('[data-row="'+next+'"]');if(spot){spot.open=true;rowOpen.set(rows[next],true);}
   }}
  }else{
@@ -644,7 +655,7 @@ function renderScan(got){
 }
 $('readPhoto').onclick=async()=>{
  if(!photos.length||scanning)return;
- clearTimeout(autoScanTimer);queuedScan=false;pageProof=null;$('manualFromScan').hidden=true;
+ clearTimeout(autoScanTimer);queuedScan=false;pageProof=null;warehouseEditor=false;warehouseProof=null;$('expected').readOnly=false;$('manualFromScan').hidden=true;
  const gen=generation,originals=photos.slice();let worker,rawWorker,lastJob,timer,progressTimer,partialAlidi,expired=false,stage='setup';scanning=true;$('readPhoto').disabled=true;reviewGuide();
  const current=()=>gen===generation&&$('editor').open&&!expired&&!cancelled;
  let cancelled=false,completed=false,reconfigured=false;
@@ -675,18 +686,22 @@ $('readPhoto').onclick=async()=>{
   const headMode={tessedit_pageseg_mode:11,tessedit_char_whitelist:'',preserve_interword_spaces:'1'};
   await worker.setParameters(headMode);
   const shortHead=(await rec(rawHead)).text;
-  const tryScreenshot=async text=>{
-   if(snapshot.length!==1||!looksWarehouseShot(text)||!current())return false;
+  const tryScreenshot=async(text,force=false)=>{
+   if(snapshot.length!==1||!force&&!looksWarehouseShot(text)||!current())return false;
    $('scanStatus').textContent='Читаю колонки со скрина…';
    const shot=await scanWarehouseShot(worker,source,{head:text,current,update:message=>{if(current())$('scanStatus').textContent=message;}});
    if(!current())return true;
    if(!shot)return false;
    $('scanKind').hidden=false;$('scanKind').textContent='Формат: скрин складской накладной';
    warehouseEditor=true;
+   warehouseProof=number(shot.warehouseProof);
+   if(warehouseProof>0){
+    $('expected').value=shot.warehouseProof;lastScanHeader.expected=$('expected').value;$('expected').readOnly=true;
+   }
    pagesUnverified=shot.incomplete===true;
    if(!shot.num&&(!clean($('num').value)||$('num').value===lastScanHeader.num)){
     $('num').value='';delete lastScanHeader.num;
-    if(!pagesUnverified)shot.notice+=' Номер из «Примечания» не прочитался. Впишите его в данные накладной.';
+    shot.notice+=' Номер из «Примечания» не прочитался. Впишите его в данные накладной.';
    }
    renderScan(shot);return true;
   };
@@ -722,7 +737,7 @@ $('readPhoto').onclick=async()=>{
    return {guessed,isAlidi,isMarr,isShanghai};
   };
   let type=identify(head);
-  if(!type.guessed&&!type.isAlidi&&!type.isMarr&&!type.isShanghai){await full();if(!looksWarehouseShot(shortHead)&&await tryScreenshot(head))return;type=identify(head);}
+  if(!type.guessed&&!type.isAlidi&&!type.isMarr&&!type.isShanghai){await full();if(await tryScreenshot(head))return;type=identify(head);if(!type.guessed&&!type.isAlidi&&!type.isMarr&&!type.isShanghai&&!looksWarehouseShot(head)&&await tryScreenshot(head,true))return;}
   if(!current())return;
   const {guessed,isAlidi,isMarr,isShanghai}=type;
   $('scanStatus').textContent='Сверяю строки и суммы по колонкам…';
@@ -918,9 +933,14 @@ async function store(d,attachment){
 $('invoice').onsubmit=async(e)=>{
  e.preventDefault();if(saving)return;
  if(scanning){state('Дождитесь окончания распознавания.');return;}
- if(pagesUnverified){state(warehouseEditor?'Пока нельзя сохранить. Сверьте скрин: заголовок, все позиции и строка «Итого» должны быть видны.':'Пока нельзя сохранить. Проверьте сообщение рядом с фото и добавьте недостающие листы, если они есть.');showStep('photo');return;}
+ if(pagesUnverified){
+  if(warehouseProof>0){state('Пока нельзя сохранить. Сверьте спорные позиции: сумма должна совпасть с итогом на скрине до копейки.');showStep('rows');}
+  else {state(warehouseEditor?'Пока нельзя сохранить. Сверьте скрин: заголовок, все позиции и строка «Итого» должны быть видны.':'Пока нельзя сохранить. Проверьте сообщение рядом с фото и добавьте недостающие листы, если они есть.');showStep('photo');}
+  return;
+ }
  if(!$('pairConfirmation').hidden&&!$('confirmPages').checked){state('Подтвердите, что итоговый лист относится к этой накладной.');editorScroll($('pairConfirmation'));return;}
  const d={vendor:clean($('vendor').value),num:clean($('num').value),date:$('date').value,expected:clean($('expected').value),...(clean($('invoiceNote').value)?{note:clean($('invoiceNote').value)}:{}),rows:rows.map(r=>({...r,name:clean(r.name)})),created:Date.now()};
+ if(warehouseProof>0&&d.rows.reduce((n,r)=>n+cents(number(r.sum)),0)!==cents(warehouseProof)){state('Итог на скрине и сумма строк должны совпасть до копейки.');showStep('rows');return;}
  const invalid=validate(d);if(invalid){
   state(invalid);
   const missing=fieldIds.find(i=>!clean($(i).value));

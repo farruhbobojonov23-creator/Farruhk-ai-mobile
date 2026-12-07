@@ -16,7 +16,7 @@ function day(s){
  return Number.isFinite(+v)&&v.toISOString().slice(0,10)===d?d:'';
 }
 export function invoiceNumberFromNote(note){
- const m=clean(note).match(/^(?:(?:накладная|упд)\s*[:№]?\s*|№\s*)?(\d{1,24})(?!\d)(?:$|\s*[,;:]\s*[^\d]*$)/iu);
+ const m=clean(note).replace(/[\s,;:]+$/u,'').match(/^(?:(?:накладная|упд)\s*[:№]?\s*|№\s*)?(\d{1,24})(?!\d)(?:$|\s*[,;:]\s*[^\d]*$)/iu);
  return m?.[1]||'';
 }
 function fields(s){
@@ -49,9 +49,10 @@ function nearbyPrintedSum(value,raw){
  if(!/^\d{2,9}(?:\.\d{0,2})?$/.test(t))return false;
  if(full.startsWith(t)&&(t.length>=full.length-2))return true;
  const seen=t.replace('.','');
- return seen.length===digits.length&&[...seen].filter((x,i)=>x!==digits[i]).length===1;
+ return seen.length===digits.length&&[...seen].filter((x,i)=>x!==digits[i]).length<=1;
 }
 function rawLines(data){
+ if(data.coalesced)return data.coalesced;
  const lines=(data.blocks||[]).flatMap(b=>(b.paragraphs||[]).flatMap(p=>p.lines||[]));
  return lines.filter(l=>l.bbox&&l.words?.length).sort((a,b)=>a.bbox.y0-b.bbox.y0);
 }
@@ -69,6 +70,37 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
    g.drawImage(img,l,t,r-l,b-t,p,p,(r-l)*z,(b-t)*z);
    return c;
   };
+  // The decimal point is a small connected mark near the baseline, unlike a
+  // full-height digit. Read its position from the pixels, not from a total.
+  function decimalAt(l,t,r,b){
+   const c=draw(l,t,r,b,4);
+   if(!c)return null;
+   const ctx=c.getContext('2d'),data=ctx.getImageData(0,0,c.width,c.height).data,groups=[];
+   let active=null;
+   for(let x=14;x<c.width-14;x++){
+    let top=c.height,bottom=-1;
+    for(let y=14;y<c.height-14;y++)if(data[(y*c.width+x)*4]<145){top=Math.min(top,y);bottom=y;}
+    if(bottom>=0){
+     if(!active){active={x0:x,x1:x,top,bottom};groups.push(active);}
+     else{active.x1=x;active.top=Math.min(active.top,top);active.bottom=Math.max(active.bottom,bottom);}
+    }else active=null;
+   }
+   const max=Math.max(0,...groups.map(g=>g.bottom-g.top+1));
+   if(max<16||groups.length<3||groups.length>12)return null;
+   const top=Math.min(...groups.map(g=>g.top)),base=Math.max(...groups.map(g=>g.bottom));
+   const dots=groups.map((g,i)=>(g.bottom-g.top+1<=max*.39&&g.x1-g.x0+1<=max*.40&&
+    g.top>=top+max*.53&&g.bottom>=base-max*.30)?i:-1).filter(i=>i>=0);
+   if(dots.length!==1||dots[0]===0||dots[0]===groups.length-1)return null;
+   if(groups.some((g,i)=>i!==dots[0]&&(g.bottom-g.top+1<max*.58||g.bottom<base-max*.25)))return null;
+   return {index:dots[0],digits:groups.length-1};
+  }
+  function preciseValues(reads,hint){
+   const direct=[...new Set(reads.map(plainNum).filter(v=>v>0))];
+   if(!hint)return direct;
+   const rebuilt=[...new Set(reads.map(raw=>clean(raw).replace(/[\s.,]/gu,'')).filter(d=>/^\d+$/u.test(d)&&d.length===hint.digits)
+    .map(d=>Number(d.slice(0,hint.index)+'.'+d.slice(hint.index))).filter(v=>v>0))];
+   return rebuilt.length?rebuilt:direct;
+  }
   let state='';
   const read=async(c,mode,only='',blocks=false)=>{
    if(!c||!current())return {text:''};
@@ -76,21 +108,89 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
    if(state!==key){await worker.setParameters({tessedit_pageseg_mode:mode,tessedit_char_whitelist:only,preserve_interword_spaces:'1'});state=key;}
    return (await worker.recognize(c,{}, {text:true,blocks})).data;
   };
-  let body=await read(draw(0,0,w,Math.min(h,w*1.26)),6,'',true);
-  if(!confirmedWarehouseShot(body.text+'\n'+head)||!current())return null;
-  if(h>w*1.26&&!/итог[оo]/iu.test(body.text))body=await read(draw(0,0,w,h),6,'',true);
+  const layout=data=>{
+   const lines=rawLines(data);
+   const table=lines.find(l=>matchText(l.text,/наименова/iu)&&matchText(l.text,/цен/iu)&&matchText(l.text,/сумм/iu));
+   const footer=lines.find(l=>l.bbox.y0>(table?.bbox.y1??h)&&matchText(l.text,/итог[оo]/iu));
+   return {lines,table,footer};
+  };
+  const scaledBody=async(height,z,top=0,mode=6)=>{
+   const d=await read(draw(0,top,w,height,z),mode,'',true);
+   if(z<=1&&!top)return d;
+   const p=z>1?14:0,back=b=>{
+    for(const k of ['x0','x1','y0','y1'])b[k]=(b[k]-p)/z+(k.startsWith('y')?top:0);
+   };
+   for(const l of rawLines(d)){back(l.bbox);for(const word of l.words)back(word.bbox);}
+   if(mode!==11)return d;
+   // Sparse layout sees small labels and numbers separately. Rejoin only items
+   // whose text baselines occupy the same horizontal line.
+   const merged=[];
+   const middle=b=>(b.y0+b.y1)/2;
+   const words=rawLines(d).flatMap(l=>l.words).sort((a,b)=>middle(a.bbox)-middle(b.bbox));
+   for(const word of words){
+    const center=middle(word.bbox),prev=merged.at(-1);
+    if(prev&&Math.abs(center-prev.center)<=w*.0075)prev.words.push(word);
+    else merged.push({center,words:[word]});
+   }
+   d.coalesced=merged.map(({words})=>{
+    words.sort((a,b)=>a.bbox.x0-b.bbox.x0);
+    const text=words.map(w=>w.text).join(' '),bbox={};
+    for(const k of ['x0','y0','x1','y1'])bbox[k]=Math[k.endsWith('0')?'min':'max'](...words.map(w=>w.bbox[k]));
+    return {words,text,bbox};
+   });
+   d.text=d.coalesced.map(l=>l.text).join('\n');
+   return d;
+  };
+  let extent=Math.min(h,w*1.26),body=await scaledBody(extent,1);
   if(!current())return null;
-  const lines=rawLines(body);
-  const table=lines.find(l=>matchText(l.text,/наименова/iu)&&matchText(l.text,/цен/iu)&&matchText(l.text,/сумм/iu));
-  const footer=lines.find(l=>l.bbox.y0>(table?.bbox.y1??h)&&matchText(l.text,/итог[оo]/iu));
+  if(h>extent&&confirmedWarehouseShot(body.text+'\n'+head)&&!/итог[оo]/iu.test(body.text)){
+   extent=h;body=await scaledBody(h,1);
+  }
+  let geometry=layout(body);
+  // Small Android screenshots often lose the decimal dots in the overview.
+  // Use an enlarged pass when the overview is incomplete, retaining coordinates.
+  if((!confirmedWarehouseShot(body.text+'\n'+head)||!geometry.table||!geometry.footer)&&w<875){
+   const better=await scaledBody(extent,Math.min(1.65,1000/w)),altLayout=layout(better);
+   if(confirmedWarehouseShot(better.text+'\n'+body.text+'\n'+head)&&
+    ((altLayout.table&&altLayout.footer)||(!geometry.table&&altLayout.table))){
+    better.text+='\n'+body.text;body=better;geometry=altLayout;
+   }
+  }
+  if(!geometry.table||!geometry.footer){
+   // Inspect the invoice panel itself, excluding the browser chrome.
+   const sparse=await scaledBody(Math.min(h,w*1.17),Math.min(1.95,1260/w),h>w*1.45?w*.17:0,11);
+   const found=layout(sparse);
+   if(found.table&&found.footer||!geometry.table&&found.table){
+    sparse.text+='\n'+body.text;body=sparse;geometry=found;
+   }
+  }
+  if(!confirmedWarehouseShot(body.text+'\n'+head)||!current())return null;
+  const {lines,table,footer}=geometry;
   const meta=fields(body.text);
   const alt=fields(head);for(const k of Object.keys(meta))if(!meta[k]&&alt[k])meta[k]=alt[k];
   const readField=(l,t,r,b,mode=7,filter=numeric,z=3.25)=>read(draw(l,t,r,b,z),mode,filter).then(v=>v.text);
+  const seller=lines.find(l=>/^\s*поставщи[кх]/iu.test(l.text)&&l.bbox.y1<(table?.bbox.y0??w*.57));
+  const sellerBox=seller?.words.find(x=>/поставщи[кх]/iu.test(x.text))?.bbox;
+  if(sellerBox&&(/\s+[a-z]{1,3}$/iu.test(meta.vendor)||!meta.vendor)){
+   const text=clean(await readField(sellerBox.x1+w*.011,sellerBox.y0-4,sellerBox.x1+w*.165,sellerBox.y1+4,7,'',4.6));
+   if(/^[ООO0]{3}\s+[а-яё]{3,}(?:[\s«»а-яё.-]*)$/iu.test(text))meta.vendor=text.replace(/^[ООO0]{3}\s+/iu,'ООО ');
+  }
   // The warehouse UI's internal "Номер" is not the supplier invoice number.
   // Only take an unambiguous number from the note, keeping leading zeroes.
   const notes=[meta.note,alt.note].map(invoiceNumberFromNote).filter(Boolean);
-  meta.num=new Set(notes).size===1?notes[0]:'';
-  if(meta.num===meta.note)meta.note='';
+  const noteLine=lines.find(l=>/^\s*примечани[ея]/iu.test(l.text)&&l.bbox.y1<(table?.bbox.y0??w*.56));
+  if(noteLine){
+   const anchor=noteLine.words.find(x=>/примечани/iu.test(x.text))?.bbox;
+   if(anchor){
+    const left=anchor.x1+w*.008,right=anchor.x1+w*.17;
+    const cropped=[await readField(left,anchor.y0-4,right,anchor.y1+4,7,'0123456789,.;: ',4.6),
+     await readField(left,anchor.y0-6,right,anchor.y1+6,13,'0123456789,.;: ',5.6)].map(invoiceNumberFromNote).filter(Boolean);
+    if(cropped.length===2&&cropped[0]===cropped[1])meta.num=cropped[0];
+    else notes.push(...cropped);
+   }
+  }
+  if(!meta.num)meta.num=new Set(notes).size===1?notes[0]:'';
+  if(meta.num&&invoiceNumberFromNote(meta.note)===meta.num&&/^\d+[\s,;:]*$/u.test(meta.note))meta.note='';
   meta.warehouseShot=true;
   const fail=(notice,rows=[],expected='')=>({...meta,notice,rows,expected,incomplete:true});
   if(!table||!footer)return fail('На скрине не виден заголовок таблицы или строка «Итого». Нужна вся накладная.');
@@ -99,11 +199,29 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
   const mid=a=>(a.bbox.x0+a.bbox.x1)/2;
   const qx=mid(qw),px=mid(pw),sx=mid(sw),g=px-qx,j=sx-px;
   if(g<w*.035||j<w*.034||nw.bbox.x0>=qx||g>j*1.6||j>g*1.6)return fail('Не удалось выровнять колонки скрина.');
-  const records=lines.filter(l=>l.bbox.y0>=table.bbox.y1+2&&l.bbox.y1<footer.bbox.y0+1&&l.words.some(a=>a.bbox.x0<nw.bbox.x0+w*.14&&/[а-яё]{2,}/iu.test(a.text))&&l.words.some(a=>a.bbox.x0>px-g*.5&&/\d{2,}/u.test(a.text)));
+  const records=lines.filter(l=>l.bbox.y0>=table.bbox.y1+2&&l.bbox.y1<footer.bbox.y0+1&&
+   l.words.some(a=>a.bbox.x0<nw.bbox.x0+w*.19&&/[а-яё]{2,}/iu.test(a.text))&&
+   l.words.some(a=>a.bbox.x0>qx-g*.57&&/\d/u.test(a.text)));
   if(!records.length||records.length>70)return fail('Таблица на скрине не прочиталась.');
+  // A gap in printed row numbers means a visually present row was skipped.
+  const rowIndex=l=>Number(l.words.find(t=>t.bbox.x1<nw.bbox.x0-w*.009&&/^\d{1,2}$/u.test(clean(t.text)))?.text);
+  const indexed=records.map(rowIndex);
+  if(indexed[0]===1&&indexed.every((n,i)=>Number.isInteger(n)&&(!i||n-indexed[i-1]>=1&&n-indexed[i-1]<=3))){
+   for(let i=indexed.length-1;i>0;i--){
+    const gap=indexed[i]-indexed[i-1];
+    const a=records[i-1].bbox,b=records[i].bbox;
+    for(let n=gap-1;n>0;n--){
+     const y0=Math.round(a.y0+(b.y0-a.y0)*n/gap),y1=Math.round(a.y1+(b.y1-a.y1)*n/gap);
+     records.splice(i,0,{bbox:{y0,y1},words:[]});
+    }
+   }
+  }
   const sumBounds=[sx-.39*j,sx+.18*j];
   const expectedRaw=[footer.text.replace(/^.*?итог[оo][!:.]?\s*/iu,'').match(/\d[\d . ,]*/u)?.[0],
    await readField(sumBounds[0],footer.bbox.y0-4,sx+.30*j,footer.bbox.y1+4)];
+  if(new Set(expectedRaw.map(plainNum).filter(v=>v>0)).size!==1){
+   expectedRaw.push(await readField(sumBounds[0]-w*.01,footer.bbox.y0-7,sx+.40*j,footer.bbox.y1+7,13,numeric,5.0));
+  }
   const fullTotals=expectedRaw.filter(x=>/[,.]\d{2}$/u.test(clean(x)));
   const expectedOptions=[...new Set((fullTotals.length?fullTotals:expectedRaw).map(plainNum).filter(v=>v>0))];
   const sourceRows=[];
@@ -116,45 +234,60 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
    const top=Math.max(rowT,row.bbox.y0-5),bottom=Math.min(rowB,row.bbox.y1+6);
    const bounds=[[qx-.46*g,qx+.12*g],[px-.46*g,px+.14*g],[sumBounds[0],sx+.285*j]];
    const reads=bounds.map(()=>[]);
+   const textColumns=bounds.map(([l,r])=>row.words.filter(t=>mid(t)>=l&&mid(t)<=r&&/^[\d.,]+$/u.test(clean(t.text))).map(t=>t.text).join(' '));
    const textUnit=await readField(qx+.085*g,top,qx+.36*g,bottom,7,'',4.2);
-   const u=unit(textUnit)||unit(await readField(qx+.09*g,top-1,qx+.35*g,bottom+1,8,'КкГгЛлШшТтУуПпxrkg',5));
+   const u=unit(textUnit)||unit(await readField(qx+.09*g,top-1,qx+.35*g,bottom+1,8,'КкГгЛлШшТтУуПпxrkg',5))||
+    unit(await readField(qx+.082*g,top-2,qx+.39*g,bottom+2,13,'КкГгЛлШшТтУуПпxrkg',5.7));
    const extracted=row.words.filter(t=>t.bbox.x0>=nw.bbox.x0-6&&t.bbox.x1<qx-.32*g).map(t=>t.text).join(' ');
    const readName=await readField(nw.bbox.x0-2,top,qx-.40*g,bottom,7,'',2.4);
    const aName=clean(readName).replace(/^[\s|—–-]+/u,'');
    const name=/[а-яё]{2,}/iu.test(aName)&&aName.length>=clean(extracted).length*.73?aName:clean(extracted).replace(/^[\s|—–-]+/u,'');
-   sourceRows.push({name,u,reads,bounds,top,bottom});
+   sourceRows.push({name,u,reads,bounds,top,bottom,textColumns,hints:bounds.map(([l,r])=>decimalAt(l,top,r,bottom))});
   }
   function candidates(entry){
-   const {name,u,reads}=entry;
-   const qtys=[...new Set(reads[0].flatMap(x=>raws(x,'qty')))], prices=[...new Set(reads[1].flatMap(x=>raws(x,'price')))], sums=[...new Set(reads[2].flatMap(x=>raws(x,'sum')))];
-   const pairs=[];
-   for(const q of qtys)for(const p of prices)for(const a of sums){
-    if(q>100000||p>10000000||a>50000000||Math.abs(cents(q*p)-cents(a))>Math.max(2,Math.ceil(q*.5)+1))continue;
-    if(!pairs.some(x=>x.q===q&&x.s===a))pairs.push({q,s:a,price:p});
+   const {name,u,reads,hints}=entry;
+   const qtys=preciseValues(reads[0],hints[0]), prices=hints[1]?preciseValues(reads[1],hints[1]):[...new Set(reads[1].flatMap(x=>raws(x,'price')))];
+   const cap=expectedOptions.length?Math.max(...expectedOptions):50000000;
+   const sums=preciseValues(reads[2],hints[2]).filter(v=>v<=cap&&cents(v)/100===v);
+   const support=(col,v)=>reads[col].filter(x=>plainNum(x)===v).length;
+   const seen=new Map();
+   for(const q of qtys)for(const price of prices)for(const amount of sums){
+    if(q>100000||price>10000000||amount>50000000||Math.abs(cents(q*price)-cents(amount))>Math.max(1,Math.ceil(q*.5)+1))continue;
+    const candidate={q,s:amount,price,score:4*support(0,q)+3*support(1,price)+3*support(2,amount)};
+    seen.set(q+'|'+price+'|'+amount,candidate);
    }
-   const found=[...pairs];
-   const observedQty=[...new Set(reads[0].map(plainNum).filter(v=>v>0))];
-   if(expectedOptions.length===1)for(const q of observedQty)for(const price of prices){
-    const predicted=cents(q*price)/100;
-    if(predicted>0&&!found.some(x=>x.q===q&&x.s===predicted)&&reads[2].some(t=>nearbyPrintedSum(predicted,t)))
-     found.push({q,s:predicted,price,calculated:true});
+   // Recover a clipped trailing cent only if both quantity and price were read
+   // directly and agree with the independent document total.
+   if(expectedOptions.length===1)for(const q of qtys)for(const price of prices){
+    if(!support(1,price)&&!hints[1])continue;
+    const predicted=cents(q*price)/100,key=q+'|'+price+'|'+predicted;
+    if(predicted>0&&predicted<=cap&&!seen.has(key)&&reads[2].some(t=>nearbyPrintedSum(predicted,t)))
+     seen.set(key,{q,s:predicted,price,calculated:true,score:4*support(0,q)+3*support(1,price)-1});
    }
-   const direct=found.filter(x=>observedQty.includes(x.q));
-   const safe=direct.length?direct:found;
-   const a=safe[0];
-   const row={name,qty:String(a?.q??reads[0].map(plainNum).find(v=>v>0)??''),unit:u,sum:money(a?.s??reads[2].map(plainNum).find(v=>v>0)),pack:'',review:true,unitNeedsReview:!u};
-   return {row,exact:safe,hasDirect:safe.some(x=>!x.calculated&&observedQty.includes(x.q))};
+   const exact=[...seen.values()].sort((a,b)=>b.score-a.score), best=exact[0];
+   const row={name,qty:String(best?.q??''),unit:u,sum:money(best?.s),printedPrice:money(best?.price),pack:'',review:true,unitNeedsReview:!u};
+   return {row,exact,hasDirect:exact.some(x=>!x.calculated)};
   }
   function reconcile(options){
-   let jobs=0;
-   const solutions=[];
-   const walk=(expected,i,total,choices)=>{
-    if(++jobs>18000||solutions.length>1||total>expected)return;
-    if(i===options.length){if(total===expected)solutions.push({expected,choices});return;}
-    for(const o of options[i].exact)walk(expected,i+1,total+cents(o.s),[...choices,o]);
+   let jobs=0,solution=null,tied=false;
+   const walk=(expected,i,total,score,choices)=>{
+    if(++jobs>18000||total>expected)return;
+    if(i===options.length){
+     if(total===expected){
+      if(!solution||score>solution.score){solution={expected,choices,score};tied=false;}
+      else if(score===solution.score)tied=true;
+     }
+     return;
+    }
+    for(const o of options[i].exact)walk(expected,i+1,total+cents(o.s),score+o.score,[...choices,o]);
    };
-   for(const x of expectedOptions)walk(cents(x),0,0,[]);
-   return solutions.length===1&&jobs<=18000?solutions[0]:null;
+   for(const x of expectedOptions)walk(cents(x),0,0,0,[]);
+   if(tied||jobs>18000||!solution)return null;
+   // A shifted point can leave the product identical. If the OCR still has
+   // competing weights on the same amount, require strong independent evidence.
+   const ambiguous=solution.choices.some((best,i)=>options[i].exact.some(x=>x.s===best.s&&
+    (x.q>5*best.q||best.q>5*x.q)&&best.score-x.score<7));
+   return ambiguous?null:solution;
   }
   // Read rows as evenly spaced numeric strips first. A slot without a
   // single OCR line never supplies a number; use the existing cell pass.
@@ -175,14 +308,17 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
    }
    return got.map(rows=>rows.length===1?rows[0]:'');
   }
-  const completeDirect=(sol,list)=>sol&&sol.choices.every(x=>!x.calculated)&&list.every(r=>r.row.unit);
+  const reviewedCells=new Set();
+  const scaleRisk=(q,price)=>!Number.isInteger(q)||!Number.isInteger(price)||q>=1000;
+  const completeDirect=(sol,list)=>sol&&sol.choices.every((x,i)=>!x.calculated&&
+   (!scaleRisk(x.q,x.price)||reviewedCells.has(i)))&&list.every(r=>r.row.unit&&r.row.name);
   let options=[],solution=null,primaryReads=new Set();
   const primary=async indices=>{
    for(const [k,i] of indices.entries()){
     if(!current())return;
     update('Уточняю цифры: '+(k+1)+' из '+indices.length+'…');
     const {bounds,top,bottom,reads}=sourceRows[i];
-    for(const [j,[l,r]] of bounds.entries())reads[j]=[await readField(l,top,r,bottom)];
+    for(const [j,[l,r]] of bounds.entries())reads[j].unshift(await readField(l,top,r,bottom));
     primaryReads.add(i);
    }
    options=sourceRows.map(candidates);solution=reconcile(options);
@@ -200,7 +336,7 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
    // Isolate missed fields and rows with fractional weight before a full reread.
    const unusual=options.flatMap((x,i)=>{
     const q=plainNum(sourceRows[i].reads[0][0]);
-    return !x.hasDirect||!Number.isInteger(q)?[i]:[];
+    return !x.hasDirect||scaleRisk(q,plainNum(sourceRows[i].reads[1][0]))?[i]:[];
    });
    if(unusual.length&&unusual.length<sourceRows.length)await primary(unusual);
   }
@@ -208,28 +344,42 @@ export async function scanWarehouseShot(worker,file,{head='',current=()=>true,up
    await primary(sourceRows.flatMap((_,i)=>primaryReads.has(i)?[]:[i]));
   }
   if(!completeDirect(solution,options)){
-   const uncertain=options.flatMap((x,i)=>x.hasDirect?[]:[i]);
    const readAgain=async(indices)=>{
     for(const [k,i] of indices.entries()){
      if(!current())return;
-     update('Перепроверяю суммы: '+(k+1)+' из '+indices.length+'…');
-     const {bounds,top,bottom,reads}=sourceRows[i];
-     for(const [j,[l,r]] of bounds.entries())reads[j].push(await readField(l,top-1,r,bottom+1,8,numeric,3.8));
+     update('Перепроверяю цифры: '+(k+1)+' из '+indices.length+'…');
+     const {bounds,top,bottom,reads,textColumns}=sourceRows[i];
+     for(const [j,[l,r]] of bounds.entries()){
+      reads[j].push(await readField(l,top-1,r,bottom+1,8,numeric,3.8));
+      // Read a separate wider and taller crop: dot and final cent can touch borders.
+      reads[j].push(await readField(l-(j===2?.075:.025)*g,top-2,r+(j===2?.070:.015)*g,bottom+2,13,numeric,5.2),textColumns[j]);
+     }
+     reviewedCells.add(i);
      options[i]=candidates(sourceRows[i]);
     }
-   };
-   if(uncertain.length){await readAgain(uncertain);solution=reconcile(options);}
-   if(!completeDirect(solution,options)){
-    await readAgain(options.flatMap((_,i)=>uncertain.includes(i)?[]:[i]));
     solution=reconcile(options);
+   };
+   const focus=sourceRows.flatMap((e,i)=>!options[i].hasDirect||e.reads[0].some(v=>scaleRisk(plainNum(v),plainNum(e.reads[1][0])))?[i]:[]);
+   await readAgain(focus);
+   if(!solution||!completeDirect(solution,options)&&solution.choices.some((x,i)=>x.calculated&&!reviewedCells.has(i))){
+    await readAgain(sourceRows.flatMap((_,i)=>reviewedCells.has(i)?[]:[i]));
    }
   }
   if(!current())return null;
   const rows=options.map(o=>o.row);
   if(!solution){
-   return fail('Скрин прочитан не полностью. Сверьте суммы и единицы с оригиналом; без подтверждённого итога поставка не сохранится.',rows,expectedOptions.length===1?money(expectedOptions[0]):'');
+   const expected=expectedOptions.length===1?money(expectedOptions[0]):'';
+   return {...fail('Цифры не удалось сверить по скрину. Исправьте выделенные строки по оригиналу.',rows,expected),warehouseProof:expected,
+    rows:rows.map((r,i)=>{
+     const c=options[i],best=c.exact[0];
+     const conflicting=best&&c.exact.some(x=>x.s===best.s&&(x.q>5*best.q||best.q>5*x.q));
+     const suspect=!c.hasDirect||conflicting||!best||best.q>=1000&&!sourceRows[i].hints[0];
+     if(suspect)return {...r,qty:'',sum:'',printedPrice:'',scanIssue:'Сверьте количество, цену и сумму с фото.'};
+     return r.unit?r:{...r,scanIssue:'Уточните единицу измерения по фото.'};
+    })};
+
   }
   solution.choices.forEach(({q,s,price,calculated},i)=>Object.assign(rows[i],{qty:String(q),sum:money(s),printedPrice:money(price),mismatch:calculated===true}));
-  return {...meta,rows,expected:money(solution.expected/100),incomplete:false,notice:'Данные взяты со скрина складской накладной.'};
+  return {...meta,rows,expected:money(solution.expected/100),warehouseProof:money(solution.expected/100),incomplete:false,notice:'Данные взяты со скрина складской накладной.'};
  }finally{img.close();}
 }
