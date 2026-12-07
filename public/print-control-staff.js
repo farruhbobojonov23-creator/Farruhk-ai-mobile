@@ -81,7 +81,8 @@ export function mountPrintStaffControl({root}){
  for(const [v,label] of [['shift','С момента входа'],['today','Сегодня'],['7','7 дней'],['30','30 дней'],['month','Этот месяц'],['90','90 дней'],['all','Всё время']])period.append(opt(v,label));
  period.value='30';
  const reload=button('↻ Обновить',()=>reloadAll(),'pstaff-button');
- filters.append(pointFilter,period,reload);
+ filters.append(pointFilter,reload);
+ const reportPeriod=el('label','pstaff-period-field');reportPeriod.append(el('span','','Период отчёта'),period);
  const managePoints=el('details','pstaff-points');
  const pointsHeading=el('summary','','Настроить названия точек');
  const pointsInfo=el('p','','Четыре точки доступны для назначения. Можно дать сотруднику доступ к одной, нескольким или всем точкам. При переименовании разрешения обновляются, активные сеансы закрываются.');
@@ -166,8 +167,8 @@ export function mountPrintStaffControl({root}){
   for(const tab of tabs){const chosen=tab.dataset.tab===key;tab.classList.toggle('active',chosen);tab.setAttribute('aria-selected',String(chosen))}
  }
  const workerDetails=el('details','pstaff-worker-details');workerDetails.append(el('summary','','Статистика сотрудников по отдельности'),workerReport);
- const createDetails=el('details','pstaff-create-details');createDetails.append(el('summary','','＋ Добавить сотрудника'),createForm);
- overviewPanel.append(summary,metrics,reportHead,reportNote,reportGrid,workerDetails,topProductsHeading,topProducts,topProductsHint,alertsHeading,alertsHelp,alertCount,alerts);
+ const createDetails=el('details','pstaff-create-details');createDetails.append(el('summary','','Новый сотрудник'),createForm);
+ overviewPanel.append(summary,reportPeriod,metrics,reportHead,reportNote,reportGrid,workerDetails,topProductsHeading,topProducts,topProductsHint,alertsHeading,alertsHelp,alertCount,alerts);
  teamPanel.append(search,createDetails,secret,rosterHead,staffList);
  historyPanel.append(activityTitle,activityFilters,historyCount,activity);
  pointsPanel.append(managePoints);
@@ -304,6 +305,7 @@ export function mountPrintStaffControl({root}){
     if(!await confirmGlass(root,(user.active?'Отключить':'Включить')+' доступ «'+user.name+'»?'))return;
     await mutate('/'+encodeURIComponent(user.id)+'/status','POST',{active:!user.active});
    });
+   if(user.active)toggle.dataset.danger='true';
    controls.append(editBtn,setAccess,reset,toggle);
    card.append(identity,controls,editBox,accessBox,resetBox);staffList.append(card);
   }

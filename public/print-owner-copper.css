@@ -1,14 +1,20 @@
 /* One display skin for Print management in the owner shell and in FARUKH AI.
    The application's other screens and the black-and-white label art are excluded. */
 @media screen {
-#print-control {
- --pcm-bg:#1a1216;--pcm-panel:#2a1c21;--pcm-raised:#36252a;--pcm-inset:#21171d;
- --pcm-line:#745247;--pcm-ink:#fff5ee;--pcm-muted:#e0c9bd;--pcm-accent:#ffc395;--pcm-on:#27150f;
- --pcm-metal:linear-gradient(148deg,#ffd0a1 0%,#d78d67 96%);
+#print-control {color-scheme:dark}
+#print-control #print-control-root,
+#print-control #print-control-root :is(dialog[data-pg-editor],dialog.pg-sheet) {
+ /* Older owner components use pcm/pf names. Resolve them from the active
+    design at the root or dialog, rather than inheriting the old brown coat. */
+ --pcm-bg:var(--pg-deep,#1a1216);--pcm-panel:var(--pg-tone,#2a1c21);
+ --pcm-raised:var(--pg-control,#36252a);--pcm-inset:var(--pg-inset,#21171d);
+ --pcm-line:var(--pg-border,#745247);--pcm-ink:var(--pg-text,#fff5ee);
+ --pcm-muted:var(--pg-muted,#e0c9bd);--pcm-accent:var(--pg,#ffc395);--pcm-on:#271a25;
+ --pcm-metal:linear-gradient(153deg,var(--pg-rim,#ffd0a1),var(--pg,#d78d67));
  --pf-panel:var(--pcm-panel);--pf-raised:var(--pcm-raised);--pf-ink:var(--pcm-ink);--pf-muted:var(--pcm-muted);
  --pf-line:var(--pcm-line);--pf-accent:var(--pcm-accent);--pf-on-accent:var(--pcm-on);
- --pf-glow:#d88b65;--pf-card-grad:linear-gradient(150deg,#312026,var(--pcm-panel));
- --pf-soft-accent:#402a28;--pf-radius:13px;--pf-shadow:0 6px 21px #10090d43;
+ --pf-glow:var(--pcm-accent);--pf-card-grad:var(--pg-panel,linear-gradient(150deg,#312026,var(--pcm-panel)));
+ --pf-soft-accent:var(--pcm-panel);--pf-radius:var(--pg-radius,13px);--pf-shadow:0 6px 21px #10090d43;
  color:var(--pcm-ink)!important;color-scheme:dark;
 }
 #print-control #print-control-root :is(.pc-hero,.pc-stat,.pc-toolbar,.pc-readiness,.pc-transfer,.pc-integration,.pc-log,.pc-pagination,.pc-row,.pc-premium-template,.pc-dialog,.pc-filters,.pc-empty,.pcustom-card,.pcustom-item,.pcustom-fields,.pcustom-upload-category,.pcloud,.pcloud-device,.pcloud-connection-summary,.pcloud-owner-login,.pcloud-pairing,.pcloud-empty,.pstaff,.pstaff-tab-panel,.pstaff-workspace,.pstaff-item,.pstaff-report-card,.pstaff-worker-report,.pstaff-event,.pstaff-history-filters,.pstaff-worker-row,.pstaff-product-row,.pstaff-metric,.pstaff-point-row,.pstaff-point-option,.pstaff-password-group,.pstaff-access-picker,.pstaff-inline-edit,.pstaff-access-box,.pstaff-empty,.pc-guide-body,.pc-guide-current,.pc-guide-example,.pc-advice-intro,.pc-advice-card,.pc-advice-section,.pc-photo-field,.pc-photo-placeholder) {
@@ -48,7 +54,7 @@
 }
 #print-control #print-control-root :is(input,textarea)::placeholder{color:var(--pcm-muted)!important;-webkit-text-fill-color:var(--pcm-muted)!important;opacity:1}
 #print-control #print-control-root :is(input[type=checkbox],input[type=radio],progress){accent-color:var(--pcm-accent)}
-#print-control #print-control-root :is(button,input,select,textarea,summary,a):focus-visible{outline:2px solid #ffd3ad!important;outline-offset:2px}
+#print-control #print-control-root :is(button,input,select,textarea,summary,a):focus-visible{outline:2px solid var(--pcm-accent)!important;outline-offset:2px}
 #print-control #print-control-root details {
  background:var(--pcm-inset)!important;border:1px solid var(--pcm-line)!important;border-radius:11px!important;
  color:var(--pcm-muted)!important;-webkit-text-fill-color:var(--pcm-muted)!important;box-shadow:none!important;overflow-wrap:anywhere;
