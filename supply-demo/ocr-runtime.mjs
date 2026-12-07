@@ -17,11 +17,11 @@ async function mirrorLanguages(){
   }));
  }finally{clearTimeout(timer);}
 }
-async function open(T,root,langs,logger,{local=false}={}){
+async function open(T,root,langs,logger,{local=false,compatibility=false}={}){
  let alarm,abandoned=false,report,ready=false;
  const failure=new Promise((_,reject)=>{report=reject;});
- const pending=T.createWorker(langs,1,{corePath:local?root:root+'/tesseract.js-core@6.0.0',
-  ...(local?{langPath:root}:{}),
+ const pending=T.createWorker(langs,1,{corePath:local?(compatibility?root+'/tesseract-core-lstm.wasm.js':root):root+'/tesseract.js-core@6.0.0',
+  ...(local?{langPath:root,cachePath:'supply-tess-v6-models-20261207'}:{cacheMethod:'none'}),
   workerPath:new URL('./ocr/worker.min.js',import.meta.url).href,workerBlobURL:false,
   logger,errorHandler:error=>{if(!ready)report(Error(String(error||'OCR worker')));}});
  pending.then(w=>{if(abandoned)w.terminate().catch(()=>{});},()=>{});
@@ -42,4 +42,11 @@ export async function startOcr(T,{current=()=>true,update=()=>{},logger=()=>{}}=
   update('Основной модуль не ответил. Пробую запасной источник…');
   return open(T,MIRROR,await mirrorLanguages(),logger);
  }
+}
+
+// Second local engine for mobile browsers when the normal reading does not
+// reconcile. It bypasses SIMD but uses the same published language models.
+export function startCompatibilityOcr(T){
+ const local=new URL('./ocr/engine-v6',import.meta.url).href;
+ return open(T,local,['rus','eng'],()=>{},{local:true,compatibility:true});
 }

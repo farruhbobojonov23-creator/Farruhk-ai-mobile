@@ -3,7 +3,7 @@ import {clean,key,number,units,money,fmt,localDate,dateLabel,invoiceKey,emptyRow
 import {parseInvoiceOcr, previewCandidate, wipeGrid, deskew, isEastWest} from './scan-table.mjs?v=6';
 import {packUnits,packaged,inferPack} from './pack-units.mjs?v=3';
 import {readImport} from './scan-import.mjs?v=1';
-import {startOcr} from './ocr-runtime.mjs?v=2';
+import {startOcr,startCompatibilityOcr} from './ocr-runtime.mjs?v=3';
 import {productGraph,validLinks,priceOverview} from './product-match.mjs?v=2';
 import {renderPriceDashboard} from './price-dashboard.mjs?v=4';
 import {mountSupplierCompare} from './supplier-compare.mjs?v=1';
@@ -23,6 +23,7 @@ function paperReaders(){
  ]).catch(error=>{paperModules=null;throw error;});
 }
 const $=id=>document.getElementById(id);
+if($('scanBuild'))$('scanBuild').textContent=' · Версия 35';
 const elem=(tag,text='',cls='')=>{const x=document.createElement(tag);x.textContent=text;x.className=cls;return x;};
 const byIdb=(req)=>new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
 const dbReady=new Promise((resolve,reject)=>{
@@ -706,6 +707,19 @@ $('readPhoto').onclick=async()=>{
     const retry=await scanWarehouseShot(worker,source,{head:text,current,variant:shot.canNormalize?'normalized':'crisp',update:progress});
     if(retry?.warehouseProof&&(!shot.warehouseProof||retry.warehouseProof===shot.warehouseProof)&&retry.rows.length>=shot.rows.length&&
      (!retry.incomplete&&(shot.incomplete||defects(retry)<defects(shot))))shot=retry;
+   }
+   if(current()&&shot?.incomplete&&shot.rows.length&&/Android/i.test(navigator.userAgent)&&Date.now()-started<78000){
+    progress('Проверяю цифры в режиме совместимости…');
+    const normal=rawWorker;rawWorker=null;
+    await normal?.terminate().catch(()=>{});
+    try {
+     const compat=await startCompatibilityOcr(T);
+     if(!current()){await compat.terminate().catch(()=>{});return true;}
+     rawWorker=compat;
+     const recovered=await scanWarehouseShot(worker,source,{head:text,current,variant:'crisp',update:progress});
+     // Never replace previous evidence with a second incomplete reading.
+     if(recovered?.warehouseProof&&!recovered.incomplete&&recovered.rows.length>=shot.rows.length)shot=recovered;
+    } catch {}
    }
    if(!current())return true;
    if(!shot)return false;

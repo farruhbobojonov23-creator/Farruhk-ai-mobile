@@ -41,7 +41,7 @@
 <p id="appStatus" role="status"></p>
 </main>
 <nav class="bottom" aria-label="Разделы"><button type="button" data-page="journal" aria-current="page"><span>01</span> Приёмка</button><button type="button" data-page="prices"><span>02</span> Цены</button><button type="button" data-page="buy"><span>03</span> Сравнение</button></nav>
-<dialog id="editor" aria-labelledby="editorTitle"><div class="dialog-head"><div><p class="eyebrow">ПРИЁМКА ПО НАКЛАДНОЙ</p><h2 id="editorTitle">Сверить поставку</h2></div><button id="cancel" type="button" aria-label="Закрыть">✕</button></div>
+<dialog id="editor" aria-labelledby="editorTitle"><div class="dialog-head"><div><p class="eyebrow">ПРИЁМКА ПО НАКЛАДНОЙ<span id="scanBuild"></span></p><h2 id="editorTitle">Сверить поставку</h2></div><button id="cancel" type="button" aria-label="Закрыть">✕</button></div>
 <div class="invoice-steps" aria-label="Шаги приёмки">
 <button type="button" data-invoice-step="photo"><span>1</span> Фото</button>
 <button type="button" data-invoice-step="fields"><span>2</span> Данные</button>
@@ -79,5 +79,5 @@
  <div id="compareChoices" class="compare-choices"></div>
 </dialog>
 <dialog id="photoZoom" aria-label="Фото накладной"><button type="button" id="closeZoom">Закрыть фото</button><img id="zoomedPhoto" alt="Фото накладной крупно"></dialog>
-<script type="module" src="./journal.mjs?v=34"></script>
+<script type="module" src="./journal.mjs?v=35"></script>
 </body></html>
