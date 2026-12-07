@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+ <defs>
+  <linearGradient id="glass" x2=".92" y2="1">
+   <stop stop-color="#f0fcff"/><stop offset=".18" stop-color="#85c9ff"/>
+   <stop offset=".43" stop-color="#403ac2"/><stop offset=".64" stop-color="#bb9dff"/>
+   <stop offset=".83" stop-color="#584fbb"/><stop offset="1" stop-color="#acfcff"/>
+  </linearGradient>
+  <linearGradient id="edge" x2="0" y2="1"><stop stop-color="#cdfdff"/><stop offset=".5" stop-color="#6574f2"/><stop offset="1" stop-color="#e0b0fc"/></linearGradient>
+  <path id="gear" fill-rule="evenodd" d="M27 5h10l2 8 4 2 7-4 7 7-4 7 2 4 8 2v10l-8 2-2 4 4 7-7 7-7-4-4 2-2 8H27l-2-8-4-2-7 4-7-7 4-7-2-4-8-2V31l8-2 2-4-4-7 7-7 7 4 4-2zm5 18a13 13 0 1 0 0 26 13 13 0 0 0 0-26z"/>
+ </defs>
+ <g transform="translate(5,-1) scale(.84)">
+  <use href="#gear" transform="translate(0 3)" fill="#252263" stroke="#7993e3" stroke-width="2"/>
+  <use href="#gear" fill="url(#glass)" stroke="url(#edge)" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="32" cy="36" r="15" fill="none" stroke="#bfe7ff" stroke-opacity=".8" stroke-width="1.5"/>
+  <path d="M9 33l6-1m-.5-13 5 4M29 8h6l2 7m12 2 4 4m4 10 5 2M29 52l7 1" stroke="#e1feff" stroke-width="2" stroke-linecap="round" fill="none"/>
+ </g>
+</svg>

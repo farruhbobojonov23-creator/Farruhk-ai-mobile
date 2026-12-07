@@ -38,7 +38,7 @@ const guideFor=p=>p?.kind==='prep'?PREP_GUIDANCE[p.name]||['Полуфабрик
 let adviceLoader=null;
 function openProductAdvice(p){
  // Load only on demand; the preview already owns the print controls.
- if(!adviceLoader)adviceLoader=import('/farukh-print/employee-advice.js?v=7').catch(e=>{adviceLoader=null;throw e});
+ if(!adviceLoader)adviceLoader=import('/farukh-print/employee-advice.js?v=8').catch(e=>{adviceLoader=null;throw e});
  void adviceLoader.then(({openAdvice})=>{
   const active=current();
   if($('catalog').hidden||active?.id!==p.id||active.kind!==p.kind)return;
@@ -1417,7 +1417,14 @@ function boot(){
  $('print-nav-ready').onclick=()=>openCatalog('ready');
  if($('print-nav-custom'))$('print-nav-custom').onclick=()=>$('choose-custom').click();
  $('go-home').onclick=()=>{show('home');renderHome()};
- if($('fp-service-open'))$('fp-service-open').onclick=()=>{closeWorkerPreview();show('service-settings');};
+ if($('fp-service-open'))$('fp-service-open').onclick=()=>{
+  const needsPairing=document.querySelector('.app')?.dataset.fpEntry==='signin';
+  closeWorkerPreview();show('service-settings');
+  if(needsPairing){
+   const details=document.querySelector('.fp-service-details');
+   if(details)details.open=true;
+  }
+ };
  if($('fp-service-back'))$('fp-service-back').onclick=()=>$('go-home').click();
  $('catalog-back').onclick=()=>{show('home');renderHome()};$('manage-back').onclick=()=>{show('home');renderHome()};
  let searchDebounce=0;

@@ -158,14 +158,16 @@ export function openAdvice(product,{onPrint}={}){
  aside.append(create('p','print-advice-kind',product.template?'Служебная этикетка ХАССП':product.kind==='ready'?'Готовая продукция':'Полуфабрикат'));
  const facts=create('div','print-advice-facts');
  const factsRows=[
-  ['Срок хранения',product.template?'По инструкции':product.needsReview?(product.hours?product.hours+' ч · на проверке':'Требует проверки'):product.hours+' часов'],
   ['Условия хранения',product.template?'По инструкции средства':product.storage||'Уточнить по ТТК'],
-  ['Форма хранения',product.form|| (product.template?'По инструкции':'См. рекомендации ниже')],
   ...(individual?[['Рекомендуемая зона',individual.short]]:[]),
+  ['Срок хранения',product.template?'По инструкции':product.needsReview?(product.hours?product.hours+' ч · на проверке':'Требует проверки'):product.hours+' часов'],
+  ['Форма хранения',product.form|| (product.template?'По инструкции':'См. рекомендации ниже')],
  ];
  for(const [k,v] of factsRows){
   const row=create('div','print-advice-fact');
-  const icon=create('span','print-advice-fact-symbol',k==='Срок хранения'?'◷':k==='Условия хранения'?'♧':'▣');
+  const icon=create('span','fp-visual-art');
+  icon.dataset.visualArt=k==='Срок хранения'?'reload':k==='Условия хранения'?'filter':k==='Рекомендуемая зона'?'more':'settings';
+  icon.setAttribute('aria-hidden','true');
   const val=create('div','print-advice-fact-value');
   val.append(create('span','',k),create('strong','',v));row.append(icon,val);facts.append(row);
  }
@@ -249,7 +251,9 @@ export function openAdvice(product,{onPrint}={}){
  }
  for(const [label,icon] of [['Советы','♧'],['Хранение','❄'],['Соседство','▱'],['Нормы','▤']]){
   const button=create('button','print-advice-tab');
-  button.append(create('span','print-advice-tab-icon',icon),create('span','',label));
+  const glyph=create('span','print-advice-tab-icon',icon);
+  glyph.setAttribute('aria-hidden','true');
+  button.append(glyph,create('span','',label));
   button.type='button';button.setAttribute('role','tab');button.setAttribute('aria-selected','false');
   button.onclick=()=>renderTab(label);tabs.append(button);tabsMap.set(label,button);
  }

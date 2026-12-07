@@ -3,6 +3,7 @@
 (()=>{'use strict';
 const BASE='/api/farukh-print', TOKEN_KEY='farukh-print:device:v1', STAFF_MANAGED='farukh-print:staff-managed:v1';
 const root=document.getElementById('fp-service-cards')||document.getElementById('home');
+const overview=document.getElementById('fp-visual-catalog'),overviewAction=document.getElementById('fp-visual-catalog-action');
 if(!root||!window.FARUKH_PRINT_SYNC_API)return;
 const box=document.createElement('section');box.className='print-sync';
 const top=document.createElement('div');top.className='print-sync-head';
@@ -18,11 +19,15 @@ form.append(code,name,link);
 const controls=document.createElement('div');controls.className='print-sync-buttons';
 const update=document.createElement('button');update.type='button';update.textContent='↻ Обновить базу';
 const forget=document.createElement('button');forget.type='button';forget.textContent='Отключить это устройство';forget.className='print-sync-danger';
-controls.append(update,forget);
+controls.append(forget);if(overviewAction){update.hidden=true;overviewAction.append(update)}else controls.prepend(update);
 const message=document.createElement('p');message.className='print-sync-message';message.setAttribute('role','status');
 box.append(top,hint,form,controls,message);
 const homeFoot=root.querySelector('.app-foot');if(homeFoot)homeFoot.before(box);else root.append(box);
 let stored=null,connected=false,cloudRev=-1,busy=false,poll=null,consentDeferred=false,connectionHealthy=false;
+function paintOverview(text,tone='neutral'){
+ if(overview){overview.textContent=text;overview.dataset.tone=tone;}
+}
+
 try{const raw=localStorage.getItem(TOKEN_KEY);if(raw)stored=JSON.parse(raw)}catch{}
 function note(str,error=false){
  connectionHealthy=!error;message.textContent=str;message.dataset.error=error?'yes':'no';
@@ -36,6 +41,8 @@ function paint(){
  link.disabled=busy;update.disabled=busy;
  badge.textContent=connected?(connectionHealthy?'● Подключено':'○ Связь не подтверждена'):localStorage.getItem(STAFF_MANAGED)==='1'?'● Нужна повторная привязка':'○ Не подключено';
  badge.dataset.connected=connected&&connectionHealthy?'yes':'no';
+ if(overviewAction){overviewAction.hidden=!connected;update.hidden=!connected;}
+ paintOverview(busy?'Обновление…':badge.textContent.replace(/^[●○] /,''),busy?'pending':connected?(connectionHealthy?'ok':'warn'):'neutral');
  const protectedDevice=connected||localStorage.getItem(STAFF_MANAGED)==='1';
  window.FARUKH_PRINT_SYNC_API.setPaired(protectedDevice);
  window.FARUKH_PRINT_STAFF_API?.setPaired(protectedDevice);
@@ -136,7 +143,7 @@ void (async()=>{
  try{
    const info=await call('/sync/status');
    if(!info.enabled){
-     form.hidden=true;controls.hidden=true;badge.textContent='Не настроено';
+     form.hidden=true;controls.hidden=true;badge.textContent='Не настроено';paintOverview('Не настроено');
      note('Онлайн-связь пока не включена владельцем. Каталог доступен для просмотра. Печать требует привязки устройства и входа сотрудника.');
      return;
    }
@@ -145,7 +152,7 @@ void (async()=>{
    paint();
    if(connected)await sync(!Number.isInteger(stored.syncedRevision));
    if(stored?.token)poll=setInterval(()=>{if(document.visibilityState!=='hidden')void sync()},60_000);
- }catch(e){note('Проверка облака недоступна. Для печати сотрудника необходимо подключение.',true)}
+ }catch(e){paintOverview('Связь недоступна','warn');note('Проверка облака недоступна. Для печати сотрудника необходимо подключение.',true)}
 })();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&stored?.token)void sync()});
 })();

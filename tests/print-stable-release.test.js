@@ -28,7 +28,7 @@ test('Updater is explicitly opt-in and compares installed native APK version to 
  assert.match(script,/info\.code>installed/);
  assert.match(script,/INTERVAL=6\*60\*60\*1000/);
  assert.match(script,/\/farukh-print\/download\//);
- assert.match(html,/print-updates\.js\?v=2/);
+ assert.match(html,/print-updates\.js\?v=3/);
  assert.match(html,/print-premium\.css\?v=9/);
  assert.doesNotMatch(script,/startActivity|window\.print\(/);
 });

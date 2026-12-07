@@ -53,18 +53,11 @@
 }
 .fp-copper :is(#printing-panel,.custom-print-panel) .fp-preview-head .worker-close-preview:not([hidden]),
 .fp-copper #catalog .fp-preview-head #print-size-badge,
-.fp-copper #catalog .fp-preview-body #preview-advice,
 .fp-copper #catalog .fp-preview-body #printed-at-now,
 .fp-copper .fp-preview-body .fp-diagnostics button,
 .fp-copper .fp-preview-footer .fp-counter button{
  color:var(--fs-ice)!important;background:var(--fs-button)!important;border-color:var(--fs-line)!important;box-shadow:none;
 }
-.fp-copper #printing-panel #preview-product-qr:not([hidden]){
- display:grid;place-items:center;width:44px;min-width:44px;min-height:44px;padding:0;
- border-radius:9px;background:var(--fs-button);border:1px solid var(--fs-line);color:var(--fs-ice);
-}
-.fp-copper #printing-panel #preview-product-qr[hidden]{display:none}
-.fp-copper #printing-panel #preview-product-qr .fp-side-art{display:block;width:30px;height:30px;margin:0}
 .fp-copper :is(#printing-panel,.custom-print-panel) .fp-preview-body :is(.fp-preview-storage,.fp-date-row,.fp-diagnostics,.fp-template-fields){
  background:var(--fs-panel);border-color:var(--fs-line);box-shadow:none;color:var(--fs-ink);
 }
@@ -162,4 +155,98 @@
 @media(max-width:355px){
  .fp-copper .print-advice-dialog .print-advice-tab-icon{display:none}
  .fp-copper .print-advice-dialog .print-advice-neighbor-grid{grid-template-columns:minmax(0,1fr)}
+}
+
+/* Наглядный: one tile style for status, preview shortcuts and product facts. */
+.fp-copper .fp-visual-art{
+ display:block;flex:none;width:38px;height:38px;margin-inline:auto;
+ background:url('/farukh-print/crystal/catalog-tools.svg?v=1') var(--visual-x,0%) var(--visual-y,0%)/400% 200% no-repeat;
+}
+.fp-copper [data-visual-art="qr"]{--visual-x:33.33333%}
+.fp-copper [data-visual-art="filter"]{--visual-x:66.66667%}
+.fp-copper [data-visual-art="print"]{--visual-y:100%}
+.fp-copper [data-visual-art="reload"]{--visual-x:66.66667%;--visual-y:100%}
+.fp-copper [data-visual-art="more"]{--visual-x:100%;--visual-y:100%}
+.fp-copper [data-visual-art="settings"]{background:url('/farukh-print/crystal/surface-gear.svg?v=1') center/contain no-repeat}
+.fp-copper #service-settings .fp-service-overview,
+.fp-copper #catalog #preview-storage:not([hidden]),
+.fp-copper .print-advice-dialog .print-advice-facts{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+}
+.fp-copper #catalog #preview-storage:not([hidden]),
+.fp-copper .print-advice-dialog .print-advice-facts{
+ background:none;border:0;padding:0;align-items:stretch;
+}
+.fp-copper #service-settings .fp-visual-tile,
+.fp-copper #catalog #preview-storage .fp-visual-tile,
+.fp-copper .print-advice-dialog .print-advice-fact{
+ display:grid;justify-items:center;align-content:center;gap:4px;
+ min-width:0;min-height:84px;height:auto;width:100%;margin:0;padding:8px;
+ text-align:center;border:1px solid var(--fs-line);border-radius:11px;
+ background:linear-gradient(148deg,#294765,#1b304c 76%);color:var(--fs-ink);
+ box-shadow:inset 0 1px #bce7ff18;
+}
+.fp-copper #catalog #preview-storage .fp-visual-tile:not([hidden]){cursor:pointer}
+.fp-copper #catalog #preview-storage .fp-visual-tile:hover{border-color:#9ddfff}
+.fp-copper #catalog #preview-storage .fp-visual-tile[hidden]{display:none}
+.fp-copper #catalog #preview-storage .fp-visual-art{margin:0;width:33px;height:33px}
+.fp-copper #service-settings .fp-visual-tile strong,
+.fp-copper #catalog #preview-storage .fp-visual-tile strong{
+ font:800 13px/1.26 system-ui,sans-serif;color:var(--fs-ink);overflow-wrap:anywhere;
+}
+.fp-copper #service-settings .fp-visual-tile span:not(.fp-visual-art),
+.fp-copper #catalog #preview-storage .fp-visual-tile span:not(.fp-visual-art){
+ font:600 11px/1.35 system-ui,sans-serif;color:var(--fs-sub);margin:0;overflow-wrap:anywhere;
+}
+.fp-copper #catalog #preview-storage[data-review="true"] #preview-storage-value{color:#ffe0a5}
+.fp-copper #service-settings .fp-visual-tile [data-tone="ok"],
+.fp-copper #service-settings .fp-service-printer[data-state="ready"] .fp-health-title{color:#b4f1d2!important}
+.fp-copper #service-settings .fp-visual-tile :is([data-tone="pending"],[data-tone="warn"]),
+.fp-copper #service-settings .fp-service-printer[data-state="checking"] .fp-health-title{color:#ffe0a5!important}
+.fp-copper #service-settings .fp-service-printer[data-state="offline"] .fp-health-title{color:#ffcbcb!important}
+.fp-copper #service-settings .fp-service-printer{
+ min-height:62px;grid-template-columns:auto minmax(0,1fr) auto;grid-column:1/-1;
+ align-items:center;justify-items:stretch;text-align:left;gap:8px;
+}
+.fp-copper .fp-service-printer-info{display:grid;min-width:0;gap:3px}
+.fp-copper #service-settings .fp-service-printer-info .fp-health-detail:empty{display:none}
+.fp-copper #service-settings #fp-service-check-printer,
+.fp-copper #service-settings #fp-visual-catalog-action button,
+.fp-copper #service-settings .fp-service-details>summary{
+ min-height:44px;background:var(--fs-button);color:var(--fs-ice);
+ border:1px solid var(--fs-line);border-radius:10px;padding:8px 11px;
+ font:750 13px/1.25 system-ui,sans-serif;cursor:pointer;
+}
+.fp-copper #service-settings #fp-service-check-printer[hidden],
+.fp-copper #service-settings #fp-visual-catalog-action button[hidden]{display:none}
+.fp-copper #service-settings #fp-visual-catalog-action{grid-column:1/-1}
+.fp-copper #service-settings #fp-visual-catalog-action button{
+ width:100%;background:var(--fs-action);color:#082239;border-color:#94dffb;
+}
+.fp-copper #service-settings #fp-visual-catalog-action button:disabled{opacity:.7;cursor:default}
+.fp-copper #service-settings .fp-service-details{margin-top:8px}
+.fp-copper #service-settings .fp-service-details>summary{list-style:none;display:flex;align-items:center;justify-content:space-between}
+.fp-copper #service-settings .fp-service-details>summary::-webkit-details-marker{display:none}
+.fp-copper #service-settings .fp-service-details>summary::after{content:'›';font-size:20px;line-height:1}
+.fp-copper #service-settings .fp-service-details[open]>summary::after{transform:rotate(90deg)}
+.fp-copper .print-advice-dialog .print-advice-fact{
+ grid-column:auto;grid-template-columns:minmax(0,1fr);justify-content:center;
+}
+.fp-copper .print-advice-dialog .print-advice-fact-value{
+ display:grid;justify-items:center;gap:3px;text-align:center;
+}
+.fp-copper .print-advice-dialog .print-advice-fact-value :is(span,strong){
+ max-width:100%;text-align:center;line-height:1.28;overflow-wrap:anywhere;
+}
+.fp-copper .print-advice-dialog .print-advice-fact-value span{font-size:11px}
+.fp-copper .print-advice-dialog .print-advice-fact-value strong{font-size:12px}
+.fp-copper .print-advice-dialog .print-advice-fact .fp-visual-art{width:30px;height:30px;max-width:none}
+@media(min-width:901px) and (orientation:landscape){
+ .fp-copper #service-settings{max-width:740px;margin-inline:auto}
+}
+@media(max-width:480px){
+ .fp-copper .print-advice-dialog .print-advice-aside{grid-template-columns:66px minmax(0,1fr)}
+ .fp-copper .print-advice-dialog .print-advice-hero{min-height:60px;max-height:68px}
+ .fp-copper .print-advice-dialog .print-advice-photo{height:66px;max-height:66px}
+ .fp-copper .print-advice-dialog .print-advice-photo-blank{min-height:0;padding:4px;font-size:9px}
 }

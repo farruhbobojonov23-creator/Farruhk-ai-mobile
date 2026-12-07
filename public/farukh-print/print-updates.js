@@ -23,31 +23,39 @@ actions.append(button);card.append(title,versions,message,actions);
 const end=root.querySelector('.app-foot');if(end)end.before(card);else root.append(card);
 const KEY='farukh-print:update-cache:v2',INTERVAL=6*60*60*1000;
 let busy=false,last=0,action=null;
+const overview=document.getElementById('fp-visual-app');
+function paintOverview(text,tone='neutral'){
+ if(overview){overview.textContent=text;overview.dataset.tone=tone;}
+}
 function setButton(label,next=null){
  action=next;button.textContent=label;button.disabled=!next;
 }
 function display(info){
  if(!info){
+  paintOverview('Нет доступных обновлений');
   available.textContent='Доступно: —';
   message.textContent='Опубликованного обновления пока нет.';
   setButton('Нет доступных обновлений');return;
  }
  available.textContent='Доступно: '+info.version;
  if(installed===null){
+  paintOverview('Веб-версия');
   message.textContent='Версия установленного APK определяется только внутри Android-приложения.';
   setButton('Открой FARUKH PRINT на Android');return;
  }
  if(info.code>installed){
+  paintOverview('Доступно обновление','warn');
   message.textContent='Новая версия доступна. Откроется страница загрузки. Перед установкой сохрани JSON-базу: у тестовых APK могут отличаться подписи.';
   setButton('Обновить до '+info.version,'update');
  }else{
+  paintOverview('Актуально','ok');
   message.textContent='Новых обновлений нет.';
   setButton('Актуальная версия');
  }
 }
 async function checkVersion(force=false){
  if(busy||(!force&&Date.now()-last<INTERVAL))return;
- busy=true;button.disabled=true;
+ busy=true;button.disabled=true;paintOverview('Проверка…','pending');
  try{
   if(!force){
    try{
@@ -71,6 +79,7 @@ async function checkVersion(force=false){
   last=Date.now();
   try{localStorage.setItem(KEY,JSON.stringify({when:last,info}))}catch{}
  }catch{
+  paintOverview('Проверка не удалась','warn');
   available.textContent='Доступно: неизвестно';
   message.textContent='Не удалось проверить обновления. Повтори проверку при подключении к интернету.';
   setButton('Повторить проверку','retry');
