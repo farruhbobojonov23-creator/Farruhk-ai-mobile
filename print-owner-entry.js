@@ -3,13 +3,14 @@ import fs from 'node:fs/promises';
 
 const ENTRY='/farukh-print/owner/';
 const LOGIN=ENTRY+'login';
+const PREP_CATALOG='/farukh-print/?ownerCatalog=prep';
 const COOKIE='__Host-farukh_print_owner';
 const AGE=12*60*60;
 const digits=/^\d{13}$/;
 const safeText=(v,max)=>typeof v==='string'&&v.length<=max?v:'';
 const equal=(a,b)=>crypto.timingSafeEqual(crypto.createHash('sha256').update(a).digest(),crypto.createHash('sha256').update(b).digest());
 const html=(title,body)=>`<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${title} · FARUKH PRINT</title><link rel="stylesheet" href="/print-owner-entry.css?v=2"><link rel="stylesheet" href="/farukh-print/print-crystal.css?v=4"><script src="/farukh-print/print-copper.js?v=3" defer></script><link rel="stylesheet" href="/farukh-print/crystal/art.css?v=2" media="screen"><link rel="icon" type="image/svg+xml" href="/farukh-print/icon.svg?v=crystal"></head><body class="print-owner-entry"><main class="po-card"><header class="copper-owner-head"><p class="po-brand">FARUKH <b>PRINT</b></p><time class="copper-clock" data-copper-clock aria-label="Московское время"></time></header>${body}</main></body></html>`;
-const form=(message='')=>html('Вход владельца',`<a class="fp-entry-back" href="/farukh-print/staff/" data-staff-return>← К выбору роли</a><div class="copper-owner-hero" aria-hidden="true"></div><p class="fp-entry-kicker">AURORA CRYSTAL · ВЛАДЕЛЕЦ</p><h1>Вход владельца</h1><p>Управление этикетками, сотрудниками и настройками.</p><form action="${LOGIN}" method="post"><label for="login">Логин</label><input id="login" name="login" autocomplete="username" maxlength="80" required><label for="password">Пароль</label><input id="password" name="password" type="password" autocomplete="current-password" maxlength="200" required><p class="po-error" role="status">${message}</p><button type="submit">Войти в управление</button></form>`);
+const form=(message='',prep=false)=>html('Вход владельца',`<a class="fp-entry-back" href="/farukh-print/staff/" data-staff-return>← К выбору роли</a><div class="copper-owner-hero" aria-hidden="true"></div><p class="fp-entry-kicker">AURORA CRYSTAL · ВЛАДЕЛЕЦ</p><h1>Вход владельца</h1><p>Управление этикетками, сотрудниками и настройками.</p><form action="${LOGIN}" method="post">${prep?'<input type="hidden" name="catalog" value="prep">':''}<label for="login">Логин</label><input id="login" name="login" autocomplete="username" maxlength="80" required><label for="password">Пароль</label><input id="password" name="password" type="password" autocomplete="current-password" maxlength="200" required><p class="po-error" role="status">${message}</p><button type="submit">${prep?'Войти и открыть заготовки':'Войти в управление'}</button></form>`);
 const nativeMarker='  <button class="manage-link" id="manage-from-home"';
 export function printHomeWithOwnerLink(source){
   // The Android owner app opens /farukh-print/. The dedicated staff entry
@@ -53,7 +54,9 @@ export function installPrintOwnerEntry(app,{
   app.get(['/farukh-print/owner', ENTRY],async(req,res,next)=>{
     noStore(res);
     if(!enabled)return res.status(503).type('html').send(html('Вход временно недоступен','<h1>Вход владельца не настроен</h1><p>Печать сотрудников остаётся на прежнем адресе.</p><a href="/farukh-print/staff/">Открыть печать</a>'));
-    if(!verify(req))return res.status(401).type('html').send(form());
+    const prep=req.query?.catalog==='prep';
+    if(!verify(req))return res.status(401).type('html').send(form('',prep));
+    if(prep)return res.redirect(303,PREP_CATALOG);
     try{return res.type('html').send(await page());}catch(e){next(e);}
   });
   app.post(LOGIN,(req,res)=>{
@@ -63,18 +66,19 @@ export function installPrintOwnerEntry(app,{
     const time=now(),id=req.ip||'unknown';
     for(const [ip,entry] of attempts)if(entry.until<=time)attempts.delete(ip);
     const bucket=attempts.get(id)||{count:0,until:time+15*60*1000};
-    if(bucket.count>=6||attempts.size>=1600&&!attempts.has(id))return res.status(429).type('html').send(form('Слишком много попыток. Повтори позже.'));
+    const prep=req.body?.catalog==='prep';
+    if(bucket.count>=6||attempts.size>=1600&&!attempts.has(id))return res.status(429).type('html').send(form('Слишком много попыток. Повтори позже.',prep));
     const login=safeText(req.body?.login,80).trim();
     const entered=safeText(req.body?.password,200);
     const usernameOk=equal(login,username),passwordOk=equal(entered,password);
     if(!usernameOk||!passwordOk){
       bucket.count++;attempts.set(id,bucket);
-      return res.status(401).type('html').send(form('Логин или пароль не подошёл.'));
+      return res.status(401).type('html').send(form('Логин или пароль не подошёл.',prep));
     }
     attempts.delete(id);
     const body=String(time+AGE*1000)+'.'+crypto.randomBytes(16).toString('hex');
     writeCookie(res,body+'.'+signature(body),AGE);
-    return res.redirect(303,ENTRY);
+    return res.redirect(303,prep?PREP_CATALOG:ENTRY);
   });
   app.post(ENTRY+'logout',(req,res)=>{
     noStore(res);

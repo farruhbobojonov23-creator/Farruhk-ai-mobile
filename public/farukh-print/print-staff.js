@@ -81,6 +81,7 @@ const staffCompanyLink=companyEntry();
 sign.append(back,el('p','fp-entry-kicker','AURORA CRYSTAL · СОТРУДНИК'),signTitle,info,form,staffCompanyLink,connect,notice);
 const returnToPicker=el('button','fp-entry-back fp-entry-return','← К выбору входа');returnToPicker.type='button';
 let view='pick';
+if(!paired&&new URLSearchParams(location.search).get('ownerCatalog')==='prep')view='browse';
 function changeView(next){
  if(busy||staff)return;
  if(next!=='signin')password.value='';

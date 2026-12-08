@@ -86,3 +86,25 @@ test('Rate limit, session expiration and absent owner setup fail closed',async t
  assert.equal((await disabled.req(ownerPath)).status,503);
  assert.equal((await disabled.req(prefix+'/admin/session',{cookie:legacy})).status,200);
 });
+
+test('Fresh Android owner can sign in straight to the protected live prep catalogue',async t=>{
+ const {req,login}=await setup(t);
+ const locked=await req(ownerPath+'?catalog=prep');
+ assert.equal(locked.status,401);
+ assert.match(await locked.text(),/name="catalog" value="prep"/);
+ const wrong=await login({...credentials,password:'wrong',catalog:'prep'});
+ assert.equal(wrong.status,401);assert.match(await wrong.text(),/name="catalog" value="prep"/);
+ const demo=await login({...credentials,catalog:'https://evil.invalid'});
+ assert.equal(demo.headers.get('location'),ownerPath);
+ const granted=await login({...credentials,catalog:'prep'});
+ assert.equal(granted.status,303);
+ assert.equal(granted.headers.get('location'),'/farukh-print/?ownerCatalog=prep');
+ const cookie=granted.headers.get('set-cookie').split(';')[0];
+ assert.equal((await req(ownerPath+'?catalog=prep',{cookie})).headers.get('location'),'/farukh-print/?ownerCatalog=prep');
+ assert.equal((await req(prefix+'/admin/catalog')).status,401);
+ const expected=Array.from({length:46},(_,i)=>({id:'prep-'+i,kind:'prep',name:'Тестовая заготовка '+i,hours:null,storage:'',needsReview:true}));
+ assert.equal((await req(prefix+'/admin/catalog',{method:'PUT',cookie,body:{revision:0,products:expected}})).status,200);
+ const loaded=await req(prefix+'/admin/catalog',{cookie});
+ assert.equal(loaded.status,200);
+ assert.equal((await loaded.json()).products.filter(x=>x.kind==='prep').length,46);
+});

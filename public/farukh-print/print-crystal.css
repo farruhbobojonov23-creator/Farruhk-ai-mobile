@@ -776,3 +776,37 @@ body.fp-copper.worker-managed.worker-logged-in #home .home-welcome h1.fp-aurora-
  body.fp-copper.worker-logged-in .app[data-fp-screen="home"]{padding-bottom:calc(122px + env(safe-area-inset-bottom,0px))}
 }
 }
+
+/* Catalog scrolls in its own panel; product art cannot shine through the dock. */
+@media screen{
+ .fp-copper #catalog #catalog-empty,.fp-copper #catalog .fp-catalog-source-note{
+  background:#182941;border:1px solid #6b90b36b;border-radius:14px;color:#d3e5f7;padding:16px;
+ }
+ .fp-copper #catalog .fp-catalog-source-note{font-size:13px;margin:8px 0 12px}
+ .fp-copper #catalog .fp-catalog-source-note[hidden],.fp-copper #catalog #catalog-empty[hidden]{display:none!important}
+ .fp-copper #catalog .fp-catalog-source-link{
+  display:block;width:max-content;max-width:100%;padding:9px 13px;margin:10px auto 0;
+  color:#dcf8ff;background:#183b57;border:1px solid #619fbf;border-radius:9px;text-decoration:none;font:700 13px system-ui,sans-serif;
+ }
+}
+@media screen and (max-width:770px){
+ body.fp-copper.fp-catalog-screen:has(.app:is([data-fp-entry="browse"],[data-fp-entry="active"])){overflow:hidden}
+ body.fp-copper.fp-catalog-screen .app:is([data-fp-entry="browse"],[data-fp-entry="active"]){
+  height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding-bottom:0;
+ }
+ body.fp-copper.fp-catalog-screen .app:is([data-fp-entry="browse"],[data-fp-entry="active"])>.header{flex:none}
+ body.fp-copper.fp-catalog-screen .app:is([data-fp-entry="browse"],[data-fp-entry="active"])>#fp-workspace-scroll{
+  flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;padding-bottom:10px;
+ }
+ body.fp-copper.fp-catalog-screen .app:is([data-fp-entry="browse"],[data-fp-entry="active"])>.print-mobile-nav:not([hidden]){
+  position:static;inset:auto;flex:none;grid-template-columns:repeat(4,minmax(0,1fr));
+  margin:4px 0 max(5px,env(safe-area-inset-bottom,0px));
+  padding:4px 4px 5px;gap:4px;border:1px solid #355477;border-radius:16px;
+  background:#14253e!important;backdrop-filter:none;box-shadow:none;
+ }
+ body.fp-copper.fp-catalog-screen .print-mobile-nav button{min-height:66px;gap:2px}
+ body.fp-copper.fp-catalog-screen .print-mobile-nav button [data-nav-art]{width:clamp(40px,12vw,52px);max-width:100%}
+ body.fp-copper.fp-catalog-screen .print-mobile-nav:not([hidden]) button[aria-current="page"]{
+  transform:none;border-radius:11px;background:#234565!important;box-shadow:none!important;
+ }
+}

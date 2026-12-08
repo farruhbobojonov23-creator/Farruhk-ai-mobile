@@ -139,10 +139,13 @@ function load(){
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(products));return true}catch(e){alert('Не удалось сохранить базу на этом устройстве: '+e.message);return false}}
 function node(tag,cls,txt){const x=document.createElement(tag);if(cls)x.className=cls;if(txt!==undefined)x.textContent=txt;return x}
-function current(){return products.find(p=>p.id===selected&&p.kind===kind)||null}
+function current(){return listingProducts().find(p=>p.id===selected&&p.kind===kind)||null}
 const isManaged=()=>window.FARUKH_PRINT_EMPLOYEE_ENTRY===true||localStorage.getItem('farukh-print:staff-managed:v1')==='1';
-let ownerApproved=false;
-const canManage=()=>ownerApproved&&!isManaged()&&!cloudPaired;
+let ownerApproved=false,ownerCatalogue=null,ownerCatalogueTask=null,ownerCatalogueChecked=0,ownerCatalogueState='checking';
+const ownerRoute=new URLSearchParams(window.location?.search||'').get('ownerCatalog')==='prep';
+const ownerBrowse=()=>!isManaged()&&!cloudPaired&&!localStorage.getItem('farukh-print:device:v1');
+const listingProducts=()=>ownerBrowse()&&ownerCatalogue!==null?ownerCatalogue:products;
+const canManage=()=>ownerApproved&&!isManaged()&&!cloudPaired&&ownerCatalogue===null&&!ownerRoute;
 const canPrint=()=>localStorage.getItem('farukh-print:staff-managed:v1')==='1'
  &&window.FARUKH_PRINT_STAFF_API?.loggedIn()===true
  &&window.FARUKH_PRINT_DEVICE_SYNC?.state()?.connected===true;
@@ -164,13 +167,37 @@ function updatePrintAccessUI(){
  ]){const control=$(id);if(control)control.disabled=disabled}
  refreshCardActions();
 }
-async function checkOwnerAccess(){
- if(isManaged())return;
- try{
-  const reply=await fetch('/api/farukh-print/admin/session',{credentials:'same-origin',cache:'no-store'});
-  ownerApproved=reply.ok;
- }catch{ownerApproved=false}
+function drawOwnerCatalogue(){
  renderWorker();renderHome();
+ if(!$('catalog').hidden)renderCatalog();
+}
+function checkOwnerAccess(force=false){
+ if(!ownerBrowse())return Promise.resolve();
+ if(ownerCatalogueTask)return ownerCatalogueTask;
+ if(!force&&Date.now()-ownerCatalogueChecked<20_000)return Promise.resolve();
+ ownerCatalogueChecked=Date.now();
+ ownerCatalogueState='checking';drawOwnerCatalogue();
+ ownerCatalogueTask=(async()=>{
+  try{
+   const reply=await fetch('/api/farukh-print/admin/catalog',{credentials:'same-origin',cache:'no-store'});
+   if(!ownerBrowse())return;
+   if(reply.status===401||reply.status===403){
+    ownerCatalogue=null;ownerApproved=false;ownerCatalogueState='guest';return;
+   }
+   if(!reply.ok)throw Error('Каталог недоступен');
+   const state=await reply.json();
+   if(!Array.isArray(state.products)||state.products.length>1000||state.products.some(p=>!p||!['ready','prep'].includes(p.kind)||typeof p.id!=='string'||typeof p.name!=='string'||(p.photo&&!window.FarukhPrintPhotos?.isPhoto(p.photo))))throw Error('Неверный каталог');
+   if(!ownerBrowse())return;
+   // In-memory owner view only. Never seed, overwrite or authorize staff storage.
+   ownerCatalogue=state.products;ownerApproved=true;ownerCatalogueState='ready';
+  }catch{
+   ownerCatalogueState='error';
+  }finally{
+   ownerCatalogueTask=null;
+   if(ownerBrowse())drawOwnerCatalogue();
+  }
+ })();
+ return ownerCatalogueTask;
 }
 let workerLoggedIn=null;
 const pref=which=>'farukh-print:'+which+':v1:'+(workerLoggedIn?.login||'local');
@@ -329,6 +356,7 @@ function updatePremiumNav(section){
 }
 function show(section){
  const shell=$('fp-workspace-scroll')?.parentElement;if(shell)shell.dataset.fpScreen=section;
+ document.body.classList.toggle('fp-catalog-screen',['catalog','custom-labels'].includes(section));
  for(const id of ['catalog-actions','catalog-filters'])if($(id)?.hasAttribute('open'))$(id).close();
  for(const id of ['home','catalog','manage','custom-labels','service-settings'])if($(id))$(id).hidden=id!==section;
  updatePremiumNav(section);
@@ -339,7 +367,7 @@ function homeFeatureArt(){
  // Home artwork reuses current products and owner-approved 3D renders.
  // This never changes photos, expiration dates or label templates.
  const choose=(type,names)=>{
-  const rows=products.filter(p=>p.kind===type);
+  const rows=listingProducts().filter(p=>p.kind===type);
   const selectedCover=rows.find(p=>p.homeCover===true);
   if(selectedCover)return selectedCover;
   const matches=names.map(n=>rows.find(p=>str(p.name).toLocaleLowerCase('ru')===n)).filter(Boolean);
@@ -362,8 +390,8 @@ function renderHome(){
  $('home-premium-prep').hidden=!canManage();
  $('use-premium-prep').disabled=!canManage();
  $('use-premium-template').disabled=!canManage();
- $('count-ready').textContent=products.filter(x=>x.kind==='ready').length;
- $('count-prep').textContent=products.filter(x=>x.kind==='prep').length;
+ $('count-ready').textContent=listingProducts().filter(x=>x.kind==='ready').length;
+ $('count-prep').textContent=listingProducts().filter(x=>x.kind==='prep').length;
  $('manage-count-ready').textContent=products.filter(x=>x.kind==='ready').length;
  $('manage-count-prep').textContent=products.filter(x=>x.kind==='prep').length;
  const status=$('home-status'),info=$('home-worker-info'),point=$('home-location');
@@ -390,6 +418,7 @@ function openCatalog(type){
  $('point-field').hidden=type==='ready'||isManaged();
  autoPrintedAt=true;$('printed-at').value=nowLocal();$('copies').value='1';
  show('catalog');renderWorker();renderCatalog();
+ if(ownerBrowse())void checkOwnerAccess();
 }
 function prepGroup(p){
  const name=str(p.name).toLocaleLowerCase('ru').replace(/ё/g,'е');
@@ -456,7 +485,7 @@ if(typeof window.addEventListener==='function'){
  });
 }
 function renderCatalog(){
- const rows=products.filter(p=>p.kind===kind);
+ const rows=listingProducts().filter(p=>p.kind===kind);
  renderCategories(rows);
  renderBatchToolbar();
  const list=$('product-list');list.replaceChildren();
@@ -476,6 +505,30 @@ function renderCatalog(){
  $('catalog-review-count').classList.toggle('is-review',!!pending);
  $('catalog-empty').hidden=items.length!==0;
  $('catalog-empty').textContent=q?'По этому запросу ничего не найдено.':worker&&favoritesOnly?'Избранных пока нет. Нажми ☆ на карточке товара.':activeCategory==='ХАССП'?'Категория ХАССП пока пуста.':activeCategory?'В категории «'+activeCategory+'» пока нет товаров.':'В этой категории нет товаров.';
+ const empty=$('catalog-empty'),prep=kind==='prep'&&!q&&!activeCategory;
+ if(prep&&ownerBrowse()&&ownerCatalogueState==='checking'&&ownerCatalogue===null&&!rows.length){
+  $('catalog-found').textContent='Загрузка…';empty.textContent='Проверяю рабочий каталог…';
+ }else if(prep&&ownerBrowse()&&ownerCatalogueState==='guest'&&ownerCatalogue===null){
+  const prompt=rows.length?$('catalog-source-note'):empty;
+  prompt.hidden=false;
+  prompt.textContent=rows.length?'Показана база на устройстве. Для актуального списка открой рабочий каталог.':'Рабочие полуфабрикаты загружаются из облака после входа владельца.';
+  const login=node('a','fp-catalog-source-link','Войти и открыть заготовки');
+  login.href='/farukh-print/owner/?catalog=prep';prompt.append(login);
+ }else if(prep&&ownerBrowse()&&ownerCatalogueState==='error'&&ownerCatalogue===null){
+  const prompt=rows.length?$('catalog-source-note'):empty;
+  prompt.hidden=false;prompt.textContent='Не удалось загрузить рабочий каталог.';
+  const again=node('button','fp-catalog-source-link','Повторить');again.type='button';again.onclick=()=>void checkOwnerAccess(true);prompt.append(again);
+ }else if(prep&&!ownerBrowse()&&!rows.length&&!window.FARUKH_PRINT_DEVICE_SYNC?.state()?.connected){
+  empty.textContent='Подключи рабочее устройство в настройках и обнови каталог.';
+ }
+ const source=$('catalog-source-note');
+ if(!(prep&&ownerBrowse()&&['guest','error'].includes(ownerCatalogueState)&&ownerCatalogue===null&&rows.length)){
+   source.hidden=true;source.textContent='';
+ }
+ if(prep&&ownerBrowse()&&ownerCatalogue!==null&&ownerCatalogueState==='error'){
+  source.hidden=false;source.textContent='Показан последний загруженный список. Новые изменения пока не получены.';
+  const again=node('button','fp-catalog-source-link','Обновить список');again.type='button';again.onclick=()=>void checkOwnerAccess(true);source.append(again);
+ }
  for(const p of items){
   const item=node('div','product-item product-tile'+(p.id===selected?' selected':'')),select=node('button','product-select');select.type='button';
   select.setAttribute('aria-label','Открыть этикетку: '+p.name);
@@ -1316,11 +1369,11 @@ window.FARUKH_PRINT_PRO_SCAN={
   const token=str(value);
   if(!token||token.length>512)return null;
   const key=token.replace(/^farukh-print:(?:product:)?/i,'').replace(/^FP\|/i,'').trim().toLocaleLowerCase('ru');
-  return products.find(p=>p.id.toLocaleLowerCase('ru')===key)
-   ||products.find(p=>p.name.toLocaleLowerCase('ru')===key)||null;
+  return listingProducts().find(p=>p.id.toLocaleLowerCase('ru')===key)
+   ||listingProducts().find(p=>p.name.toLocaleLowerCase('ru')===key)||null;
  },
  select:p=>{
-  if(!p||!products.some(x=>x.id===p.id&&x.kind===p.kind))return false;
+  if(!p||!listingProducts().some(x=>x.id===p.id&&x.kind===p.kind))return false;
   openCatalog(p.kind);selected=p.id;
   if(p.kind==='prep')$('point-name').value=window.FARUKH_PRINT_STAFF_API?.point()||p.point||'';
   renderCatalog();openWorkerPreview();return true;
@@ -1330,6 +1383,7 @@ window.FARUKH_PRINT_SYNC_API={
  get:()=>structuredClone(products),
  setPaired:yes=>{
   cloudPaired=!!yes;
+  if(cloudPaired){ownerCatalogue=null;ownerApproved=false;}
   if($('add-item'))$('add-item').disabled=cloudPaired;
   $('use-premium-template').disabled=cloudPaired||isManaged();
   $('home-premium-template').hidden=cloudPaired||isManaged();
@@ -1520,7 +1574,9 @@ function boot(){
  if(!native){$('select-printer').textContent='Android Bluetooth';}
  const requested=new URLSearchParams(location.search).get('manage');
  if(['ready','prep','custom'].includes(requested))openManage(requested);
+ if(ownerRoute&&!isManaged())openCatalog('prep');
  void checkOwnerAccess();
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ownerBrowse())void checkOwnerAccess();});
  window.addEventListener('storage',ev=>{
   if(ev.key!==KEY)return;
   // Same-origin FARUKH AI center may have changed this database in another tab.
