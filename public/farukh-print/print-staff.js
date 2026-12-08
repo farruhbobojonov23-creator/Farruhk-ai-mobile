@@ -6,6 +6,7 @@
 'use strict';
 const DEV='farukh-print:device:v1',MANAGED='farukh-print:staff-managed:v1',SESSION='farukh-print:staff-session:v1',POINT_SELECTION='farukh-print:selected-point:v1';
 const base='/api/farukh-print/device/staff';
+const INSTALL_KEY='farukh-print:staff-install:v1';
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 const root=document.querySelector('.app'),head=root?.querySelector('.header');
 if(!root||!head)return;
@@ -83,11 +84,11 @@ picker.append(hero,el('p','fp-entry-kicker','AURORA CRYSTAL · ВЫБОР РОЛ
 const sign=el('section','fp-entry-form');sign.setAttribute('aria-labelledby','fp-staff-title');
 const back=el('button','fp-entry-back','← К выбору роли');back.type='button';
 const signTitle=el('h1','','Вход сотрудника Суши Бери');signTitle.id='fp-staff-title';signTitle.tabIndex=-1;
-const connect=el('button','fp-entry-connect','Подключить рабочее устройство по коду →');connect.type='button';
 const staffCompanyLink=companyEntry();
-sign.append(back,el('p','fp-entry-kicker','AURORA CRYSTAL · СОТРУДНИК'),signTitle,info,form,staffCompanyLink,connect,notice);
+sign.append(back,el('p','fp-entry-kicker','AURORA CRYSTAL · СОТРУДНИК'),signTitle,info,form,staffCompanyLink,notice);
 const returnToPicker=el('button','fp-entry-back fp-entry-return','← К выбору входа');returnToPicker.type='button';
 let view='pick';
+if(session&&deviceToken())view='browse'; // cached catalog while the remembered access is rechecked
 if(!paired&&new URLSearchParams(location.search).get('ownerCatalog')==='prep')view='browse';
 function changeView(next){
  if(busy||staff)return;
@@ -98,17 +99,15 @@ function changeView(next){
  else document.getElementById('home')?.scrollIntoView?.({block:'start'});
 }
 function paintEntry(){
- const step=staff?'active':view,enrolled=!!deviceToken();
+ const step=staff?'active':view;
  root.dataset.fpEntry=step;
  picker.hidden=step!=='pick';sign.hidden=step!=='signin';returnToPicker.hidden=step!=='browse';
- form.hidden=step!=='signin'||!paired||!enrolled;
- connect.hidden=step!=='signin'||(paired&&enrolled);
- info.textContent=connect.hidden?'Введи личный логин и пароль от управляющего.':'На новом устройстве Суши Бери сначала подключи рабочий доступ. Для другой компании выбери её вход ниже.';
+ form.hidden=step!=='signin';
+ info.textContent='Введи личный логин и пароль от управляющего. Каталог загрузится автоматически.';
 }
 staffRole.onclick=()=>changeView('signin');
 back.onclick=()=>changeView('pick');returnToPicker.onclick=()=>changeView('pick');
 preview.onclick=()=>{document.getElementById('go-home')?.click();changeView('browse');};
-connect.onclick=()=>document.getElementById('fp-service-open')?.click();
 document.getElementById('fp-service-open')?.addEventListener('click',()=>{if(!staff){password.value='';view='browse';paintEntry();}});
 document.getElementById('go-home')?.addEventListener('click',()=>{if(!staff&&view!=='pick')changeView('pick');});
 panel.append(top,picker,sign,returnToPicker,sessionText,pointLabel,logout,roleSlot);
@@ -169,10 +168,33 @@ async function recheck(){
   staff=null;
   if(e.status===401||e.status===403){
    session='';try{localStorage.removeItem(SESSION);sessionStorage.removeItem(SESSION)}catch{}
-   tell('Требуется вход сотрудника: '+e.message,true);
+   view='signin';tell('Требуется вход сотрудника: '+e.message,true);
   }else tell('Сохранённый вход проверится автоматически после восстановления связи. '+e.message,true);
  }finally{rechecking=false}
  paint();
+}
+function staffInstallKey(){
+ const existing=localStorage.getItem(INSTALL_KEY);
+ if(/^[A-Za-z0-9_-]{43}$/.test(existing||''))return existing;
+ const bytes=crypto.getRandomValues(new Uint8Array(32));
+ const key=btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+ localStorage.setItem(INSTALL_KEY,key);
+ return key;
+}
+async function enroll(name,password){
+ const installKey=staffInstallKey();
+ const response=await fetch(base+'/enroll',{
+  method:'POST',credentials:'same-origin',cache:'no-store',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({login:name,password,installKey,name:navigator.userAgent.includes('Android')?'Android':'FARUKH PRINT'})
+ });
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok)throw Object.assign(Error(result.error||'Не удалось подключить устройство.'),{status:response.status});
+ if(!result.ok||!/^[A-Za-z0-9_-]{43}$/.test(result.deviceToken||'')||!/^[A-Za-z0-9_-]{43}$/.test(result.session||'')||!result.staff)
+  throw Error('Сервер не подтвердил подключение.');
+ if(!window.FARUKH_PRINT_DEVICE_SYNC?.attachStaffDevice)throw Error('Обнови приложение и повтори вход.');
+ window.FARUKH_PRINT_DEVICE_SYNC.attachStaffDevice(result.deviceToken,result.device?.name);
+ return result;
 }
 async function signin(e){
  clearPrepared();
@@ -180,10 +202,10 @@ async function signin(e){
  busy=true;submit.disabled=true;
  try{
   const name=login.value.trim().toLowerCase();
-  const data=await call('/login',{method:'POST',body:JSON.stringify({login:name,password:password.value})});
+  const data=deviceToken()?await call('/login',{method:'POST',body:JSON.stringify({login:name,password:password.value})}):await enroll(name,password.value);
   session=data.session;try{localStorage.setItem(SESSION,session);sessionStorage.removeItem(SESSION)}catch{}
   staff=data.staff;login.value='';password.value='';
-  tell('Вход выполнен. Доступ действует до указанного срока или отключения владельцем.');void flushResults();
+  tell('Вход выполнен. Каталог обновляется в фоне.');void flushResults();
  }catch(e){if(e.status===401||e.status===403)password.value='';tell(e.message,true)}
  finally{busy=false;paint()}
 }

@@ -86,7 +86,7 @@ test('Two doors show no credential fields until employee role is chosen',async()
  ]);
  assert.match(staff,/let view='pick'/);
  assert.match(staff,/staffRole.onclick=\(\)=>changeView\('signin'\)/);
- assert.match(staff,/form.hidden=step!=='signin'\|\|!paired\|\|!enrolled/);
+ assert.match(staff,/form.hidden=step!=='signin'/);
  assert.match(staff,/if\(next!=='signin'\)password.value='';/);
  assert.match(staff,/preview.onclick=[^\n]+changeView\('browse'\)/);
  assert.match(css,/\[data-fp-entry="pick"\] #fp-workspace-scroll/);

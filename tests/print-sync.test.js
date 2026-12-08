@@ -15,12 +15,12 @@ function makeApi(readyCatalogImport,catalogPhotoImport,haccpCatalogImport,prepCa
  };
  const auth={enabled:true,verify:value=>value==='ok'};
  installPrintSyncApi(app,{store,auth,readyCatalogImport,catalogPhotoImport,haccpCatalogImport,prepCatalogImport});
- async function req(method,path,{body={},token='',cookie='',params={}}={}){
+ async function req(method,path,{body={},token='',session='',cookie='',params={},query={},etag=''}={}){
   const route=routes.get(method+' '+path);
   assert.ok(route,'route '+method+' '+path);
-  const request={body,ip:'127.0.0.1',params,headers:{cookie},get:function(k){if(k==='X-Farukh-Print-Device')return token;if(k==='origin')return 'https://example.com';if(k==='host')return 'example.com';return ''}};
+  const request={body,ip:'127.0.0.1',params,query,headers:{cookie},get:function(k){if(k==='X-Farukh-Print-Device')return token;if(k==='X-Farukh-Print-Staff')return session;if(k==='If-None-Match')return etag;if(k==='origin')return 'https://example.com';if(k==='host')return 'example.com';return ''}};
   const reply={code:200,payload:null,headers:{},
-   status(n){this.code=n;return this},
+   status(n){this.code=n;return this},end(){return this},
    set(k,v){this.headers[k]=v;return this},
    json(o){this.payload=o;return this},
    sendStatus(n){this.code=n;return this},
@@ -458,4 +458,63 @@ test('An owner photo changes only one cloud product, including ready manual prec
  assert.deepEqual(after,before.map(row=>row.id==='remote-ready'?{...row,photo:edit.photo,photoStyle:'manual'}:row));
  const undo=await req('patch',route,{...owner,body:{...edit,revision:revision+1,photo:''}});
  assert.equal(undo.code,200);assert.equal(undo.payload.product.photoStyle,'menu');assert.ok(!undo.payload.product.photo);
+});
+
+test('A new Sushi Beri phone enrolls with a staff login and gets a protected two-stage catalog',async()=>{
+ const {req,cloud}=makeApi(),owner={cookie:'fai_owner=ok'};
+ const staffAPI='/api/farukh-print/device/staff',catalog='/api/farukh-print/device/catalog';
+ const password='fixture-staff-password',login='prep_cook',installKey='f'.repeat(43);
+ const makeStaff=async login=>req('post','/api/farukh-print/admin/staff',{...owner,
+  body:{name:'Тестовый повар',login,password,point:'Плазма'}});
+ assert.equal((await makeStaff(login)).code,201);
+ assert.equal((await makeStaff('other_cook')).code,201);
+ const body={login,password,installKey,name:'Android'};
+ assert.equal((await req('post',staffAPI+'/enroll',{body:{...body,password:'not-the-right-pass'}})).code,401);
+ assert.equal(cloud.has('farukh-print-devices.json'),false);
+ const registration=await req('post',staffAPI+'/enroll',{body});
+ assert.equal(registration.code,200,JSON.stringify(registration.payload));
+ const result=registration.payload,access={token:result.deviceToken,session:result.session};
+ assert.equal(result.staff.point,'Плазма');
+ assert.equal(result.deviceToken.length,43);
+ assert.ok(!('hash' in result.device)&&!('installHash' in result.device)&&!('staffUserId' in result.device));
+ assert.equal((await req('get','/api/farukh-print/admin/catalog',access)).code,401);
+ const photo='data:image/jpeg;base64,AAAA';
+ cloud.set('farukh-print-catalog.json',{revision:19,products:[{id:'p1',kind:'prep',name:'Рис',hours:4,storage:'+2…+6 °C',photo}]});
+ assert.equal((await req('get',catalog,{token:access.token})).code,401);
+ const minimal=await req('get',catalog,{...access,query:{view:'compact'}});
+ assert.equal(minimal.code,200);assert.equal(minimal.payload.revision,19);
+ assert.equal(minimal.payload.products[0].photo,undefined);assert.equal(minimal.payload.products[0].hours,4);
+ const full=await req('get',catalog,access);
+ assert.equal(full.payload.products[0].photo,photo);
+ assert.notEqual(minimal.headers.ETag,full.headers.ETag);
+ assert.equal((await req('get',catalog,{...access,etag:full.headers.ETag})).code,304);
+ assert.equal((await req('post',staffAPI+'/login',{...access,body:{login:'other_cook',password}})).code,403);
+ assert.equal((await req('post',staffAPI+'/enroll',{body:{...body,login:'other_cook'}})).code,403);
+ const retried=(await req('post',staffAPI+'/enroll',{body})).payload;
+ assert.equal(retried.device.id,result.device.id);
+ assert.notEqual(retried.deviceToken,result.deviceToken);
+ assert.equal((await req('get',catalog,access)).code,403);
+ const fresh={token:retried.deviceToken,session:retried.session};
+ assert.equal((await req('get',catalog,fresh)).code,200);
+ const job={productId:'p1',copies:1,point:'Плазма',printedAt:new Date().toISOString(),catalogRevision:19};
+ assert.equal((await req('post',staffAPI+'/authorize-print',{...fresh,body:{...job,catalogRevision:18}})).code,409);
+ assert.equal((await req('post',staffAPI+'/authorize-print',{...fresh,body:{...job,point:'Баумана 18'}})).code,403);
+ const second=await req('post',staffAPI+'/enroll',{body:{...body,installKey:'g'.repeat(43)}});
+ assert.equal(second.code,200);
+ assert.equal((await req('post',staffAPI+'/enroll',{body:{...body,installKey:'h'.repeat(43)}})).code,429);
+ const fast=await req('post',staffAPI+'/preflight',{...fresh,body:job});
+ assert.equal(fast.code,200);
+ assert.ok(fast.payload.fastTicket);
+
+ const revoked=await req('delete','/api/farukh-print/admin/devices/:id',{...owner,params:{id:result.device.id}});
+ assert.equal(revoked.code,200);
+ assert.equal((await req('get',catalog,fresh)).code,403);
+ assert.equal((await req('post',staffAPI+'/authorize-print',{...fresh,body:{...job,fastTicket:fast.payload.fastTicket}})).code,403);
+ assert.equal((await req('post',staffAPI+'/enroll',{body})).code,403);
+ const validSecond={token:second.payload.deviceToken,session:second.payload.session};
+ const disable=await req('post','/api/farukh-print/admin/staff/:id/status',{...owner,params:{id:result.staff.id},body:{active:false}});
+ assert.equal(disable.code,200);
+ assert.ok([401,403].includes((await req('get',catalog,validSecond)).code));
+
+ assert.equal((await req('post',staffAPI+'/enroll',{body})).code,401);
 });

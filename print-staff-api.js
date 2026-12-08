@@ -3,6 +3,7 @@
 // Password hashes and device-bound hashed sessions persist in protected store.
 // Every login and printing request checks staff expiry against server time.
 import crypto from 'node:crypto';
+import {promisify} from 'node:util';
 import {pointActivity,deviceActivity} from './print-point-activity.js';
 import {getTemplate} from './public/farukh-print/haccp-catalog.js';
 const USERS='farukh-print-staff.json',HISTORY='farukh-print-staff-activity.json',POINTS='farukh-print-points.json',SESSIONS='farukh-print-staff-sessions.json';
@@ -11,6 +12,7 @@ const FOUR_POINTS=['Баумана 18','Плазма','Героев северо
 const bad=(status,message)=>Object.assign(new Error(message),{status});
 const sha=t=>crypto.createHash('sha256').update(t).digest('hex');
 const token=()=>crypto.randomBytes(32).toString('base64url');
+const derive=promisify(crypto.scrypt);
 const hash=(pass,salt)=>crypto.scryptSync(pass,salt,32,{N:16384,r:8,p:1}).toString('hex');
 // Missing expiry on legacy employee records means indefinite access.
 const expiryReached=(u,now=Date.now())=>!!u.expiresAt&&(!Number.isFinite(Date.parse(u.expiresAt))||Date.parse(u.expiresAt)<=now);
@@ -37,7 +39,7 @@ const sameOrigin=req=>{
 };
 const ownerCookie=req=>String(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('fai_owner='))?.slice(10)||'';
 const trim=(v,n)=>String(v||'').trim().slice(0,n);
-export function installPrintStaffApi(app,{store,auth,printOwner,enabled,protectDevice,readCatalog,customLibrary}){
+export function installPrintStaffApi(app,{store,auth,printOwner,enabled,protectDevice,readCatalog,customLibrary,enrollStaffDevice,readDevices}){
  const limits=new Map();
  // A fast print ticket is an APPROVAL issued by the server on preview,
  // valid once and for at most 12 seconds. No permanent offline grants.
@@ -152,7 +154,7 @@ export function installPrintStaffApi(app,{store,auth,printOwner,enabled,protectD
    const id=sha(credential);
    const [sessions,users]=await Promise.all([readSessions(),readUsers()]);
    const session=sessions.find(x=>x.hash===id&&x.deviceId===req.farukhPrintDevice.id);
-   if(!session)return res.status(401).json({ok:false,error:'Сеанс сотрудника завершён. Войди снова.'});
+   if(!session||(req.farukhPrintDevice.staffUserId&&req.farukhPrintDevice.staffUserId!==session.userId))return res.status(401).json({ok:false,error:'Сеанс сотрудника завершён. Войди снова.'});
    const user=users.find(x=>x.id===session.userId);
    if(!user||user.archivedAt||user.active===false)return res.status(403).json({ok:false,error:'Доступ сотрудника отключён владельцем.'});
    if(expiryReached(user))return res.status(403).json({ok:false,error:'Срок доступа сотрудника истёк. Обратись к управляющему для продления.'});
@@ -449,24 +451,70 @@ export function installPrintStaffApi(app,{store,auth,printOwner,enabled,protectD
   res.json({ok:true,alerts:[...errors,...offline].sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,60),
    note:'Уведомления показываются в управляющем центре. Если устройство без сети, ошибка появится только после передачи данных.'});
  }));
+ const verifyCredentials=async(body,users)=>{
+  const login=trim(body?.login,32).toLowerCase(),password=String(body?.password||'');
+  if(!/^[a-z][a-z0-9_-]{2,31}$/.test(login)||password.length<8||password.length>180)throw bad(401,'Неверный логин или пароль.');
+  const account=users.find(x=>x.login===login);
+  const salt=account?.salt||'0'.repeat(32);
+  const expected=Buffer.from(account?.passhash||'0'.repeat(64),'hex');
+  const actual=await derive(password,salt,32,{N:16384,r:8,p:1});
+  if(expected.length!==actual.length||!crypto.timingSafeEqual(actual,expected)||!account||account.archivedAt||account.active===false)
+   throw bad(401,'Неверный логин или пароль.');
+  if(expiryReached(account))throw bad(403,'Срок доступа сотрудника истёк. Обратись к управляющему для продления.');
+  return account;
+ };
+ const issueStaffSession=async(account,device,session,since)=>{
+  const all=await readSessions();
+  const next=all.filter(x=>x.deviceId!==device.id||(!device.staffUserId&&x.userId!==account.id));
+  if(next.length>=MAX_SESSIONS)throw bad(429,'Слишком много активных входов. Обратись к управляющему.');
+  next.push({hash:sha(session),userId:account.id,deviceId:device.id,loginAt:since});
+  await store.write(SESSIONS,next);
+ };
+ const directLimits=new Map();
+ const directRate=(req,res,next)=>{
+  if(!enabled||!enrollStaffDevice)return res.status(503).json({ok:false,error:'Вход сотрудников временно недоступен.'});
+  if(!sameOrigin(req))return res.status(403).json({ok:false,error:'Неверный источник запроса.'});
+  const now=Date.now(),key=trim(req.ip||'unknown',100);
+  for(const [k,v] of directLimits)if(v.until<=now)directLimits.delete(k);
+  const row=directLimits.get(key)||{count:0,until:now+60_000};
+  if(row.count>=25||(!directLimits.has(key)&&directLimits.size>=1200))
+   return res.status(429).json({ok:false,error:'Слишком много попыток. Повтори через минуту.'});
+  row.count++;directLimits.set(key,row);next();
+ };
+ app.post('/api/farukh-print/device/staff/enroll',directRate,staffRate,safe(async(req,res)=>{
+  const {installKey}=req.body||{};
+  if(typeof installKey!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(installKey))
+   throw bad(400,'Не удалось определить устройство. Открой приложение заново.');
+  const candidate=await verifyCredentials(req.body,await readUsers());
+  if(!assignedPoints(candidate).length)throw bad(403,'У сотрудника нет разрешённой точки. Обратись к управляющему.');
+  const session=token(),since=new Date().toISOString();
+  const result=await store.transaction(async()=>{
+   // A disable, reset or change of assigned kitchen while logging in must win.
+   const account=(await readUsers()).find(x=>x.id===candidate.id);
+   if(!canAccess(account)||account.passhash!==candidate.passhash||account.salt!==candidate.salt||!assignedPoints(account).length)
+    throw bad(403,'Доступ сотрудника изменился. Обратись к управляющему.');
+   const registration=await enrollStaffDevice(account,installKey,req.body?.name);
+   await issueStaffSession(account,registration.device,session,since);
+   return {...registration,staff:userSafe(account)};
+  });
+  invalidateFastTickets();
+  res.set('Cache-Control','no-store');
+  res.json({ok:true,session,staff:result.staff,deviceToken:result.token,device:result.safeDevice,remembered:true});
+ }));
  app.post('/api/farukh-print/device/staff/login',protectDevice,staffRate,safe(async(req,res)=>{
   if(!sameOrigin(req))throw bad(403,'Неверный источник запроса.');
-  const login=trim(req.body?.login,32).toLowerCase(),password=String(req.body?.password||'');
-  if(!/^[a-z][a-z0-9_-]{2,31}$/.test(login)||password.length<8||password.length>180)throw bad(401,'Неверный логин или пароль.');
-  const account=(await readUsers()).find(x=>x.login===login);
-  const salt=account?.salt||'0'.repeat(32);
-  const expected=account?.passhash||'0'.repeat(64);
-  const actual=hash(password,salt);
-  if(!crypto.timingSafeEqual(Buffer.from(actual,'hex'),Buffer.from(expected,'hex'))||!account)throw bad(401,'Неверный логин или пароль.');
-  if(account.archivedAt||account.active===false)throw bad(401,'Неверный логин или пароль.');
-  if(expiryReached(account))throw bad(403,'Срок доступа сотрудника истёк. Обратись к управляющему для продления.');
+  const candidate=await verifyCredentials(req.body,await readUsers());
+  if(req.farukhPrintDevice.staffUserId&&req.farukhPrintDevice.staffUserId!==candidate.id)
+   throw bad(403,'Это устройство подключено к другому сотруднику. Обратись к управляющему.');
   const session=token(),since=new Date().toISOString();
-  await store.transaction(async()=>{
-   const all=await readSessions();
-   const next=all.filter(x=>!(x.userId===account.id&&x.deviceId===req.farukhPrintDevice.id));
-   if(next.length>=MAX_SESSIONS)throw bad(429,'Слишком много активных входов. Обратись к управляющему.');
-   next.push({hash:sha(session),userId:account.id,deviceId:req.farukhPrintDevice.id,loginAt:since});
-   await store.write(SESSIONS,next);
+  const account=await store.transaction(async()=>{
+   const current=(await readUsers()).find(x=>x.id===candidate.id);
+   if(!canAccess(current)||current.passhash!==candidate.passhash||current.salt!==candidate.salt)
+    throw bad(403,'Доступ сотрудника изменился. Обратись к управляющему.');
+   const device=readDevices?(await readDevices()).find(x=>x.id===req.farukhPrintDevice.id&&!x.revoked&&x.hash===req.farukhPrintDevice.hash):req.farukhPrintDevice;
+   if(!device)throw bad(403,'Доступ устройства отключён владельцем.');
+   await issueStaffSession(current,device,session,since);
+   return current;
   });
   res.set('Cache-Control','no-store');
   res.json({ok:true,session,staff:userSafe(account),remembered:true});
@@ -591,5 +639,5 @@ export function installPrintStaffApi(app,{store,auth,printOwner,enabled,protectD
   res.set('Cache-Control','no-store');
   res.json({ok:true,eventId:updated.id,result:updated.result});
  }));
- return {invalidateFastTickets};
+ return {invalidateFastTickets,requireStaff};
 }

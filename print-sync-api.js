@@ -358,13 +358,43 @@ export function installPrintSyncApi(app,{store,auth,printOwner,readyCatalogImpor
     }catch(e){pending.set(key,ticket);throw e}
     res.set('Cache-Control','no-store');res.json({ok:true,token,device:safeDevice(device)});
   }));
-  app.get('/api/farukh-print/device/catalog',protectDevice,wrap(async(req,res)=>{
+  // Automatic enrollment is restricted to a validated employee, not a device
+  // code. Reusing this installation is idempotent, including a lost response.
+  // A revoked installation cannot create another registration with the same key.
+  const enrollStaffDevice=async(account,installKey,label)=>{
+    const list=await readDevices();
+    const installHash=sha(installKey);
+    const prior=list.find(d=>d.installHash===installHash);
+    if(prior&&(prior.revoked||prior.staffUserId!==account.id))
+      throw error(403,'Это устройство отключено или подключено к другому сотруднику. Обратись к управляющему.');
+    if(!prior){
+      if(list.filter(d=>!d.revoked).length>=MAX_CONNECTED_DEVICES)throw error(429,'Достигнут лимит устройств. Обратись к управляющему.');
+      if(list.filter(d=>d.staffUserId===account.id&&!d.revoked).length>=2)
+        throw error(429,'У тебя уже два подключённых устройства. Попроси управляющего отключить одно.');
+    }
+    const token=crypto.randomBytes(32).toString('base64url'),date=new Date().toISOString();
+    const name=(typeof label==='string'?label.replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,32):'')||'FARUKH PRINT';
+    const device=prior||{id:crypto.randomUUID(),staffUserId:account.id,installHash,
+      name:(name+' · '+account.name).slice(0,60),createdAt:date,revoked:false};
+    device.hash=sha(token);device.lastSeenAt=date;
+    if(!prior)list.push(device);
+    await store.write(FILE_DEVICES,list);
+    return {token,device,safeDevice:safeDevice(device)};
+  };
+  const staffApi=installPrintStaffApi(app,{store,auth,printOwner,enabled,protectDevice,readCatalog,customLibrary,enrollStaffDevice,readDevices});
+  invalidateFastTickets=staffApi.invalidateFastTickets;
+  const autoCatalogAccess=(req,res,next)=>req.farukhPrintDevice.staffUserId?staffApi.requireStaff(req,res,next):next();
+  app.get('/api/farukh-print/device/catalog',protectDevice,autoCatalogAccess,wrap(async(req,res)=>{
     const state=await readCatalog();
     res.set('Cache-Control','no-store');
     // Authenticated revision check; no 5 MiB re-download for unchanged data.
-    const etag='"farukh-print-r'+state.revision+'"';res.set('ETag',etag);
+    const compact=!!req.farukhPrintDevice.staffUserId&&req.query?.view==='compact';
+    const etag='"farukh-print-r'+state.revision+(compact?'-compact':'')+'"';res.set('ETag',etag);
     if(req.get('If-None-Match')===etag)res.status(304).end();
-    else res.json({ok:true,...state,device:safeDevice(req.farukhPrintDevice)});
+    else{
+      const products=compact?state.products.map(({photo,...item})=>item):state.products;
+      res.json({ok:true,...state,products,device:safeDevice(req.farukhPrintDevice)});
+    }
     const device=req.farukhPrintDevice;
     // Connection heartbeat is not a print confirmation. Update no more than every five minutes.
     if(Date.now()-Date.parse(device.lastSeenAt||0)>5*60*1000){
@@ -374,6 +404,4 @@ export function installPrintSyncApi(app,{store,auth,printOwner,readyCatalogImpor
       }).catch(e=>console.warn('[farukh-print-last-seen]',e.status||'unavailable'));
     }
   }));
-  const staffApi=installPrintStaffApi(app,{store,auth,printOwner,enabled,protectDevice,readCatalog,customLibrary});
-  invalidateFastTickets=staffApi.invalidateFastTickets;
 }

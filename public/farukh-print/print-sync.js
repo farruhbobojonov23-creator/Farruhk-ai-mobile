@@ -50,6 +50,10 @@ function paint(){
 async function call(path,opts={}){
  const headers={'Content-Type':'application/json',...opts.headers};
  if(stored?.token)headers['X-Farukh-Print-Device']=stored.token;
+ if(stored?.autoStaff){
+   const credential=localStorage.getItem('farukh-print:staff-session:v1')||sessionStorage.getItem('farukh-print:staff-session:v1');
+   if(credential)headers['X-Farukh-Print-Staff']=credential;
+ }
  const res=await fetch(BASE+path,{...opts,headers,cache:'no-store'});
  if(res.status===304)return {notModified:true};
  const data=await res.json().catch(()=>({}));
@@ -65,21 +69,37 @@ function catalogFingerprint(items){
  return source.length+':'+(hash>>>0).toString(16);
 }
 async function sync(first=false){
- if(!stored?.token||busy||(consentDeferred&&!first))return;
+ if(!stored?.token||busy||(consentDeferred&&!first)||
+    (stored.autoStaff&&window.FARUKH_PRINT_STAFF_API?.loggedIn?.()!==true))return;
+ const requestToken=stored.token;
  busy=true;paint();
  try{
-   const current=window.FARUKH_PRINT_SYNC_API.get();
+   let current=window.FARUKH_PRINT_SYNC_API.get();
    const localFingerprint=catalogFingerprint(current);
+   if(cloudRev<0&&Number.isSafeInteger(stored.syncedRevision)&&stored.catalogFingerprint===localFingerprint){
+     cloudRev=stored.syncedRevision;
+   }
+   // Fresh employees get label data first; the bulky artwork travels in a
+   // separate request after the catalog is visible. Legacy pairing is unchanged.
+   if(stored.autoStaff&&(first||cloudRev<0)&&!Number.isSafeInteger(stored.syncedRevision)){
+     const compact=await call('/device/catalog?view=compact');
+     if(stored?.token!==requestToken||window.FARUKH_PRINT_STAFF_API?.loggedIn?.()!==true)return;
+     window.FARUKH_PRINT_SYNC_API.replace(compact.products);
+     cloudRev=compact.revision;connected=true;
+     note('Каталог открыт. Фотографии загружаются…');paint();
+     current=window.FARUKH_PRINT_SYNC_API.get();
+   }
    const currentRevision=cloudRev>=0&&!first&&Number.isSafeInteger(stored.syncedRevision)&&stored.syncedRevision===cloudRev
     &&typeof stored.catalogFingerprint==='string'&&stored.catalogFingerprint===localFingerprint;
    const state=await call('/device/catalog',currentRevision?{headers:{'If-None-Match':'"farukh-print-r'+cloudRev+'"'}}:{});
+   if(stored?.token!==requestToken||(stored.autoStaff&&window.FARUKH_PRINT_STAFF_API?.loggedIn?.()!==true))return;
    if(state.notModified){
      connected=true;
      note('✓ Синхронизировано · версия '+cloudRev+' · проверено '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'.');
      return;
    }
    const requiresConsent=!Number.isInteger(stored.syncedRevision);
-   if((first||requiresConsent)&&current.length&&requiresConsent){
+   if(!stored.autoStaff&&(first||requiresConsent)&&current.length&&requiresConsent){
      const should=confirm('Подключиться к облачной базе из '+state.products.length+' товаров? Это заменит локальные '+current.length+' позиций на устройстве. Перед подключением рекомендуем сохранить локальную JSON-копию в «Управлении этикетками».');
      if(!should){connected=true;consentDeferred=true;note('Код принят, но загрузка ещё не подтверждена. Сохрани JSON-копию через «Управление этикетками», затем нажми «Обновить базу».',true);return}
    }
@@ -98,12 +118,16 @@ async function sync(first=false){
    connected=true;
    note('✓ Синхронизировано: '+state.products.length+' этикеток · версия '+state.revision+'. Обновления поступают автоматически.');
  }catch(e){
-   if(e.status===401||e.status===403){
+   if(stored?.token!==requestToken)return;
+   if((e.status===401||e.status===403)&&stored?.autoStaff&&!/Доступ устройства отключён владельцем/.test(e.message)){
+     connected=false;note('Для обновления каталога и печати нужен действующий вход сотрудника. '+e.message,true);
+   }
+   else if(e.status===401||e.status===403){
      connected=false;clearInterval(poll);poll=null;stored=null;localStorage.removeItem(TOKEN_KEY);
      note('Владелец отключил доступ устройства. Локальные этикетки сохранены, но печать сотрудникам заблокирована.',true);
      window.FARUKH_PRINT_STAFF_API?.setPaired(true);
    }
-   else note('Нет соединения: '+e.message+'. Каталог доступен для просмотра, но печать сотрудников требует связи.',true);
+   else{connected=false;note('Нет соединения: '+e.message+'. Каталог доступен для просмотра, но печать сотрудников требует связи.',true);}
  }finally{busy=false;paint()}
 }
 async function connect(event){
@@ -132,9 +156,27 @@ function disconnect(){
  note('Синхронизация отключена. Режим сотрудников и ограничение печати остаются включены; для работы обратись к владельцу FARUKH AI.');
  paint();
 }
+function startPoll(){
+ if(stored?.token&&!poll)poll=setInterval(()=>{if(document.visibilityState!=='hidden')void sync()},60_000);
+}
+let staffWasActive=false;
+window.addEventListener('farukh-print-staff-changed',e=>{
+ const active=!!e.detail?.staff,changed=staffWasActive!==active;
+ staffWasActive=active;
+ if(!stored?.autoStaff||!changed)return;
+ if(active){void sync(!Number.isSafeInteger(stored.syncedRevision));startPoll();}
+ else{connected=false;note('Каталог можно смотреть; для обновления и печати войди снова.',true);}
+});
 window.FARUKH_PRINT_DEVICE_SYNC={
+ attachStaffDevice(token,name){
+   const device={token,name:name||'FARUKH PRINT',autoStaff:true};
+   localStorage.setItem(TOKEN_KEY,JSON.stringify(device));
+   localStorage.setItem(STAFF_MANAGED,'1');
+   stored=device;connected=false;cloudRev=-1;consentDeferred=false;
+   window.FARUKH_PRINT_SYNC_API.setPaired(true);
+ },
  refresh:()=>sync(cloudRev<0),
- state:()=>({connected,revision:cloudRev,managed:localStorage.getItem(STAFF_MANAGED)==='1'})
+ state:()=>({connected:connected&&connectionHealthy&&cloudRev>=0,revision:cloudRev,managed:localStorage.getItem(STAFF_MANAGED)==='1'})
 };
 form.addEventListener('submit',connect);
 update.onclick=()=>sync(cloudRev<0);
@@ -147,12 +189,16 @@ void (async()=>{
      note('Онлайн-связь пока не включена владельцем. Каталог доступен для просмотра. Печать требует привязки устройства и входа сотрудника.');
      return;
    }
-   connected=!!stored?.token;
-   if(connected)localStorage.setItem(STAFF_MANAGED,'1');
+   if(stored?.token)localStorage.setItem(STAFF_MANAGED,'1');
    paint();
-   if(connected)await sync(!Number.isInteger(stored.syncedRevision));
-   if(stored?.token)poll=setInterval(()=>{if(document.visibilityState!=='hidden')void sync()},60_000);
+   if(stored?.token)await sync(!Number.isInteger(stored.syncedRevision));
+   startPoll();
  }catch(e){paintOverview('Связь недоступна','warn');note('Проверка облака недоступна. Для печати сотрудника необходимо подключение.',true)}
 })();
+window.addEventListener('offline',()=>{
+ if(!stored?.token)return;
+ connected=false;note('Нет интернета. Сохранённый каталог можно смотреть, печать недоступна.',true);paint();
+});
+window.addEventListener('online',()=>{if(stored?.token)void sync();});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&stored?.token)void sync()});
 })();

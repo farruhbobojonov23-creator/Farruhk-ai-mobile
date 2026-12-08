@@ -5,7 +5,7 @@ const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
 test('Authenticated cloud sync uses 304 for unchanged catalog',async()=>{
  const api=await read('print-sync-api.js'),client=await read('public/farukh-print/print-sync.js');
  assert.match(api,/If-None-Match/);assert.match(api,/res\.status\(304\)\.end\(\)/);
- assert.match(api,/device\/catalog',protectDevice,wrap/);
+ assert.match(api,/device\/catalog',protectDevice,autoCatalogAccess,wrap/);
  assert.match(client,/res\.status===304/);assert.match(client,/state\.notModified/);
  assert.match(client,/state\.revision!==cloudRev\|\|!localMatches/);
 });
@@ -84,5 +84,5 @@ test('Fast printing checks staff and exact approved catalog before the cook taps
  assert.match(staff,/fastTicket=prepared\?\.key===key/);
  assert.match(ui,/function prepareFastPrint\(\)/);
  assert.match(ui,/prepareFastPrint\(\);/);
- assert.match(html,/legacy\/print-staff\.js\?v=16/);
+ assert.match(html,/legacy\/print-staff\.js\?v=17/);
 });

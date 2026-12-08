@@ -48,7 +48,7 @@ test('Initial app HTML cannot paint catalog or controls before deferred role sel
  assert.match(html,/\.app\[data-fp-entry="boot"\]>:not\(#fp-startup\)\{display:none!important\}/);
  assert.match(html,/#fp-startup\{display:none!important\}/);
  assert.ok(html.indexOf('id="fp-first-paint"')<html.indexOf('rel="stylesheet"'));
- assert.match(staff,/const step=staff\?'active':view,enrolled=!!deviceToken\(\);\s*root\.dataset\.fpEntry=step/);
+ assert.match(staff,/const step=staff\?'active':view;\s*root\.dataset\.fpEntry=step/);
  assert.match(staff,/let view='pick';/);
 });
 
