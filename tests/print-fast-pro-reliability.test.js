@@ -84,5 +84,5 @@ test('Fast printing checks staff and exact approved catalog before the cook taps
  assert.match(staff,/fastTicket=prepared\?\.key===key/);
  assert.match(ui,/function prepareFastPrint\(\)/);
  assert.match(ui,/prepareFastPrint\(\);/);
- assert.match(html,/legacy\/print-staff\.js\?v=15/);
+ assert.match(html,/legacy\/print-staff\.js\?v=16/);
 });

@@ -99,8 +99,8 @@ function picker(){
  entry.replaceChildren(append(make('section',null,'fp-role-gate'),portrait,make('p','AURORA CRYSTAL · ВЫБОР РОЛИ','fp-entry-kicker'),
   make('h1','Кто входит?'),make('p','Выбери рабочий кабинет','fp-entry-help'),choices,staffHomeLink()));
 }
-function staffHomeLink(){
- const link=make('a','← К рабочей печати','fp-entry-back pilot-return');link.href=workplace;
+function staffHomeLink(caption='← К рабочей печати'){
+ const link=make('a',caption,'fp-entry-back pilot-return');link.href=workplace;
  return link;
 }
 async function enterOwner(){
@@ -113,10 +113,12 @@ function entryForm(mode){
  app.dataset.fpEntry='signin';
  const items=[controls('Логин',field('login','text','',userOptions)),
   controls('Пароль',field('password','password','',{required:true,maxLength:128,autocomplete:'current-password'}))];
- entry.replaceChildren(append(make('section',null,'fp-entry-form'),button('← К выбору роли',picker,'fp-entry-back'),
-  make('p','AURORA CRYSTAL · СОТРУДНИК','fp-entry-kicker'),make('h1','Вход сотрудника'),
-  make('p','Войди под своим логином: каталог компании откроется автоматически, без кода.','fp-entry-help'),
-  form(items,'Войти и открыть каталог',async (d,f)=>{const logged=await api('/api/login',d);f.reset();adopt(logged,TEST_SCOPE);await render();})));
+ const direct=new URLSearchParams(location.search).get('staff')==='1';
+ const back=direct?staffHomeLink('← К выбору входа'):button('← К выбору роли',picker,'fp-entry-back');
+ entry.replaceChildren(append(make('section',null,'fp-entry-form'),back,
+  make('p','AURORA CRYSTAL · ВХОД ПО ЛОГИНУ','fp-entry-kicker'),make('h1','Вход в компанию'),
+  make('p','Введи логин управляющего или сотрудника. Код подключения не нужен.','fp-entry-help'),
+  form(items,'Войти',async (d,f)=>{const logged=await api('/api/login',d);f.reset();adopt(logged,TEST_SCOPE);await render();})));
 }
 function rotateForm(){
  switchScreen('entry');entry.hidden=false;app.dataset.fpEntry='signin';logout.hidden=false;

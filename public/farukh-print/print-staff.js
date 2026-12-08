@@ -62,20 +62,27 @@ const hero=el('div','fp-entry-printer');hero.setAttribute('aria-hidden','true');
 const title=el('h1','','Кто входит?');title.id='fp-role-title';title.tabIndex=-1;
 const roles=el('nav','fp-role-choices');roles.setAttribute('aria-label','Вход в FARUKH PRINT');
 const staffRole=el('button','fp-role-choice');staffRole.type='button';
-staffRole.append(art('summary'),el('strong','','Сотрудник'),el('small','','Печать этикеток'),el('span','','Войти →'));
+staffRole.setAttribute('aria-label','Сотрудник Суши Бери');
+staffRole.append(art('summary'),el('strong','','Сотрудник'),el('small','','Суши Бери'),el('span','','Войти →'));
 const ownerRole=el('a','fp-role-choice');ownerRole.href='https://farruhk-ai-mobile.onrender.com/farukh-print/owner/?from='+(location.hostname==='farukh-print-staff-gateway.onrender.com'?'staff-gateway':'staff-app');ownerRole.referrerPolicy='no-referrer';
-ownerRole.append(art('backup'),el('strong','','Владелец'),el('small','','Управление'),el('span','','Войти →'));
+ownerRole.setAttribute('aria-label','Владелец · Управление FARUKH PRINT');
+ownerRole.append(art('backup'),el('strong','','Владелец'),el('small','','Управление FARUKH PRINT'),el('span','','Войти →'));
 roles.append(staffRole,ownerRole);
 const preview=el('button','fp-entry-catalog','Открыть каталог →');preview.type='button';
 function companyEntry(){
- const link=el('a','fp-entry-catalog fp-company-login','Тестовая доставка · вход по логину');
+ const link=el('a','fp-company-login');
+ const caption=el('span','fp-company-caption');
+ caption.append(el('strong','','Вход для другой компании'),el('small','','Управляющий или сотрудник'));
+ const arrow=el('span','fp-company-arrow','→');arrow.setAttribute('aria-hidden','true');
+ link.append(art('cloud'),caption,arrow);
+ link.setAttribute('aria-label','Вход для другой компании');
  link.href='https://farruhk-ai-mobile.onrender.com/farukh-print/companies/?staff=1';
  link.referrerPolicy='no-referrer';return link;
 }
-picker.append(hero,el('p','fp-entry-kicker','AURORA CRYSTAL · ВЫБОР РОЛИ'),title,el('p','fp-entry-help','Выберите, что нужно открыть'),roles,el('p','fp-entry-muted','Без печати до входа'),preview,companyEntry());
+picker.append(hero,el('p','fp-entry-kicker','AURORA CRYSTAL · ВЫБОР РОЛИ'),title,el('p','fp-entry-help','Выберите, что нужно открыть'),roles,companyEntry(),preview,el('p','fp-entry-muted','Без печати до входа'));
 const sign=el('section','fp-entry-form');sign.setAttribute('aria-labelledby','fp-staff-title');
 const back=el('button','fp-entry-back','← К выбору роли');back.type='button';
-const signTitle=el('h1','','Вход сотрудника');signTitle.id='fp-staff-title';signTitle.tabIndex=-1;
+const signTitle=el('h1','','Вход сотрудника Суши Бери');signTitle.id='fp-staff-title';signTitle.tabIndex=-1;
 const connect=el('button','fp-entry-connect','Подключить рабочее устройство по коду →');connect.type='button';
 const staffCompanyLink=companyEntry();
 sign.append(back,el('p','fp-entry-kicker','AURORA CRYSTAL · СОТРУДНИК'),signTitle,info,form,staffCompanyLink,connect,notice);
@@ -96,7 +103,7 @@ function paintEntry(){
  picker.hidden=step!=='pick';sign.hidden=step!=='signin';returnToPicker.hidden=step!=='browse';
  form.hidden=step!=='signin'||!paired||!enrolled;
  connect.hidden=step!=='signin'||(paired&&enrolled);
- info.textContent=connect.hidden?'Введи личный логин и пароль от управляющего.':'Для тестовой доставки достаточно логина. Для рабочего устройства «Суши Бери» сохраняется прежнее подключение.';
+ info.textContent=connect.hidden?'Введи личный логин и пароль от управляющего.':'На новом устройстве Суши Бери сначала подключи рабочий доступ. Для другой компании выбери её вход ниже.';
 }
 staffRole.onclick=()=>changeView('signin');
 back.onclick=()=>changeView('pick');returnToPicker.onclick=()=>changeView('pick');

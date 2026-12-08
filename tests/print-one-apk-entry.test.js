@@ -51,3 +51,19 @@ test('Initial app HTML cannot paint catalog or controls before deferred role sel
  assert.match(staff,/const step=staff\?'active':view,enrolled=!!deviceToken\(\);\s*root\.dataset\.fpEntry=step/);
  assert.match(staff,/let view='pick';/);
 });
+
+test('Approved role screen gives other companies a visible third entrance while preserving guest preview',async()=>{
+ const [staff,css,pilot]=await Promise.all([
+  read('public/farukh-print/print-staff.js'),read('public/farukh-print/print-crystal.css'),
+  read('public/farukh-print/companies/pilot.js')
+ ]);
+ assert.match(staff,/aria-label','Сотрудник Суши Бери'/);
+ assert.match(staff,/aria-label','Владелец · Управление FARUKH PRINT'/);
+ assert.match(staff,/aria-label','Вход для другой компании'/);
+ assert.match(staff,/roles,companyEntry\(\),preview,/);
+ assert.match(staff,/art\('cloud'\),caption,arrow/);
+ assert.doesNotMatch(staff,/Тестовая доставка · вход по логину/);
+ assert.match(css,/\.staff-login \.fp-company-login\{\s*box-sizing:border-box;width:100%;min-height:60px/);
+ assert.match(pilot,/make\('h1','Вход в компанию'\)/);
+ assert.match(pilot,/const back=direct\?staffHomeLink\('← К выбору входа'\)/);
+});
