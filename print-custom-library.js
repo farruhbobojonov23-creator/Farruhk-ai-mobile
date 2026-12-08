@@ -1,11 +1,14 @@
 // Separate, owner-published PDF/PNG/JPG label library for all paired FARUKH PRINT devices.
 // No food-catalog records, staff accounts, or native printer transport are modified.
 import crypto from 'node:crypto';
+import {previewImage} from './print-preview-image.js';
 
 const INDEX='farukh-print-custom-index.json';
 const MAX_LABELS=50,MAX_BYTES=8*1024*1024;
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const filename=id=>'farukh-print-custom-'+id+'.json';
+const guestId=id=>'preview-label-'+crypto.createHash('sha256').update(id).digest('hex').slice(0,24);
+const guestFilename=(id,version)=>'farukh-print-guest-label-'+id+'-'+version+'.json';
 const supported=new Set(['application/pdf','image/png','image/jpeg']);
 const sizes=new Set(['58x40','30x20']);
 const safeName=value=>{
@@ -50,6 +53,44 @@ export function createPrintCustomLibrary(store){
  };
  return {
   async list(){return readIndex();},
+  async listGuest(){
+   const {items}=await readIndex();
+   return items.filter(x=>/^[a-f0-9]{24}$/.test(x.guestVersion||'')).map(x=>{
+    const id=guestId(x.id);
+    return {id,name:x.name,format:x.format,previewUrl:'/api/farukh-print/preview/custom-labels/'+id+'/'+x.guestVersion};
+   });
+  },
+  async getGuest(id,version){
+   if(!/^preview-label-[a-f0-9]{24}$/.test(id)||!/^[a-f0-9]{24}$/.test(version))return null;
+   const {items}=await readIndex();
+   const entry=items.find(x=>x.guestVersion===version&&guestId(x.id)===id);
+   if(!entry)return null;
+   const stored=await store.read(guestFilename(entry.id,version),null);
+   return previewImage(stored?.image);
+  },
+  async setGuest(id,input){
+   if(input?.image!==null&&typeof input?.image!=='string')throw fail(400,'Не задано изображение для предпросмотра.');
+   const raster=input.image===null?null:previewImage(input.image);
+   if(input.image!==null&&!raster)throw fail(400,'Предпросмотр должен быть изображением JPG или WebP до 45 КБ.');
+   return store.transaction(async()=>{
+    const state=await readIndex();checkRevision(state,input.revision);
+    const old=state.items.find(x=>x.id===id);
+    if(!old)throw fail(404,'Макет уже удалён.');
+    const item={...old};
+    if(raster){
+     const version=crypto.createHash('sha256').update(raster.body).digest('hex').slice(0,24);
+     await store.write(guestFilename(id,version),{image:'data:'+raster.type+';base64,'+raster.body.toString('base64')});
+     item.guestVersion=version;
+    }else delete item.guestVersion;
+    const next={revision:state.revision+1,items:state.items.map(x=>x.id===id?item:x)};
+    await store.write(INDEX,next);
+    if(old.guestVersion&&old.guestVersion!==item.guestVersion){
+     try{await store.write(guestFilename(id,old.guestVersion),{deleted:true});}
+     catch(e){console.warn('[custom-label] guest preview cleanup deferred',e.status||503);}
+    }
+    return {revision:next.revision,item};
+   });
+  },
   async get(id){
    const state=await readIndex();
    const item=state.items.find(x=>x.id===id);
@@ -82,19 +123,29 @@ export function createPrintCustomLibrary(store){
     const old=state.items.find(x=>x.id===id);
     if(!old)throw fail(404,'Макет уже удалён.');
     const item={...old,...props,updatedAt:new Date().toISOString()};
+    if(old.format!==item.format||old.rotate!==item.rotate||old.name!==item.name)delete item.guestVersion;
     await store.write(INDEX,{revision:state.revision+1,items:state.items.map(x=>x.id===id?item:x)});
+    if(old.guestVersion&&!item.guestVersion){
+     try{await store.write(guestFilename(id,old.guestVersion),{deleted:true});}
+     catch(e){console.warn('[custom-label] guest preview cleanup deferred',e.status||503);}
+    }
     return {revision:state.revision+1,item};
    });
   },
   async remove(id,revision){
    return store.transaction(async()=>{
     const state=await readIndex();checkRevision(state,revision);
-    if(!state.items.some(x=>x.id===id))throw fail(404,'Макет уже удалён.');
+    const old=state.items.find(x=>x.id===id);
+    if(!old)throw fail(404,'Макет уже удалён.');
     await store.write(INDEX,{revision:state.revision+1,items:state.items.filter(x=>x.id!==id)});
     // Overwrite orphan content only after removal is confirmed; it is no
     // longer available to devices even if this best-effort wipe fails.
     try{await store.write(filename(id),{id,deleted:true});}
     catch(e){console.warn('[custom-label] blob cleanup deferred',e.status||503)}
+    if(old.guestVersion){
+     try{await store.write(guestFilename(id,old.guestVersion),{deleted:true});}
+     catch(e){console.warn('[custom-label] guest preview cleanup deferred',e.status||503);}
+    }
     return {revision:state.revision+1};
    });
   }

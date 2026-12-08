@@ -23,7 +23,7 @@ export function createPrintRecoveryStore(source,initialProducts){
     return value.payload;
   };
   // New libraries are optional: previous recovery generations must remain intact.
-  const optional=name=>name==='farukh-print-custom-index.json'||/^farukh-print-custom-[0-9a-f-]{36}\.json$/.test(name);
+  const optional=name=>name==='farukh-print-custom-index.json'||/^farukh-print-custom-[0-9a-f-]{36}\.json$/.test(name)||/^farukh-print-guest-label-[0-9a-f-]{36}-[0-9a-f]{24}\.json$/.test(name);
   const checkName=name=>{if(!Object.hasOwn(initial,name)&&!optional(name))throw httpError(400,'Неизвестный файл базы печати.');return prefix+name};
   async function checkedWrite(name,payload){
     const wrapped=envelope(payload);

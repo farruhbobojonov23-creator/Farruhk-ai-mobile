@@ -12,7 +12,7 @@ test('owner sees third management tab without altering food label categories',()
  assert.match(html,/id="manage-custom"/);
  assert.match(html,/id="manage-custom-panel"[^>]*hidden/);
  assert.match(html,/manage-custom-cloud\.css\?v=1/);
- assert.match(html,/legacy\/print\.js\?v=77/);
+ assert.match(html,/legacy\/print\.js\?v=78/);
  assert.match(engine,/\$\('manage-custom'\)\.onclick=\(\)=>openManage\('custom'\)/);
  assert.match(engine,/\$\('manage-custom-panel'\)\.hidden=!shared/);
  assert.match(engine,/if\(shared\)\{/);
@@ -25,8 +25,8 @@ test('standalone and FARRUH AI both mount the same owner-secured cloud library',
  const engine=read('public/farukh-print/print.js');
  const ai=read('public/index.html');
  const cloud=read('public/print-control-custom.js');
- assert.match(engine,/import\('\/print-control-custom\.js\?v=4'\)/);
- assert.match(ai,/import\('\/print-control-custom\.js\?v=7'\)/);
+ assert.match(engine,/import\('\/print-control-custom\.js\?v=8'\)/);
+ assert.match(ai,/import\('\/print-control-custom\.js\?v=8'\)/);
  assert.match(cloud,/const apiRoot='\/api\/farukh-print\/admin\/custom-labels'/);
  assert.match(cloud,/credentials:'same-origin'/);
  assert.match(cloud,/apiRoot\+path/);

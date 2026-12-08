@@ -270,6 +270,27 @@ export function installPrintSyncApi(app,{store,auth,printOwner,readyCatalogImpor
     if(updated){invalidatePrepPreview();invalidateFastTickets();}
     res.set('Cache-Control','no-store').json({ok:true,...result});
   }));
+  // Opt-in guest previews are raster copies. Staff and owner original-file routes stay protected.
+  const guestArtworkHeaders={'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff'};
+  app.get('/api/farukh-print/preview/custom-labels',async(req,res)=>{
+    res.set(guestArtworkHeaders);
+    if(!enabled)return res.status(503).json({ok:false,error:'Макеты недоступны.'});
+    try{res.json({ok:true,items:await customLibrary.listGuest()});}
+    catch{res.status(503).json({ok:false,error:'Не удалось загрузить макеты.'});}
+  });
+  app.get('/api/farukh-print/preview/custom-labels/:id/:version',async(req,res)=>{
+    res.set(guestArtworkHeaders);
+    if(!enabled)return res.sendStatus(404);
+    try{
+      const image=await customLibrary.getGuest(req.params.id,req.params.version);
+      if(!image)return res.sendStatus(404);
+      res.type(image.type).send(image.body);
+    }catch{return res.sendStatus(503);}
+  });
+  app.patch('/api/farukh-print/admin/custom-labels/:id/guest-preview',protectOwner,wrap(async(req,res)=>{
+    const result=await customLibrary.setGuest(req.params.id,req.body);
+    res.set('Cache-Control','no-store').json({ok:true,...result});
+  }));
   // Owner-only shared artwork management. Separate from food product metadata.
   app.get('/api/farukh-print/admin/custom-labels',protectOwner,wrap(async(req,res)=>{
     const library=await customLibrary.list();

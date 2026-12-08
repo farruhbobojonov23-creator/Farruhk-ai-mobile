@@ -146,6 +146,31 @@ async function remoteLabel(id){
  remotePending.set(key,task);
  try{return await task;}finally{if(remotePending.get(key)===task)remotePending.delete(key);}
 }
+var guestItems=[],guestPending=null,guestFetched=0;
+var staffLibrary=()=>managed()&&window.FARUKH_PRINT_STAFF_API?.loggedIn?.()===true;
+var guestMode=()=>!canEdit()&&!staffLibrary();
+async function guestList(force=false){
+ if(!force&&guestFetched&&Date.now()-guestFetched<15000)return guestItems;
+ if(!guestPending)guestPending=(async()=>{
+  var res=await fetch('/api/farukh-print/preview/custom-labels',{cache:'no-store',credentials:'omit'});
+  if(!res.ok)throw Error('Не удалось загрузить открытые макеты. Попробуй ещё раз.');
+  var data=await res.json();
+  guestItems=(Array.isArray(data.items)?data.items:[]).filter(x=>x&&typeof x.name==='string'&&sizes[x.format]
+   &&/^preview-label-[a-f0-9]{24}$/.test(x.id)&&typeof x.previewUrl==='string'
+   &&new RegExp('^/api/farukh-print/preview/custom-labels/'+x.id+'/[a-f0-9]{24}$').test(x.previewUrl))
+   .map(x=>({...x,guestPreview:true}));
+  guestFetched=Date.now();return guestItems;
+ })().finally(()=>{guestPending=null;});
+ return guestPending;
+}
+async function guestArtwork(item){
+ var img=new Image();
+ await new Promise((resolve,reject)=>{
+  img.onload=resolve;img.onerror=()=>reject(Error('Предпросмотр недоступен. Обнови список.'));
+  img.src=item.previewUrl;
+ });
+ return img;
+}
 var sizes={'58x40':[464,320],'30x20':[240,160]};
 var el=(tag,cls,text)=>{var x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
 var bridge=()=>window.FARUKH_PRINT_CUSTOM_BRIDGE;
@@ -182,7 +207,8 @@ async function allLabels(){
  return (req.result||[]).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
 }
 async function getLabel(id){
- if(managed())return remoteLabel(id);
+ if(guestMode())return guestItems.find(x=>x.id===id)||null;
+ if(staffLibrary())return remoteLabel(id);
  var req;await requestStore('readonly',s=>{req=s.get(id);});return req.result||null;
 }
 async function saveLabel(item){await requestStore('readwrite',s=>s.put(item));}
@@ -294,21 +320,21 @@ async function refreshPreview(){
  var ticket=++renderToken;
  if(!record){$('custom-preview').hidden=true;$('custom-preview-empty').hidden=false;canvas=null;return;}
  try{
-  var updated=formItem();
+  var updated=record.guestPreview?record:formItem();
   status('Готовлю предпросмотр…');
-  var next=await renderLabel(updated);
+  var next=updated.guestPreview?await guestArtwork(updated):await renderLabel(updated);
   if(ticket!==renderToken)return;
-  canvas=next;
-  var prev=$('custom-preview');prev.width=canvas.width;prev.height=canvas.height;
-  prev.getContext('2d').drawImage(canvas,0,0);
+  canvas=updated.guestPreview?null:next;
+  var prev=$('custom-preview');prev.width=next.width;prev.height=next.height;
+  prev.getContext('2d').drawImage(next,0,0);
   prev.hidden=false;$('custom-preview-empty').hidden=true;
-  status('Макет '+formatName(updated.format)+' мм · чёрно-белая термопечать. Проверь первую наклейку.');
+  status(updated.guestPreview?'Макет '+formatName(updated.format)+' мм · только просмотр.':'Макет '+formatName(updated.format)+' мм · чёрно-белая термопечать. Проверь первую наклейку.');
  }catch(e){if(ticket!==renderToken)return;canvas=null;$('custom-preview').hidden=true;$('custom-preview-empty').hidden=false;status(e.message,true);}
 }
 async function drawThumbnail(item,target,placeholder,epoch){
  try{
-  var shared=managed(),scope=verifiedScope,version=itemVersion(item);
-  var artwork=previewCache.get(item.id);
+  var shared=!item.guestPreview&&staffLibrary(),scope=verifiedScope,version=itemVersion(item);
+  var artwork=item.guestPreview?null:previewCache.get(item.id);
   if(shared&&await cacheScope()!==scope)return;
   if(!artwork&&shared){
    var stored=await cacheRead(scope,item,'thumbnail');
@@ -318,7 +344,7 @@ async function drawThumbnail(item,target,placeholder,epoch){
   }
   if(!artwork){
    var full=await getLabel(item.id);
-   artwork=await renderLabel(full);
+   artwork=full?.guestPreview?await guestArtwork(full):await renderLabel(full);
    if(shared&&scope&&artwork.toBlob){
     var tiny=document.createElement('canvas'),ratio=Math.min(1,240/Math.max(artwork.width,artwork.height));
     tiny.width=Math.max(1,Math.round(artwork.width*ratio));tiny.height=Math.max(1,Math.round(artwork.height*ratio));
@@ -327,7 +353,7 @@ async function drawThumbnail(item,target,placeholder,epoch){
    }
   }
   if(shared&&(scope!==verifiedScope||await cacheScope()!==scope||!remoteItems.some(x=>x.id===item.id&&itemVersion(x)===version)))return;
-  previewCache.set(item.id,artwork);
+  if(!item.guestPreview)previewCache.set(item.id,artwork);
   if(epoch!==thumbnailEpoch||!target.isConnected)return;
   target.width=artwork.width;target.height=artwork.height;
   var ctx=target.getContext('2d');
@@ -348,9 +374,10 @@ function updateCategoryButtons(labels){
  $('custom-category-title').textContent='Мои шаблоны '+formatName(currentCategory);
 }
 async function showList(force=false,useCache=false){
- var shared=managed();
+ var guest=guestMode(),shared=staffLibrary();
  if(shared&&verifiedCredentials&&!hasVerifiedList())clearRemoteView();
- var labels=shared?(useCache&&hasVerifiedList()?remoteItems:await remoteList()):await allLabels(),list=$('custom-list');
+ var labels=guest?await guestList(force):shared?(useCache&&hasVerifiedList()?remoteItems:await remoteList()):await allLabels(),list=$('custom-list');
+ if(guest!==guestMode()||shared!==staffLibrary())return;
  if(shared&&!hasVerifiedList()&&verifiedScope)return;
  var key=shared?JSON.stringify([currentCategory,remoteRevision,labels.map(item=>[item.id,item.name,item.format])]):null;
  if(shared&&!force&&key===renderedRemoteKey){
@@ -364,7 +391,7 @@ async function showList(force=false,useCache=false){
  var visible=labels.filter(x=>x.format===currentCategory);
  $('custom-count').textContent=visible.length+' сохранено';
  if(!visible.length){
-  list.append(el('div','custom-empty',managed()
+  list.append(el('div','custom-empty',guest?'В этом размере пока нет макетов, открытых для просмотра без входа.':shared
    ?'Общая библиотека пуста для размера '+formatName(currentCategory)+' мм. Владелец добавляет этикетки через Управляющий центр.'
    :'В этой категории пока нет этикеток. Добавь PDF, PNG или JPG.'));
   return;
@@ -385,7 +412,7 @@ async function showList(force=false,useCache=false){
   var print=el('button','custom-template-print','▣ Печать');print.type='button';
   print.setAttribute('aria-label','Настроить печать '+item.name);
   print.onclick=()=>void choose(item.id,true);
-  card.append(openButton,print);list.append(card);
+  card.append(openButton);if(!guest)card.append(print);list.append(card);
   elements.push({item,thumbnail,placeholder,cover});
  }
  if('IntersectionObserver' in window){
@@ -405,7 +432,7 @@ async function showList(force=false,useCache=false){
  }
 }
 function syncInBackground(force=false){
- if(!managed()||!credentialsKey()||backgroundSync)return backgroundSync;
+ if(!staffLibrary()||!credentialsKey()||backgroundSync)return backgroundSync;
  if(!force&&hasVerifiedList()&&Date.now()-lastListCheck<15000)return;
  backgroundSync=remoteList().then(()=>{
   if(!$('custom-labels')?.hidden&&hasVerifiedList())return showList(false,true);
@@ -424,14 +451,16 @@ function applyRecord(item){
  $('custom-name').value=item?.name||'';
  $('custom-size').value=item?.format||'58x40';
  $('custom-rotate').checked=!!item?.rotate;
+ var previewOnly=guestMode()||item?.guestPreview===true;
+ $('custom-labels').classList.toggle('custom-guest-only',previewOnly);
  $('custom-editor').hidden=!item;
  $('custom-preview-empty-only').hidden=!!item;
  $('custom-save').disabled=!canEdit();$('custom-delete').disabled=!canEdit();
  $('custom-upload').disabled=managed()||!canEdit();
- $('custom-upload').hidden=managed();
+ $('custom-upload').hidden=managed()||previewOnly;
  $('custom-save').hidden=managed();$('custom-delete').hidden=managed();
  for(var id of ['custom-name','custom-size','custom-rotate'])$(id).disabled=managed();
- $('custom-print').disabled=!item||bridge()?.canPrint()!==true;
+ $('custom-print').disabled=previewOnly||!item||bridge()?.canPrint()!==true;
  $('custom-print').textContent=window.FarukhPrinter?.postMessage?'▣ Печатать по Bluetooth':'▣ Системная печать';
 }
 async function choose(id,openPrint=false){
@@ -441,7 +470,7 @@ async function choose(id,openPrint=false){
   if(ticket!==selectionTicket||format!==currentCategory||$('custom-labels').hidden)return;
   if(!item)throw new Error('Этикетка не найдена.');
   applyRecord(item);
-  if(managed()){
+  if(staffLibrary()||item.guestPreview){
    for(var card of $('custom-list').querySelectorAll('.custom-template-card'))card.classList.toggle('active',card.dataset.labelId===selected);
   }else await showList();
   if(ticket!==selectionTicket||format!==currentCategory||$('custom-labels').hidden)return;
@@ -490,7 +519,7 @@ async function removeAction(){
  }catch(e){status(e.message,true);}
 }
 async function printAction(){
- if(printing)return;
+ if(printing||!record||record.guestPreview||bridge()?.canPrint()!==true)return;
  printing=true;$('custom-print').disabled=true;
  try{
   var item=await saveCurrent(),copies=Number($('custom-copies').value);
@@ -504,19 +533,20 @@ async function printAction(){
    ?'✓ Приложение подтвердило передачу задания. Проверь напечатанную наклейку.'
    :'Открыт системный диалог. Физическая печать не подтверждена.');
  }catch(e){status('Печать не выполнена: '+e.message,true);}
- finally{printing=false;$('custom-print').disabled=!record||bridge()?.canPrint()!==true;}
+ finally{printing=false;$('custom-print').disabled=!record||record.guestPreview||bridge()?.canPrint()!==true;}
 }
 async function open(){
  try{
   if(!bridge())throw new Error('Модуль FARUKH PRINT ещё загружается.');
-  bridge().open();
+  bridge().open();guestWasOpen=guestMode();
   $('custom-upload').disabled=managed()||!canEdit();
-  $('custom-note').textContent=managed()
+  applyRecord(null);
+  $('custom-note').textContent=guestMode()?'Здесь видны макеты, открытые владельцем. Печать доступна после входа сотрудника.':staffLibrary()
    ?'Макеты опубликованы владельцем в FARRUH AI и одинаковы на всех подключённых точках. Выбери шаблон и нажми «Печать».'
    :canEdit()?'Личные файлы хранятся только на этом устройстве. Общие макеты загружаются владельцем через FARRUH AI.'
    :'Режим просмотра. Для изменения нужен доступ владельца.';
-  $('custom-refresh').hidden=!managed();
-  var hadCache=managed()&&hasVerifiedList();
+  $('custom-refresh').hidden=!staffLibrary()&&!guestMode();
+  var hadCache=staffLibrary()&&hasVerifiedList();
   await showList(false,true);
   if(hadCache)void syncInBackground();
   if(selected&&!managed())await choose(selected);
@@ -529,14 +559,14 @@ function init(){
  $('custom-back').onclick=()=>{selectionTicket++;bridge()?.close();};
  $('custom-category-58').onclick=()=>void switchCategory('58x40').catch(e=>status(e.message,true));
  $('custom-category-30').onclick=()=>void switchCategory('30x20').catch(e=>status(e.message,true));
- $('custom-upload').onclick=()=>$('custom-file').click();
+ $('custom-upload').onclick=()=>{if(canEdit())$('custom-file').click();};
  var refresh=el('button','button button-ghost','↻ Обновить этикетки');
- refresh.type='button';refresh.id='custom-refresh';refresh.hidden=!managed();
+ refresh.type='button';refresh.id='custom-refresh';refresh.hidden=true;
  $('custom-list').before(refresh);
  refresh.onclick=()=>{
   if(refresh.disabled)return;
   refresh.disabled=true;
-  void showList().then(()=>status('✓ Список обновлён из Управляющего центра.'))
+  void showList(true).then(()=>status('✓ Список макетов обновлён.'))
    .catch(e=>status(e.message,true)).finally(()=>{refresh.disabled=false;});
  };
  $('custom-file').onchange=e=>void importFile(e.target.files?.[0]);
@@ -547,6 +577,18 @@ function init(){
  $('custom-rotate').onchange=()=>void refreshPreview();
  $('custom-name').oninput=()=>{if(record)status('Название изменено. Нажми «Сохранить» или «Печатать».');};
 }
+var guestWasOpen=null;
+window.addEventListener('farukh-print-staff-changed',()=>{
+ var mode=guestMode();
+ if(guestWasOpen===mode)return;
+ guestWasOpen=mode;
+ if(!document.getElementById('custom-labels')?.hidden&&document.getElementById('custom-refresh')){
+  if(verifiedCredentials&&!hasVerifiedList())clearRemoteView();
+  selectionTicket++;renderToken++;thumbnailEpoch++;canvas=null;
+  $('custom-list').replaceChildren();updateCategoryButtons([]);applyRecord(null);
+  void open();
+ }
+});
 document.addEventListener('visibilitychange',()=>{
  if(document.visibilityState==='visible'&&managed()&&!$('custom-labels')?.hidden)
   void syncInBackground(true);

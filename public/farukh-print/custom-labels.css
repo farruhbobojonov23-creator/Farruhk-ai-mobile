@@ -65,3 +65,7 @@
  #custom-labels .custom-template-format{font-size:10px}
  #custom-labels .custom-template-print{font-size:11px;min-height:32px}
 }
+
+/* A guest sheet displays the picture, never edits or printer controls. */
+#custom-labels.custom-guest-only #custom-upload,#custom-labels.custom-guest-only #custom-editor .fp-health,#custom-labels.custom-guest-only #custom-editor .fp-diagnostics,#custom-labels.custom-guest-only #custom-editor .custom-fields,#custom-labels.custom-guest-only #custom-editor .custom-actions,#custom-labels.custom-guest-only #custom-editor .fp-preview-footer{display:none!important}
+#custom-labels.custom-guest-only .custom-template-card{grid-template-rows:auto}

@@ -56,13 +56,17 @@ export function mountPrintCustomControl({root}){
  const help=node('p','pcustom-hint','Сначала выбери опубликованный шаблон или загрузи файл. Предпросмотр сохраняет пропорции, ничего не обрезает.');
  const save=button('✓ Сохранить изменения',()=>void saveChanges(),'pc-primary');
  const remove=button('Удалить макет',()=>void removeSelected());
- const footer=node('div','pcustom-actions');footer.append(save,remove);
+ const publishGuest=button('Открыть просмотр без входа',()=>void toggleGuest());
+ const footer=node('div','pcustom-actions');footer.append(save,publishGuest,remove);
  right.append(editorTitle,form,previewBox,help,footer);
  layout.append(left,right);panel.append(head,info,layout);root.append(panel);
  let revision=null,items=[],selected=null,busy=false;const files=new Map();let pdfPromise=null,renderEpoch=0;
  function say(value,error=false){info.textContent=value;info.dataset.error=error?'yes':'no'}
  function controls(){
   const chosen=!!selected;name.disabled=!chosen;size.disabled=!chosen;rotate.disabled=!chosen;
+  const item=items.find(x=>x.id===selected);
+  publishGuest.disabled=!chosen||busy;
+  publishGuest.textContent=item?.guestVersion?'Закрыть просмотр без входа':'Открыть просмотр без входа';
   save.disabled=!chosen||busy;remove.disabled=!chosen||busy;upload.disabled=busy;migrate.disabled=busy;refreshButton.disabled=busy;
  }
  async function request(path='',method='GET',body){
@@ -77,7 +81,7 @@ export function mountPrintCustomControl({root}){
   list.replaceChildren();count.textContent=items.length+' шаблонов';
   if(!items.length){list.append(node('p','pcustom-hint','Пока нет общих макетов. Загрузи PDF, PNG или JPG — шаблон появится у подключённых сотрудников.'));return}
   for(const item of items){
-   const b=button(item.name+' · '+(item.format==='58x40'?'58 × 40':'30 × 20')+' мм',()=>void choose(item.id),'pcustom-item'+(selected===item.id?' active':''));
+   const b=button(item.name+' · '+(item.format==='58x40'?'58 × 40':'30 × 20')+' мм'+(item.guestVersion?' · Без входа':''),()=>void choose(item.id),'pcustom-item'+(selected===item.id?' active':''));
    list.append(b);
   }
  }
@@ -279,6 +283,7 @@ export function mountPrintCustomControl({root}){
     revision,name:name.value.trim(),format:size.value,rotate:rotate.checked});
    revision=result.revision;items=items.map(x=>x.id===selected?result.item:x);drawList();
    const data=files.get(selected);
+   controls();
    if(data){
     try{await drawPreview(result.item,data)}
     catch(previewError){
@@ -286,8 +291,37 @@ export function mountPrintCustomControl({root}){
      return;
     }
    }
-   say('✓ Изменения опубликованы. Сотрудники получат новый вариант.');
+   say('✓ Изменения сохранены. Если нужно, открой обновлённый предпросмотр без входа.');
   }catch(e){say('Изменения не сохранены в облаке: '+e.message,true)}
+  finally{busy=false;controls()}
+ }
+ async function toggleGuest(){
+  if(!selected||busy||revision===null)return;
+  const item=items.find(x=>x.id===selected),rev=revision;
+  if(!item)return;
+  const hide=!!item.guestVersion;
+  if(!hide&&(name.value.trim()!==item.name||size.value!==item.format||rotate.checked!==item.rotate)){
+   say('Сначала сохрани изменения макета.',true);return;
+  }
+  if(!await confirmGlass(root,hide?'Закрыть предпросмотр «'+item.name+'» для гостей? Сотрудники по-прежнему смогут печатать.':
+    'Показать изображение «'+item.name+'» любому, кто откроет FARUKH PRINT без входа? Исходный файл и кнопка печати останутся недоступны.'))return;
+  if(busy||selected!==item.id||revision!==rev)return;
+  busy=true;controls();
+  try{
+   let image=null;
+   if(!hide){
+    const data=files.get(item.id)||(await request('/'+encodeURIComponent(item.id))).item;
+    if(!await drawPreview(item,data))throw Error('Макет не загрузился. Открой его заново.');
+    for(const quality of [0.88,0.72,0.55,0.38]){
+     image=canvas.toDataURL('image/jpeg',quality);
+     if(image.length<=45000)break;
+    }
+    if(image.length>45000)throw Error('Не удалось уменьшить размер картинки предпросмотра.');
+   }
+   const result=await request('/'+encodeURIComponent(item.id)+'/guest-preview','PATCH',{revision:rev,image});
+   revision=result.revision;items=items.map(x=>x.id===item.id?result.item:x);drawList();
+   say(hide?'Гостевой предпросмотр закрыт.':'Предпросмотр открыт без входа. Печать доступна только сотрудникам.');
+  }catch(e){say(e.message,true)}
   finally{busy=false;controls()}
  }
  async function removeSelected(){
