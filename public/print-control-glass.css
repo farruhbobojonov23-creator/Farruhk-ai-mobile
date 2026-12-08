@@ -478,3 +478,22 @@ body[data-view="print-control"] #print-control{color-scheme:dark}
  #print-control #print-control-root.pg-root :is(button.pg-metric,button.pg-quick-card){transition:none!important;transform:none!important}
 }
 }
+
+/* Real, separate crystal assets for the owner interface. No neighbouring sprite cells. */
+@media screen{
+ #print-control #print-control-root.pg-root .pg-art[data-crystal-art]{
+  background-image:var(--pg-icon);background-size:contain;background-position:center;background-repeat:no-repeat;
+ }
+ #print-control #print-control-root.pg-root .pg-art[data-crystal-art="summary"]{--pg-icon:url('/farukh-print/crystal/owner/printer.webp?v=1')}
+ #print-control #print-control-root.pg-root .pg-art[data-crystal-art="catalog"]{--pg-icon:url('/farukh-print/crystal/owner/catalog.webp?v=1')}
+ #print-control #print-control-root.pg-root .pg-art[data-crystal-art="staff"]{--pg-icon:url('/farukh-print/crystal/owner/team.webp?v=1')}
+ #print-control #print-control-root.pg-root .pg-art[data-crystal-art="cloud"]{--pg-icon:url('/farukh-print/crystal/owner/cloud.webp?v=1')}
+ #print-control #print-control-root.pg-root .pg-art[data-crystal-art="backup"]{--pg-icon:url('/farukh-print/crystal/owner/backup.webp?v=1')}
+ #print-control #print-control-root.pg-root[data-pg-tone="summary"] :is(.pg-metric,.pg-quick-card) .pg-art{
+  width:clamp(68px,18.5vw,108px);max-width:100%;height:auto;aspect-ratio:1;
+ }
+ #print-control #print-control-root.pg-root .pg-dock .pg-tab>.pg-art{
+  width:clamp(33px,9.2vw,39px);max-width:100%;height:auto;aspect-ratio:1;
+ }
+ #print-control #print-control-root.pg-root .pg-dock button.pg-tab{min-height:55px!important;gap:2px;}
+}
