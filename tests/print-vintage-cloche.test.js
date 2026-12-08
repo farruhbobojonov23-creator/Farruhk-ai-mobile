@@ -38,3 +38,15 @@ test('Earlier 58x40 template is still routed to the previous visual',()=>{
  assert.match(s,/ГОТОВАЯ ПРОДУКЦИЯ/);
  assert.doesNotMatch(s,/АЛЛЕРГЕНЫ/);
 });
+
+test('Photo reference: preserves engraving and dedicated date frame with actual product values',()=>{
+ const p={...base,labelStyle:'vintage-cloche-reference-58x40'};
+ const s=render(p);
+ for(const v of ['ЦЕЗАРЬ РОЛЛ','330 г','Яйцо, молоко','КБЖУ НА 100 Г:','ХРАНЕНИЕ:','СРОК ГОДНОСТИ:','ДАТА И ВРЕМЯ','ИЗГОТОВЛЕНИЯ:','09.12.2026 01:40'])assert.ok(s.includes(v),v);
+ assert.equal((s.match(/fill-rule="evenodd"/g)||[]).length,2);
+ const blank=render({kind:'ready',labelStyle:p.labelStyle},null,{preview:true});
+ assert.doesNotMatch(blank,/1970|330 г/);
+ const classic=render({...p,labelStyle:'premium-ready-58x40'});
+ assert.match(classic,/Аллергены:/);
+ assert.match(classic.replace(/<[^>]+>/g,' ').replace(/\s+/g,' '),/Яйцо, молоко/);
+});

@@ -10,7 +10,8 @@ import {storageAdviceFor,PRACTICE_REFERENCES} from './farukh-print/storage-advic
 // Одна локальная база для страниц одного браузера/домена.
 // Android APK используют отдельные WebView-хранилища: перенос JSON вручную.
 const DB_KEY='farukh-print:catalog:v1',LOG_KEY='farukh-print:control-log:v1';
-const MAX=1000, VINTAGE_READY='vintage-cloche-58x40';
+const MAX=1000, VINTAGE_READY='vintage-cloche-58x40', REFERENCE_READY='vintage-cloche-reference-58x40', CLASSIC_READY='premium-ready-58x40';
+const labelStyles=[[REFERENCE_READY,'Эталон · Винтаж №3'],[VINTAGE_READY,'Винтаж · Таблица КБЖУ'],[CLASSIC_READY,'Классический · Без рисунка']];
 
 const uid=()=>crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2);
 const text=v=>String(v??'').trim();
@@ -324,7 +325,15 @@ export function mountPrintControl({root,ownerCatalog=null}){
  const formKicker=el('small','pg-editor-kicker');
  const formClose=btn('✕','pc-close',()=>dialog.close());formClose.setAttribute('aria-label','Закрыть редактор');
  formLabels.append(formKicker,formTitle);formHeading.append(formLabels,formClose);
- content.append(formHeading,field('name','Название','text',{maxlength:90}),photoPanel);
+ const labelStyleField=el('label','pc-field'), labelStyleSelect=el('select');
+ labelStyleSelect.id='pc-field-labelStyle';
+ const labelStyleHint=el('small','','При смене макета данные остаются. Новый вариант сохранится по кнопке «Сохранить».');
+ for(const [id,caption] of labelStyles){const opt=el('option','',caption);opt.value=id;labelStyleSelect.append(opt);}
+ labelStyleField.append(el('span','','Шаблон этикетки'),labelStyleSelect,labelStyleHint);
+ labelStyleSelect.addEventListener('change',()=>{
+  editorLabelStyle=labelStyleSelect.value;showLabelTitle();updateTemplatePreview();
+ });
+ content.append(formHeading,labelStyleField,field('name','Название','text',{maxlength:90}),photoPanel);
  const readyFields=el('div','pc-ready-fields');
  readyFields.append(field('category','Категория','text',{maxlength:60,placeholder:'Выберите или введите свою'}));
  const categoryOptions=el('datalist');categoryOptions.id='pc-category-options';fields.category.setAttribute('list',categoryOptions.id);readyFields.append(categoryOptions);
@@ -388,7 +397,7 @@ export function mountPrintControl({root,ownerCatalog=null}){
   const load=Promise.resolve().then(async()=>{
    if(!window.FarukhLabelSVG?.surface)await addScript('/farukh-print/label-svg.js?v=4');
    if(prep){if(!window.FarukhPremiumPrep?.draw)await addScript('/farukh-print/premium-prep-label.js?v=1')}
-   else if(!window.FarukhPremiumReady?.draw)await addScript('/farukh-print/premium-ready-label.js?v=6');
+   else if(!window.FarukhPremiumReady?.draw)await addScript('/farukh-print/premium-ready-label.js?v=7');
   }).catch(e=>{premiumLoaders.delete(kind);throw e});
   premiumLoaders.set(kind,load);return load;
  }
@@ -397,7 +406,7 @@ export function mountPrintControl({root,ownerCatalog=null}){
   const ticket=++previewRequest;
   const prep=readyFields.hidden;
   const keys=prep?['name','storage','hours']:['name','composition','p','f','c','kcal','weight','tolerance','storage','hours'];
-  const vintage=!prep&&editorLabelStyle===VINTAGE_READY;
+  const vintage=!prep&&[VINTAGE_READY,REFERENCE_READY].includes(editorLabelStyle);
   if(!vintage&&keys.some(k=>!text(fields[k].value))){templatePreviewCanvas.replaceChildren();templatePreviewHint.textContent='Заполни все поля выше. Для срока и температуры используются только твои значения — примерные цифры не вставляются.';return;}
   const p={};for(const k of keys)p[k]=['p','f','c','kcal','weight','tolerance','hours'].includes(k)?(text(fields[k].value)?Number(fields[k].value):null):text(fields[k].value);
   if(!vintage&&(!p.name||!p.storage||p.hours<=0||(!prep&&(!p.composition||p.weight<=0)))){templatePreviewCanvas.replaceChildren();return}
@@ -537,20 +546,27 @@ export function mountPrintControl({root,ownerCatalog=null}){
    commit(next,'Добавлены предложения для японских заготовок',added+' новых, 36 типов; требуется ТТК');
   }catch(e){message('Импорт полуфабрикатов не выполнен: '+e.message,true)}
  }
+ function showLabelTitle(){
+  const title=labelStyles.find(([id])=>id===editorLabelStyle)?.[1];
+  templatePreviewTitle.textContent=readyFields.hidden?'Предпросмотр эталона · 30 × 20 мм':title+' · 58 × 40 мм';
+  if(!currentEdit&&title&&!readyFields.hidden)formTitle.textContent='Новая этикетка · '+title;
+ }
  function edit(product,fromTemplate=false,mode=''){
   try{checkCloud()}catch(e){message(e.message,true);return;}
   manualTemplate=fromTemplate===true?'ready':fromTemplate==='prep'?'prep':'';
   currentEdit=product?.id||null;const v=product||{...empty,kind:group,...(manualTemplate?{tolerance:''}:{})};
   formTitle.textContent=manualTemplate==='prep'?'Новая этикетка · Премиум 30 × 20 мм':manualTemplate==='ready'?'Новая этикетка · Премиум 58 × 40 мм':(product?'Изменить':'Добавить')+' · '+(v.kind==='ready'?'58 × 40 мм':'30 × 20 мм');
-  editorLabelStyle=product?.labelStyle||(v.kind==='ready'&&!product?VINTAGE_READY:'');
-  allergensField.hidden=editorLabelStyle!==VINTAGE_READY;
+  editorLabelStyle=labelStyles.some(([id])=>id===product?.labelStyle)?product.labelStyle:(product?CLASSIC_READY:REFERENCE_READY);
+  labelStyleSelect.value=editorLabelStyle;
+  labelStyleField.hidden=v.kind!=='ready'||mode==='photo';
+  labelStyleField.style.display=labelStyleField.hidden?'none':'';
+  allergensField.hidden=v.kind!=='ready';
   allergensField.style.display=allergensField.hidden?'none':'';
-  if(editorLabelStyle===VINTAGE_READY&&!product)formTitle.textContent='Новая этикетка · Винтаж №3';
   dialog.dataset.pgEditor=mode==='photo'?'photo':v.kind;
   formKicker.textContent=mode==='photo'?'Фото товара':v.kind==='prep'?'Полуфабрикаты':'Готовая продукция';
   if(mode==='photo'&&product)formTitle.textContent=product.name;
   readyFields.hidden=v.kind!=='ready';prepFields.hidden=v.kind!=='prep';templatePreview.hidden=false;
- templatePreviewTitle.textContent=v.kind==='prep'?'Предпросмотр эталона · 30 × 20 мм':editorLabelStyle===VINTAGE_READY?'Винтаж №3 · 58 × 40 мм':'Предпросмотр эталона · 58 × 40 мм';
+  showLabelTitle();
  templatePreviewCanvas.replaceChildren();
   // External illustrative references must never be saved as uploaded JPEGs.
   chosenPhoto=v.photo&&window.FarukhPrintPhotos?.isPhoto(v.photo)?v.photo:'';
@@ -572,7 +588,11 @@ export function mountPrintControl({root,ownerCatalog=null}){
   const p={...existing,id:existing?.id||uid(),name,kind,storage:text(fields.storage.value),hours:hoursValue?Number(hoursValue):null,needsReview:!verify.checked,photo:chosenPhoto};
   // 3D thumbnails are defaults only: an uploaded owner photo must win on staff devices.
   if(photoChanged)p.photoStyle=chosenPhoto?'manual':kind==='prep'?'3d':'menu';
-  if(kind==='ready'&&editorLabelStyle===VINTAGE_READY){p.labelStyle=VINTAGE_READY;p.allergens=text(fields.allergens.value);}
+  if(kind==='ready'){
+   if(!existing||existing.labelStyle||editorLabelStyle!==CLASSIC_READY)p.labelStyle=editorLabelStyle;
+   const allergenText=text(fields.allergens.value);
+   if(allergenText||existing?.allergens!==undefined)p.allergens=allergenText;
+  }
   if(kind==='prep'&&manualTemplate==='prep'&&!existing)p.labelStyle='premium-prep-30x20';
   if(kind==='prep'){
    p.point=text(fields.point.value);
