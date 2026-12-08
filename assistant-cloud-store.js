@@ -108,6 +108,17 @@ export class YandexAssistantStore extends AssistantStore{
   async write(name,data){
     await this.folder('/FARRUKH_AI_STORAGE/');await this.folder(this.base);
     if(name.startsWith('backups/'))await this.folder(this.base+'backups/');
+    return this.uploadToRoot(name,data);
+  }
+  async writeCompanySession(name,data){
+    // This root already exists for enrolled companies. Skip two directory
+    // requests on the sign-in path; only these dedicated objects use it.
+    if(!/^farukh-print-company-pilot-(?:session|ended)-v2-[a-f0-9]{64}\.json$/.test(name))
+      throw httpError(400,'Недопустимый файл входа.');
+    try{return await this.uploadToRoot(name,data);}
+    catch(e){if(e.status!==404)throw e;return this.write(name,data);}
+  }
+  async uploadToRoot(name,data){
     const link=await this.api('/resources/upload?path='+encodeURIComponent(this.base+name)+'&overwrite=true');
     const r=await this.request(link.href,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(12000)});
     if(!r.ok)throw httpError(502,'Облако не подтвердило сохранение');

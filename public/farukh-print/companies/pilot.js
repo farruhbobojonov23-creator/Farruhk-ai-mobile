@@ -50,7 +50,14 @@ function choice(name,opts){
 }
 function form(items,caption,submit){
  const f=append(make('form',null,'pilot-form staff-login-form'),...items);f.method='post';const b=make('button',caption,'button button-main pg-primary');b.type='submit';f.append(b);
- f.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f).entries());void run(()=>submit(d,f));};
+ f.onsubmit=e=>{
+  e.preventDefault();if(busy)return;
+  const d=Object.fromEntries(new FormData(f).entries());
+  void run(async()=>{
+   b.disabled=true;b.textContent=caption==='Войти'?'Входим…':'Сохраняем…';
+   try{await submit(d,f);}finally{if(b.isConnected){b.disabled=false;b.textContent=caption;}}
+  });
+ };
  return f;
 }
 const secretOptions={minLength:12,maxLength:128,required:true,autocomplete:'new-password'};
@@ -118,7 +125,7 @@ function entryForm(mode){
  entry.replaceChildren(append(make('section',null,'fp-entry-form'),back,
   make('p','AURORA CRYSTAL · ВХОД ПО ЛОГИНУ','fp-entry-kicker'),make('h1','Вход в компанию'),
   make('p','Введи логин управляющего или сотрудника. Код подключения не нужен.','fp-entry-help'),
-  form(items,'Войти',async (d,f)=>{const logged=await api('/api/login',d);f.reset();adopt(logged,TEST_SCOPE);await render();})));
+  form(items,'Войти',async (d,f)=>{const logged=await api('/api/login',d);f.reset();adopt(logged,TEST_SCOPE);await render({verified:true});})));
 }
 function rotateForm(){
  switchScreen('entry');entry.hidden=false;app.dataset.fpEntry='signin';logout.hidden=false;
@@ -129,7 +136,7 @@ function rotateForm(){
         controls('Повтори новый пароль',field('again','password','',secretOptions))],
    'Сохранить и войти',async (d,f)=>{
     if(d.password!==d.again)throw Error('Пароли не совпадают.');
-    const logged=await api('/api/change-password',{password:d.password});f.reset();adopt(logged,TEST_SCOPE);await render();
+    const logged=await api('/api/change-password',{password:d.password});f.reset();adopt(logged,TEST_SCOPE);await render({verified:true});
    })));
 }
 function reset(){
@@ -311,21 +318,38 @@ function approval(label){
  });
 }
 async function managerView(){
- const [catalog,team]=await Promise.all([api(where(scope,'labels')),api(where(scope,'members'))]);revision=catalog.revision;
- const invite=accountForm(scope,'cook',session.company.points);
- const people=team.members.filter(m=>m.role==='cook').map(m=>accountCard(scope,'cook',m));
- const catalogPanel=append(make('section',null,'pilot-panel'),card('Этикетки',detail('Добавить новую',labelForm())));
- const teamPanel=append(make('section',null,'pilot-panel'),card('Команда',detail('Создать вход повару',invite),...people));
- for(const l of catalog.labels){
-  const row=card(l.name,stateChip(l.approved?'Доступна поварам':'Ожидает подтверждения',l.approved?'active':'pending'),detail('Редактировать этикетку',labelForm(l)));
-  if(!l.approved)row.append(detail('Подтвердить для кухни',approval(l)));catalogPanel.append(row);
- }
+ const tab=managerTab,currentScope=scope,currentGeneration=generation;
+ const loading=make('section',null,'pilot-panel');
+ const statusLine=make('p',tab==='staff'?'Загружаем команду…':'Загружаем этикетки…','pilot-notice');
+ statusLine.setAttribute('role','status');loading.append(statusLine);
  const tabs=controlDock([
-  ['catalog','Каталог','catalog',async()=>{managerTab='catalog';await render();}],
-  ['staff','Команда','staff',async()=>{managerTab='staff';await render();}]
- ],managerTab);
+  ['catalog','Каталог','catalog',async()=>{managerTab='catalog';await render({verified:true});}],
+  ['staff','Команда','staff',async()=>{managerTab='staff';await render({verified:true});}]
+ ],tab);
  view.replaceChildren(...ownerShell('КАБИНЕТ УПРАВЛЯЮЩЕГО',session.company.name,
-  managerTab==='staff'?'Сотрудники и точки этой доставки.':'Этикетки и утверждение для кухни.',managerTab),managerTab==='staff'?teamPanel:catalogPanel,tabs);
+  tab==='staff'?'Сотрудники и точки этой доставки.':'Этикетки и утверждение для кухни.',tab),loading,tabs);
+ try{
+  if(tab==='staff'){
+   const team=await api(where(currentScope,'members'));
+   if(!session||generation!==currentGeneration)return;
+   const invite=accountForm(currentScope,'cook',session.company.points);
+   const people=team.members.filter(m=>m.role==='cook').map(m=>accountCard(currentScope,'cook',m));
+   loading.replaceChildren(card('Команда',detail('Создать вход повару',invite),...people));
+  }else{
+   const data=await api(where(currentScope,'labels'));
+   if(!session||generation!==currentGeneration)return;
+   revision=data.revision;
+   loading.replaceChildren(card('Этикетки',detail('Добавить новую',labelForm())));
+   for(const l of data.labels){
+    const row=card(l.name,stateChip(l.approved?'Доступна поварам':'Ожидает подтверждения',l.approved?'active':'pending'),detail('Редактировать этикетку',labelForm(l)));
+    if(!l.approved)row.append(detail('Подтвердить для кухни',approval(l)));
+    loading.append(row);
+   }
+  }
+ }catch(e){
+  if(generation===currentGeneration)loading.replaceChildren(card('Не удалось загрузить раздел',button('Повторить',()=>managerView())));
+  throw e;
+ }
 }
 function navSelect(tab){
  cookTab=tab;
@@ -352,9 +376,18 @@ function cookHome(){
  for(const b of row.children)b.firstElementChild.classList.add('type-icon');
  home.replaceChildren(banner,append(make('div',null,'fp-home-printer-stage'),cinema),row);
 }
-async function cookCatalog(tab){
- await verify();const list=await api(where(scope,'labels'));revision=list.revision;
+async function cookCatalog(tab,{verified=false}={}){
+ if(!verified)await verify();
+ if(!session)return;
+ const requestGeneration=generation;
  switchScreen('catalog');navSelect(tab);
+ const loading=make('p','Загружаем этикетки…','pilot-notice');loading.setAttribute('role','status');
+ catalog.replaceChildren(make('h2',titles[tab],'pilot-catalog-heading'),loading);
+ let list;
+ try{list=await api(where(scope,'labels'));}
+ catch(e){if(generation===requestGeneration)loading.replaceWith(button('Повторить загрузку',()=>cookCatalog(tab),true));throw e;}
+ if(!session||generation!==requestGeneration)return;
+ revision=list.revision;
  const small=tab==='prep'?'30x20':'58x40';
  const selected=tab==='custom'?list.labels:list.labels.filter(l=>l.format===small);
  const head=make('h2',titles[tab],'pilot-catalog-heading');
@@ -393,13 +426,14 @@ async function cookCatalog(tab){
  }
  catalog.append(listNode);
 }
-async function render(){closePaper();await verify();if(!session)return;
+async function render({verified=false}={}){
+ closePaper();if(!verified)await verify();if(!session)return;
  if(session.user.mustChangePassword)return rotateForm();
  entry.hidden=true;entry.replaceChildren();app.dataset.fpEntry='active';logout.hidden=false;
  if(session.user.role==='owner'){switchScreen('manage');await ownerView();}
  else if(session.user.role==='manager'){switchScreen('manage');await managerView();}
  else if(cookTab==='home')cookHome();
- else await cookCatalog(cookTab);
+ else await cookCatalog(cookTab,{verified:true});
 }
 async function signOut(){if(scope)await api('/api/logout',{});scope=null;reset();}
 logout.onclick=()=>void run(signOut);
@@ -411,13 +445,16 @@ let saved=null;
 try{saved=sessionStorage.getItem(savedScope)}catch{}
 reset();
 const entryParams=new URLSearchParams(location.search);
-void run(async()=>{
- if(entryParams.get('owner')==='1'){await enterOwner();return;}
+if(entryParams.get('owner')==='1')void run(enterOwner);
+else {
  const direct=entryParams.get('staff')==='1';
- if(!direct&&saved!==TEST_SCOPE)return;
- let restored;
- try{restored=await api('/api/session?scope='+encodeURIComponent(TEST_SCOPE));}
- catch(e){if(direct)entryForm('staff');if(e.status!==403)throw e;return;}
- adopt(restored,TEST_SCOPE);await render();
-});
+ if(direct)entryForm('staff');
+ if(direct||saved===TEST_SCOPE){
+  const firstGeneration=generation;
+  void api('/api/session?scope='+encodeURIComponent(TEST_SCOPE)).then(restored=>{
+   if(busy||session||generation!==firstGeneration)return;
+   return run(async()=>{adopt(restored,TEST_SCOPE);await render({verified:true});});
+  }).catch(()=>{}); // Unconfirmed sessions never show a working catalog.
+ }
+}
 setInterval(()=>{if(!busy&&session&&document.visibilityState==='visible')void verify().catch(()=>{});},15_000);

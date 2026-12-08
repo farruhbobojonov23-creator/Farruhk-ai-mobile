@@ -77,3 +77,34 @@ test('Optional Yandex 360 WebDAV credentials are used only for read-only recover
   if(oldPassword===undefined)delete process.env.YANDEX_WEBDAV_APP_PASSWORD;else process.env.YANDEX_WEBDAV_APP_PASSWORD=oldPassword;
  }
 });
+
+test('Company session writes on an existing cloud root skip both directory requests',async()=>{
+ const steps=[];
+ const store=new YandexAssistantStore('fixture-token',async(url,opts={})=>{
+  steps.push({url,method:opts.method,authorization:opts.headers?.Authorization});
+  if(url.startsWith('https://cloud-api.yandex.net/'))return {ok:true,status:200,json:async()=>({href:'https://uploads.test/fixture'})};
+  return {ok:true,status:201};
+ });
+ const name='farukh-print-company-pilot-session-v2-'+'a'.repeat(64)+'.json';
+ await store.writeCompanySession(name,{version:2});
+ assert.equal(steps.length,2);
+ assert.match(steps[0].url,/resources\/upload\?/);
+ assert.match(decodeURIComponent(steps[0].url),new RegExp(name));
+ assert.equal(steps[1].method,'PUT');
+ assert.equal(steps[1].authorization,undefined);
+ await assert.rejects(()=>store.writeCompanySession('state.json',{}),{status:400});
+ assert.equal(steps.length,2);
+});
+
+test('Company session writer provisions folders only if the upload location is missing',async()=>{
+ const calls=[];let missing=true;
+ const store=new YandexAssistantStore('fixture-token',async(url)=>{
+  calls.push(url);
+  if(url.includes('/resources/upload?')&&missing){missing=false;return {ok:false,status:404,json:async()=>({message:'missing root'})};}
+  if(url.includes('/resources/upload?'))return {ok:true,status:200,json:async()=>({href:'https://uploads.test/fixture'})};
+  return {ok:true,status:201,json:async()=>({})};
+ });
+ await store.writeCompanySession('farukh-print-company-pilot-ended-v2-'+'b'.repeat(64)+'.json',{ended:true});
+ assert.equal(calls.length,5);
+ assert.equal(calls.filter(x=>x.includes('/resources?path=')).length,2);
+});

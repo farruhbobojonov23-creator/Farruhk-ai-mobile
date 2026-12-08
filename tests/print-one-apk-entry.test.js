@@ -39,7 +39,7 @@ test('Settings and sign-in link straight to company login without changing paire
  assert.match(pilot,/entryParams.get\('staff'\)==='1'/);
  assert.match(pilot,/cookTab='custom';try\{sessionStorage/);
  assert.match(pilot,/if\(session.user.mustChangePassword\)return rotateForm\(\)/);
- assert.match(pilot,/await verify\(\);const list=await api\(where\(scope,'labels'\)\)/);
+ assert.match(pilot,/if\(!verified\)await verify\(\);[\s\S]{0,750}list=await api\(where\(scope,'labels'\)\)/);
 });
 
 test('Initial app HTML cannot paint catalog or controls before deferred role selection',async()=>{
@@ -76,4 +76,15 @@ test('Restoring a saved employee session keeps the pre-paint curtain until acces
  assert.match(staff,/Promise\.race\(\[call\('\/session'/);
  assert.match(staff,/if\(e.status===401\|\|e.status===403\)[\s\S]{0,170}view='signin'/);
  assert.match(staff,/if\(view==='boot'\)\{view='browse';restoreLimited=true;\}/);
+});
+
+
+test('Company sign-in shows immediate feedback and does not wait for unrelated team data',async()=>{
+ const [ui,view]=await Promise.all([read('public/farukh-print/companies/pilot.js'),read('views/print-companies.html')]);
+ assert.match(view,/companies\/pilot\.js\?v=10/);
+ assert.match(ui,/b\.textContent=caption==='Войти'\?'Входим…'/);
+ assert.match(ui,/adopt\(logged,TEST_SCOPE\);await render\(\{verified:true\}\)/);
+ assert.match(ui,/if\(direct\)entryForm\('staff'\);[\s\S]{0,170}void api\('\/api\/session/);
+ assert.match(ui,/if\(tab==='staff'\)\{\s*const team=await api\(where\(currentScope,'members'\)\)/);
+ assert.match(ui,/else\{\s*const data=await api\(where\(currentScope,'labels'\)\)/);
 });

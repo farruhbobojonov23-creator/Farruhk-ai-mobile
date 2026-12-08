@@ -51,12 +51,14 @@ const transientStoreWrite=e=>{
 // A timed-out cloud PUT may already have landed. A retry writes the exact
 // same queued registry snapshot, not a second login or another session.
 async function saveRegistry(store,name,snapshot,operation='registry-write'){
- try{await store.write(name,snapshot);}
+ const write=operation!=='registry-write'&&typeof store.writeCompanySession==='function'
+  ?()=>store.writeCompanySession(name,snapshot):()=>store.write(name,snapshot);
+ try{await write();}
  catch(e){
   if(!transientStoreWrite(e)&&!(operation!=='registry-write'&&e?.status===423))throw e;
   console.warn('[fp-company-storage] operation='+operation+' transient=true retry=once');
   await new Promise(resolve=>setTimeout(resolve,250));
-  await store.write(name,snapshot);
+  await write();
  }
 }
 export async function openCompanyPilot({store,ownerProof,clock=()=>Date.now()}){
