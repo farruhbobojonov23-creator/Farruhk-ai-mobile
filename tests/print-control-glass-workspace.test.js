@@ -15,6 +15,17 @@ test('Glass workspace uses existing product, staff, cloud and backup actions',as
  assert.match(css,/\.pg-dock-wrap\{position:sticky;bottom:0/);
 });
 
+test('Owner entry opens the dashboard even while the cloud catalog is loading',async()=>{
+ const [local,shell,owner]=await Promise.all(
+  ['public/print-control.js','public/print-owner-shell.js','views/print-owner-shell.html'].map(read));
+ assert.match(owner,/src="\/print-owner-shell\.js\?v=18"/);
+ assert.match(shell,/import\('\/print-control\.js\?v=44'\)/);
+ assert.match(shell,/mountPrintControl\(\{root,ownerCatalog\}\)/);
+ assert.match(local,/\}\}\);\s*selectView\('summary',false\);/);
+ assert.doesNotMatch(local,/selectView\('catalog',false\)/);
+ assert.match(local,/if\(cloudStatus==='ready'\)glass\.counts\(records\)/);
+});
+
 test('Aurora shows only evidenced device recency and catalogue readiness',async()=>{
  const {deviceSignal,catalogReadiness}=await import('../public/print-control-cloud.js');
  const now=Date.parse('2026-12-07T16:00:00Z');

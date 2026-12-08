@@ -192,7 +192,7 @@ export function mountPrintControl({root,ownerCatalog=null}){
   group=records.some(p=>p.kind==='prep'&&needsReview(p))?'prep':'ready';query='';search.value='';category='all';onlyPending=true;page=1;
   selectView('catalog');render();
  }});
- if(ownerCatalog)selectView('catalog',false);else selectView('summary',false);
+ selectView('summary',false);
  // The editor lives in the same root; controls are never inserted from user HTML.
  const guideDialog=el('dialog','pc-dialog pc-guide-dialog');guideDialog.dataset.pgEditor='guide';guideDialog.setAttribute('aria-labelledby','pg-guide-heading');
  const guideBody=el('div','pc-guide-body');guideDialog.append(guideBody);root.append(guideDialog);
@@ -429,7 +429,8 @@ export function mountPrintControl({root,ownerCatalog=null}){
  function message(value,isError=false){warn=value;notice.hidden=!value;notice.textContent=value;notice.classList.toggle('error',isError)}
  function reload(){
   const data=ownerCatalog&&cloudStatus!=='ready'?{records:[],initialized:false,broken:false}:readDatabase(storage);
-  records=data.records;log=readLog();loaded=true;glass.counts(records);
+  records=data.records;log=readLog();loaded=true;
+  if(cloudStatus==='ready')glass.counts(records);
   if(ownerCatalog&&cloudStatus!=='ready')message(cloudDetail,cloudStatus==='error');
   else if(data.broken)message('Локальная база повреждена. НЕ сохраняй новые этикетки до восстановления резервной копии: '+data.error,true);
   else if(!data.initialized)message('База FARUKH PRINT на этом устройстве пока пустая. Она может находиться в отдельном Android-приложении — перенеси её через файл JSON.');
