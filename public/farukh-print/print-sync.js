@@ -11,7 +11,10 @@ const headline=document.createElement('strong');headline.textContent='Связь
 const badge=document.createElement('span');badge.className='print-sync-badge';badge.textContent='Проверка…';
 top.append(headline,badge);
 const hint=document.createElement('p');hint.textContent='Товары и фотографии обновляются из FARUKH AI. Подключённые сотрудники печатают только после онлайн-проверки прав и актуальности каталога.';
-const form=document.createElement('form');form.className='print-sync-form';
+const reserve=document.createElement('details');reserve.className='fp-reserve-connection';reserve.hidden=true;
+const reserveTitle=document.createElement('summary');reserveTitle.textContent='Резервное подключение по коду';
+const reserveHint=document.createElement('p');reserveHint.textContent='Обычный вход Суши Бери не требует кода. Используй этот способ только по указанию владельца.';
+const form=document.createElement('form');form.className='print-sync-form';reserve.append(reserveTitle,reserveHint,form);
 const code=document.createElement('input');code.type='text';code.autocomplete='one-time-code';code.placeholder='12-значный код из FARUKH AI';code.maxLength=16;code.setAttribute('aria-label','Код подключения устройства');
 const name=document.createElement('input');name.type='text';name.placeholder='Название устройства (например, Планшет Плазма)';name.maxLength=60;name.value='FARUKH PRINT · '+(navigator.userAgent.includes('Android')?'Android':'Браузер');name.setAttribute('aria-label','Название устройства');
 const link=document.createElement('button');link.type='submit';link.textContent='Подключить к центру';
@@ -21,7 +24,7 @@ const update=document.createElement('button');update.type='button';update.textCo
 const forget=document.createElement('button');forget.type='button';forget.textContent='Отключить это устройство';forget.className='print-sync-danger';
 controls.append(forget);if(overviewAction){update.hidden=true;overviewAction.append(update)}else controls.prepend(update);
 const message=document.createElement('p');message.className='print-sync-message';message.setAttribute('role','status');
-box.append(top,hint,form,controls,message);
+box.append(top,hint,reserve,controls,message);
 const homeFoot=root.querySelector('.app-foot');if(homeFoot)homeFoot.before(box);else root.append(box);
 let stored=null,connected=false,cloudRev=-1,busy=false,poll=null,consentDeferred=false,connectionHealthy=false;
 function paintOverview(text,tone='neutral'){
@@ -37,7 +40,9 @@ function note(str,error=false){
  }}));
 }
 function paint(){
- controls.hidden=!connected;form.hidden=connected; // re-pairing does not unlock employee print gate
+ controls.hidden=!stored?.token;
+ reserve.hidden=!!stored?.token;
+ if(reserve.hidden)reserve.open=false; // re-pairing does not unlock employee print gate
  link.disabled=busy;update.disabled=busy;
  badge.textContent=connected?(connectionHealthy?'● Подключено':'○ Связь не подтверждена'):localStorage.getItem(STAFF_MANAGED)==='1'?'● Нужна повторная привязка':'○ Не подключено';
  badge.dataset.connected=connected&&connectionHealthy?'yes':'no';
@@ -185,7 +190,7 @@ void (async()=>{
  try{
    const info=await call('/sync/status');
    if(!info.enabled){
-     form.hidden=true;controls.hidden=true;badge.textContent='Не настроено';paintOverview('Не настроено');
+     reserve.hidden=true;controls.hidden=true;badge.textContent='Не настроено';paintOverview('Не настроено');
      note('Онлайн-связь пока не включена владельцем. Каталог доступен для просмотра. Печать требует привязки устройства и входа сотрудника.');
      return;
    }

@@ -248,7 +248,9 @@
 #print-control #print-control-root.pg-root[data-pg-tone="cloud"] :is(.pcloud,.pg-hero,.pg-dock-wrap,.pa-operations,.pcloud-device){background:var(--pg-panel)!important;border-color:var(--pg-border)!important}
 #print-control #print-control-root.pg-root .pcloud{display:grid;gap:8px;padding:12px}
 #print-control #print-control-root.pg-root .pcloud h2{font-size:19px}
-#print-control #print-control-root.pg-root .pa-pair-proxy{display:none!important}
+#print-control #print-control-root.pg-root .pa-reserve{border:1px solid var(--pg-border);border-radius:10px;padding:5px 9px;margin:5px 0}
+#print-control #print-control-root.pg-root .pa-reserve summary{align-content:center;min-height:44px}
+#print-control #print-control-root.pg-root .pa-more{min-height:44px}
 #print-control #print-control-root.pg-root .pa-signalbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 #print-control #print-control-root.pg-root :is(.pa-cloud-signal,.pg-device-status){width:fit-content;border:1px solid #777d9c66;border-radius:20px;background:#24283e!important;color:#d7daef!important;-webkit-text-fill-color:#d7daef!important;font-size:10px;padding:4px 7px;font-weight:760}
 #print-control #print-control-root.pg-root .pa-cloud-signal::before{content:"";display:inline-block;width:6px;height:6px;vertical-align:1px;margin-right:5px;border-radius:50%;background:currentColor;box-shadow:0 0 9px currentColor}

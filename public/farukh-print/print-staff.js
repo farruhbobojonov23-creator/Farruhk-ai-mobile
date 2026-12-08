@@ -38,6 +38,8 @@ const top=el('div','staff-login-top');const heading=el('strong','','Доступ
 const compactPoint=el('small','copper-active-point');compactPoint.hidden=true;top.append(compactPoint);
 const switcher=document.getElementById('copper-enter-owner'),modeBar=switcher?.parentNode;
 const serviceSession=document.getElementById('fp-service-session');
+const serviceEntry=document.getElementById('fp-service-staff-entry');
+const servicePoint=document.getElementById('fp-service-staff-point');
 const roleSlot=el('div','copper-active-role');roleSlot.hidden=true;
 const info=el('p','fp-entry-help','Введи личный логин и пароль от управляющего.');
 const form=el('form','staff-login-form');
@@ -106,6 +108,11 @@ function paintEntry(){
  info.textContent='Введи личный логин и пароль от управляющего. Каталог загрузится автоматически.';
 }
 staffRole.onclick=()=>changeView('signin');
+if(serviceEntry)serviceEntry.onclick=()=>{
+ if(staff||busy)return;
+ document.getElementById('go-home')?.click();
+ changeView('signin');
+};
 back.onclick=()=>changeView('pick');returnToPicker.onclick=()=>changeView('pick');
 preview.onclick=()=>{document.getElementById('go-home')?.click();changeView('browse');};
 document.getElementById('fp-service-open')?.addEventListener('click',()=>{if(!staff){password.value='';view='browse';paintEntry();}});
@@ -141,6 +148,8 @@ function paint(){
  }else{
   const point=document.getElementById('point-name');if(point){point.value='';point.readOnly=paired}
  }
+ if(serviceEntry){serviceEntry.hidden=!!staff;serviceEntry.disabled=busy;}
+ if(servicePoint)servicePoint.textContent=staff?'Точка: '+selectedPoint():'Вход не выполнен';
  submit.disabled=busy;
  // Keep the employee print workspace synchronized after login/logout/expiry.
  window.dispatchEvent(new CustomEvent('farukh-print-staff-changed',{detail:{

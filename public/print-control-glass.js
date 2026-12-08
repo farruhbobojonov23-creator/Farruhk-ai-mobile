@@ -90,17 +90,18 @@ export function mountGlassControl({root,selectView,add,openCatalog,review}){
    if(details){details.open=true;details.querySelector('summary')?.focus({preventScroll:true});details.scrollIntoView({block:'nearest'});}
    return;
   }
-  const target=root.querySelector(current==='cloud'?'[data-pg-action="pair"]':current==='backup'?'[data-pg-action="backup"]':'[data-pg-action="upload"]');
+  if(current==='cloud')return;
+  const target=root.querySelector(current==='backup'?'[data-pg-action="backup"]':'[data-pg-action="upload"]');
   if(target&&!target.disabled)target.click();
  });
  footer.append(primary,nav);
  root.prepend(top,hero,sub,dashboard);root.append(footer);installGlassPickers(root);
  let current='summary',staffSelected=false,staffView='overview';
  const syncPrimary=()=>{
-  primary.hidden=current==='staff'&&!['points','team'].includes(staffView);
+  primary.hidden=current==='cloud'||(current==='staff'&&!['points','team'].includes(staffView));
   if(current==='staff'){const label=staffView==='points'?'+ Добавить точку':'+ Добавить сотрудника';if(primary.textContent!==label)primary.textContent=label;}
-  const target=root.querySelector(current==='cloud'?'[data-pg-action="pair"]':current==='custom'?'[data-pg-action="upload"]':'[data-pg-action="backup"]');
-  const disabled=['cloud','custom','backup'].includes(current)&&(!target||target.disabled);
+  const target=root.querySelector(current==='custom'?'[data-pg-action="upload"]':'[data-pg-action="backup"]');
+  const disabled=['custom','backup'].includes(current)&&(!target||target.disabled);
   if(primary.disabled!==disabled)primary.disabled=disabled;
  };
  root.addEventListener('farukh-print-staff-view',event=>{staffView=event.detail?.view||'overview';syncPrimary();});
@@ -131,7 +132,7 @@ export function mountGlassControl({root,selectView,add,openCatalog,review}){
   sub.hidden=key!=='catalog'&&key!=='custom';
   for(const b of tabs){const active=b.dataset.view===(key==='custom'?'catalog':key);b.classList.toggle('pg-selected',active);b.setAttribute('aria-current',active?'page':'false');}
   catalog.setAttribute('aria-pressed',String(key==='catalog'));custom.setAttribute('aria-pressed',String(key==='custom'));
-  primary.textContent=key==='staff'?'+ Добавить сотрудника':key==='cloud'?'+ Подключить устройство':key==='backup'?'↓ Скачать копию JSON':key==='custom'?'+ Загрузить макет':'+ Добавить этикетку';
+  primary.textContent=key==='staff'?'+ Добавить сотрудника':key==='cloud'?'Облако':key==='backup'?'↓ Скачать копию JSON':key==='custom'?'+ Загрузить макет':'+ Добавить этикетку';
   syncPrimary();
  }
  function counts(records){

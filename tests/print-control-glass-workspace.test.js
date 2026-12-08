@@ -11,7 +11,7 @@ test('Glass workspace uses existing product, staff, cloud and backup actions',as
  assert.match(glass,/root.dispatch|root.addEventListener\('farukh-print-glass-cloud'/);
  assert.doesNotMatch(glass,/fetch\(|localStorage|document.cookie/);
  assert.match(cloud,/glassLink\('ready'\);\s*await loadDevices\(\)\.catch/);
- for(const page of [app,owner])assert.match(page,/print-control-glass\.css\?v=8" media="screen"/);
+ for(const page of [app,owner])assert.match(page,/print-control-glass\.css\?v=9" media="screen"/);
  assert.match(css,/\.pg-dock-wrap\{position:sticky;bottom:0/);
 });
 
@@ -37,4 +37,18 @@ test('Owner windows select distinct palettes without retheming printed previews'
  assert.match(pop,/editorNames\[context\]\|\|panelNames\[root\.dataset\.pgTone\]/);
  assert.match(css,/Physical label previews remain black on white/);
  assert.doesNotMatch(css,/[^\n{]*(?:canvas|\bsvg\b)[^\n{]*\{[^}]+(?:filter:|background:)/);
+});
+
+test('Fallback connection is collapsed on both screens and old devices are only filtered visually',async()=>{
+ const [html,staff,sync,cloud,glass]=await Promise.all(
+  ['public/farukh-print/index.html','public/farukh-print/print-staff.js','public/farukh-print/print-sync.js',
+   'public/print-control-cloud.js','public/print-control-glass.js'].map(read));
+ assert.match(html,/id="fp-service-staff-entry"/);
+ assert.match(staff,/serviceEntry\.onclick=[\s\S]{0,170}changeView\('signin'\)/);
+ assert.match(staff,/servicePoint\.textContent=staff\?'Точка: '\+selectedPoint\(\)/);
+ assert.match(sync,/reserve\.append\(reserveTitle,reserveHint,form\)/);
+ assert.match(cloud,/operations\.append\(reserve\)/);
+ assert.match(glass,/primary\.hidden=current==='cloud'/);
+ assert.match(cloud,/for\(const d of \(showAll\?active:recent\)\)/);
+ assert.match(cloud,/if\(!await confirmGlass\(root,'Отключить синхронизацию/);
 });

@@ -28,7 +28,7 @@ function createEnvironment(source,{loginOk=true}={}){
   const construct=new Function('document','window','fetch','localStorage','confirm',source.replace(/^import .*\n/,'').replace(/^export function /gm,'function ')+';return mountPrintCloudControl;');
   construct(document,{addEventListener(){}},fetch,{getItem:()=> '[]'},()=>true)({root});
   const elements=flatten(root);
-  return {calls,root,elements,form:elements.find(x=>x.className==='pcloud-owner-login'),password:elements.find(x=>x.className==='pcloud-owner-password'),status:elements.find(x=>x.className==='pcloud-status'),pair:elements.find(x=>x.textContent==='＋ Подключить телефон / планшет')};
+  return {calls,root,elements,form:elements.find(x=>x.className==='pcloud-owner-login'),password:elements.find(x=>x.className==='pcloud-owner-password'),status:elements.find(x=>x.className==='pcloud-status'),pair:elements.find(x=>x.textContent==='Создать код подключения')};
 }
 const tick=async()=>{for(let i=0;i<20;i++)await Promise.resolve()};
 const source=await fs.readFile(new URL('../public/print-control-cloud.js',import.meta.url),'utf8');

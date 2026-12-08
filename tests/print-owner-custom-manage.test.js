@@ -12,7 +12,7 @@ test('owner sees third management tab without altering food label categories',()
  assert.match(html,/id="manage-custom"/);
  assert.match(html,/id="manage-custom-panel"[^>]*hidden/);
  assert.match(html,/manage-custom-cloud\.css\?v=1/);
- assert.match(html,/legacy\/print\.js\?v=78/);
+ assert.match(html,/legacy\/print\.js\?v=79/);
  assert.match(engine,/\$\('manage-custom'\)\.onclick=\(\)=>openManage\('custom'\)/);
  assert.match(engine,/\$\('manage-custom-panel'\)\.hidden=!shared/);
  assert.match(engine,/if\(shared\)\{/);

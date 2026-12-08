@@ -40,8 +40,8 @@ test('Employee URL blocks owner management before device pairing without permane
 
 test('Owner dashboard provides a copyable employee link, independent from owner panel',async()=>{
  const owner=await source('public/print-control-cloud.js');
- assert.match(owner,/const staffUrl='https:\/\/farukh-print-staff-gateway\.onrender\.com\/farukh-print\/staff\/'/);
+ assert.match(owner,/const staffUrl='https:\/\/farruhk-ai-mobile\.onrender\.com\/farukh-print\/staff\/'/);
  assert.match(owner,/navigator\.clipboard\.writeText\(url\)/);
  assert.match(owner,/Открыть страницу сотрудников/);
- assert.match(owner,/код подключения устройства и личный логин/);
+ assert.match(owner,/своим логином и паролем, без кода/);
 });

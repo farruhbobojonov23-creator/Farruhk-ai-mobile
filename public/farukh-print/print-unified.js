@@ -28,7 +28,7 @@ function accountHealth(){
   if(lastAccess===allowed)return;
   lastAccess=allowed;
   clearReply();
-  if(!allowed)setHealth('offline','Печать недоступна','Подключи устройство к облаку и войди под учётной записью сотрудника.');
+  if(!allowed)setHealth('offline','Печать недоступна','Войди как сотрудник Суши Бери. Для печати нужна связь с облаком.');
   else if(!nativePrinter())setHealth('unknown','Системная печать','Для прямой Bluetooth-печати открой приложение FARUKH PRINT на Android.');
   else setHealth('unknown','Bluetooth не проверен','Нажми «Проверить Bluetooth». Сопряжение не означает успешную печать.');
 }
@@ -102,7 +102,7 @@ function connectActions(){
   }
   if(button.id==='custom-check-printer'){
     e.preventDefault();var check=$('check-printer');
-    if(check&&!check.disabled)check.click();else setHealth('offline','Проверка недоступна','Подключи устройство и войди под учётной записью сотрудника.');
+    if(check&&!check.disabled)check.click();else setHealth('offline','Проверка недоступна','Войди как сотрудник Суши Бери и проверь связь с облаком.');
     return;
   }
   // Existing async print handlers may disable their button before this delegated listener runs.

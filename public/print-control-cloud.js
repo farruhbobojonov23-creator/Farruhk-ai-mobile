@@ -59,7 +59,7 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false,o
  const readinessBar=el('progress','pa-progress');readinessBar.max=100;readinessBar.setAttribute('aria-label','Доля этикеток, готовых к печати');
  readiness.append(el('span','','Готовность каталога'),readinessValue,readinessNote,readinessBar);
  const activeCount=el('div','pa-metric'),activeValue=el('strong','','—'),activeNote=el('small','','');
- activeCount.append(el('span','','Подключённые устройства'),activeValue,activeNote);
+ activeCount.append(el('span','','Разрешённые устройства'),activeValue,activeNote);
  stats.append(readiness,activeCount);
  const status=el('p','pcloud-status','Проверяю доступность…');
  const publishBadge=el('div','pcloud-connection-summary');
@@ -80,31 +80,33 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false,o
  const syncUp=btn('↑ Опубликовать локальную базу',()=>void publish(false));
  const syncDown=btn('↓ Загрузить базу из облака',download);
  const refresh=btn('↻ Проверить облако',refreshRemote);
- const pairing=btn('＋ Подключить телефон / планшет',pair);pairing.dataset.pgAction='pair';
+ const pairing=btn('Создать код подключения',pair);
  const operations=el('details','pa-operations');
- operations.append(el('summary','','Действия с базой и ссылка сотрудникам'));
- pairing.className+=' pa-pair-proxy';pairing.tabIndex=-1;pairing.setAttribute('aria-hidden','true');
+ operations.append(el('summary','','Дополнительно'));
+ const reserve=el('details','pa-reserve');
+ reserve.append(el('summary','','Резервное подключение'),el('p','pcloud-foot','Для обычного входа Суши Бери код не нужен. Выдавай код только для резервного подключения.'),pairing);
+ operations.append(reserve);
  actions.append(syncUp,syncDown);
- const staffUrl='https://farukh-print-staff-gateway.onrender.com/farukh-print/staff/';
+ const staffUrl='https://farruhk-ai-mobile.onrender.com/farukh-print/staff/';
  const staffLink=el('a','pcloud-btn pcloud-staff-link','↗ Открыть страницу сотрудников');
  staffLink.href=staffUrl;staffLink.target='_blank';staffLink.rel='noopener noreferrer';
  const copyStaff=btn('⧉ Скопировать ссылку для сотрудников',async()=>{
   const url=staffUrl;
-  try{await navigator.clipboard.writeText(url);tell('Ссылка для сотрудников скопирована. Отправь её на iPhone или Android. Для доступа к каталогу нужен код подключения устройства и личный логин.')}
+  try{await navigator.clipboard.writeText(url);tell('Ссылка для сотрудников скопирована. Отправь её на iPhone или Android. Сотрудник входит под своим логином и паролем, без кода.')}
   catch{await promptGlass(root,'Скопируй и отправь сотруднику эту ссылку:',url,{readonly:true})}
  });
  actions.append(staffLink,copyStaff);operations.append(actions);
  const codeBox=el('div','pcloud-pairing');codeBox.hidden=true;
  const codeLabel=el('small','','Код для ввода на устройстве (действует 10 минут):');
  const codeValue=el('strong','pcloud-code','');const codeUntil=el('small','','');
- codeBox.append(codeLabel,codeValue,codeUntil);
- const devicesTitle=el('h3','','Разрешённые устройства');
- const devices=el('div','pcloud-devices');
+ codeBox.append(codeLabel,codeValue,codeUntil);reserve.append(codeBox);
+ const devicesTitle=el('h3','','Устройства');
+ const devices=el('div','pcloud-devices');devices.id='fp-cloud-devices';
  const more=btn('',null,'pcloud-btn pa-more');
- more.hidden=true;more.setAttribute('aria-expanded','false');
+ more.hidden=true;more.setAttribute('aria-expanded','false');more.setAttribute('aria-controls',devices.id);
  more.onclick=()=>{showAll=!showAll;paintDevices()};
  operations.append(transferHelp,el('p','pcloud-foot','Загрузка заменяет локальные этикетки. Перед этим сохрани копию JSON.'));
- box.append(title,signalRow,stats,refresh,publishBadge,loginForm,codeBox,status,devicesTitle,devices,more,operations,pairing);
+ box.append(title,signalRow,stats,refresh,publishBadge,loginForm,status,devicesTitle,devices,more,operations);
  if(standaloneOwner){
   const relogin=el('a','pcloud-btn','Войти в управление');relogin.href='/farukh-print/owner/';
   loginForm.replaceWith(relogin);relogin.hidden=true;
@@ -189,7 +191,10 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false,o
     const dirty=ownerCatalog?.snapshot()?.dirty;
     tell(dirty?'Локальные правки сохранены. Они не заменены облачной версией.':'В облаке: '+remoteProducts.length+' · На устройстве: '+local.length);
     glassLink('ready');
-    await loadDevices().catch(()=>{devices.replaceChildren(el('p','pcloud-empty','Не удалось загрузить список устройств.'));});
+    await loadDevices().catch(()=>{
+      more.hidden=true;activeValue.textContent='—';activeNote.textContent='Не удалось проверить список.';
+      devices.replaceChildren(el('p','pcloud-empty','Не удалось загрузить список устройств.'));
+    });
     // Resume changes saved offline or just before a page reload, but ONLY
     // when the owner-approved remote revision is still unchanged.
     if(auto&&!same){
@@ -255,7 +260,7 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false,o
     codeUntil.textContent='Действует до '+time(data.expiresAt)+' (по Москве).';
     codeBox.hidden=false;
     codeBox.scrollIntoView({block:'center'});
-    tell('Открой FARUKH PRINT на планшете или телефоне → «Подключить к центру» и введи этот код.');
+    tell('На телефоне: «Настройки приложения → Дополнительно → Резервное подключение по коду».');
   }catch(e){if(e.status===401)askForLogin();else tell('Не получилось создать код: '+e.message,true)}
   finally{lock(false);updateState()}
  }
@@ -267,12 +272,15 @@ export function mountPrintCloudControl({root,renderLocal,standaloneOwner=false,o
  function paintDevices(){
   devices.replaceChildren();
   const active=[...activeDevices].sort((a,b)=>(Date.parse(b.lastSeenAt)||0)-(Date.parse(a.lastSeenAt)||0));
-  more.hidden=active.length<=4;
-  more.textContent=showAll?'Показать только 4 последних':'Показать все устройства · '+active.length;
-  more.setAttribute('aria-expanded',String(showAll));
-  if(!active.length){devices.append(el('p','pcloud-empty','Пока нет подключённых устройств. Создай код подключения.'));return}
   const now=Date.now();
-  for(const d of (showAll?active:active.slice(0,4))){
+  const recent=active.filter(d=>deviceSignal(d.lastSeenAt,now)==='recent');
+  const rest=active.length-recent.length;
+  more.hidden=rest===0;
+  more.textContent=showAll?'Свернуть остальные устройства':'Остальные устройства · '+rest;
+  more.setAttribute('aria-expanded',String(showAll));
+  if(!active.length){devices.append(el('p','pcloud-empty','Пока нет подключённых устройств. Телефон появится после входа сотрудника.'));return}
+  if(!recent.length&&!showAll)devices.append(el('p','pcloud-empty','За последние 15 минут ни одно устройство не синхронизировалось.'));
+  for(const d of (showAll?active:recent)){
     const row=el('div','pcloud-device');const info=el('div','pa-device-info');
     info.append(el('strong','',d.name),el('small','','Последняя синхронизация: '+(d.lastSeenAt?time(d.lastSeenAt)+' МСК':'—')));
     const revoke=btn('Отключить',async()=>{

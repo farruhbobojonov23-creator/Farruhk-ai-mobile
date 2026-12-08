@@ -1490,14 +1490,7 @@ function boot(){
  $('print-nav-ready').onclick=()=>openCatalog('ready');
  if($('print-nav-custom'))$('print-nav-custom').onclick=()=>$('choose-custom').click();
  $('go-home').onclick=()=>{show('home');renderHome()};
- if($('fp-service-open'))$('fp-service-open').onclick=()=>{
-  const needsPairing=document.querySelector('.app')?.dataset.fpEntry==='signin';
-  closeWorkerPreview();show('service-settings');
-  if(needsPairing){
-   const details=document.querySelector('.fp-service-details');
-   if(details)details.open=true;
-  }
- };
+ if($('fp-service-open'))$('fp-service-open').onclick=()=>{closeWorkerPreview();show('service-settings');};
  if($('fp-service-back'))$('fp-service-back').onclick=()=>$('go-home').click();
  $('catalog-back').onclick=()=>{show('home');renderHome()};$('manage-back').onclick=()=>{show('home');renderHome()};
  let searchDebounce=0;

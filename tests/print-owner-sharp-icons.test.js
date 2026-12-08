@@ -17,5 +17,5 @@ test('Owner dashboard and dock use five independent high-density transparent ico
  assert.match(css,/background-image:var\(--pg-icon\);background-size:contain/);
  assert.match(css,/\.pg-dock \.pg-tab>\.pg-art\{\s*width:clamp\(33px,9\.2vw,39px\)/);
  for(const view of ['views/print-owner-shell.html','public/index.html'])
-  assert.match(await read(view,'utf8'),/print-control-glass\.css\?v=8/);
+  assert.match(await read(view,'utf8'),/print-control-glass\.css\?v=9/);
 });

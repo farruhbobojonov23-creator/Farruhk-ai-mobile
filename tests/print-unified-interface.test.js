@@ -14,7 +14,7 @@ test('Unified premium print view applies to both product sizes and two owner tem
   assert.match(html,new RegExp('id="'+id+'"'));
  }
  assert.match(html,/print-unified\.css\?v=3/);
- assert.match(html,/print-unified\.js\?v=3/);
+ assert.match(html,/print-unified\.js\?v=4/);
  assert.match(style,/#catalog \.printing-panel,#custom-labels \.custom-print-panel/);
  assert.match(style,/#custom-labels \.custom-template-card/);
  assert.match(style,/body\.worker-preview-open #catalog #print-now\{position:sticky/);

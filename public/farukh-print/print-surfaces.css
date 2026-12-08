@@ -262,3 +262,18 @@
 .fp-copper #service-settings .fp-company-settings-link:focus-visible,
 .fp-copper .fp-company-login:focus-visible{outline:2px solid #b2efff;outline-offset:2px}
 }
+
+@media screen{
+.fp-copper #service-settings .fp-service-account{
+ display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:8px 10px;
+ margin-block:10px;padding:10px 12px;text-align:left;
+}
+.fp-copper #service-settings .fp-service-account .fp-visual-art{width:42px;height:42px;margin:0}
+.fp-copper #service-settings .fp-service-account strong,.fp-copper #service-settings .fp-service-account small{display:block}
+.fp-copper #service-settings .fp-service-account small{margin-top:3px;color:#c0d9ee}
+.fp-copper #service-settings .fp-service-account button{grid-column:1/-1;min-height:44px}
+.fp-copper #service-settings .fp-service-account button[hidden],.fp-reserve-connection[hidden]{display:none!important}
+.fp-copper #service-settings .fp-reserve-connection{margin:8px 0}
+.fp-copper #service-settings .fp-reserve-connection summary{min-height:44px;align-content:center;cursor:pointer}
+.fp-copper #service-settings .fp-reserve-connection p{margin:4px 0 8px}
+}
