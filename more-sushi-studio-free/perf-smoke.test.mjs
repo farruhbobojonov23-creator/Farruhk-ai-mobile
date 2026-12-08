@@ -426,3 +426,24 @@ test('legacy WebP assets are separate, valid and locally referenced',()=>{
  }
  assert.ok(Buffer.byteLength(html)<Buffer.byteLength(readFileSync(new URL('../qa-fixtures/more-sushi-baseline-7976547.html',import.meta.url)))*.75,'HTML size budget');
 });
+
+test('recipe totals include every ingredient, ignore empty rows, and never show partial sums',()=>{
+ const source=readFileSync(new URL('./recipe-weight-totals.js',import.meta.url),'utf8');
+ const win={};new Script(source).runInNewContext({window:win,document:{getElementById:()=>null}});
+ const {totals,format}=win.recipeWeights197;
+ const ingredient=(gross,net,name='Ингредиент')=>({name,gross,net});
+ const rows=[ingredient('1 000,50','800'),ingredient('2.25','2.125','Нори'),ingredient('','','')];
+ assert.equal(totals(rows).gross,1002.75);
+ assert.equal(totals(rows).net,802.125);
+ assert.equal(totals([...rows,ingredient('',0)]).gross,null);
+ assert.equal(totals([...rows,ingredient('',0)]).net,802.125);
+ assert.equal(totals([...rows,ingredient(-1,'н/д')]).net,null);
+ assert.equal(totals([]).gross,null);
+ assert.equal(format(0,true),'0 г');
+ assert.equal(format(null,true),'—');
+ for(const file of ['sapphire-templates.js','ruby-lacquer-pf.js','pf-cook-sheet.js']){
+  const template=readFileSync(new URL('./'+file,import.meta.url),'utf8');
+  assert.ok(template.includes('<tfoot><tr class="recipe-totals197">'),file);
+  assert.ok(template.includes('recipeWeights197'),file);
+ }
+});

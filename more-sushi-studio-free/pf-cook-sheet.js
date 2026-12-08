@@ -38,10 +38,11 @@
  }
  function render(d,photo){
   const f=d.fields||{},pf=d.rubyLacquerPf||{},multi=d.outputMode30==='multi';
-  const rows=(d.rows||[]).filter(r=>str(r.name)||str(r.gross)||str(r.net));
+  const weights=window.recipeWeights197,rows=weights.listed(d.rows);
+  const {gross,net}=weights.totals(rows);
   const demo=cheeseDemo(d,rows);
   const title=str(f.title)||'Полуфабрикат';
-  const recipe=rows.length?'<table aria-label="Закладка на партию"><thead><tr><th scope="col">Продукт</th><th scope="col">Брутто, г</th><th scope="col">Нетто, г</th></tr></thead><tbody>'+rows.map(r=>'<tr><th scope="row">'+esc(str(r.name)||'—')+'</th><td>'+number(r.gross)+'</td><td>'+number(r.net)+'</td></tr>').join('')+'</tbody></table>':'<p>Рецептура в ТТК не указана.</p>';
+  const recipe=rows.length?'<table aria-label="Закладка на партию"><thead><tr><th scope="col">Продукт</th><th scope="col">Брутто, г</th><th scope="col">Нетто, г</th></tr></thead><tbody>'+rows.map(r=>'<tr><th scope="row">'+esc(str(r.name)||'—')+'</th><td>'+number(r.gross)+'</td><td>'+number(r.net)+'</td></tr>').join('')+'</tbody><tfoot><tr class="recipe-totals197"><th scope="row">Итого</th><td>'+weights.format(gross)+'</td><td>'+weights.format(net)+'</td></tr></tfoot></table>':'<p>Рецептура в ТТК не указана.</p>';
   const outputs=multi?(d.outputs30||[]).filter(o=>str(o.name)||str(o.mass)).map(o=>[str(o.name)||'Выход',mass(o.mass),mass(pf.outputs?.[o.id]?.fact),d.storageConfirmed===true?[o.data?.temp,o.data?.life].map(str).filter(v=>v&&!pending(v)).join(' · '):'']):[];
   const out=multi?block('Выходы партии',outputs.map(([n,planned,fact,storage])=>'<p><b>'+esc(n)+'</b> '+esc([planned&&('по ТТК '+planned),fact&&('замер '+fact),storage].filter(Boolean).join(' · '))+'</p>').join(''),'output'):'';
   const stageData=Array.from({length:Math.max(4,(pf.stages||[]).length)},(_,i)=>{
@@ -90,6 +91,7 @@
  thead th{color:white;background:var(--accent);border-bottom:0}thead th:first-child{border-radius:7px 0 0 0}thead th:last-child{border-radius:0 7px 0 0}
  tbody th{font-weight:400}tbody td{text-align:right;font-weight:bold}thead th:not(:first-child){text-align:right;white-space:nowrap}
  tr:nth-child(odd) td,tr:nth-child(odd) th[scope=row]{background:var(--tint)}
+ tfoot .recipe-totals197>*{border-top:1px solid var(--accent);background:#f8e5eb;color:var(--dark);font-weight:800}tfoot td{text-align:right}
  .box{padding:8px 10px;border:1px solid var(--edge);border-radius:8px}.box p{font-size:12px;line-height:1.25}.box p+p{margin-top:3px}
  .quality,.output{background:var(--tint)}.output{margin-top:10px}
  .process{font-size:21px;margin:15px 0 8px}.stage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}

@@ -229,8 +229,8 @@
  const para=(k,v,empty='—')=>'<p><strong>'+esc(k)+':</strong> '+(given(v)?safeDecor(v):esc(empty))+'</p>';
  const box=(title,color,body)=>'<section class="box '+color+'"><h2>'+esc(title)+'</h2>'+body+'</section>';
  const inner=body=>'<div class="in">'+body+'</div>';
- function table(head,rows,cols=[]){
-  return '<table><colgroup>'+cols.map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup><thead><tr>'+head.map((x,i)=>'<th scope="col" class="'+(i?'num':'')+'">'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+ function table(head,rows,cols=[],footer=''){
+  return '<table><colgroup>'+cols.map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup><thead><tr>'+head.map((x,i)=>'<th scope="col" class="'+(i?'num':'')+'">'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody>'+footer+'</table>';
  }
  const markup=(row,cls='')=>'<tr class="'+cls+'">'+row.map((x,i)=>'<td class="'+(i?'num':'')+'">'+x+'</td>').join('')+'</tr>';
  const sign=(label,name,date,color)=>box(label,color,table(['ФИО / должность','Подпись','Дата'],['<tr><td>'+txt(name)+'</td><td></td><td class="num date-field">'+esc(dateRu(date)||'')+'</td></tr>'],[57,22,21]));
@@ -315,15 +315,16 @@
    rubyTile('Контроль',kitchenQuality(f.quality))+rubyTile('Безопасность',f.safety,'Контроль по программе предприятия и применимым требованиям ТР ТС 021/2011.')+'</div>');
  }
  function renderDish(d){
-  const f=d.fields||{},stamp=d.sapphireDishDates||{},list=(d.rows||[]).filter(x=>x&&(given(x.name)||given(x.gross)||given(x.net)));
-  const weights=list.map(r=>val(r.net)),net=weights.length&&weights.every(x=>x!==null)?weights.reduce((a,b)=>a+b,0):null;
+  const f=d.fields||{},stamp=d.sapphireDishDates||{},weights=window.recipeWeights197,list=weights.listed(d.rows);
+  const {gross,net}=weights.totals(list);
   const y=val(f.yield),q=val(f.qty);
   const output=y!==null&&y>0?ru(y)+' г':'—',count=q!==null&&q>0?ru(q)+' шт.':'—';
   const gap=net!==null&&y!==null&&y>0?Math.round((net-y)*1000)/1000:null;
   const gapNote=gap?((gap>0?'Разница между закладкой и выходом: ':'Выход больше закладки на ')+ru(Math.abs(gap))+' г. '):'';
   const warning=d.autoYield27?'Фактический выход проверить взвешиванием.':'';
   const roster=list.length?list.map(x=>markup([txt(x.name),esc(fmt(x.gross)),esc(fmt(x.net))])):[markup(['—','—','—'])];
-  const section1=box('Рецептура на порцию','blue',table(['Компонент','Брутто, г','Нетто, г'],roster,[58,21,21]));
+  const footer='<tfoot><tr class="recipe-totals197"><th scope="row">Итого</th><td class="num">'+weights.format(gross)+'</td><td class="num">'+weights.format(net)+'</td></tr></tfoot>';
+  const section1=box('Рецептура на порцию','blue',table(['Компонент','Брутто, г','Нетто, г'],roster,[58,21,21],footer));
   const section2=box('Применение, сырьё и выход','violet',inner(para('Область применения',f.scope,[f.category,f.legal].filter(Boolean).join(' · ')||'Область применения не указана.')+para('Сырьё и ПФ',f.raw,'Проверять маркировку, сроки, документы и условия приёмки.')+para(d.autoYield27?'Расчётный выход':'Выход',[output,count].filter(x=>x!=='—').join(' / ')+(gapNote||warning?' · '+gapNote+warning:''),'Не указан.')));
   const headings=['Подготовка','Приготовление и сборка','Формовка и нарезка','Оформление и подача'];
   const blocks=[0,2,1,3].map(i=>'<section class="step '+['blue','green','gold','violet'][i]+'"><h3><i>'+String(i+1)+'</i>'+headings[i]+'</h3><p>'+safeDecor(f['step'+i])+'</p></section>').join('');
@@ -372,7 +373,7 @@
   const d=get();
   try{
    const styles=await css();if(run!==revision||!dlg.open)return;
-   frame.srcdoc='<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>'+esc(brandName(d.fields?.brand))+' · ТТК готового блюда</title><style>'+styles+'</style></head><body data-sapp-version="'+run+'">'+renderDish(d)+'</body></html>';
+   frame.srcdoc='<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>'+esc(brandName(d.fields?.brand))+' · ТТК готового блюда</title><style>'+styles+' tfoot .recipe-totals197>*{background:#eaf3fb;color:#173452;font-weight:800;border-top:1px solid #406583;font-variant-numeric:tabular-nums}</style></head><body data-sapp-version="'+run+'">'+renderDish(d)+'</body></html>';
   }catch(err){if(run===revision)status.textContent='Не удалось загрузить оформление А4. Закройте окно и попробуйте ещё раз.'}
  }
  frame.addEventListener('load',async()=>{
