@@ -120,6 +120,13 @@ export function installPrintCompanies(app,{store,printOwner,authEnabled,clock=()
    return res.json(out);
   }catch(e){
    const status=Number.isInteger(e.code)&&e.code>=400&&e.code<500?e.code:503;
+   if(status===503){
+    const phase=req.path==='/login'?'login':req.path==='/session'?'session':'other';
+    const upstream=Number.isInteger(e?.status)&&e.status>=400&&e.status<600?e.status:0;
+    const kind=e?.name==='TimeoutError'||e?.name==='AbortError'?'timeout':e?.name==='SyntaxError'?'invalid-json':upstream?'upstream':'unknown';
+    // Log only coarse diagnostics. Never log credentials or the registry.
+    console.warn('[fp-company-storage] phase='+phase+' kind='+kind+' upstream='+upstream);
+   }
    return res.status(status).json({error:status===503?'Хранилище тестовой доставки недоступно. Рабочая печать не затронута.':e.message});
   }
  });

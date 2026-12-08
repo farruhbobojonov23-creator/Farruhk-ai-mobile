@@ -34,6 +34,24 @@ async function matchPassword(user,password){
  return expected.length===actual.length&&timingSafeEqual(expected,actual)&&!!user;
 }
 const init=()=>({version:1,companies:[],users:[],invites:[],sessions:[]});
+const transientStoreWrite=e=>{
+ const status=e?.status;
+ return [408,429,500,502,503,504].includes(status)
+  ||['TimeoutError','AbortError'].includes(e?.name)
+  ||['ETIMEDOUT','ECONNRESET','EAI_AGAIN','ECONNREFUSED','UND_ERR_CONNECT_TIMEOUT','UND_ERR_SOCKET'].includes(e?.cause?.code||e?.code)
+  ||(e instanceof TypeError&&e.message==='fetch failed');
+};
+// A timed-out cloud PUT may already have landed. A retry writes the exact
+// same queued registry snapshot, not a second login or another session.
+async function saveRegistry(store,name,snapshot){
+ try{await store.write(name,snapshot);}
+ catch(e){
+  if(!transientStoreWrite(e))throw e;
+  console.warn('[fp-company-storage] operation=registry-write transient=true retry=once');
+  await new Promise(resolve=>setTimeout(resolve,250));
+  await store.write(name,snapshot);
+ }
+}
 export async function openCompanyPilot({store,ownerProof,clock=()=>Date.now()}){
  if(typeof store?.read!=='function'||typeof store?.write!=='function'||!tokenPattern.test(ownerProof||''))throw Error('Missing isolated company storage.');
  const name='farukh-print-company-pilot-registry-v1.json';
@@ -49,7 +67,7 @@ export async function openCompanyPilot({store,ownerProof,clock=()=>Date.now()}){
  const write=fn=>{
    const promise=queue.then(async()=>{
      const next=structuredClone(state);const result=await fn(next);
-     await store.write(name,next);
+     await saveRegistry(store,name,next);
      state=next;return result;
    });
    queue=promise.catch(()=>{});return promise;

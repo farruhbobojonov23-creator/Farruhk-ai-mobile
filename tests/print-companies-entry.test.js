@@ -233,3 +233,42 @@ test('Owner sees independent team counts and names for each registered company',
  assert.equal((await fetch(api+'/other-company/project-team')).status,403);
  assert.equal((await fetch(api+'/other-company/access',{headers,method:'POST',body:'{}'})).status,403);
 });
+
+test('A transient company session save retries the identical snapshot; failed saves issue no cookie',async t=>{
+ const docs=new Map(),attempts=[];let failCount=0,status=502;
+ const store={storage:'yandex',read:async(k,f)=>structuredClone(docs.get(k)??f),
+  write:async(k,d)=>{
+   attempts.push(structuredClone(d));
+   if(failCount-- >0)throw Object.assign(new Error('test storage failure'),{status});
+   docs.set(k,structuredClone(d));
+  }};
+ const app=express();app.use(express.json());
+ installPrintCompanies(app,{store,authEnabled:true,printOwner:{verifyForPrint:req=>req.get('x-test-owner')==='true'},
+  origin:'https://test.invalid'});
+ const server=await new Promise(r=>{const s=app.listen(0,'127.0.0.1',()=>r(s))});
+ t.after(()=>new Promise(r=>server.close(r)));
+ const base='http://127.0.0.1:'+server.address().port+COMPANY_API;
+ const request=(p,data,headers={})=>fetch(base+p,{method:'POST',headers:{...headers,Origin:'https://test.invalid','Content-Type':'application/json'},body:JSON.stringify(data)});
+ const account={login:'test-manager',name:'Тестовый управляющий',password:'a-synthetic-manager-password'};
+ assert.equal((await request('/companies/test-dostavka/create-manager',account,{'x-test-owner':'true'})).status,200);
+ const key='farukh-print-company-pilot-registry-v1.json';
+ attempts.length=0;failCount=1;
+ const success=await request('/login',account);
+ assert.equal(success.status,200);
+ assert.equal(success.headers.has('set-cookie'),true);
+ assert.equal(attempts.length,2);
+ assert.deepEqual(attempts[0],attempts[1]);
+ assert.equal(docs.get(key).sessions.length,1);
+ const before=structuredClone(docs.get(key));
+ attempts.length=0;failCount=2;
+ const unavailable=await request('/login',account);
+ assert.equal(unavailable.status,503);
+ assert.equal(unavailable.headers.has('set-cookie'),false);
+ assert.equal(attempts.length,2);
+ assert.deepEqual(docs.get(key),before);
+ attempts.length=0;failCount=2;status=403;
+ const deniedStore=await request('/login',account);
+ assert.equal(deniedStore.status,503);
+ assert.equal(attempts.length,1,'storage permissions errors are not retried');
+ assert.equal(deniedStore.headers.has('set-cookie'),false);
+});
