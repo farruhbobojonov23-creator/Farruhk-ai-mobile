@@ -139,12 +139,14 @@ function load(){
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(products));return true}catch(e){alert('Не удалось сохранить базу на этом устройстве: '+e.message);return false}}
 function node(tag,cls,txt){const x=document.createElement(tag);if(cls)x.className=cls;if(txt!==undefined)x.textContent=txt;return x}
-function current(){return listingProducts().find(p=>p.id===selected&&p.kind===kind)||null}
+function current(){return listingProducts().find(p=>p.id===selected&&p.kind===kind&&!p.publicPreview)||null}
 const isManaged=()=>window.FARUKH_PRINT_EMPLOYEE_ENTRY===true||localStorage.getItem('farukh-print:staff-managed:v1')==='1';
+let guestPreparations=null;
 let ownerApproved=false,ownerCatalogue=null,ownerCatalogueTask=null,ownerCatalogueChecked=0,ownerCatalogueState='checking';
 const ownerRoute=new URLSearchParams(window.location?.search||'').get('ownerCatalog')==='prep';
 const ownerBrowse=()=>!isManaged()&&!cloudPaired&&!localStorage.getItem('farukh-print:device:v1');
-const listingProducts=()=>ownerBrowse()&&ownerCatalogue!==null?ownerCatalogue:products;
+const listingProducts=()=>!ownerBrowse()?products:ownerCatalogue!==null?ownerCatalogue:
+ guestPreparations!==null?products.filter(p=>p.kind!=='prep').concat(guestPreparations):products;
 const canManage=()=>ownerApproved&&!isManaged()&&!cloudPaired&&ownerCatalogue===null&&!ownerRoute;
 const canPrint=()=>localStorage.getItem('farukh-print:staff-managed:v1')==='1'
  &&window.FARUKH_PRINT_STAFF_API?.loggedIn()===true
@@ -182,7 +184,15 @@ function checkOwnerAccess(force=false){
    const reply=await fetch('/api/farukh-print/admin/catalog',{credentials:'same-origin',cache:'no-store'});
    if(!ownerBrowse())return;
    if(reply.status===401||reply.status===403){
-    ownerCatalogue=null;ownerApproved=false;ownerCatalogueState='guest';return;
+    ownerCatalogue=null;ownerApproved=false;
+    const response=await fetch('/api/farukh-print/preview/preparations',{credentials:'omit',cache:'no-store'});
+    if(!response.ok)throw Error('Каталог заготовок недоступен');
+    const guest=await response.json();
+    if(!Array.isArray(guest.products)||guest.products.length>1000||guest.products.some(p=>!p||!/^preview-prep-[a-f0-9]{20}$/.test(p.id)||typeof p.name!=='string'))throw Error('Неверный список заготовок');
+    if(!ownerBrowse())return;
+    // Display only. Never place public cards into local, owner or employee databases.
+    guestPreparations=guest.products.map(({id,name})=>({id,name,kind:'prep',publicPreview:true}));
+    ownerCatalogueState='guest';return;
    }
    if(!reply.ok)throw Error('Каталог недоступен');
    const state=await reply.json();
@@ -505,35 +515,37 @@ function renderCatalog(){
  $('catalog-review-count').classList.toggle('is-review',!!pending);
  $('catalog-empty').hidden=items.length!==0;
  $('catalog-empty').textContent=q?'По этому запросу ничего не найдено.':worker&&favoritesOnly?'Избранных пока нет. Нажми ☆ на карточке товара.':activeCategory==='ХАССП'?'Категория ХАССП пока пуста.':activeCategory?'В категории «'+activeCategory+'» пока нет товаров.':'В этой категории нет товаров.';
- const empty=$('catalog-empty'),prep=kind==='prep'&&!q&&!activeCategory;
- if(prep&&ownerBrowse()&&ownerCatalogueState==='checking'&&ownerCatalogue===null&&!rows.length){
-  $('catalog-found').textContent='Загрузка…';empty.textContent='Проверяю рабочий каталог…';
- }else if(prep&&ownerBrowse()&&ownerCatalogueState==='guest'&&ownerCatalogue===null){
-  const prompt=rows.length?$('catalog-source-note'):empty;
-  prompt.hidden=false;
-  prompt.textContent=rows.length?'Показана база на устройстве. Для актуального списка открой рабочий каталог.':'Рабочие полуфабрикаты загружаются из облака после входа владельца.';
-  const login=node('a','fp-catalog-source-link','Войти и открыть заготовки');
-  login.href='/farukh-print/owner/?catalog=prep';prompt.append(login);
- }else if(prep&&ownerBrowse()&&ownerCatalogueState==='error'&&ownerCatalogue===null){
-  const prompt=rows.length?$('catalog-source-note'):empty;
-  prompt.hidden=false;prompt.textContent='Не удалось загрузить рабочий каталог.';
-  const again=node('button','fp-catalog-source-link','Повторить');again.type='button';again.onclick=()=>void checkOwnerAccess(true);prompt.append(again);
- }else if(prep&&!ownerBrowse()&&!rows.length&&!window.FARUKH_PRINT_DEVICE_SYNC?.state()?.connected){
-  empty.textContent='Подключи рабочее устройство в настройках и обнови каталог.';
- }
- const source=$('catalog-source-note');
- if(!(prep&&ownerBrowse()&&['guest','error'].includes(ownerCatalogueState)&&ownerCatalogue===null&&rows.length)){
-   source.hidden=true;source.textContent='';
- }
- if(prep&&ownerBrowse()&&ownerCatalogue!==null&&ownerCatalogueState==='error'){
+ const empty=$('catalog-empty'),prep=kind==='prep'&&!q&&!activeCategory,source=$('catalog-source-note');
+ source.hidden=true;source.textContent='';
+ if(prep&&ownerBrowse()&&ownerCatalogue===null){
+  if(ownerCatalogueState==='checking'&&guestPreparations===null&&!rows.length){
+   $('catalog-found').textContent='Загрузка…';empty.textContent='Загружаю заготовки…';
+  }else if(ownerCatalogueState==='error'){
+   const prompt=rows.length?source:empty;
+   prompt.hidden=false;prompt.textContent=rows.length?'Не удалось обновить список заготовок.':'Не удалось загрузить заготовки.';
+   const again=node('button','fp-catalog-source-link','Повторить');again.type='button';again.onclick=()=>void checkOwnerAccess(true);prompt.append(again);
+  }else if(guestPreparations!==null&&rows.length){
+   source.hidden=false;source.textContent='Просмотр без входа. Печать доступна после входа сотрудника.';
+  }
+ }else if(prep&&ownerBrowse()&&ownerCatalogue!==null&&ownerCatalogueState==='error'){
   source.hidden=false;source.textContent='Показан последний загруженный список. Новые изменения пока не получены.';
   const again=node('button','fp-catalog-source-link','Обновить список');again.type='button';again.onclick=()=>void checkOwnerAccess(true);source.append(again);
+ }else if(prep&&!ownerBrowse()&&!rows.length&&!window.FARUKH_PRINT_DEVICE_SYNC?.state()?.connected){
+  empty.textContent='Подключи рабочее устройство в настройках и обнови каталог.';
  }
  for(const p of items){
   const item=node('div','product-item product-tile'+(p.id===selected?' selected':'')),select=node('button','product-select');select.type='button';
   select.setAttribute('aria-label','Открыть этикетку: '+p.name);
   const visual=renderProductVisual(p);
   const bottom=node('span','product-tile-info');bottom.append(node('strong','',p.name));
+  if(p.publicPreview){
+   select.setAttribute('aria-label','Посмотреть: '+p.name);
+   select.onclick=()=>{
+    const peek=$('public-prep-peek');$('public-prep-name').textContent=p.name;
+    if(!peek.open)peek.showModal();
+   };
+   select.append(visual,bottom);item.append(select);cards.append(item);continue;
+  }
   if(batchMode){
    const mark=node('span','pro-pick-mark',batchSelection.has(p.id)?'✓':'＋');
    mark.setAttribute('aria-hidden','true');item.append(mark);
@@ -1369,11 +1381,11 @@ window.FARUKH_PRINT_PRO_SCAN={
   const token=str(value);
   if(!token||token.length>512)return null;
   const key=token.replace(/^farukh-print:(?:product:)?/i,'').replace(/^FP\|/i,'').trim().toLocaleLowerCase('ru');
-  return listingProducts().find(p=>p.id.toLocaleLowerCase('ru')===key)
-   ||listingProducts().find(p=>p.name.toLocaleLowerCase('ru')===key)||null;
+  return listingProducts().find(p=>!p.publicPreview&&p.id.toLocaleLowerCase('ru')===key)
+   ||listingProducts().find(p=>!p.publicPreview&&p.name.toLocaleLowerCase('ru')===key)||null;
  },
  select:p=>{
-  if(!p||!listingProducts().some(x=>x.id===p.id&&x.kind===p.kind))return false;
+  if(!p||p.publicPreview||!listingProducts().some(x=>!x.publicPreview&&x.id===p.id&&x.kind===p.kind))return false;
   openCatalog(p.kind);selected=p.id;
   if(p.kind==='prep')$('point-name').value=window.FARUKH_PRINT_STAFF_API?.point()||p.point||'';
   renderCatalog();openWorkerPreview();return true;
@@ -1383,7 +1395,7 @@ window.FARUKH_PRINT_SYNC_API={
  get:()=>structuredClone(products),
  setPaired:yes=>{
   cloudPaired=!!yes;
-  if(cloudPaired){ownerCatalogue=null;ownerApproved=false;}
+  if(cloudPaired){ownerCatalogue=null;guestPreparations=null;ownerApproved=false;}
   if($('add-item'))$('add-item').disabled=cloudPaired;
   $('use-premium-template').disabled=cloudPaired||isManaged();
   $('home-premium-template').hidden=cloudPaired||isManaged();

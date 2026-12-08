@@ -810,3 +810,12 @@ body.fp-copper.worker-managed.worker-logged-in #home .home-welcome h1.fp-aurora-
   transform:none;border-radius:11px;background:#234565!important;box-shadow:none!important;
  }
 }
+
+@media screen{
+ .fp-copper #public-prep-peek{width:min(calc(100% - 28px),380px)}
+ .fp-copper #public-prep-peek h2{margin:0;font-size:18px;overflow-wrap:anywhere}
+ .fp-copper #public-prep-peek .fp-catalog-source-link{
+  display:inline-block;margin-top:8px;padding:9px 13px;color:#e4f7ff;
+  background:#20415c;border:1px solid #6a9fbd;border-radius:9px;text-decoration:none;font-weight:750;
+ }
+}

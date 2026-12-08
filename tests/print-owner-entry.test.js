@@ -108,3 +108,31 @@ test('Fresh Android owner can sign in straight to the protected live prep catalo
  assert.equal(loaded.status,200);
  assert.equal((await loaded.json()).products.filter(x=>x.kind==='prep').length,46);
 });
+
+test('Guest preparations show live published names without exposing production or staff data',async t=>{
+ const {req}=await setup(t);
+ const pub=prefix+'/preview/preparations';
+ const prep=(i)=>({id:'private-prep-'+i,kind:'prep',name:'Заготовка '+i,hours:24,storage:'Тестовые условия',point:'Скрытая точка',recipeMemo:'Скрытая рецептура',photo:'data:image/jpeg;base64,AAAA',needsReview:false});
+ const prepared=Array.from({length:46},(_,i)=>prep(i+1));
+ const ready={id:'private-ready',kind:'ready',name:'Блюдо',composition:'Секретный состав',needsReview:true};
+ const draft={...prep(47),name:'Черновик для владельца',needsReview:true};
+ assert.equal((await req(prefix+'/admin/catalog',{method:'PUT',cookie:legacy,body:{revision:0,products:[...prepared,ready,draft]}})).status,200);
+ const published=await req(pub);
+ assert.equal(published.status,200);
+ assert.equal(published.headers.get('cache-control'),'no-store');
+ const cards=(await published.json()).products;
+ assert.equal(cards.length,46);
+ assert.ok(!cards.some(card=>card.name===draft.name));
+ for(const card of cards){
+  assert.deepEqual(Object.keys(card).sort(),['id','name']);
+  assert.match(card.id,/^preview-prep-[a-f0-9]{20}$/);
+ }
+ assert.equal(cards[0].name,'Заготовка 1');
+ assert.equal((await req(prefix+'/admin/catalog')).status,401);
+ assert.equal((await req(prefix+'/device/staff/authorize-print',{method:'POST',body:{productId:cards[0].id,copies:1}})).status,401);
+ const rename={...prepared[0],name:'Обновлённая заготовка'};
+ assert.equal((await req(prefix+'/admin/catalog',{method:'PUT',cookie:legacy,body:{revision:1,products:[rename,...prepared.slice(1),ready,draft]}})).status,200);
+ const changed=(await (await req(pub)).json()).products;
+ assert.equal(changed[0].name,'Обновлённая заготовка');
+ assert.equal(changed[0].id,cards[0].id);
+});

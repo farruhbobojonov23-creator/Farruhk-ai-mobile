@@ -176,6 +176,28 @@ export function installPrintSyncApi(app,{store,auth,printOwner,readyCatalogImpor
     }catch(e){console.error('[farukh-print-device] storage-unavailable status='+(e.status||0));res.status(503).json({ok:false,error:'Облачное хранилище временно недоступно. Привязка устройства сохранена; повтори вход позже.'})}
   };
   const wrap=fn=>async(req,res)=>{try{await ensureReadyCatalog();await fn(req,res)}catch(e){console.error('[farukh-print-sync]',e.status||503,e.message);res.status(e.status||503).json({ok:false,error:e.status?e.message:'Хранилище временно недоступно. Изменения не опубликованы.'})}};
+  // Public catalogue of display names only. Never hand out production IDs,
+  // photos uploaded to the private catalogue, recipe notes or approval data.
+  let prepPreviewCache=null,prepPreviewPending=null;
+  const invalidatePrepPreview=()=>{prepPreviewCache=null;prepPreviewPending=null;};
+  const prepPreview=()=>{
+    if(prepPreviewCache&&prepPreviewCache.until>Date.now())return Promise.resolve(prepPreviewCache.entries);
+    if(prepPreviewPending)return prepPreviewPending;
+    let request;
+    request=readCatalog().then(state=>{
+      const entries=state.products.filter(p=>p?.kind==='prep'&&p.needsReview!==true&&!p.template&&p.archived!==true&&p.active!==false&&typeof p.name==='string'&&p.name.trim())
+        .map(p=>({id:'preview-prep-'+sha(String(p.id)).slice(0,20),name:p.name.trim().slice(0,90)}));
+      if(prepPreviewPending===request)prepPreviewCache={until:Date.now()+30_000,entries};
+      return entries;
+    }).finally(()=>{if(prepPreviewPending===request)prepPreviewPending=null;});
+    prepPreviewPending=request;return request;
+  };
+  app.get('/api/farukh-print/preview/preparations',async(req,res)=>{
+    res.set({'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow'});
+    if(!enabled)return res.status(503).json({ok:false,error:'Рабочий каталог недоступен.'});
+    try{res.json({ok:true,products:await prepPreview()});}
+    catch{res.status(503).json({ok:false,error:'Не удалось загрузить заготовки.'});}
+  });
   app.get('/api/farukh-print/sync/status',(req,res)=>res.json({ok:true,enabled,permanent:!!persistent,ownerConfigured:!!auth?.enabled}));
   // Lightweight signed-in owner check: never expose catalog data to visitors.
   app.get('/api/farukh-print/admin/session',protectOwner,(req,res)=>{
@@ -195,6 +217,7 @@ export function installPrintSyncApi(app,{store,auth,printOwner,readyCatalogImpor
       const newState={...current,revision:revision+1,products:incoming,updatedAt:new Date().toISOString()};
       await store.write(FILE_CATALOG,newState);return newState;
     });
+    invalidatePrepPreview();
     invalidateFastTickets(); // reject stale preview approvals after a catalog change
     res.json({ok:true,...next});
   }));
