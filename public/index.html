@@ -14,7 +14,7 @@
     "/my-recipe-templates.js?v=2": "/my-recipe-templates.js?v=7",
     "/ttk-layouts.js?v=3": "/ttk-layouts.js?v=rollback1",
     "/system-health.js?v=4": "/system-health.js?v=5",
-    "/print-control.js?v=27": "/print-control.js?v=40",
+    "/print-control.js?v=27": "/print-control.js?v=41",
     "/haccp-ui.js?v=109": "/haccp-ui.js?v=110",
     "/site-settings.js?v=9": "/site-settings.js?v=10",
     "/my-recipe-templates.js?v=6": "/my-recipe-templates.js?v=7"
@@ -310,7 +310,7 @@ function ensurePrintControl(){
  if(printCenter)return Promise.resolve(printCenter);
  if(!printControlPromise){
   printControlPromise=Promise.all([
-   import('/print-control.js?v=40'),
+   import('/print-control.js?v=41'),
    import('/print-control-cloud.js?v=16'),
    import('/print-control-staff.js?v=14'),
    import('/print-control-custom.js?v=7')

@@ -16,7 +16,7 @@ test('FARUKH AI has a saved premium 58x40 manual template with real-data SVG liv
  assert.match(sources.owner,/СОХРАНЁННЫЙ ЭТАЛОН|УТВЕРЖДЁННЫЙ ЭТАЛОН/);
  assert.match(sources.owner,/Заполнить вручную/);
  assert.match(sources.owner,/edit\(null,true\)/);
- assert.match(sources.owner,/premium-ready-label\.js\?v=5/);
+ assert.match(sources.owner,/premium-ready-label\.js\?v=6/);
  assert.match(sources.owner,/FarukhPremiumReady\.draw\(surface\.g,p/);
  assert.match(sources.owner,/labelStyle=VINTAGE_READY/);
  assert.match(sources.owner,/needsReview:!verify\.checked/);

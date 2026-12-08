@@ -388,7 +388,7 @@ export function mountPrintControl({root,ownerCatalog=null}){
   const load=Promise.resolve().then(async()=>{
    if(!window.FarukhLabelSVG?.surface)await addScript('/farukh-print/label-svg.js?v=4');
    if(prep){if(!window.FarukhPremiumPrep?.draw)await addScript('/farukh-print/premium-prep-label.js?v=1')}
-   else if(!window.FarukhPremiumReady?.draw)await addScript('/farukh-print/premium-ready-label.js?v=5');
+   else if(!window.FarukhPremiumReady?.draw)await addScript('/farukh-print/premium-ready-label.js?v=6');
   }).catch(e=>{premiumLoaders.delete(kind);throw e});
   premiumLoaders.set(kind,load);return load;
  }
