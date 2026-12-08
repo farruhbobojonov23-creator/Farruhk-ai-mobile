@@ -49,13 +49,29 @@ const copyKey=p=>p.kind+'|'+p.id;
 const getCopies=p=>cardCopies.get(copyKey(p))||1;
 let quickReporting=false;
 let gridPhotoLoader=null;
-const canQuick=p=>!p.needsReview&&!isHaccp(p)&&!['opened','thawed'].includes(p.prepEvent)
- &&Number.isInteger(p.hours)&&p.hours>0&&!!str(p.storage)&&(p.kind!=='ready'||!!str(p.composition));
+function quickAction(p,now=Date.now()){
+ if(p.needsReview)return 'review';
+ if(isHaccp(p)){
+  const template=HACCP.getTemplate(p),batch=haccpBatch(p);
+  return template.mode==='place'||(Number.isFinite(batch?.start)&&batch.start<=now&&Number.isFinite(batch.end)&&batch.end>now)?'direct':'haccp';
+ }
+ if(!Number.isInteger(p.hours)||p.hours<=0||!str(p.storage)||(p.kind==='ready'&&!str(p.composition)))return 'review';
+ if(p.kind==='prep'&&p.prepEvent==='opened')return 'opened';
+ if(p.kind==='prep'&&p.prepEvent==='thawed')return 'thawed';
+ return 'direct';
+}
+const quickActionTitle={
+ direct:'Быстрая печать',
+ opened:'Печать: указать время вскрытия',
+ thawed:'Печать: указать время разморозки',
+ haccp:'Печать: проверить данные партии',
+ review:'Печать: проверить данные этикетки'
+};
 function refreshCardActions(){
  const allowed=canPrint();
  (document.querySelectorAll?.('.fp-card-quick')||[]).forEach(button=>{
-  button.disabled=!allowed||busy||batchRunning||button.dataset.eligible!=='true';
-  button.title=!allowed?'Для печати войди как сотрудник и подключи устройство':button.dataset.eligible!=='true'?'Проверь данные и дату в предпросмотре':'Печатать без предпросмотра';
+  button.disabled=!allowed||busy||batchRunning;
+  button.title=allowed?quickActionTitle[button.dataset.action]:'Для печати войди как сотрудник и подключи устройство';
  });
  (document.querySelectorAll?.('.fp-card-step')||[]).forEach(button=>{
   const counter=button.parentElement;
@@ -609,13 +625,33 @@ function renderCatalog(){
    quantity.append(step(-1),count,step(1));
    const print=node('button','fp-card-quick');print.type='button';
    const printArt=node('span','fp-side-art');printArt.dataset.art='print';printArt.setAttribute('aria-hidden','true');print.append(printArt);
-   print.title='Быстрая печать';
-   print.dataset.eligible=String(canQuick(p));print.setAttribute('aria-label','Быстрая печать: '+p.name);
+   const action=quickAction(p);
+   print.dataset.action=action;
+   print.setAttribute('aria-label',quickActionTitle[action]+': '+p.name);
    print.onclick=()=>{
-    if(!canPrint()||busy||batchRunning||!canQuick(p))return;
-    closeWorkerPreview();quickReporting=true;
+    if(!canPrint()||busy||batchRunning)return;
+    const mode=quickAction(p);
     $('catalog-print-feedback').hidden=true;
     pick();
+    if(mode!=='direct'){
+     quickReporting=false;
+     const date=$('printed-at');
+     if(mode==='opened'||mode==='thawed'){autoPrintedAt=false;date.value='';}
+     updatePreview();
+     openWorkerPreview();
+     if(mode==='opened'||mode==='thawed'){
+      status(mode==='opened'?'Укажи фактическую дату и время вскрытия.':'Укажи фактическую дату и время разморозки.');
+      date.focus();
+     }else if(mode==='haccp'){
+      const limit=$('haccp-limit'), saved=haccpBatch(p);
+      if(saved){status('Срок этой порции истёк. Для новой ёмкости нажми «Новая порция / заполнение».',true);$('haccp-new').focus();}
+      else if(!$('haccp-limit-field').hidden){status('Укажи обязательную дату для этой этикетки.');limit.focus();}
+     }else if(!previewError){
+      status('Проверь данные этикетки перед печатью.');
+     }
+     return;
+    }
+    closeWorkerPreview();quickReporting=true;
     // Use the ordinary server-authorized print path; don't open the sheet.
     void doPrint(false);
    };
@@ -1015,10 +1051,11 @@ function makePreview(scale=1,vector=false){
  const p=current();if(!p){previewError='';return null}
  if(isHaccp(p))return drawHaccp(p,scale,vector);
  if(p.needsReview||!str(p.storage)||!Number.isInteger(p.hours)||p.hours<=0){
-   throw Error('Этот продукт пока не готов к печати. Укажи срок и условия хранения по ТТК или маркировке изготовителя и подтверди их.');
+   throw Error('Срок и условия хранения не подтверждены. Укажи их по ТТК или маркировке изготовителя и подтверди.');
  }
+ if(p.kind==='ready'&&!str(p.composition))throw Error('Для готового блюда не заполнен состав. Обратись к управляющему.');
  const when=new Date($('printed-at').value).getTime();
- if(!Number.isFinite(when))throw Error('Укажи дату и время изготовления.');
+ if(!Number.isFinite(when))throw Error(p.prepEvent==='opened'?'Укажи дату и время вскрытия.':p.prepEvent==='thawed'?'Укажи дату и время разморозки.':'Укажи дату и время изготовления.');
  return kind==='ready'?drawReady(p,when,scale,vector):drawPrep(p,when,str($('point-name').value)||p.point,scale,vector);
 }
 function makeSVG(){
@@ -1065,7 +1102,7 @@ function updatePreview(){
   previewError=e.message;$('preview-canvas').hidden=true;
   if(vectorHost){vectorHost.hidden=true;vectorHost.replaceChildren()}
   $('no-preview').hidden=false;
-  $('no-preview').textContent='Срок и условия хранения не подтверждены';
+  $('no-preview').textContent=e.message;
   if(!quickReporting)status('Проверь данные: '+e.message,true);$('print-now').disabled=true
  }
 }
