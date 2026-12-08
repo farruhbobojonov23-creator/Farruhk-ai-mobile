@@ -17,6 +17,14 @@ const htmlShield=res=>shield(res).set({
  'X-Frame-Options':'DENY','Referrer-Policy':'no-referrer',
  'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'"
 });
+// Keep archived data untouched. Old links return to the two-role Print entry;
+// archived sessions cannot read or write through the retired API.
+export function installRetiredPrintCompanies(app){
+ app.get(['/farukh-print/companies',COMPANY_WEB],(_req,res)=>shield(res).redirect(302,'/farukh-print/'));
+ app.use('/farukh-print/companies',(_req,res)=>shield(res).sendStatus(410));
+ app.use(COMPANY_API,(_req,res)=>shield(res).status(410).json({error:'Вход для других компаний отключён. Открой FARUKH PRINT.'}));
+}
+
 export function installPrintCompanies(app,{store,printOwner,authEnabled,clock=()=>Date.now(),
  origin='https://farruhk-ai-mobile.onrender.com',durable=store?.storage==='yandex'||process.env.FARUKH_PRINT_PERSISTENT_STORAGE==='true'}){
  const enabled=!!(authEnabled&&durable&&store&&printOwner?.verifyForPrint);

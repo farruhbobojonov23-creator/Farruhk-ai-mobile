@@ -252,18 +252,6 @@
 }
 
 @media screen{
-.fp-copper #service-settings .fp-company-settings-link{
- display:grid;gap:3px;box-sizing:border-box;width:100%;margin-block:10px;
- min-height:52px;padding:9px 13px;border:1px solid #9ae2ff9e;border-radius:12px;
- color:#c9f2ff;background:linear-gradient(120deg,#284d73,#2e375f);text-decoration:none;overflow-wrap:anywhere;
-}
-.fp-copper #service-settings .fp-company-settings-link strong{font-weight:800}
-.fp-copper #service-settings .fp-company-settings-link small{color:#cadcf4}
-.fp-copper #service-settings .fp-company-settings-link:focus-visible,
-.fp-copper .fp-company-login:focus-visible{outline:2px solid #b2efff;outline-offset:2px}
-}
-
-@media screen{
 .fp-copper #service-settings .fp-service-account{
  display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:8px 10px;
  margin-block:10px;padding:10px 12px;text-align:left;

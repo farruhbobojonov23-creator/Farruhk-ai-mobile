@@ -72,22 +72,11 @@ ownerRole.setAttribute('aria-label','Владелец · Управление FA
 ownerRole.append(art('backup'),el('strong','','Владелец'),el('small','','Управление FARUKH PRINT'),el('span','','Войти →'));
 roles.append(staffRole,ownerRole);
 const preview=el('button','fp-entry-catalog','Открыть каталог →');preview.type='button';
-function companyEntry(){
- const link=el('a','fp-company-login');
- const caption=el('span','fp-company-caption');
- caption.append(el('strong','','Вход для другой компании'),el('small','','Управляющий или сотрудник'));
- const arrow=el('span','fp-company-arrow','→');arrow.setAttribute('aria-hidden','true');
- link.append(art('cloud'),caption,arrow);
- link.setAttribute('aria-label','Вход для другой компании');
- link.href='https://farruhk-ai-mobile.onrender.com/farukh-print/companies/?staff=1';
- link.referrerPolicy='no-referrer';return link;
-}
-picker.append(hero,el('p','fp-entry-kicker','AURORA CRYSTAL · ВЫБОР РОЛИ'),title,el('p','fp-entry-help','Выберите, что нужно открыть'),roles,companyEntry(),preview,el('p','fp-entry-muted','Без печати до входа'));
+picker.append(hero,el('p','fp-entry-kicker','AURORA CRYSTAL · ВЫБОР РОЛИ'),title,el('p','fp-entry-help','Выберите, что нужно открыть'),roles,preview,el('p','fp-entry-muted','Без печати до входа'));
 const sign=el('section','fp-entry-form');sign.setAttribute('aria-labelledby','fp-staff-title');
 const back=el('button','fp-entry-back','← К выбору роли');back.type='button';
 const signTitle=el('h1','','Вход сотрудника Суши Бери');signTitle.id='fp-staff-title';signTitle.tabIndex=-1;
-const staffCompanyLink=companyEntry();
-sign.append(back,el('p','fp-entry-kicker','AURORA CRYSTAL · СОТРУДНИК'),signTitle,info,form,staffCompanyLink,notice);
+sign.append(back,el('p','fp-entry-kicker','AURORA CRYSTAL · СОТРУДНИК'),signTitle,info,form,notice);
 const returnToPicker=el('button','fp-entry-back fp-entry-return','← К выбору входа');returnToPicker.type='button';
 let view='pick';
 // Reuse the first-paint curtain until the remembered session is checked.

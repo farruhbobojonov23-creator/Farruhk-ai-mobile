@@ -4,7 +4,7 @@ const root=document.getElementById('print-control-root');
 const status=document.getElementById('po-status');
 try{
  const [local,cloud,staff,custom]=await Promise.all([
-  import('/print-control.js?v=44'),import('/print-control-cloud.js?v=17'),
+  import('/print-control.js?v=45'),import('/print-control-cloud.js?v=17'),
   import('/print-control-staff.js?v=14'),import('/print-control-custom.js?v=8')
  ]);
  const ownerCatalog=createOwnerCatalog(localStorage);

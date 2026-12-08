@@ -18,8 +18,8 @@ test('Glass workspace uses existing product, staff, cloud and backup actions',as
 test('Owner entry opens the dashboard even while the cloud catalog is loading',async()=>{
  const [local,shell,owner]=await Promise.all(
   ['public/print-control.js','public/print-owner-shell.js','views/print-owner-shell.html'].map(read));
- assert.match(owner,/src="\/print-owner-shell\.js\?v=18"/);
- assert.match(shell,/import\('\/print-control\.js\?v=44'\)/);
+ assert.match(owner,/src="\/print-owner-shell\.js\?v=19"/);
+ assert.match(shell,/import\('\/print-control\.js\?v=45'\)/);
  assert.match(shell,/mountPrintControl\(\{root,ownerCatalog\}\)/);
  assert.match(local,/\}\}\);\s*selectView\('summary',false\);/);
  assert.doesNotMatch(local,/selectView\('catalog',false\)/);

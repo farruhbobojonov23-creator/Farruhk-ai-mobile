@@ -16,7 +16,7 @@ import { installVoiceApi } from './voice-api.js';
 import { installAssistantApi } from './assistant-api.js';
 import {installPrintSyncApi} from './print-sync-api.js';
 import {installPrintOwnerEntry} from './print-owner-entry.js';
-import {installPrintCompanies} from './print-companies/entry.mjs';
+import {installRetiredPrintCompanies} from './print-companies/entry.mjs';
 import * as haccpCatalogImport from './public/farukh-print/haccp-catalog.js';
 import * as readyCatalogImport from './public/farukh-print/ready-catalog.js';
 import * as catalogPhotoImport from './public/farukh-print/catalog-photos.js';
@@ -125,7 +125,7 @@ button{width:100%;min-height:49px;padding:12px;border:1px solid #ffe0a2;border-r
 });
 
 const printOwner=installPrintOwnerEntry(app);
-installPrintCompanies(app,{store:assistant.store,authEnabled:assistant.auth?.enabled,printOwner});
+installRetiredPrintCompanies(app);
 installPrintSyncApi(app,{store:assistant.store,auth:assistant.auth,printOwner,readyCatalogImport,catalogPhotoImport,haccpCatalogImport});
 installRecipePdfApi(app,{store:assistant.store});
 installRecipeExportApi(app);

@@ -25,21 +25,20 @@ test('Paired Print home links to protected owner entry within the installed APK 
  assert.match(owner,/if\(!verify\(req\)\)return res\.status\(401\)/);
 });
 
-test('Settings and sign-in link straight to company login without changing paired staff authentication',async()=>{
- const [html,staff,pilot]=await Promise.all([read('public/farukh-print/index.html'),read('public/farukh-print/print-staff.js'),
-  read('public/farukh-print/companies/pilot.js')]);
- const link=html.match(/<a class="fp-company-settings-link" href="([^"]+)"/)?.[1];
- const url=new URL(link);
- assert.equal(url.hostname,'farruhk-ai-mobile.onrender.com');
- assert.equal(url.pathname,'/farukh-print/companies/');
- assert.equal(url.searchParams.get('staff'),'1');
- assert.ok(staff.includes(link));
+test('Only owner and Sushi Beri employee entries remain; guest preview stays read-only',async()=>{
+ const [html,staff,glass,server]=await Promise.all([
+  'public/farukh-print/index.html','public/farukh-print/print-staff.js','public/print-control-glass.js','server.js'
+ ].map(read));
+ for(const surface of [html,staff,glass])assert.doesNotMatch(surface,/farukh-print\/companies|Вход для другой компании|fp-company-(?:settings-link|login)/);
+ assert.match(staff,/aria-label','Сотрудник Суши Бери'/);
+ assert.match(staff,/aria-label','Владелец · Управление FARUKH PRINT'/);
+ assert.match(staff,/roles\.append\(staffRole,ownerRole\)/);
+ assert.match(staff,/roles,preview,/);
+ assert.match(staff,/Без печати до входа/);
  assert.match(staff,/await call\('\/login'/);
  assert.match(staff,/if\(!device\)throw Error/);
- assert.match(pilot,/entryParams.get\('staff'\)==='1'/);
- assert.match(pilot,/cookTab='custom';try\{sessionStorage/);
- assert.match(pilot,/if\(session.user.mustChangePassword\)return rotateForm\(\)/);
- assert.match(pilot,/if\(!verified\)await verify\(\);[\s\S]{0,750}list=await api\(where\(scope,'labels'\)\)/);
+ assert.match(server,/installRetiredPrintCompanies\(app\)/);
+ assert.doesNotMatch(server,/installPrintCompanies\(app/);
 });
 
 test('Initial app HTML cannot paint catalog or controls before deferred role selection',async()=>{
@@ -50,22 +49,6 @@ test('Initial app HTML cannot paint catalog or controls before deferred role sel
  assert.ok(html.indexOf('id="fp-first-paint"')<html.indexOf('rel="stylesheet"'));
  assert.match(staff,/const step=staff\?'active':view;\s*root\.dataset\.fpEntry=step/);
  assert.match(staff,/let view='pick';/);
-});
-
-test('Approved role screen gives other companies a visible third entrance while preserving guest preview',async()=>{
- const [staff,css,pilot]=await Promise.all([
-  read('public/farukh-print/print-staff.js'),read('public/farukh-print/print-crystal.css'),
-  read('public/farukh-print/companies/pilot.js')
- ]);
- assert.match(staff,/aria-label','Сотрудник Суши Бери'/);
- assert.match(staff,/aria-label','Владелец · Управление FARUKH PRINT'/);
- assert.match(staff,/aria-label','Вход для другой компании'/);
- assert.match(staff,/roles,companyEntry\(\),preview,/);
- assert.match(staff,/art\('cloud'\),caption,arrow/);
- assert.doesNotMatch(staff,/Тестовая доставка · вход по логину/);
- assert.match(css,/\.staff-login \.fp-company-login\{\s*box-sizing:border-box;width:100%;min-height:60px/);
- assert.match(pilot,/make\('h1','Вход в компанию'\)/);
- assert.match(pilot,/const back=direct\?staffHomeLink\('← К выбору входа'\)/);
 });
 
 test('Restoring a saved employee session keeps the pre-paint curtain until access is resolved',async()=>{

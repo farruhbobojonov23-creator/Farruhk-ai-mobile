@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import {installPrintOwnerEntry} from '../print-owner-entry.js';
 import {installPrintSyncApi} from '../print-sync-api.js';
+import {installRetiredPrintCompanies,COMPANY_API,COMPANY_WEB} from '../print-companies/entry.mjs';
 
 async function setup(t,options={}){
  const app=express();app.use(express.json());app.use(express.urlencoded({extended:false}));
@@ -10,6 +11,7 @@ async function setup(t,options={}){
   write:async(k,v)=>{data.set(k,structuredClone(v));},transaction:async f=>f()};
  const printOwner=installPrintOwnerEntry(app,{username:'test-chef',password:'a-test-password-not-production',secret:'a-test-secret-no-production',...options});
  const auth={enabled:true,verify:v=>v==='old-legacy-session'};
+ installRetiredPrintCompanies(app);
  installPrintSyncApi(app,{store,auth,printOwner,prepCatalogImport:null});
  // Reflect the existing AI cookie check, which is deliberately not replaced.
  app.get('/ai-only',(req,res)=>res.sendStatus(auth.verify((req.headers.cookie||'').split(';').find(x=>x.trim().startsWith('fai_owner='))?.trim().slice(10))?200:401));
@@ -158,4 +160,21 @@ test('Guest prep cards reuse approved catalogue photo, not full owner data or dr
  assert.equal(patched.status,200);
  assert.equal((await req(cards[0].photoUrl)).status,404,'previous URL is unavailable once photo is removed');
  assert.equal((await (await req(uri)).json()).products[0].photoUrl,undefined);
+});
+
+test('Retired company routes redirect old links and block all old API clients without touching data',async t=>{
+ const {req,login,data}=await setup(t);
+ const owner=(await login(credentials)).headers.get('set-cookie').split(';')[0];
+ for(const path of [COMPANY_WEB+'?staff=1',COMPANY_WEB+'?owner=1','/farukh-print/companies']){
+  const res=await req(path,{cookie:owner});
+  assert.equal(res.status,302);assert.equal(res.headers.get('location'),'/farukh-print/');
+  assert.equal(res.headers.get('cache-control'),'no-store');
+ }
+ for(const [path,method] of [['/session?scope=test-dostavka','GET'],['/companies','GET'],['/login','POST'],['/companies/test-dostavka/labels','POST'],['/companies/test-dostavka/test-print','POST']]){
+  const res=await req(COMPANY_API+path,{method,cookie:owner,body:method==='POST'?{}:undefined});
+  assert.equal(res.status,410);assert.match((await res.json()).error,/других компаний отключён/);
+ }
+ assert.equal((await req(COMPANY_WEB+'pilot.js')).status,410);
+ assert.equal(data.size,0);
+ assert.equal((await req(ownerPath,{cookie:owner})).status,200);
 });
