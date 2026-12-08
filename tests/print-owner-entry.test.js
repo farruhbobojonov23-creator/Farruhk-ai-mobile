@@ -136,3 +136,25 @@ test('Guest preparations show live published names without exposing production o
  assert.equal(changed[0].name,'Обновлённая заготовка');
  assert.equal(changed[0].id,cards[0].id);
 });
+
+
+test('Guest prep cards reuse approved catalogue photo, not full owner data or draft photos',async t=>{
+ const {req}=await setup(t);
+ const webp='data:image/webp;base64,UklGRmAAAABXRUJQVlA4WAoAAAAQAAAADwAACwAAQUxQSAoAAAABB1DmiAhERP8DVlA4IDAAAADwAQCdASoQAAwAAUAmJaACdLoB+AAETAAA/t+AP/LPn8NnU5/9ej+ej+ej/OAAAAA=';
+ const approved={id:'prep-secret-046',kind:'prep',name:'Краб замес',photo:webp,photoStyle:'manual',storage:'+2…+6 °C',hours:24,needsReview:false,recipeMemo:'owner only'};
+ const draft={...approved,id:'draft-secret-01',name:'Черновик',needsReview:true};
+ assert.equal((await req(prefix+'/admin/catalog',{method:'PUT',cookie:legacy,body:{revision:0,products:[approved,draft]}})).status,200);
+ const uri=prefix+'/preview/preparations';
+ const cards=(await (await req(uri)).json()).products;
+ assert.equal(cards.length,1);assert.equal(cards[0].name,'Краб замес');
+ assert.deepEqual(Object.keys(cards[0]).sort(),['id','name','photoUrl']);
+ const img=await req(cards[0].photoUrl);
+ assert.equal(img.status,200);assert.equal(img.headers.get('content-type'),'image/webp');
+ assert.equal(img.headers.get('x-content-type-options'),'nosniff');
+ assert.ok((await img.arrayBuffer()).byteLength>0);
+ assert.equal((await req(uri+'/prep-secret-046/photo')).status,404);
+ const patched=await req(prefix+'/admin/catalog/photo',{method:'PATCH',cookie:legacy,body:{id:approved.id,name:approved.name,kind:'prep',photo:'',revision:1}});
+ assert.equal(patched.status,200);
+ assert.equal((await req(cards[0].photoUrl)).status,404,'previous URL is unavailable once photo is removed');
+ assert.equal((await (await req(uri)).json()).products[0].photoUrl,undefined);
+});

@@ -4,6 +4,7 @@
 // A Render free ephemeral disk is NOT a safe database: fail closed without
 // Yandex cloud or an explicitly configured persistent installation.
 import crypto from 'node:crypto';
+import {previewImage} from './print-preview-image.js';
 import {getTemplate} from './public/farukh-print/haccp-catalog.js';
 import {installPrintStaffApi} from './print-staff-api.js';
 import {createPrintCustomLibrary} from './print-custom-library.js';
@@ -176,8 +177,8 @@ export function installPrintSyncApi(app,{store,auth,printOwner,readyCatalogImpor
     }catch(e){console.error('[farukh-print-device] storage-unavailable status='+(e.status||0));res.status(503).json({ok:false,error:'Облачное хранилище временно недоступно. Привязка устройства сохранена; повтори вход позже.'})}
   };
   const wrap=fn=>async(req,res)=>{try{await ensureReadyCatalog();await fn(req,res)}catch(e){console.error('[farukh-print-sync]',e.status||503,e.message);res.status(e.status||503).json({ok:false,error:e.status?e.message:'Хранилище временно недоступно. Изменения не опубликованы.'})}};
-  // Public catalogue of display names only. Never hand out production IDs,
-  // photos uploaded to the private catalogue, recipe notes or approval data.
+  // Public cards expose only display names and approved product thumbnails.
+  // No production IDs, storage data, recipe notes, or approval data.
   let prepPreviewCache=null,prepPreviewPending=null;
   const invalidatePrepPreview=()=>{prepPreviewCache=null;prepPreviewPending=null;};
   const prepPreview=()=>{
@@ -186,7 +187,10 @@ export function installPrintSyncApi(app,{store,auth,printOwner,readyCatalogImpor
     let request;
     request=readCatalog().then(state=>{
       const entries=state.products.filter(p=>p?.kind==='prep'&&p.needsReview!==true&&!p.template&&p.archived!==true&&p.active!==false&&typeof p.name==='string'&&p.name.trim())
-        .map(p=>({id:'preview-prep-'+sha(String(p.id)).slice(0,20),name:p.name.trim().slice(0,90)}));
+        .map(p=>{
+          const id='preview-prep-'+sha(String(p.id)).slice(0,20), image=previewImage(p.photo);
+          return {id,name:p.name.trim().slice(0,90),image,version:image?sha(image.body).slice(0,16):null};
+        });
       if(prepPreviewPending===request)prepPreviewCache={until:Date.now()+30_000,entries};
       return entries;
     }).finally(()=>{if(prepPreviewPending===request)prepPreviewPending=null;});
@@ -195,8 +199,22 @@ export function installPrintSyncApi(app,{store,auth,printOwner,readyCatalogImpor
   app.get('/api/farukh-print/preview/preparations',async(req,res)=>{
     res.set({'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow'});
     if(!enabled)return res.status(503).json({ok:false,error:'Рабочий каталог недоступен.'});
-    try{res.json({ok:true,products:await prepPreview()});}
+    try{
+      const cards=(await prepPreview()).map(({id,name,version})=>version?
+        {id,name,photoUrl:'/api/farukh-print/preview/preparations/'+id+'/photo?v='+version}:{id,name});
+      res.json({ok:true,products:cards});
+    }
     catch{res.status(503).json({ok:false,error:'Не удалось загрузить заготовки.'});}
+  });
+  app.get('/api/farukh-print/preview/preparations/:id/photo',async(req,res)=>{
+    res.set({'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff'});
+    if(!enabled||!/^preview-prep-[a-f0-9]{20}$/.test(req.params.id))return res.sendStatus(404);
+    try{
+      const card=(await prepPreview()).find(p=>p.id===req.params.id);
+      if(!card?.image||req.query.v!==card.version)return res.sendStatus(404);
+      res.set('Cache-Control','public, max-age=30, must-revalidate');
+      res.type(card.image.type).send(card.image.body);
+    }catch{return res.sendStatus(503);}
   });
   app.get('/api/farukh-print/sync/status',(req,res)=>res.json({ok:true,enabled,permanent:!!persistent,ownerConfigured:!!auth?.enabled}));
   // Lightweight signed-in owner check: never expose catalog data to visitors.
@@ -244,7 +262,7 @@ export function installPrintSyncApi(app,{store,auth,printOwner,readyCatalogImpor
         products:current.products.map(p=>p===item?product:p)};
       await store.write(FILE_CATALOG,next);updated=true;return {product,revision:next.revision};
     });
-    if(updated)invalidateFastTickets();
+    if(updated){invalidatePrepPreview();invalidateFastTickets();}
     res.set('Cache-Control','no-store').json({ok:true,...result});
   }));
   // Owner-only shared artwork management. Separate from food product metadata.

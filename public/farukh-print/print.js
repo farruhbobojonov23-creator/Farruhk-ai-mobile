@@ -191,7 +191,10 @@ function checkOwnerAccess(force=false){
     if(!Array.isArray(guest.products)||guest.products.length>1000||guest.products.some(p=>!p||!/^preview-prep-[a-f0-9]{20}$/.test(p.id)||typeof p.name!=='string'))throw Error('Неверный список заготовок');
     if(!ownerBrowse())return;
     // Display only. Never place public cards into local, owner or employee databases.
-    guestPreparations=guest.products.map(({id,name})=>({id,name,kind:'prep',publicPreview:true}));
+    guestPreparations=guest.products.map(({id,name,photoUrl})=>({
+     id,name,kind:'prep',publicPreview:true,
+     previewPhoto:typeof photoUrl==='string'&&photoUrl.startsWith('/api/farukh-print/preview/preparations/'+id+'/photo?v=')&&/^[a-f0-9]{16}$/.test(photoUrl.split('?v=')[1])?photoUrl:''
+    }));
     ownerCatalogueState='guest';return;
    }
    if(!reply.ok)throw Error('Каталог недоступен');
@@ -231,31 +234,33 @@ function renderProductVisual(p){
  // win over the default 3D artwork if they differ from the bundled stock.
  const bundled=p.kind==='prep'?(p.name==='Бульон Том Ям'?bundledBrothPhoto:bundledPrepPhotos?.photoFor(p)||''):'';
  const usingCustom=!!original&&(p.photoStyle==='manual'||(!p.photoStyle&&original!==bundled));
+ const guestPhoto=p.publicPreview?p.previewPhoto:'';
  // A verified official menu match wins over the small legacy ready thumbnail.
  // Never apply the on-device edge mask to a ready dish, including fallbacks.
  const official=p.kind==='ready'&&!(original&&p.photoStyle==='manual')?window.FarukhReadyMenuPhotos?.find(p):'';
  const displayed=usingCustom?original:(approved?.url||threeD?.url||original||fallback?.url||'');
- if(official||displayed){
-  if(displayed===approved?.url)visual.classList.add('prep-photo3d-preview');
-  else if(displayed===threeD?.url)visual.classList.add('prep-3d-preview');
-  else if(displayed===fallback?.url&&fallback?.studio)visual.classList.add('studio-preview');
+ const artwork=guestPhoto||displayed;
+ if(official||artwork){
+  if(artwork===approved?.url)visual.classList.add('prep-photo3d-preview');
+  else if(artwork===threeD?.url)visual.classList.add('prep-3d-preview');
+  else if(artwork===fallback?.url&&fallback?.studio)visual.classList.add('studio-preview');
   const img=node('img','product-photo');
   img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
   if(p.kind==='prep')img.onload=()=>showGridPhoto(img);
-  img.alt=(displayed===approved?.url?'Реалистичный 3D-рендер: ':displayed===threeD?.url?'3D-иллюстрация: ':'Изображение продукта: ')+p.name;
+  img.alt=(artwork===approved?.url?'Реалистичный 3D-рендер: ':artwork===threeD?.url?'3D-иллюстрация: ':'Изображение продукта: ')+p.name;
   if(official)img.title='Фото из меню Суши Бери — '+p.name;
-  if(displayed===approved?.url)img.title='Утверждённый объёмный рендер FARUKH PRINT — '+p.name;
+  if(artwork===approved?.url)img.title='Утверждённый объёмный рендер FARUKH PRINT — '+p.name;
   let triedFallback=false;
   img.onerror=()=>{
-   const backup=original||fallback?.url||threeD?.url;
-   if(!triedFallback&&backup&&backup!==(official||displayed)){
+   const backup=guestPhoto?(approved?.url||threeD?.url||fallback?.url):(original||fallback?.url||threeD?.url);
+   if(!triedFallback&&backup&&backup!==(official||artwork)){
     triedFallback=true;img.src=backup;
     visual.classList.remove('prep-photo3d-preview','prep-3d-preview');
     return;
    }
    img.remove();visual.append(fallbackArt());
   };
-  if(official)img.src=official;else img.src=displayed;
+  if(guestPhoto)img.src=guestPhoto;else if(official)img.src=official;else img.src=displayed;
   visual.append(img);
  }else visual.append(fallbackArt());
  return visual;
