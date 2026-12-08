@@ -67,3 +67,13 @@ test('Approved role screen gives other companies a visible third entrance while 
  assert.match(pilot,/make\('h1','Вход в компанию'\)/);
  assert.match(pilot,/const back=direct\?staffHomeLink\('← К выбору входа'\)/);
 });
+
+test('Restoring a saved employee session keeps the pre-paint curtain until access is resolved',async()=>{
+ const [html,staff]=await Promise.all([read('public/farukh-print/index.html'),read('public/farukh-print/print-staff.js')]);
+ assert.match(html,/id="fp-startup-message"/);
+ assert.match(staff,/if\(paired&&session&&deviceToken\(\)\)view='boot'/);
+ assert.doesNotMatch(staff,/if\(session&&deviceToken\(\)\)view='browse'/);
+ assert.match(staff,/Promise\.race\(\[call\('\/session'/);
+ assert.match(staff,/if\(e.status===401\|\|e.status===403\)[\s\S]{0,170}view='signin'/);
+ assert.match(staff,/if\(view==='boot'\)\{view='browse';restoreLimited=true;\}/);
+});

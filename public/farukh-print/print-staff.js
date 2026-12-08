@@ -90,12 +90,19 @@ const staffCompanyLink=companyEntry();
 sign.append(back,el('p','fp-entry-kicker','AURORA CRYSTAL · СОТРУДНИК'),signTitle,info,form,staffCompanyLink,notice);
 const returnToPicker=el('button','fp-entry-back fp-entry-return','← К выбору входа');returnToPicker.type='button';
 let view='pick';
-if(session&&deviceToken())view='browse'; // cached catalog while the remembered access is rechecked
+// Reuse the first-paint curtain until the remembered session is checked.
+// Guest mode is the fallback for an unavailable server, not a transition screen.
+if(paired&&session&&deviceToken())view='boot';
+let restoreLimited=false;
+const restoreNotice=el('p','fp-restore-limited','Сервер не ответил. Сохранённый каталог доступен без печати.');
+restoreNotice.setAttribute('role','status');restoreNotice.hidden=true;
+const startupNote=document.getElementById('fp-startup-message');
+if(view==='boot'&&startupNote)startupNote.textContent='Восстанавливаем вход…';
 if(!paired&&new URLSearchParams(location.search).get('ownerCatalog')==='prep')view='browse';
 function changeView(next){
  if(busy||staff)return;
  if(next!=='signin')password.value='';
- view=next;paintEntry();
+ view=next;if(next!=='browse')restoreLimited=false;paintEntry();
  if(next==='signin')signTitle.focus();
  else if(next==='pick')title.focus();
  else document.getElementById('home')?.scrollIntoView?.({block:'start'});
@@ -104,6 +111,7 @@ function paintEntry(){
  const step=staff?'active':view;
  root.dataset.fpEntry=step;
  picker.hidden=step!=='pick';sign.hidden=step!=='signin';returnToPicker.hidden=step!=='browse';
+ restoreNotice.hidden=step!=='browse'||!restoreLimited;
  form.hidden=step!=='signin';
  info.textContent='Введи личный логин и пароль от управляющего. Каталог загрузится автоматически.';
 }
@@ -117,7 +125,7 @@ back.onclick=()=>changeView('pick');returnToPicker.onclick=()=>changeView('pick'
 preview.onclick=()=>{document.getElementById('go-home')?.click();changeView('browse');};
 document.getElementById('fp-service-open')?.addEventListener('click',()=>{if(!staff){password.value='';view='browse';paintEntry();}});
 document.getElementById('go-home')?.addEventListener('click',()=>{if(!staff&&view!=='pick')changeView('pick');});
-panel.append(top,picker,sign,returnToPicker,sessionText,pointLabel,logout,roleSlot);
+panel.append(top,picker,sign,returnToPicker,restoreNotice,sessionText,pointLabel,logout,roleSlot);
 head.after(panel);
 function deviceToken(){try{return JSON.parse(localStorage.getItem(DEV)||'null')?.token||''}catch{return ''}}
 const tell=(msg,error=false)=>{notice.textContent=msg;notice.dataset.error=error?'yes':'no'};
@@ -167,20 +175,39 @@ async function call(path,opts={}){
  if(!r.ok)throw Object.assign(Error(data.error||'Не удалось проверить доступ.'),{status:r.status});
  return data;
 }
+const RESTORE_TIMEOUT_MS=4500;
 async function recheck(){
  if(!paired||!session||rechecking||busy)return;
  rechecking=true;
+ const checkedSession=session,checkedDevice=deviceToken();
+ const controller=typeof AbortController==='function'?new AbortController():null;
+ let timer;
  try{
-  const result=await call('/session');
-  staff=result.staff;tell('Можно печатать утверждённые этикетки на разрешённых точках.');void flushResults();
+  if(!checkedDevice){view='signin';return;}
+  if(navigator.onLine===false)throw Error('Нет интернета.');
+  const timeout=new Promise((_,reject)=>{
+   timer=setTimeout(()=>{
+    reject(Error('Сервер не ответил вовремя.'));
+    controller?.abort();
+   },RESTORE_TIMEOUT_MS);
+  });
+  const result=await Promise.race([call('/session',controller?{signal:controller.signal}:{}),timeout]);
+  if(session!==checkedSession||deviceToken()!==checkedDevice)return;
+  if(!result?.staff)throw Error('Сервер не подтвердил сохранённый вход.');
+  if(view==='boot')view='browse';
+  restoreLimited=false;staff=result.staff;
+  tell('Можно печатать утверждённые этикетки на разрешённых точках.');void flushResults();
  }catch(e){
+  if(session!==checkedSession||deviceToken()!==checkedDevice)return;
   staff=null;
   if(e.status===401||e.status===403){
    session='';try{localStorage.removeItem(SESSION);sessionStorage.removeItem(SESSION)}catch{}
-   view='signin';tell('Требуется вход сотрудника: '+e.message,true);
-  }else tell('Сохранённый вход проверится автоматически после восстановления связи. '+e.message,true);
- }finally{rechecking=false}
- paint();
+   restoreLimited=false;view='signin';tell('Требуется вход сотрудника: '+e.message,true);
+  }else{
+   if(view==='boot'){view='browse';restoreLimited=true;}
+   tell('Сохранённый вход проверится автоматически после восстановления связи. '+e.message,true);
+  }
+ }finally{clearTimeout(timer);rechecking=false;paint();}
 }
 function staffInstallKey(){
  const existing=localStorage.getItem(INSTALL_KEY);
