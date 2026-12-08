@@ -71,7 +71,9 @@ export function installPrintCompanies(app,{store,printOwner,authEnabled,clock=()
    const {access,catalog}=await get();
    let out;
    if(isSession){
-    const scope=scopeOf(req),user=access.sessionUser(scope?old:owner(),scope);
+    const scope=scopeOf(req);
+    if(scope)await access.prepareSession(old);
+    const user=access.sessionUser(scope?old:owner(),scope);
     if(!user)throw fail(403,DENY);
     out={user,company:scope?access.company(scope):null};
    }else if(path==='/enter-owner'&&method==='POST'){
@@ -80,6 +82,7 @@ export function installPrintCompanies(app,{store,printOwner,authEnabled,clock=()
     const {token,user,maxAge}=await access.login({scope:TEST_SLUG,login:data.login,password:data.password,replaceToken:old});
     cookie(res,token,maxAge);out={user,company:access.company(TEST_SLUG)};
    }else if(path==='/change-password'&&method==='POST'){
+    await access.prepareSession(old);
     const {token,user,maxAge}=await access.changePassword(old,TEST_SLUG,data);
     cookie(res,token,maxAge);out={user,company:access.company(TEST_SLUG)};
    }else if(path==='/logout'&&method==='POST'){
@@ -92,6 +95,8 @@ export function installPrintCompanies(app,{store,printOwner,authEnabled,clock=()
     const match=/^\/companies\/test-dostavka\/(access|managers|create-manager|edit-manager|state-manager|reset-manager|create-cook|reset-cook|members|revoke|labels|approve|preview|test-print)$/.exec(path);
     if(!match)throw fail(404,'Команда не найдена.');
     const [,action]=match,slug=TEST_SLUG;
+    if(['create-cook','reset-cook','members','revoke','labels','approve','preview','test-print'].includes(action))
+     await access.prepareSession(old);
     if(action==='access'&&method==='POST')out={company:await access.setAccess(owner(),slug,data)};
     else if(action==='managers'&&method==='GET')out={members:access.managerAccounts(owner(),slug)};
     else if(action==='create-manager'&&method==='POST')out={user:await access.createAccount(owner(),slug,'manager',data)};

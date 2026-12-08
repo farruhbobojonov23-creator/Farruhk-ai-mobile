@@ -196,7 +196,9 @@ test('Owner can edit, pause, archive and restore a manager without changing any 
  await login(manager,'alina-new',password,403);
  await action('resume');await login(manager,'alina-new',password);
  assert.equal((await session(cook)).user.id,c.id);
- assert.deepEqual([...docs.keys()],['farukh-print-company-pilot-registry-v1.json']);
+ assert.equal(docs.get('farukh-print-company-pilot-registry-v1.json').sessions.length,0);
+ assert.ok([...docs.keys()].some(k=>k.startsWith('farukh-print-company-pilot-session-v2-')));
+ assert.ok([...docs.keys()].every(k=>k.startsWith('farukh-print-company-pilot-')));
 });
 
 test('Owner sees independent team counts and names for each registered company',async t=>{
@@ -258,7 +260,8 @@ test('A transient company session save retries the identical snapshot; failed sa
  assert.equal(success.headers.has('set-cookie'),true);
  assert.equal(attempts.length,2);
  assert.deepEqual(attempts[0],attempts[1]);
- assert.equal(docs.get(key).sessions.length,1);
+ assert.equal(docs.get(key).sessions.length,0);
+ assert.equal([...docs.keys()].filter(k=>k.startsWith('farukh-print-company-pilot-session-v2-')).length,1);
  const before=structuredClone(docs.get(key));
  attempts.length=0;failCount=2;
  const unavailable=await request('/login',account);
@@ -271,4 +274,63 @@ test('A transient company session save retries the identical snapshot; failed sa
  assert.equal(deniedStore.status,503);
  assert.equal(attempts.length,1,'storage permissions errors are not retried');
  assert.equal(deniedStore.headers.has('set-cookie'),false);
+});
+
+test('Locked company registry no longer blocks sign-in or logout; sessions restore and revocations stay effective',async t=>{
+ const docs=new Map(),operations=[];
+ const registry='farukh-print-company-pilot-registry-v1.json';
+ let locked=false;
+ const store={storage:'yandex',read:async(k,f)=>structuredClone(docs.get(k)??f),write:async(k,data)=>{
+  operations.push(k);
+  if(locked&&k===registry)throw Object.assign(Error('fixture: registry locked'),{status:423});
+  docs.set(k,structuredClone(data));
+ }};
+ async function server(){
+  const app=express();app.use(express.json());
+  installPrintCompanies(app,{store,authEnabled:true,origin:'https://test.invalid',
+   printOwner:{verifyForPrint:req=>req.get('X-Owner-Test')==='yes'}});
+  const listener=await new Promise(r=>{const s=app.listen(0,'127.0.0.1',()=>r(s));});
+  t.after(()=>new Promise(r=>listener.close(r)));
+  const root='http://127.0.0.1:'+listener.address().port+COMPANY_API;
+  return async(path,body,actor={})=>{
+   const headers={...(actor.owner?{'X-Owner-Test':'yes'}:{}),...(actor.cookie?{Cookie:actor.cookie}:{})};
+   const res=await fetch(root+path,body===undefined?{headers}:{method:'POST',headers:{...headers,Origin:'https://test.invalid','Content-Type':'application/json'},body:JSON.stringify(body)});
+   const cookie=res.headers.get('set-cookie')?.split(';')[0];
+   return {status:res.status,body:await res.json(),cookie};
+  };
+ }
+ const start=await server(),owner={owner:true},scope='/session?scope=test-dostavka';
+ const account={login:'demo-manager',name:'Управляющий',password:'fixture-temporary-only'};
+ const path='/companies/test-dostavka/';
+ const created=await start(path+'create-manager',account,owner);assert.equal(created.status,200);
+ const ident=created.body.user.id;
+ const initial=await start('/login',account);assert.equal(initial.status,200);
+ const changed=await start('/change-password',{password:'fixture-permanent-only'},{cookie:initial.cookie});
+ assert.equal(changed.status,200);assert.equal((await start(scope,undefined,{cookie:initial.cookie})).status,403);
+ const credentials={login:account.login,password:'fixture-permanent-only'};
+ locked=true;operations.length=0;
+ const before=structuredClone(docs.get(registry));
+ assert.equal((await start('/login',{...credentials,password:'invalid-test-password'})).status,401);
+ assert.deepEqual(operations,[]);
+ const live=await start('/login',credentials);
+ assert.equal(live.status,200);assert.equal(live.body.user.mustChangePassword,false);
+ assert.equal((await start(path+'labels',undefined,{cookie:live.cookie})).status,200);
+ assert.deepEqual(docs.get(registry),before);
+ assert.ok(operations.every(k=>k.startsWith('farukh-print-company-pilot-session-v2-')));
+ const restarted=await server();
+ assert.equal((await restarted(scope,undefined,{cookie:live.cookie})).status,200);
+ const altered=live.cookie.slice(0,-2)+'XX';
+ assert.equal((await restarted(scope,undefined,{cookie:altered})).status,403);
+ assert.equal((await restarted('/logout',{}, {cookie:live.cookie})).status,200);
+ const afterLogout=await server();
+ assert.equal((await afterLogout(scope,undefined,{cookie:live.cookie})).status,403);
+ assert.deepEqual(docs.get(registry),before);
+ const reentered=await afterLogout('/login',credentials);
+ assert.equal(reentered.status,200);
+ locked=false;
+ assert.equal((await afterLogout(path+'state-manager',{id:ident,action:'pause'},owner)).status,200);
+ assert.equal((await afterLogout(scope,undefined,{cookie:reentered.cookie})).status,403);
+ assert.equal((await afterLogout(path+'state-manager',{id:ident,action:'resume'},owner)).status,200);
+ assert.equal((await afterLogout(scope,undefined,{cookie:reentered.cookie})).status,403);
+ assert.equal((await afterLogout('/login',credentials)).status,200);
 });

@@ -1,8 +1,15 @@
-import {createHash,randomBytes,randomUUID,scrypt,timingSafeEqual} from 'node:crypto';
+import {createHash,createHmac,randomBytes,randomUUID,scrypt,timingSafeEqual} from 'node:crypto';
 import {promisify} from 'node:util';
 const derive=promisify(scrypt);
 const loginPattern=/^[a-z][a-z0-9_.-]{2,44}$/;
 const tokenPattern=/^[A-Za-z0-9_-]{43}$/;
+const sessionPattern=/^v2\.([0-9a-f-]{36})\.([A-Za-z0-9_-]{43})\.([A-Za-z0-9_-]{43})$/;
+const epochOf=u=>u?.sessionEpoch||'initial';
+const sessionFile=id=>'farukh-print-company-pilot-session-v2-'+id+'.json';
+const endedFile=id=>'farukh-print-company-pilot-ended-v2-'+id+'.json';
+const sessionProof=(u,nonce)=>createHmac('sha256',Buffer.from(u.hash,'hex'))
+ .update('FARUKH PRINT company session v2\0'+u.id+'\0'+u.companyId+'\0'+epochOf(u)+'\0'+nonce).digest('base64url');
+const sameText=(a,b)=>a.length===b.length&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
 const sha=v=>createHash('sha256').update(v).digest('hex');
 const secret=()=>randomBytes(32).toString('base64url');
 const err=(code,message)=>Object.assign(new Error(message),{code});
@@ -43,11 +50,11 @@ const transientStoreWrite=e=>{
 };
 // A timed-out cloud PUT may already have landed. A retry writes the exact
 // same queued registry snapshot, not a second login or another session.
-async function saveRegistry(store,name,snapshot){
+async function saveRegistry(store,name,snapshot,operation='registry-write'){
  try{await store.write(name,snapshot);}
  catch(e){
-  if(!transientStoreWrite(e))throw e;
-  console.warn('[fp-company-storage] operation=registry-write transient=true retry=once');
+  if(!transientStoreWrite(e)&&!(operation!=='registry-write'&&e?.status===423))throw e;
+  console.warn('[fp-company-storage] operation='+operation+' transient=true retry=once');
   await new Promise(resolve=>setTimeout(resolve,250));
   await store.write(name,snapshot);
  }
@@ -63,36 +70,81 @@ export async function openCompanyPilot({store,ownerProof,clock=()=>Date.now()}){
  let queue=Promise.resolve();
  const now=()=>clock();
  const findCompany=(s,slug)=>s.companies.find(c=>c.slug===slug);
- // Single-process pilot. Serialize mutations and write via atomic rename.
- const write=fn=>{
-   const promise=queue.then(async()=>{
-     const next=structuredClone(state);const result=await fn(next);
-     await saveRegistry(store,name,next);
-     state=next;return result;
-   });
-   queue=promise.catch(()=>{});return promise;
+ // Keep mutations serialized: login can read the registry without writing it,
+ // while pauses, resets and password changes still update the authoritative registry.
+ const serialize=fn=>{
+   const promise=queue.then(fn);queue=promise.catch(()=>{});return promise;
  };
- function resolveActor(s,token,scope,{restricted=false}={}){
-   if(!tokenPattern.test(token||''))return null;
-   if(scope===null)return timingSafeEqual(Buffer.from(sha(token)),Buffer.from(sha(ownerProof)))?owner:null;
-   const session=s.sessions.find(x=>x.digest===sha(token)&&x.until>now());
-   if(!session)return null;
+ const write=fn=>serialize(async()=>{
+   const next=structuredClone(state),result=await fn(next);
+   await saveRegistry(store,name,next);
+   state=next;return result;
+ });
+ // Unpredictable session names are never shared between logins. Use a durable
+ // tombstone on logout instead of overwriting the session (which can be locked).
+ const prepared=new Map();
+ function lookup(s,t){
+   if(typeof t!=='string'||t.length>130)return null;
+   const legacy=tokenPattern.test(t);
+   const match=legacy?null:sessionPattern.exec(t);
+   if(!legacy&&!match)return null;
+   const digest=sha(t);
+   if(legacy){
+    const entry=s.sessions.find(x=>x.digest===digest&&x.until>now());
+    return entry?{digest,legacy:true,entry}:null;
+   }
+   const user=s.users.find(x=>x.id===match[1]);
+   if(!user||!user.enabled||user.archivedAt||!sameText(sessionProof(user,match[2]),match[3]))return null;
+   return {digest,legacy:false,user};
+ }
+ const remember=(digest,row)=>{
+   const at=now();
+   for(const [key,value] of prepared)if(value.until<=at)prepared.delete(key);
+   if(prepared.size>=MAX_SESSIONS)prepared.delete(prepared.keys().next().value);
+   prepared.set(digest,row);
+ };
+ async function prepareSession(t){
+   const target=lookup(state,t);
+   if(!target||prepared.has(target.digest))return;
+   const [ended,record]=await Promise.all([
+    store.read(endedFile(target.digest),null),
+    target.legacy?Promise.resolve(target.entry):store.read(sessionFile(target.digest),null)
+   ]);
+   if(prepared.has(target.digest))return; // a concurrent logout wins
+   if(ended)remember(target.digest,{ended:true,until:now()+FULL_AGE*1000});
+   else if(record&&Number.isSafeInteger(record.until)&&record.until>now()&&(
+    target.legacy||(record.version===2&&record.userId===target.user.id&&record.companyId===target.user.companyId&&record.epoch===epochOf(target.user))
+   ))remember(target.digest,record);
+ }
+ function resolveActor(s,t,scope,{restricted=false}={}){
+   if(scope===null)return typeof t==='string'&&tokenPattern.test(t)&&sameText(sha(t),sha(ownerProof))?owner:null;
+   const target=lookup(s,t),session=target&&prepared.get(target.digest);
+   if(!session||session.ended||session.until<=now())return null;
    const c=findCompany(s,scope);
    if(!allowed(c,now()))return null;
    const u=s.users.find(a=>a.id===session.userId&&a.companyId===c.id);
-   if(u?.enabled!==true||u.archivedAt)return null;
+   if(u?.enabled!==true||u.archivedAt||(!target.legacy&&session.epoch!==epochOf(u)))return null;
    if(!u.mustChangePassword)return u;
    return restricted&&u.temporaryUntil>now()?u:null;
  }
  const asOwner=(s,t)=>{const a=resolveActor(s,t,null);if(!a)throw deny();return a};
  const asManager=(s,t,slug)=>{const a=resolveActor(s,t,slug);if(a?.role!=='manager')throw deny();return a};
- function issueSession(s,u){
-   s.sessions=s.sessions.filter(x=>x.until>now());
-   if(s.sessions.length>=MAX_SESSIONS)throw err(429,'Слишком много активных входов.');
+ async function issueSession(u){
    const maxAge=u.mustChangePassword?Math.max(1,Math.min(TEMP_SESSION_AGE,Math.ceil((u.temporaryUntil-now())/1000))):FULL_AGE;
-   const token=secret();
-   s.sessions.push({digest:sha(token),userId:u.id,until:now()+maxAge*1000});
-   return {token,user:safeUser(u),maxAge};
+   const nonce=secret(),token='v2.'+u.id+'.'+nonce+'.'+sessionProof(u,nonce),digest=sha(token);
+   const session={version:2,userId:u.id,companyId:u.companyId,epoch:epochOf(u),until:now()+maxAge*1000};
+   await saveRegistry(store,sessionFile(digest),session,'session-create');
+   remember(digest,session);return {token,user:safeUser(u),maxAge};
+ }
+ async function endSession(t){
+   const target=lookup(state,t);
+   if(!target)return;
+   await prepareSession(t);
+   const existing=prepared.get(target.digest);
+   if(!existing||existing.ended||existing.until<=now())return;
+   const ended={ended:true,until:existing.until};
+   await saveRegistry(store,endedFile(target.digest),ended,'session-end');
+   remember(target.digest,ended);
  }
  function accountWriter(s,t,slug,role){
   const c=findCompany(s,slug);
@@ -109,8 +161,12 @@ export async function openCompanyPilot({store,ownerProof,clock=()=>Date.now()}){
   if(!u)throw err(404,'Аккаунт управляющего не найден.');
   return u;
  }
- const clearSessions=(s,id)=>{s.sessions=s.sessions.filter(x=>x.userId!==id);};
+ const clearSessions=(s,id)=>{
+  s.sessions=s.sessions.filter(x=>x.userId!==id);
+  const u=s.users.find(x=>x.id===id);if(u)u.sessionEpoch=randomUUID();
+ };
  return {
+  prepareSession,
   list(t){asOwner(state,t);return state.companies.map(safeCompany)},
   company(slug){const c=findCompany(state,slug);return c?safeCompany(c):null},
   canUse(slug){return allowed(findCompany(state,slug),now())},
@@ -122,19 +178,17 @@ export async function openCompanyPilot({store,ownerProof,clock=()=>Date.now()}){
    const c=findCompany(state,scope);
    const user=state.users.find(u=>u.companyId===c?.id&&u.login===login);
    if(!await matchPassword(user,password))throw err(401,'Логин или пароль не подошёл.');
-   return write(s=>{
-    const live=s.users.find(u=>u.id===user.id&&u.enabled&&!u.archivedAt&&u.hash===user.hash);
-    if(!allowed(findCompany(s,scope),now())||!live)throw deny();
+   return serialize(async()=>{
+    const live=state.users.find(u=>u.id===user.id&&u.login===login&&u.enabled&&!u.archivedAt&&u.hash===user.hash);
+    if(!allowed(findCompany(state,scope),now())||!live)throw deny();
     if(live.mustChangePassword&&!(live.temporaryUntil>now()))
       throw err(401,'Временный пароль истёк. Попроси выдать новый.');
-    if(tokenPattern.test(replaceToken||''))s.sessions=s.sessions.filter(x=>x.digest!==sha(replaceToken));
-    return issueSession(s,live);
+    const issued=await issueSession(live);
+    if(replaceToken)await endSession(replaceToken);
+    return issued;
    });
   },
-  logout(t){
-    if(!tokenPattern.test(t||'')||!state.sessions.some(x=>x.digest===sha(t)))return Promise.resolve();
-    return write(s=>{s.sessions=s.sessions.filter(x=>x.digest!==sha(t));});
-  },
+  logout(t){return serialize(()=>endSession(t));},
   setAccess(t,slug,{through,enabled}){
    return write(s=>{
     asOwner(s,t);const c=findCompany(s,slug);if(!c)throw err(404,'Компания не найдена.');
@@ -142,8 +196,7 @@ export async function openCompanyPilot({store,ownerProof,clock=()=>Date.now()}){
     const wasOpen=allowed(c,now());
     Object.assign(c,throughMoscow(through),{enabled});
     if(!wasOpen||!allowed(c,now())){
-     const ids=new Set(s.users.filter(u=>u.companyId===c.id).map(u=>u.id));
-     s.sessions=s.sessions.filter(x=>!ids.has(x.userId));
+     for(const u of s.users)if(u.companyId===c.id)clearSessions(s,u.id);
      s.invites=s.invites.filter(x=>x.companyId!==c.id);
     }
     return safeCompany(c);
@@ -228,7 +281,7 @@ export async function openCompanyPilot({store,ownerProof,clock=()=>Date.now()}){
     if(!u)throw err(404,'Активный аккаунт не найден.');
     if(u.hash!==initial.hash)throw err(409,'Пароль уже изменился. Обнови кабинет и попробуй снова.');
     Object.assign(u,pass,{mustChangePassword:true,temporaryUntil:now()+TEMP_PASSWORD_AGE});
-    s.sessions=s.sessions.filter(x=>x.userId!==u.id);
+    clearSessions(s,u.id);
     return safeUser(u);
    });
   },
@@ -243,8 +296,8 @@ export async function openCompanyPilot({store,ownerProof,clock=()=>Date.now()}){
     if(!u?.mustChangePassword||u.hash!==initial.hash)throw deny();
     Object.assign(u,pass,{mustChangePassword:false});
     delete u.temporaryUntil;
-    s.sessions=s.sessions.filter(x=>x.userId!==u.id);
-    return issueSession(s,u);
+    clearSessions(s,u.id);
+    return issueSession(u);
    });
   },
   members(t,slug){const a=asManager(state,t,slug);return state.users.filter(u=>u.companyId===a.companyId).map(safeUser)},
@@ -253,7 +306,7 @@ export async function openCompanyPilot({store,ownerProof,clock=()=>Date.now()}){
     const a=asManager(s,t,slug);
     const u=s.users.find(x=>x.companyId===a.companyId&&x.id===id&&x.role==='cook');
     if(!u)throw err(404,'Повар не найден.');
-    u.enabled=false;s.sessions=s.sessions.filter(x=>x.userId!==id);
+    u.enabled=false;clearSessions(s,id);
     return safeUser(u);
    });
   }
