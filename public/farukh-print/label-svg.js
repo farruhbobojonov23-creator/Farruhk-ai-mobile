@@ -41,6 +41,11 @@ function surface(width,height){
    if(path.length)shapes.push('<path d="'+path.join(' ')+'" shape-rendering="geometricPrecision" stroke-linejoin="round" fill="none" stroke="'+escapeXML(this.strokeStyle)+'" stroke-width="'+n(this.lineWidth)+'"/>');
    path=[];
   },
+  // Bundled monochrome engraving; never accepts markup or a product-supplied path.
+  inkArtwork(pathData,x,y,scale){
+   if(typeof pathData!=='string'||pathData.length>22000||!/^[MLCZmlcz0-9.,\-\s]+$/.test(pathData))throw Error('Некорректная гравюра.');
+   shapes.push('<path d="'+escapeXML(pathData)+'" fill="#000" fill-rule="evenodd" transform="translate('+n(x)+' '+n(y)+') scale('+n(scale)+')"/>');
+  },
   fillText(value,x,y){
    const parts=/^\s*(\d+)\s+([\d.]+)px\s+(.+)$/.exec(this.font);
    const weight=parts?parts[1]:'400',size=parts?parts[2]:'12',family=parts?parts[3]:'Arial,sans-serif';

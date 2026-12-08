@@ -656,7 +656,10 @@ function openEditor(p,fromPremiumTemplate=false){
  $('edit-category').value=p?window.FarukhPrintCategories.category(p):'';
  $('edit-prepCategory').value=p?.category||'Полуфабрикаты';
  $('editor-title').textContent=manualPrepPremium?'Эталон 30 × 20 · Вручную':manualPremium?'Эталон 58 × 40 · Вручную':p?'Изменить этикетку':'Новый товар';
- const vals={name:p?.name||'',composition:p?.composition||'',p:p?.p??'',f:p?.f??'',c:p?.c??'',kcal:p?.kcal??'',weight:p?.weight??'',tolerance:p?.tolerance??(manualPremium?'':10),point:p?.point||'',storage:p?.storage??(manualPremium?'':type==='ready'?'+2…+6 °C':''),hours:p?.hours??(manualPremium?'':type==='ready'?12:'')};
+ const vintage=type==='ready'&&(!p||window.FarukhPremiumReady?.hasVintage?.(p));
+ $('edit-allergens').parentElement.hidden=!vintage;
+ $('edit-allergens').parentElement.style.display=vintage?'':'none';
+ const vals={name:p?.name||'',composition:p?.composition||'',allergens:p?.allergens||'',p:p?.p??'',f:p?.f??'',c:p?.c??'',kcal:p?.kcal??'',weight:p?.weight??'',tolerance:p?.tolerance??(manualPremium?'':10),point:p?.point||'',storage:p?.storage??(manualPremium?'':type==='ready'&&!vintage?'+2…+6 °C':''),hours:p?.hours??(manualPremium?'':type==='ready'&&!vintage?12:'')};
  for(const [key,val] of Object.entries(vals))$('edit-'+key).value=val;
  $('edit-weightUnit').value=p?.weightUnit||'г';
  updateNutritionUnits();
@@ -666,23 +669,24 @@ function openEditor(p,fromPremiumTemplate=false){
  $('sanpin-item-guidance').hidden=!tip;
  $('sanpin-item-guidance').textContent=tip?'Для проверки: '+tip[1]:'';
  $('manual-template-preview').hidden=false;
- $('manual-template-preview').querySelector('strong').textContent=type==='prep'?'Предпросмотр · Премиум 30 × 20':'Предпросмотр · Премиум 58 × 40';
+ $('manual-template-preview').querySelector('strong').textContent=type==='prep'?'Предпросмотр · Премиум 30 × 20':vintage?'Предпросмотр · Винтаж №3, 58 × 40':'Предпросмотр · Премиум 58 × 40';
  $('editor').showModal();updateManualPreview();setTimeout(()=>$('edit-name').focus(),30);
 }
 function updateManualPreview(){
  if($('manual-template-preview').hidden||!$('editor').open)return;
  const hint=$('manual-template-preview-hint'),host=$('manual-template-preview-svg');
  const type=manageKind;
+ const vintage=type==='ready'&&(!editing||window.FarukhPremiumReady?.hasVintage?.(products.find(item=>item.id===editing)));
  const keys=type==='prep'?['name','storage','hours']:['name','composition','p','f','c','kcal','weight','tolerance','storage','hours'];
- if(keys.some(k=>!str($('edit-'+k).value))){host.replaceChildren();hint.textContent='Заполни название, полный состав, КБЖУ, вес, условия и срок хранения. Никаких примерных сроков не подставляется.';return}
- const p={};for(const key of keys)p[key]=['p','f','c','kcal','weight','tolerance','hours'].includes(key)?Number($('edit-'+key).value):str($('edit-'+key).value);
+ if(!vintage&&keys.some(k=>!str($('edit-'+k).value))){host.replaceChildren();hint.textContent='Заполни название, полный состав, КБЖУ, вес, условия и срок хранения. Никаких примерных сроков не подставляется.';return}
+ const p={};for(const key of keys)p[key]=['p','f','c','kcal','weight','tolerance','hours'].includes(key)?(str($('edit-'+key).value)?Number($('edit-'+key).value):null):str($('edit-'+key).value);
  try{
   const prep=type==='prep';
   if(prep)p.prepEvent=$('edit-prep-event').value;
-  else{p.weightUnit=$('edit-weightUnit').value;p.category=$('edit-category').value;}
+  else{p.weightUnit=$('edit-weightUnit').value;p.category=$('edit-category').value;if(vintage){p.labelStyle='vintage-cloche-58x40';p.allergens=str($('edit-allergens').value);}}
   const surface=window.FarukhLabelSVG.surface(prep?240:464,prep?160:320);
   if(prep)window.FarukhPremiumPrep.draw(surface.g,p,Date.now(),{formatDate:formatted});
-  else window.FarukhPremiumReady.draw(surface.g,p,Date.now(),{formatDate:formatted});
+  else window.FarukhPremiumReady.draw(surface.g,p,vintage?null:Date.now(),{formatDate:formatted,preview:vintage});
   host.replaceChildren(window.FarukhLabelSVG.element(surface.c.toSVG()));
   hint.textContent='Предпросмотр с твоими данными. Фактическую дату изготовления выберешь перед печатью; неподтверждённые сроки печатать нельзя.';
  }catch(e){host.replaceChildren();hint.textContent='Предпросмотр: '+e.message}
@@ -713,7 +717,9 @@ function saveEditor(ev){
  }else{fields.point=str($('edit-point').value);fields.category=str($('edit-prepCategory').value).slice(0,60)}
  fields.needsReview=needsReview;
  if(type==='prep')fields.prepEvent=$('edit-prep-event').value;
- if(type==='ready'&&manualPremium&&!editing)fields.labelStyle='premium-ready-58x40';
+ if(type==='ready'&&(!editing||window.FarukhPremiumReady?.hasVintage?.(products.find(item=>item.id===editing)))){
+  fields.labelStyle='vintage-cloche-58x40';fields.allergens=str($('edit-allergens').value);
+ }
  if(type==='prep'&&manualPrepPremium&&!editing)fields.labelStyle='premium-prep-30x20';
  if(!editing&&products.some(p=>p.kind===type&&p.name.toLocaleLowerCase('ru')===fields.name.toLocaleLowerCase('ru'))){
   alert('Этикетка с таким названием уже есть в выбранной категории.');return;
@@ -779,7 +785,10 @@ function canvasBase(w,h,scale=1,vector=false){
 // Approved 58×40 premium image: second concept + icon set from first.
 // Both FARUKH PRINT and FARUKH AI use the same vector geometry.
 function drawReady(p,epoch,scale=1,vector=false){
- if(!window.FarukhPremiumReady?.draw)return drawReadyPrevious(p,epoch,scale,vector);
+ if(!window.FarukhPremiumReady?.draw){
+  if(p.labelStyle==='vintage-cloche-58x40')throw Error('Обнови приложение, чтобы открыть макет Винтаж №3.');
+  return drawReadyPrevious(p,epoch,scale,vector);
+ }
  const {c,g}=canvasBase(464,320,scale,vector);
  window.FarukhPremiumReady.draw(g,p,epoch,{formatDate:formatted});
  return c;

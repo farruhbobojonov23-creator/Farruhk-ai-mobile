@@ -16,9 +16,9 @@ test('FARUKH AI has a saved premium 58x40 manual template with real-data SVG liv
  assert.match(sources.owner,/СОХРАНЁННЫЙ ЭТАЛОН|УТВЕРЖДЁННЫЙ ЭТАЛОН/);
  assert.match(sources.owner,/Заполнить вручную/);
  assert.match(sources.owner,/edit\(null,true\)/);
- assert.match(sources.owner,/premium-ready-label\.js\?v=4/);
+ assert.match(sources.owner,/premium-ready-label\.js\?v=5/);
  assert.match(sources.owner,/FarukhPremiumReady\.draw\(surface\.g,p/);
- assert.match(sources.owner,/labelStyle='premium-ready-58x40'/);
+ assert.match(sources.owner,/labelStyle=VINTAGE_READY/);
  assert.match(sources.owner,/needsReview:!verify\.checked/);
  assert.match(sources.ownerStyle,/pc-premium-template/);
  assert.match(sources.ownerStyle,/pc-template-preview-art svg/);
@@ -31,12 +31,12 @@ test('Standalone FARUKH PRINT can start a new blank premium label and keeps staf
  assert.match(sources.standalonePage,/id="home-premium-template"/);
  assert.match(sources.standalonePage,/id="use-premium-template"/);
  assert.match(sources.standalonePage,/id="manual-template-preview"/);
- assert.match(sources.standalonePage,/print\.js\?v=71/);
+ assert.match(sources.standalonePage,/print\.js\?v=72/);
  assert.match(sources.standalonePage,/print\.css\?v=30/);
  assert.match(sources.standalone,/openEditor\(null,true\)/);
  assert.match(sources.standalone,/manualPremium\?'':/);
  assert.match(sources.standalone,/needsReview=!\$\('edit-approval'\)\.checked/);
- assert.match(sources.standalone,/fields\.labelStyle='premium-ready-58x40'/);
+ assert.match(sources.standalone,/fields\.labelStyle='vintage-cloche-58x40'/);
  assert.match(sources.standalone,/if\(isManaged\(\)\|\|!canManage\(\)\)/);
  assert.match(sources.standalone,/FarukhPremiumReady\.draw\(surface\.g,p/);
  assert.match(sources.standaloneStyle,/body\.worker-managed/);

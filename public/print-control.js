@@ -10,7 +10,7 @@ import {storageAdviceFor,PRACTICE_REFERENCES} from './farukh-print/storage-advic
 // Одна локальная база для страниц одного браузера/домена.
 // Android APK используют отдельные WebView-хранилища: перенос JSON вручную.
 const DB_KEY='farukh-print:catalog:v1',LOG_KEY='farukh-print:control-log:v1';
-const MAX=1000;
+const MAX=1000, VINTAGE_READY='vintage-cloche-58x40';
 
 const uid=()=>crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2);
 const text=v=>String(v??'').trim();
@@ -65,7 +65,7 @@ function btn(label,cls,handler){const x=el('button',cls,label);x.type='button';x
 const empty={name:'',kind:'prep',storage:'',hours:null,composition:'',p:'',f:'',c:'',kcal:'',weight:'',tolerance:10,point:'',needsReview:true};
 export function mountPrintControl({root,ownerCatalog=null}){
  if(!root)throw Error('Контейнер центра FARUKH PRINT не найден.');
- let group=ownerCatalog?'ready':'prep',query='',records=[],warn='',log=[],currentEdit=null,lastAction='',loaded=false,form,manualTemplate=false;
+ let group=ownerCatalog?'ready':'prep',query='',records=[],warn='',log=[],currentEdit=null,lastAction='',loaded=false,form,manualTemplate=false,editorLabelStyle='';
  const storage=ownerCatalog||localStorage;
  let cloudStatus=ownerCatalog?'loading':'ready',cloudDetail='',firstCloud=true;
  const checkCloud=()=>{if(cloudStatus!=='ready')throw Error('Сначала дождись загрузки рабочего каталога из облака.');};
@@ -142,7 +142,7 @@ export function mountPrintControl({root,ownerCatalog=null}){
  right.append(pending,add,open);toolbar.append(left,right);
  const templateCard=el('section','pc-premium-template');
  const templateIntro=el('div','pc-premium-template-text');
- templateIntro.append(el('span','pc-premium-template-badge','УТВЕРЖДЁННЫЙ ЭТАЛОН · 58 × 40 ММ'),el('h2','','Премиальная этикетка'),helpDetails('Сохранённый чёрно-белый шаблон: рамки, состав, таблица КБЖУ, даты и иконки. Создай новую позицию вручную — эталон применится автоматически.'));
+ templateIntro.append(el('span','pc-premium-template-badge','УТВЕРЖДЁННЫЙ ЭТАЛОН · 58 × 40 ММ'),el('h2','','Винтаж №3'),helpDetails('Сохранённый чёрно-белый шаблон: двойная рамка, сервировочный колпак, состав, аллергены, КБЖУ и даты. Создай новую позицию вручную — эталон применится автоматически.'));
  const templateButton=btn('＋ Заполнить вручную','pc-primary pc-premium-template-button',()=>{group='ready';query='';category='all';onlyPending=false;page=1;search.value='';render();edit(null,true)});
  templateCard.append(templateIntro,templateButton);
  const prepCard=el('section','pc-premium-template pc-prep-template');
@@ -329,6 +329,8 @@ export function mountPrintControl({root,ownerCatalog=null}){
  readyFields.append(field('category','Категория','text',{maxlength:60,placeholder:'Выберите или введите свою'}));
  const categoryOptions=el('datalist');categoryOptions.id='pc-category-options';fields.category.setAttribute('list',categoryOptions.id);readyFields.append(categoryOptions);
  readyFields.append(field('composition','Состав','textarea',{maxlength:600}));
+ const allergensField=field('allergens','Аллергены','textarea',{maxlength:180,placeholder:'Укажи по составу и маркировке'});
+ readyFields.append(allergensField);
  const nutr=el('div','pc-form-four');
  for(const [key,label] of [['p','Белки /100 г'],['f','Жиры /100 г'],['c','Углеводы /100 г'],['kcal','Ккал /100 г']])nutr.append(field(key,label,'number',{min:0,step:'.01'}));
  readyFields.append(nutr);
@@ -375,7 +377,7 @@ export function mountPrintControl({root,ownerCatalog=null}){
  const actions=el('div','pc-form-actions');actions.append(btn('Отмена','pc-secondary',()=>dialog.close()));
  const save=el('button','pc-primary','Сохранить');save.type='submit';actions.append(save);
  const formError=el('p','pc-error');formError.hidden=true;
- const premiumLoaders=new Map();let previewTimeout=null;
+ const premiumLoaders=new Map();let previewRequest=0,previewTimeout=null;
  function loadPremiumRenderer(kind='ready'){
   const prep=kind==='prep';
   if(window.FarukhLabelSVG?.surface&&(prep?window.FarukhPremiumPrep?.draw:window.FarukhPremiumReady?.draw))return Promise.resolve();
@@ -384,30 +386,33 @@ export function mountPrintControl({root,ownerCatalog=null}){
    const node=document.createElement('script');node.src=url;node.onload=resolve;node.onerror=()=>reject(Error('Не удалось загрузить шаблон этикетки.'));document.head.append(node);
   });
   const load=Promise.resolve().then(async()=>{
-   if(!window.FarukhLabelSVG?.surface)await addScript('/farukh-print/label-svg.js?v=3');
+   if(!window.FarukhLabelSVG?.surface)await addScript('/farukh-print/label-svg.js?v=4');
    if(prep){if(!window.FarukhPremiumPrep?.draw)await addScript('/farukh-print/premium-prep-label.js?v=1')}
-   else if(!window.FarukhPremiumReady?.draw)await addScript('/farukh-print/premium-ready-label.js?v=4');
+   else if(!window.FarukhPremiumReady?.draw)await addScript('/farukh-print/premium-ready-label.js?v=5');
   }).catch(e=>{premiumLoaders.delete(kind);throw e});
   premiumLoaders.set(kind,load);return load;
  }
  function updateTemplatePreview(){
   if(!dialog.open||templatePreview.hidden)return;
+  const ticket=++previewRequest;
   const prep=readyFields.hidden;
   const keys=prep?['name','storage','hours']:['name','composition','p','f','c','kcal','weight','tolerance','storage','hours'];
-  if(keys.some(k=>!text(fields[k].value))){templatePreviewCanvas.replaceChildren();templatePreviewHint.textContent='Заполни все поля выше. Для срока и температуры используются только твои значения — примерные цифры не вставляются.';return;}
-  const p={};for(const k of keys)p[k]=['p','f','c','kcal','weight','tolerance','hours'].includes(k)?Number(fields[k].value):text(fields[k].value);
-  if(!p.name||!p.storage||p.hours<=0||(!prep&&(!p.composition||p.weight<=0))){templatePreviewCanvas.replaceChildren();return}
+  const vintage=!prep&&editorLabelStyle===VINTAGE_READY;
+  if(!vintage&&keys.some(k=>!text(fields[k].value))){templatePreviewCanvas.replaceChildren();templatePreviewHint.textContent='Заполни все поля выше. Для срока и температуры используются только твои значения — примерные цифры не вставляются.';return;}
+  const p={};for(const k of keys)p[k]=['p','f','c','kcal','weight','tolerance','hours'].includes(k)?(text(fields[k].value)?Number(fields[k].value):null):text(fields[k].value);
+  if(!vintage&&(!p.name||!p.storage||p.hours<=0||(!prep&&(!p.composition||p.weight<=0)))){templatePreviewCanvas.replaceChildren();return}
   if(prep)p.prepEvent=fields.prepEvent.value;
-  else{p.weightUnit=fields.weightUnit.value;p.category=fields.category.value;}
+  else{p.weightUnit=fields.weightUnit.value;p.category=fields.category.value;p.labelStyle=editorLabelStyle;p.allergens=text(fields.allergens.value);}
   loadPremiumRenderer(prep?'prep':'ready').then(()=>{
+   if(ticket!==previewRequest)return;
    if(!dialog.open||templatePreview.hidden)return;
    const surface=window.FarukhLabelSVG.surface(prep?240:464,prep?160:320);
    const fmt=ms=>new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(ms)).replace(',','');
    if(prep)window.FarukhPremiumPrep.draw(surface.g,p,Date.now(),{formatDate:fmt});
-   else window.FarukhPremiumReady.draw(surface.g,p,Date.now(),{formatDate:fmt});
+   else window.FarukhPremiumReady.draw(surface.g,p,vintage?null:Date.now(),{formatDate:fmt,preview:vintage});
    templatePreviewCanvas.replaceChildren(window.FarukhLabelSVG.element(surface.c.toSVG()));
    templatePreviewHint.textContent='Это предварительный просмотр по заполненным полям. Дата изготовления задаётся при печати. До подтверждения срока печать запрещена.';
-  }).catch(e=>{if(dialog.open){templatePreviewCanvas.replaceChildren();templatePreviewHint.textContent='Предпросмотр: '+e.message}});
+  }).catch(e=>{if(dialog.open&&ticket===previewRequest){templatePreviewCanvas.replaceChildren();templatePreviewHint.textContent='Предпросмотр: '+e.message}});
  }
  content.addEventListener('input',()=>{clearTimeout(previewTimeout);previewTimeout=setTimeout(updateTemplatePreview,180)});
  content.append(formError,actions);content.addEventListener('submit',event=>{event.preventDefault();saveEditor()});
@@ -537,11 +542,15 @@ export function mountPrintControl({root,ownerCatalog=null}){
   manualTemplate=fromTemplate===true?'ready':fromTemplate==='prep'?'prep':'';
   currentEdit=product?.id||null;const v=product||{...empty,kind:group,...(manualTemplate?{tolerance:''}:{})};
   formTitle.textContent=manualTemplate==='prep'?'Новая этикетка · Премиум 30 × 20 мм':manualTemplate==='ready'?'Новая этикетка · Премиум 58 × 40 мм':(product?'Изменить':'Добавить')+' · '+(v.kind==='ready'?'58 × 40 мм':'30 × 20 мм');
+  editorLabelStyle=product?.labelStyle||(v.kind==='ready'&&!product?VINTAGE_READY:'');
+  allergensField.hidden=editorLabelStyle!==VINTAGE_READY;
+  allergensField.style.display=allergensField.hidden?'none':'';
+  if(editorLabelStyle===VINTAGE_READY&&!product)formTitle.textContent='Новая этикетка · Винтаж №3';
   dialog.dataset.pgEditor=mode==='photo'?'photo':v.kind;
   formKicker.textContent=mode==='photo'?'Фото товара':v.kind==='prep'?'Полуфабрикаты':'Готовая продукция';
   if(mode==='photo'&&product)formTitle.textContent=product.name;
   readyFields.hidden=v.kind!=='ready';prepFields.hidden=v.kind!=='prep';templatePreview.hidden=false;
- templatePreviewTitle.textContent=v.kind==='prep'?'Предпросмотр эталона · 30 × 20 мм':'Предпросмотр эталона · 58 × 40 мм';
+ templatePreviewTitle.textContent=v.kind==='prep'?'Предпросмотр эталона · 30 × 20 мм':editorLabelStyle===VINTAGE_READY?'Винтаж №3 · 58 × 40 мм':'Предпросмотр эталона · 58 × 40 мм';
  templatePreviewCanvas.replaceChildren();
   // External illustrative references must never be saved as uploaded JPEGs.
   chosenPhoto=v.photo&&window.FarukhPrintPhotos?.isPhoto(v.photo)?v.photo:'';
@@ -563,7 +572,7 @@ export function mountPrintControl({root,ownerCatalog=null}){
   const p={...existing,id:existing?.id||uid(),name,kind,storage:text(fields.storage.value),hours:hoursValue?Number(hoursValue):null,needsReview:!verify.checked,photo:chosenPhoto};
   // 3D thumbnails are defaults only: an uploaded owner photo must win on staff devices.
   if(photoChanged)p.photoStyle=chosenPhoto?'manual':kind==='prep'?'3d':'menu';
-  if(kind==='ready'&&manualTemplate==='ready'&&!existing)p.labelStyle='premium-ready-58x40';
+  if(kind==='ready'&&editorLabelStyle===VINTAGE_READY){p.labelStyle=VINTAGE_READY;p.allergens=text(fields.allergens.value);}
   if(kind==='prep'&&manualTemplate==='prep'&&!existing)p.labelStyle='premium-prep-30x20';
   if(kind==='prep'){
    p.point=text(fields.point.value);

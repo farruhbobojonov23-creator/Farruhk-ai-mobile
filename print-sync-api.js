@@ -58,8 +58,8 @@ function validateCatalog(data){
     // Preserve only the known values; never allow arbitrary markup or styles.
     if(p.labelStyle!==undefined&&p.labelStyle!==''){
       const style=kind==='prep'?'premium-prep-30x20':'premium-ready-58x40';
-      if(p.labelStyle!==style)throw error(400,'Неизвестный шаблон этикетки «'+name+'».');
-      clean.labelStyle=style;
+      if(p.labelStyle!==style&&!(kind==='ready'&&p.labelStyle==='vintage-cloche-58x40'))throw error(400,'Неизвестный шаблон этикетки «'+name+'».');
+      clean.labelStyle=p.labelStyle;
     }
     if(p.prepEvent!==undefined&&p.prepEvent!==''){
       if(kind!=='prep'||!['prepared','thawed','opened'].includes(p.prepEvent))
@@ -90,6 +90,10 @@ function validateCatalog(data){
         clean.weightUnit=p.weightUnit;
       }
       clean.composition=String(p.composition||'').slice(0,600);
+      if(clean.labelStyle==='vintage-cloche-58x40'&&p.allergens!==undefined){
+        if(typeof p.allergens!=='string'||p.allergens.trim().length>180)throw error(400,'Некорректные сведения об аллергенах «'+name+'».');
+        clean.allergens=p.allergens.trim();
+      }
       for(const field of ['p','f','c','kcal','weight','tolerance']){
         const val=p[field];
         clean[field]=val===null||val===undefined||val===''?null:Number(val);

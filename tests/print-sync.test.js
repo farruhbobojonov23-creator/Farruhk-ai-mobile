@@ -288,14 +288,17 @@ test('End-to-end catalog: owner changes reach two paired devices with prep date 
  const jpeg='data:image/jpeg;base64,AAAA';
  const ready={id:'roll-new',kind:'ready',name:'Ролл Премиум',category:'Новинки',composition:'рис, нори, форель',p:6.4,f:8.1,c:20,kcal:182,weight:230,tolerance:10,
    storage:'+2…+6 °C',hours:12,needsReview:false,photo:jpeg,labelStyle:'premium-ready-58x40'};
+ const vintage={...ready,id:'roll-vintage',name:'Ролл Винтаж',labelStyle:'vintage-cloche-58x40',allergens:'Рыба'};
  const prep={id:'fish-new',kind:'prep',name:'Форель',storage:'0…+2 °C',hours:24,needsReview:false,prepEvent:'thawed',
    labelStyle:'premium-prep-30x20',photo:jpeg};
- const first=await req('put','/api/farukh-print/admin/catalog',{...owner,body:{revision:0,products:[ready,prep]}});
+ const first=await req('put','/api/farukh-print/admin/catalog',{...owner,body:{revision:0,products:[ready,prep,vintage]}});
  assert.equal(first.code,200,JSON.stringify(first.payload));
  assert.equal(first.payload.revision,1);
  assert.equal(first.payload.products[0].labelStyle,'premium-ready-58x40');
  assert.equal(first.payload.products[1].labelStyle,'premium-prep-30x20');
  assert.equal(first.payload.products[1].prepEvent,'thawed');
+ assert.equal(first.payload.products[2].labelStyle,'vintage-cloche-58x40');
+ assert.equal(first.payload.products[2].allergens,'Рыба');
  const tokens=[];
  for(const name of ['Плазма — планшет','Точка 2 — телефон']){
    const invite=await req('post','/api/farukh-print/admin/pair',{...owner,body:{}});
