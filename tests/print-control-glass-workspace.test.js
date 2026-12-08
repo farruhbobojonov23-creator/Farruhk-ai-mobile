@@ -55,7 +55,7 @@ test('Fallback connection is collapsed on both screens and old devices are only 
   ['public/farukh-print/index.html','public/farukh-print/print-staff.js','public/farukh-print/print-sync.js',
    'public/print-control-cloud.js','public/print-control-glass.js'].map(read));
  assert.match(html,/id="fp-service-staff-entry"/);
- assert.match(staff,/serviceEntry\.onclick=[\s\S]{0,170}changeView\('signin'\)/);
+ assert.match(staff,/serviceEntry\.onclick=[\s\S]{0,170}staffRole\.onclick\(\)/);
  assert.match(staff,/servicePoint\.textContent=staff\?'Точка: '\+selectedPoint\(\)/);
  assert.match(sync,/reserve\.append\(reserveTitle,reserveHint,form\)/);
  assert.match(cloud,/operations\.append\(reserve\)/);

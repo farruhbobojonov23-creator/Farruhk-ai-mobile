@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a1427">
 <style id="fp-first-paint">
+[data-fp-entry="restore"] #fp-workspace-scroll,[data-fp-entry="restore"] #print-mobile-nav,
+[data-fp-entry="restore"]>.fp-home-signature{display:none!important}
+[data-fp-entry="restore"] .fp-entry-form button{display:block;width:100%;margin:10px 0}
 /* Gate the first paint in HTML, before deferred scripts or cached styles arrive. */
 html{background:#101b2e}
 #fp-startup{display:none!important}
@@ -17,8 +20,6 @@ html{background:#101b2e}
 #fp-startup strong{font-size:clamp(25px,7vw,39px);font-weight:800;letter-spacing:.03em}
 #fp-startup em{font-style:normal;color:#abeaff}
 #fp-startup p{margin:8px 0;color:#c9d8ec}
-.fp-restore-limited{margin:2px 0 8px;padding:7px 9px;color:#ead3a6;font-size:12px}
-.fp-restore-limited[hidden]{display:none!important}
 #fp-startup button{
  visibility:hidden;justify-self:center;margin-top:12px;padding:8px 14px;min-height:44px;
  border:1px solid #78a6c6;border-radius:10px;color:#d9f6ff;background:#1e3654;
@@ -361,6 +362,6 @@ if (typeof window.structuredClone !== 'function') {
 </form>
 </dialog>
 <div id="print-paper" class="paper-only" aria-hidden="true"></div>
-<script src="./legacy/vendor/qrcode.js?v=2" defer></script><script src="./legacy/vendor/jsqr.js?v=1" defer></script><script src="./legacy/print-pro-scanner.js?v=3" defer></script><script src="./legacy/print-updates.js?v=3&amp;compact=1" defer></script><script src="./legacy/prep-studio-images.js?v=1" defer></script><script src="./legacy/prep-studio-atlas.js?v=2" defer></script><script src="./legacy/prep-photo-library.js?v=2" defer></script><script src="./legacy/prep-sanpin-sources.js?v=1" defer></script><script src="./legacy/categories.js?v=2" defer></script><script src="./legacy/photo-utils.js?v=2" defer></script><script src="./legacy/ready-menu-photos.js?v=1" defer></script><script src="./legacy/label-svg.js?v=4" defer></script><script src="./legacy/premium-ready-label.js?v=7" defer></script><script src="./legacy/premium-prep-label.js?v=1" defer></script><script src="./legacy/prep-3d-elements.js?v=2" defer></script><script src="./legacy/prep-approved-3d-atlas.js?v=2" defer></script><script src="./legacy/print.js?v=79&amp;cohesion=2&amp;preview=1&amp;search=1&amp;advice=1&amp;grid=1&amp;menu-hq=1&amp;manual-photo=1" defer></script><script src="./legacy/print-sync.js?v=11&amp;compact=1" defer></script><script src="./legacy/print-staff.js?v=20&amp;copper=3" defer></script><script src="./custom-labels.js?v=8" defer></script><script src="./print-unified.js?v=4&amp;copper=1" defer></script>
+<script src="./legacy/vendor/qrcode.js?v=2" defer></script><script src="./legacy/vendor/jsqr.js?v=1" defer></script><script src="./legacy/print-pro-scanner.js?v=3" defer></script><script src="./legacy/print-updates.js?v=3&amp;compact=1" defer></script><script src="./legacy/prep-studio-images.js?v=1" defer></script><script src="./legacy/prep-studio-atlas.js?v=2" defer></script><script src="./legacy/prep-photo-library.js?v=2" defer></script><script src="./legacy/prep-sanpin-sources.js?v=1" defer></script><script src="./legacy/categories.js?v=2" defer></script><script src="./legacy/photo-utils.js?v=2" defer></script><script src="./legacy/ready-menu-photos.js?v=1" defer></script><script src="./legacy/label-svg.js?v=4" defer></script><script src="./legacy/premium-ready-label.js?v=7" defer></script><script src="./legacy/premium-prep-label.js?v=1" defer></script><script src="./legacy/prep-3d-elements.js?v=2" defer></script><script src="./legacy/prep-approved-3d-atlas.js?v=2" defer></script><script src="./legacy/print.js?v=79&amp;cohesion=2&amp;preview=1&amp;search=1&amp;advice=1&amp;grid=1&amp;menu-hq=1&amp;manual-photo=1" defer></script><script src="./legacy/print-sync.js?v=11&amp;compact=1" defer></script><script src="./legacy/print-staff.js?v=21&amp;copper=3" defer></script><script src="./custom-labels.js?v=8" defer></script><script src="./print-unified.js?v=4&amp;copper=1" defer></script>
 </body>
 </html>

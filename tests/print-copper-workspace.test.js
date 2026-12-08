@@ -85,7 +85,7 @@ test('Two doors show no credential fields until employee role is chosen',async()
  read('public/farukh-print/print-staff.js'),read('print-owner-entry.js'),read('public/farukh-print/print-crystal.css')
  ]);
  assert.match(staff,/let view='pick'/);
- assert.match(staff,/staffRole.onclick=\(\)=>changeView\('signin'\)/);
+ assert.match(staff,/staffRole.onclick=\(\)=>\{[\s\S]{0,160}else changeView\('signin'\)/);
  assert.match(staff,/form.hidden=step!=='signin'/);
  assert.match(staff,/if\(next!=='signin'\)password.value='';/);
  assert.match(staff,/preview.onclick=[^\n]+changeView\('browse'\)/);

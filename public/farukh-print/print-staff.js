@@ -80,18 +80,23 @@ sign.append(back,el('p','fp-entry-kicker','AURORA CRYSTAL · СОТРУДНИК'
 const returnToPicker=el('button','fp-entry-back fp-entry-return','← К выбору входа');returnToPicker.type='button';
 let view='pick';
 // Reuse the first-paint curtain until the remembered session is checked.
-// Guest mode is the fallback for an unavailable server, not a transition screen.
+// A temporary network failure must not switch the user into the guest catalogue.
 if(paired&&session&&deviceToken())view='boot';
-let restoreLimited=false;
-const restoreNotice=el('p','fp-restore-limited','Сервер не ответил. Сохранённый каталог доступен без печати.');
-restoreNotice.setAttribute('role','status');restoreNotice.hidden=true;
+const recovery=el('section','fp-entry-form');recovery.setAttribute('aria-labelledby','fp-restore-title');
+const recoveryTitle=el('h1','','Восстановление входа');recoveryTitle.id='fp-restore-title';
+const recoveryStatus=el('p','fp-entry-help');recoveryStatus.setAttribute('role','status');
+const retry=el('button','fp-entry-catalog','Повторить');retry.type='button';
+const browseWithoutPrint=el('button','fp-entry-back','Открыть каталог без печати');browseWithoutPrint.type='button';
+const recoveryBack=el('button','fp-entry-back','← К выбору входа');recoveryBack.type='button';
+const loginAgain=el('button','fp-entry-back','Войти с логином и паролем');loginAgain.type='button';
+recovery.append(recoveryBack,recoveryTitle,recoveryStatus,retry,loginAgain,browseWithoutPrint);
 const startupNote=document.getElementById('fp-startup-message');
 if(view==='boot'&&startupNote)startupNote.textContent='Восстанавливаем вход…';
 if(!paired&&new URLSearchParams(location.search).get('ownerCatalog')==='prep')view='browse';
 function changeView(next){
  if(busy||staff)return;
  if(next!=='signin')password.value='';
- view=next;if(next!=='browse')restoreLimited=false;paintEntry();
+ view=next;paintEntry();
  if(next==='signin')signTitle.focus();
  else if(next==='pick')title.focus();
  else document.getElementById('home')?.scrollIntoView?.({block:'start'});
@@ -100,21 +105,32 @@ function paintEntry(){
  const step=staff?'active':view;
  root.dataset.fpEntry=step;
  picker.hidden=step!=='pick';sign.hidden=step!=='signin';returnToPicker.hidden=step!=='browse';
- restoreNotice.hidden=step!=='browse'||!restoreLimited;
+ recovery.hidden=step!=='restore';
+ retry.disabled=rechecking;
+ if(step==='restore')recoveryStatus.textContent=rechecking?'Проверяем сохранённый вход…':
+  (navigator.onLine===false?'Нет интернета. Вход восстановится, когда появится связь.':
+   'Сервер пока не ответил. Вход сохранён, повторяем проверку автоматически.');
  form.hidden=step!=='signin';
  info.textContent='Введи личный логин и пароль от управляющего. Каталог загрузится автоматически.';
 }
-staffRole.onclick=()=>changeView('signin');
+staffRole.onclick=()=>{
+ if(paired&&session&&deviceToken()){changeView('restore');void recheck();}
+ else changeView('signin');
+};
 if(serviceEntry)serviceEntry.onclick=()=>{
  if(staff||busy)return;
  document.getElementById('go-home')?.click();
- changeView('signin');
+ staffRole.onclick();
 };
 back.onclick=()=>changeView('pick');returnToPicker.onclick=()=>changeView('pick');
+retry.onclick=()=>void recheck();
+recoveryBack.onclick=()=>changeView('pick');
+loginAgain.onclick=()=>changeView('signin');
+browseWithoutPrint.onclick=()=>{document.getElementById('go-home')?.click();changeView('browse');};
 preview.onclick=()=>{document.getElementById('go-home')?.click();changeView('browse');};
 document.getElementById('fp-service-open')?.addEventListener('click',()=>{if(!staff){password.value='';view='browse';paintEntry();}});
 document.getElementById('go-home')?.addEventListener('click',()=>{if(!staff&&view!=='pick')changeView('pick');});
-panel.append(top,picker,sign,returnToPicker,restoreNotice,sessionText,pointLabel,logout,roleSlot);
+panel.append(top,picker,sign,returnToPicker,recovery,sessionText,pointLabel,logout,roleSlot);
 head.after(panel);
 function deviceToken(){try{return JSON.parse(localStorage.getItem(DEV)||'null')?.token||''}catch{return ''}}
 const tell=(msg,error=false)=>{notice.textContent=msg;notice.dataset.error=error?'yes':'no'};
@@ -161,13 +177,13 @@ async function call(path,opts={}){
  if(session)headers['X-Farukh-Print-Staff']=session;
  const r=await fetch(base+path,{credentials:'same-origin',cache:'no-store',...opts,headers});
  const data=await r.json().catch(()=>({}));
- if(!r.ok)throw Object.assign(Error(data.error||'Не удалось проверить доступ.'),{status:r.status});
+ if(!r.ok)throw Object.assign(Error(data.error||'Не удалось проверить доступ.'),{status:r.status,apiError:data.ok===false&&typeof data.error==='string'});
  return data;
 }
-const RESTORE_TIMEOUT_MS=4500;
+const RESTORE_TIMEOUT_MS=12_000;
 async function recheck(){
- if(!paired||!session||rechecking||busy)return;
- rechecking=true;
+ if(!paired||!session||rechecking||busy||!['boot','restore'].includes(view))return;
+ rechecking=true;paintEntry();
  const checkedSession=session,checkedDevice=deviceToken();
  const controller=typeof AbortController==='function'?new AbortController():null;
  let timer;
@@ -182,18 +198,21 @@ async function recheck(){
   });
   const result=await Promise.race([call('/session',controller?{signal:controller.signal}:{}),timeout]);
   if(session!==checkedSession||deviceToken()!==checkedDevice)return;
-  if(!result?.staff)throw Error('Сервер не подтвердил сохранённый вход.');
-  if(view==='boot')view='browse';
-  restoreLimited=false;staff=result.staff;
+  if(result?.ok!==true||!result.staff?.name||!result.staff?.login)throw Error('Сервер не подтвердил сохранённый вход.');
+  if(!['boot','restore'].includes(view))return;
+  view='browse';staff=result.staff;
   tell('Можно печатать утверждённые этикетки на разрешённых точках.');void flushResults();
  }catch(e){
   if(session!==checkedSession||deviceToken()!==checkedDevice)return;
-  staff=null;
-  if(e.status===401||e.status===403){
+  if(!['boot','restore'].includes(view))return;
+  staff=null;clearPrepared();
+  if(e.apiError&&(e.status===401||e.status===403)){
    session='';try{localStorage.removeItem(SESSION);sessionStorage.removeItem(SESSION)}catch{}
-   restoreLimited=false;view='signin';tell('Требуется вход сотрудника: '+e.message,true);
+   view='signin';tell('Требуется вход сотрудника: '+e.message,true);
   }else{
-   if(view==='boot'){view='browse';restoreLimited=true;}
+   const firstFailure=view==='boot';
+   view='restore';
+   if(firstFailure&&navigator.onLine!==false)setTimeout(()=>void recheck(),1200);
    tell('Сохранённый вход проверится автоматически после восстановления связи. '+e.message,true);
   }
  }finally{clearTimeout(timer);rechecking=false;paint();}
@@ -359,5 +378,6 @@ const API={
 window.FARUKH_PRINT_STAFF_API=API;
 paint();if(paired)void recheck();
 window.addEventListener('online',()=>{if(paired&&!staff)void recheck()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&paired&&!staff)void recheck()});
 setInterval(()=>{if(document.visibilityState!=='hidden'){if(paired&&session&&!staff)void recheck();void flushResults()}},30_000);
 })();

@@ -57,8 +57,9 @@ test('Restoring a saved employee session keeps the pre-paint curtain until acces
  assert.match(staff,/if\(paired&&session&&deviceToken\(\)\)view='boot'/);
  assert.doesNotMatch(staff,/if\(session&&deviceToken\(\)\)view='browse'/);
  assert.match(staff,/Promise\.race\(\[call\('\/session'/);
- assert.match(staff,/if\(e.status===401\|\|e.status===403\)[\s\S]{0,170}view='signin'/);
- assert.match(staff,/if\(view==='boot'\)\{view='browse';restoreLimited=true;\}/);
+ assert.match(staff,/if\(e.apiError&&\(e.status===401\|\|e.status===403\)\)[\s\S]{0,170}view='signin'/);
+ assert.match(staff,/const firstFailure=view==='boot';\s*view='restore';/);
+ assert.match(staff,/retry.onclick=\(\)=>void recheck\(\)/);
 });
 
 
