@@ -139,7 +139,7 @@ function load(){
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(products));return true}catch(e){alert('Не удалось сохранить базу на этом устройстве: '+e.message);return false}}
 function node(tag,cls,txt){const x=document.createElement(tag);if(cls)x.className=cls;if(txt!==undefined)x.textContent=txt;return x}
-function current(){return listingProducts().find(p=>p.id===selected&&p.kind===kind&&!p.publicPreview)||null}
+function current(){return listingProducts().find(p=>p.id===selected&&p.kind===kind&&(!p.publicPreview||p.hasGuestLabel))||null}
 const isManaged=()=>window.FARUKH_PRINT_EMPLOYEE_ENTRY===true||localStorage.getItem('farukh-print:staff-managed:v1')==='1';
 let guestPreparations=null;
 let ownerApproved=false,ownerCatalogue=null,ownerCatalogueTask=null,ownerCatalogueChecked=0,ownerCatalogueState='checking';
@@ -153,10 +153,11 @@ const canPrint=()=>localStorage.getItem('farukh-print:staff-managed:v1')==='1'
  &&window.FARUKH_PRINT_DEVICE_SYNC?.state()?.connected===true;
 // Each actual print must also be authorized by the protected server endpoint.
 function requirePrintAccess(){
+ if(current()?.publicPreview)throw Error('Это гостевой предпросмотр. Для печати войди под логином сотрудника.');
  if(!canPrint())throw Error('Сначала подключи устройство к FARUKH AI и войди под логином сотрудника. Каталог открыт для просмотра.');
 }
 function updatePrintAccessUI(){
- const allowed=canPrint(),p=current(),note=$('print-access-note');
+ const p=current(),allowed=canPrint()&&!p?.publicPreview,note=$('print-access-note');
  document.body?.classList?.toggle('print-guest',!allowed);
  document.body?.classList?.toggle('print-owner',canManage());
  if(note){note.hidden=allowed;note.textContent='Режим просмотра: каталог и этикетки доступны. Для печати подключи устройство через FARUKH AI и войди под логином сотрудника.';}
@@ -191,10 +192,14 @@ function checkOwnerAccess(force=false){
     if(!Array.isArray(guest.products)||guest.products.length>1000||guest.products.some(p=>!p||!/^preview-prep-[a-f0-9]{20}$/.test(p.id)||typeof p.name!=='string'))throw Error('Неверный список заготовок');
     if(!ownerBrowse())return;
     // Display only. Never place public cards into local, owner or employee databases.
-    guestPreparations=guest.products.map(({id,name,photoUrl})=>({
-     id,name,kind:'prep',publicPreview:true,
-     previewPhoto:typeof photoUrl==='string'&&photoUrl.startsWith('/api/farukh-print/preview/preparations/'+id+'/photo?v=')&&/^[a-f0-9]{16}$/.test(photoUrl.split('?v=')[1])?photoUrl:''
-    }));
+    guestPreparations=guest.products.map(({id,name,photoUrl,label})=>{
+     const hasGuestLabel=typeof label?.storage==='string'&&!!label.storage.trim()&&label.storage.length<=60&&Number.isSafeInteger(label.hours)&&label.hours>=1&&label.hours<=8760;
+     return {
+      id,name,kind:'prep',publicPreview:true,hasGuestLabel,
+      ...(hasGuestLabel?{storage:label.storage,hours:label.hours,prepEvent:['opened','thawed'].includes(label.prepEvent)?label.prepEvent:'prepared'}:{}),
+      previewPhoto:typeof photoUrl==='string'&&photoUrl.startsWith('/api/farukh-print/preview/preparations/'+id+'/photo?v=')&&/^[a-f0-9]{16}$/.test(photoUrl.split('?v=')[1])?photoUrl:''
+     };
+    });
     ownerCatalogueState='guest';return;
    }
    if(!reply.ok)throw Error('Каталог недоступен');
@@ -303,7 +308,7 @@ function closeWorkerPreview(){
 }
 function prepareFastPrint(){
  const p=current(),api=window.FARUKH_PRINT_STAFF_API;
- if(!canPrint()||!api?.prepare||!p||p.needsReview||busy||batchRunning)return;
+ if(!canPrint()||!api?.prepare||!p||p.publicPreview||p.needsReview||busy||batchRunning)return;
  const copies=Number($('copies').value),dateValue=$('printed-at').value;
  if(!Number.isInteger(copies)||copies<1||copies>20||!dateValue)return;
  void api.prepare({product:p,copies,dateValue});
@@ -544,8 +549,14 @@ function renderCatalog(){
   const visual=renderProductVisual(p);
   const bottom=node('span','product-tile-info');bottom.append(node('strong','',p.name));
   if(p.publicPreview){
-   select.setAttribute('aria-label','Посмотреть: '+p.name);
+   select.setAttribute('aria-label',(p.hasGuestLabel?'Открыть этикетку: ':'Посмотреть: ')+p.name);
    select.onclick=()=>{
+    if(p.hasGuestLabel){
+     selected=p.id;quickReporting=false;autoPrintedAt=false;
+     $('printed-at').value=nowLocal();$('copies').value='1';$('point-name').value='';
+     list.querySelector('.product-tile.selected')?.classList.remove('selected');item.classList.add('selected');
+     updatePreview();openWorkerPreview();return;
+    }
     const peek=$('public-prep-peek');$('public-prep-name').textContent=p.name;
     if(!peek.open)peek.showModal();
    };
@@ -1016,7 +1027,10 @@ function makeSVG(){
 }
 function updatePreview(){
  const p=current();
- const qr=$('preview-product-qr');if(qr)qr.hidden=!p;
+ const qr=$('preview-product-qr');if(qr)qr.hidden=!p||p.publicPreview;
+ const guestHint=$('guest-label-date-hint');if(guestHint)guestHint.hidden=!p?.publicPreview;
+ const panel=$('printing-panel');if(panel)panel.dataset.previewOnly=String(!!p?.publicPreview);
+ const advice=$('preview-advice');if(advice)advice.disabled=!!p?.publicPreview;
  const storage=$('preview-storage');if(storage){
   storage.hidden=!p;
   $('preview-storage-value').textContent=p?productStorageSummary(p):'';
@@ -1028,7 +1042,7 @@ function updatePreview(){
  }
  haccpControls(p);$('no-preview').hidden=!!p;$('preview-canvas').hidden=true;
  const vectorHost=$('preview-svg');if(vectorHost)vectorHost.hidden=true;
- $('print-now').disabled=!canPrint()||!p;
+ $('print-now').disabled=!canPrint()||!p||p.publicPreview;
  $('fix-label').hidden=!p||!p.needsReview||!canManage();
  updatePrintAccessUI();
  if(!p){if(!quickReporting)status('Выбери товар из списка.');return}
@@ -1465,9 +1479,9 @@ function boot(){
  const qrButton=$('preview-product-qr');
  if(qrButton)qrButton.onclick=()=>{
   const p=current(),scanner=window.FARUKH_PRINT_PRO_SCANNER;
-  if(p&&typeof scanner?.showCode==='function')scanner.showCode(p);
+  if(p&&!p.publicPreview&&typeof scanner?.showCode==='function')scanner.showCode(p);
  };
- if($('preview-advice'))$('preview-advice').onclick=()=>{const p=current();if(p)openProductAdvice(p);};
+ if($('preview-advice'))$('preview-advice').onclick=()=>{const p=current();if(p&&!p.publicPreview)openProductAdvice(p);};
  $('worker-preview-backdrop').onclick=closeWorkerPreview;
  $('choose-ready').onclick=()=>openCatalog('ready');$('choose-prep').onclick=()=>openCatalog('prep');
  $('manage-from-home').onclick=()=>openManage('ready');$('open-settings').onclick=()=>openManage('ready');

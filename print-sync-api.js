@@ -178,7 +178,8 @@ export function installPrintSyncApi(app,{store,auth,printOwner,readyCatalogImpor
   };
   const wrap=fn=>async(req,res)=>{try{await ensureReadyCatalog();await fn(req,res)}catch(e){console.error('[farukh-print-sync]',e.status||503,e.message);res.status(e.status||503).json({ok:false,error:e.status?e.message:'Хранилище временно недоступно. Изменения не опубликованы.'})}};
   // Public cards expose only display names and approved product thumbnails.
-  // No production IDs, storage data, recipe notes, or approval data.
+  // The selectable sample uses only the fields already shown on the approved printed label.
+  // Never expose production IDs, recipes, points, or approval records.
   let prepPreviewCache=null,prepPreviewPending=null;
   const invalidatePrepPreview=()=>{prepPreviewCache=null;prepPreviewPending=null;};
   const prepPreview=()=>{
@@ -189,7 +190,9 @@ export function installPrintSyncApi(app,{store,auth,printOwner,readyCatalogImpor
       const entries=state.products.filter(p=>p?.kind==='prep'&&p.needsReview!==true&&!p.template&&p.archived!==true&&p.active!==false&&typeof p.name==='string'&&p.name.trim())
         .map(p=>{
           const id='preview-prep-'+sha(String(p.id)).slice(0,20), image=previewImage(p.photo);
-          return {id,name:p.name.trim().slice(0,90),image,version:image?sha(image.body).slice(0,16):null};
+          const label=typeof p.storage==='string'&&p.storage.trim()&&Number.isSafeInteger(p.hours)&&p.hours>=1&&p.hours<=8760?
+            {storage:p.storage.trim().slice(0,60),hours:p.hours,prepEvent:['opened','thawed'].includes(p.prepEvent)?p.prepEvent:'prepared'}:null;
+          return {id,name:p.name.trim().slice(0,90),image,version:image?sha(image.body).slice(0,16):null,label};
         });
       if(prepPreviewPending===request)prepPreviewCache={until:Date.now()+30_000,entries};
       return entries;
@@ -200,8 +203,10 @@ export function installPrintSyncApi(app,{store,auth,printOwner,readyCatalogImpor
     res.set({'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow'});
     if(!enabled)return res.status(503).json({ok:false,error:'Рабочий каталог недоступен.'});
     try{
-      const cards=(await prepPreview()).map(({id,name,version})=>version?
-        {id,name,photoUrl:'/api/farukh-print/preview/preparations/'+id+'/photo?v='+version}:{id,name});
+      const cards=(await prepPreview()).map(({id,name,version,label})=>({
+        id,name,...(version?{photoUrl:'/api/farukh-print/preview/preparations/'+id+'/photo?v='+version}:{}),
+        ...(label?{label}:{})
+      }));
       res.json({ok:true,products:cards});
     }
     catch{res.status(503).json({ok:false,error:'Не удалось загрузить заготовки.'});}

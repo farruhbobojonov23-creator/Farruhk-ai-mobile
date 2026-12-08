@@ -819,3 +819,16 @@ body.fp-copper.worker-managed.worker-logged-in #home .home-welcome h1.fp-aurora-
   background:#20415c;border:1px solid #6a9fbd;border-radius:9px;text-decoration:none;font-weight:750;
  }
 }
+
+@media screen{
+ .fp-copper .fp-guest-date-hint{
+  margin:0 0 8px;padding:6px 9px;border-radius:8px;background:#152945;
+  color:#c8ddf3;font:600 12px/1.35 system-ui,sans-serif;
+ }
+ .fp-copper #guest-label-date-hint[hidden]{display:none!important}
+ .fp-copper #printing-panel[data-preview-only="true"] :is(.fp-diagnostics,#point-field){display:none!important}
+ .fp-copper #printing-panel[data-preview-only="true"] .fp-preview-storage{
+  grid-template-columns:minmax(0,1fr);
+ }
+ .fp-copper #printing-panel[data-preview-only="true"] #preview-advice{opacity:1;cursor:default}
+}

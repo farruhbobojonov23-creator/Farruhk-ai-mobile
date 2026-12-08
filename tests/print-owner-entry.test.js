@@ -124,7 +124,7 @@ test('Guest preparations show live published names without exposing production o
  assert.equal(cards.length,46);
  assert.ok(!cards.some(card=>card.name===draft.name));
  for(const card of cards){
-  assert.deepEqual(Object.keys(card).sort(),['id','name']);
+  assert.deepEqual(Object.keys(card).sort(),['id','label','name']);
   assert.match(card.id,/^preview-prep-[a-f0-9]{20}$/);
  }
  assert.equal(cards[0].name,'Заготовка 1');
@@ -147,7 +147,8 @@ test('Guest prep cards reuse approved catalogue photo, not full owner data or dr
  const uri=prefix+'/preview/preparations';
  const cards=(await (await req(uri)).json()).products;
  assert.equal(cards.length,1);assert.equal(cards[0].name,'Краб замес');
- assert.deepEqual(Object.keys(cards[0]).sort(),['id','name','photoUrl']);
+ assert.deepEqual(Object.keys(cards[0]).sort(),['id','label','name','photoUrl']);
+ assert.deepEqual(cards[0].label,{storage:'+2…+6 °C',hours:24,prepEvent:'prepared'});
  const img=await req(cards[0].photoUrl);
  assert.equal(img.status,200);assert.equal(img.headers.get('content-type'),'image/webp');
  assert.equal(img.headers.get('x-content-type-options'),'nosniff');
