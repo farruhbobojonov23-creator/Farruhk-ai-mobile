@@ -58,6 +58,10 @@ const sharedTableV2='mss_studio_shared_v2';
 export async function readSharedV2(){
  const rows=await api('?select=revision,docs,ingredients,state,saved_at&limit=1','GET',undefined,sharedTableV2);return rows[0]||null;
 }
+export async function readNutritionDocs(){
+ const rows=await api('?select=docs&limit=1','GET',undefined,sharedTableV2);
+ return Array.isArray(rows[0]?.docs)?rows[0].docs:[];
+}
 export async function readLegacySharedV2(){
  const legacy=await readShared();
  const assets=await api('?select=payload&asset_id=eq.raw-visibility&limit=1','GET',undefined,assetTable);
