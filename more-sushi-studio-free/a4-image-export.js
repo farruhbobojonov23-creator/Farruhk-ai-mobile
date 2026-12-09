@@ -116,12 +116,13 @@
    .a4-svg-body>.sheet,.a4-svg-body>.rl-sheet{margin-inline:0}
   `;
   wrap.className=doc.documentElement.className+' a4-svg-root';
+  // Android may inflate text differently in an SVG than in the preview iframe.
+  // Keep the text in the export at template size, then measure the actual SVG flow.
+  wrap.style.setProperty('-webkit-text-size-adjust','none');
+  wrap.style.setProperty('text-size-adjust','none');
   const stage=el('div','','a4-svg-body');
   const styling=doc.defaultView.getComputedStyle(doc.body);
   for(const prop of ['fontFamily','fontSize','lineHeight','color','fontWeight'])stage.style[prop]=styling[prop];
-  const natural=Math.max(1,sheet.getBoundingClientRect().height);
-  const scale=Math.min(1,(PH-2)/natural);
-  stage.style.transform='translateX('+((1-scale)*PW/2)+'px) scale('+scale+')';
   inner.querySelectorAll('script,iframe,object,embed').forEach(n=>n.remove());
   for(const image of inner.querySelectorAll('img')){
    image.removeAttribute('srcset');image.src=await savedImage(image.getAttribute('src'),doc.baseURI);
@@ -138,9 +139,40 @@
    shot.style.backgroundImage='url("'+spriteData+'")';
   }
   stage.append(inner);wrap.append(style,stage);
-  const xml=new XMLSerializer().serializeToString(wrap);
-  const src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+PW+' '+PH+'"><foreignObject x="0" y="0" width="'+PW+'" height="'+PH+'">'+xml+'</foreignObject></svg>');
-  const image=await readyImage(src);
+  const svg=(width,height,cssHeight)=>{
+   const xml=new XMLSerializer().serializeToString(wrap);
+   return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+PW+' '+cssHeight+'"><foreignObject x="0" y="0" width="'+PW+'" height="'+cssHeight+'">'+xml+'</foreignObject></svg>');
+  };
+  // Preview DOM height is not a reliable bound for foreignObject (fonts can
+  // reflow, and a narrow/mobile viewer can round differently). Measure with a
+  // disposable two-colour marker placed after the very last printed block.
+  const mark=el('div');mark.style.cssText='display:flex!important;width:32px!important;height:6px!important;padding:0!important;margin:0!important;overflow:hidden!important';
+  for(const color of ['rgb(219,3,179)','rgb(4,193,109)']){
+   const bit=el('span');bit.style.cssText='display:block!important;flex:0 0 16px!important;height:6px!important;background:'+color+'!important';mark.append(bit);
+  }
+  stage.append(mark);
+  const probe=document.createElement('canvas'),pw=Math.ceil(PW);
+  const estimate=Math.max(PH,sheet.scrollHeight,sheet.getBoundingClientRect().height);
+  let end=-1;
+  try{
+   for(let h=Math.ceil(Math.min(estimate*1.3+32,PH*4));h<=Math.ceil(PH*4);h=Math.min(Math.ceil(PH*4),Math.ceil(h*1.7))){
+    wrap.style.height=h+'px';probe.width=pw;probe.height=h;
+    const c=probe.getContext('2d',{willReadFrequently:true});
+    const trial=await readyImage(svg(pw,h,h));
+    c.drawImage(trial,0,0,pw,h);
+    const a=c.getImageData(7,0,1,h).data,b=c.getImageData(23,0,1,h).data;
+    for(let i=0;i<h;i++){
+     const n=i*4;
+     if(a[n]===219&&a[n+1]===3&&a[n+2]===179&&b[n]===4&&b[n+1]===193&&b[n+2]===109){end=i;break;}
+    }
+    if(end>=0||h===Math.ceil(PH*4))break;
+   }
+  }finally{mark.remove();probe.width=probe.height=1;}
+  if(end<0)throw Error('Не удалось разместить весь лист. Воспользуйтесь PDF.');
+  const scale=Math.min(1,(PH-8)/(end+2));
+  wrap.style.height=PH+'px';
+  stage.style.transform='translateX('+((1-scale)*PW/2)+'px) scale('+scale+')';
+  const image=await readyImage(svg(W,H,PH));
   const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
   const ctx=canvas.getContext('2d');if(!ctx)throw Error('Устройство не смогло создать PNG.');
   ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.drawImage(image,0,0,W,H);
