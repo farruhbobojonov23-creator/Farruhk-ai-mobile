@@ -215,7 +215,7 @@ test('compact home reserves panorama and identifies sync scope',()=>{
 });
 
 test('WebView uses current auth module and does not claim an unsaved session is remembered',async()=>{
- assert.equal((html.match(/import\('\.\/cloud-backup\.mjs\?v=118'\)/g)||[]).length,2);
+ assert.equal((html.match(/import\('\.\/cloud-backup\.mjs\?v=201'\)/g)||[]).length,2);
  assert.match(html,/cloudModule66\.sessionSaved\(\)/);
  const oldFetch=globalThis.fetch,oldStorage=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>null,setItem:()=>{throw Error('storage denied')},removeItem:()=>{}}});
