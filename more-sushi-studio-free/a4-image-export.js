@@ -126,6 +126,17 @@
   for(const image of inner.querySelectorAll('img')){
    image.removeAttribute('srcset');image.src=await savedImage(image.getAttribute('src'),doc.baseURI);
   }
+  // The documented cook-sheet illustration uses CSS sprite crops, not <img>.
+  // Standalone SVG images cannot load external assets; preserve the same photo locally.
+  const sourceShots=[...sheet.querySelectorAll('.shot')];
+  let spriteUrl='',spriteData='';
+  for(const [i,shot] of [...inner.querySelectorAll('.shot')].entries()){
+   const background=doc.defaultView.getComputedStyle(sourceShots[i]).backgroundImage;
+   const sprite=/^url\("([^"]+)"\)$/.exec(background)?.[1];
+   if(!sprite)continue;
+   if(sprite!==spriteUrl){spriteData=await savedImage(sprite,doc.baseURI);spriteUrl=sprite;}
+   shot.style.backgroundImage='url("'+spriteData+'")';
+  }
   stage.append(inner);wrap.append(style,stage);
   const xml=new XMLSerializer().serializeToString(wrap);
   const src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+PW+' '+PH+'"><foreignObject x="0" y="0" width="'+PW+'" height="'+PH+'">'+xml+'</foreignObject></svg>');

@@ -1,8 +1,8 @@
-/* «Для поваров»: read-only kitchen sheet from the currently open PF editor. */
+/* «Для поваров»: read-only kitchen sheet from the currently open recipe editor. */
 (() => {
  'use strict';
- const pfType=$('docType30'), a4=$('preview28'), passport=$('rubyPfPreview');
- if(!pfType||!a4||!passport) return;
+ const pfType=$('docType30'), a4=$('preview28');
+ if(!pfType||!a4) return;
  const make=(tag,cls,txt)=>Object.assign(document.createElement(tag),{className:cls||'',textContent:txt||''});
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
  const str=v=>String(v??'').trim();
@@ -37,17 +37,19 @@
   return '';
  }
  function render(d,photo){
-  const f=d.fields||{},pf=d.rubyLacquerPf||{},multi=d.outputMode30==='multi';
+  const f=d.fields||{},isPrep=d.docType30==='pf',pf=isPrep?(d.rubyLacquerPf||{}):{},multi=isPrep&&d.outputMode30==='multi';
   const weights=window.recipeWeights197,rows=weights.listed(d.rows);
   const {gross,net}=weights.totals(rows);
-  const demo=cheeseDemo(d,rows);
-  const title=str(f.title)||'Полуфабрикат';
-  const recipe=rows.length?'<table aria-label="Закладка на партию"><thead><tr><th scope="col">Продукт</th><th scope="col">Брутто, г</th><th scope="col">Нетто, г</th></tr></thead><tbody>'+rows.map(r=>'<tr><th scope="row">'+esc(str(r.name)||'—')+'</th><td>'+number(r.gross)+'</td><td>'+number(r.net)+'</td></tr>').join('')+'</tbody><tfoot><tr class="recipe-totals197"><th scope="row">Итого</th><td>'+weights.format(gross)+'</td><td>'+weights.format(net)+'</td></tr></tfoot></table>':'<p>Рецептура в ТТК не указана.</p>';
+  const demo=isPrep&&cheeseDemo(d,rows);
+  const title=str(f.title)||(isPrep?'Новый полуфабрикат':'Новое готовое блюдо');
+  const stageNames=isPrep?['Подготовка сырья','Приготовление','Формирование','Оформление и подача']:['Подготовка','Приготовление и сборка','Формовка и нарезка','Оформление и подача'];
+  const recipe=rows.length?'<table aria-label="'+(isPrep?'Закладка на партию':'Закладка на порцию')+'"><thead><tr><th scope="col">Продукт</th><th scope="col">Брутто, г</th><th scope="col">Нетто, г</th></tr></thead><tbody>'+rows.map(r=>'<tr><th scope="row">'+esc(str(r.name)||'—')+'</th><td>'+number(r.gross)+'</td><td>'+number(r.net)+'</td></tr>').join('')+'</tbody><tfoot><tr class="recipe-totals197"><th scope="row">Итого</th><td>'+weights.format(gross)+'</td><td>'+weights.format(net)+'</td></tr></tfoot></table>':'<p>Рецептура в ТТК не указана.</p>';
   const outputs=multi?(d.outputs30||[]).filter(o=>str(o.name)||str(o.mass)).map(o=>[str(o.name)||'Выход',mass(o.mass),mass(pf.outputs?.[o.id]?.fact),d.storageConfirmed===true?[o.data?.temp,o.data?.life].map(str).filter(v=>v&&!pending(v)).join(' · '):'']):[];
   const out=multi?block('Выходы партии',outputs.map(([n,planned,fact,storage])=>'<p><b>'+esc(n)+'</b> '+esc([planned&&('по ТТК '+planned),fact&&('замер '+fact),storage].filter(Boolean).join(' · '))+'</p>').join(''),'output'):'';
   const stageData=Array.from({length:Math.max(4,(pf.stages||[]).length)},(_,i)=>{
    const s=pf.stages?.[i]||{},action=str(i<4?f['step'+i]:s.action);
-   return {i,name:label(s.label),action,equipment:str(s.equipment),param:str(s.param)};
+   const name=label(s.label);
+   return {i,name:name||(action?stageNames[i]:''),action,equipment:str(s.equipment),param:str(s.param)};
   }).filter(s=>s.action||s.equipment||s.param||s.name);
   const hasArt=stageData.some(s=>stageArt(s.i,s.action,demo));
   const stages=stageData.map(s=>{
@@ -61,15 +63,18 @@
   const allergenInfo=(allergens.length?note('Содержит:',allergens.join(', ')):note('Аллергены:',str(f.traces).match(/^Содержит\s*:\s*([^\n]+)/iu)?.[1]))+note('Может содержать следы:',traces&&!pending(traces)&&!/^нет[.!]?$/iu.test(str(traces))?traces:'');
   const storage=d.storageConfirmed===true?[f.temp,f.life,f.storage].map(str).filter(v=>v&&!pending(v)):[];
   const brand=str(f.brand)||'Море Суши';
-  const output=multi?'':('<div class="yield"><span>'+(!d.autoYield27?'Выход по ТТК':'Расчётный выход')+'</span><strong>'+esc(mass(f.yield)||'—')+'</strong></div>');
+  const pieces=!isPrep&&positive(f.qty)?number(f.qty)+' шт.':'';
+  const portion=[mass(f.yield),pieces].filter(Boolean).join(' / ');
+  const output=multi?'':('<div class="yield"><span>'+(!d.autoYield27?'Выход по ТТК':'Расчётный выход')+'</span><strong>'+esc(portion||'—')+'</strong></div>');
   const hero=demo?shot(3,'Готовый сырный соус'):photo?'<img class="product" alt="" src="'+esc(photo)+'">':'';
-  const remark=note('Контроль безопасности:',f.safety)+note('Хранение:',storage.length?storage.join(' · '):'По действующей ТТК.');
-  return {title,body:'<main class="sheet"><div class="mast"><span>'+esc(brand)+' / '+esc(str(f.code)||'ТТК ПФ')+'</span><span>ДЛЯ ПОВАРОВ</span></div>'+
-   '<div class="hero'+(hero?' has-photo':'')+'"><div><div class="eyebrow">ПОЛУФАБРИКАТ / ОДНА ПАРТИЯ</div><h1>'+esc(title)+'</h1>'+output+'</div>'+hero+'</div>'+
-   '<div class="overview"><section class="recipe"><h2>Закладка на партию</h2>'+recipe+'</section><aside>'+
+  const remark=note('Контроль безопасности:',f.safety)+(!isPrep?note('Подача и реализация:',f.sale):'')+
+    note('Хранение:',storage.length?storage.join(' · '):'По действующей ТТК.');
+  return {title,body:'<main class="sheet"><div class="mast"><span>'+esc(brand)+' / '+esc(str(f.code)||'ТТК')+'</span><span>ДЛЯ ПОВАРОВ</span></div>'+
+   '<div class="hero'+(hero?' has-photo':'')+'"><div><div class="eyebrow">'+(isPrep?'ПОЛУФАБРИКАТ / ОДНА ПАРТИЯ':'ГОТОВОЕ БЛЮДО / ОДНА ПОРЦИЯ')+'</div><h1>'+esc(title)+'</h1>'+output+'</div>'+hero+'</div>'+
+   '<div class="overview"><section class="recipe"><h2>'+(isPrep?'Закладка на партию':'Закладка на порцию')+'</h2>'+recipe+'</section><aside>'+
     block('Контроль качества',quality.map(v=>'<p>'+esc(v)+'</p>').join(''),'quality')+block('Аллергены',allergenInfo,'allergen')+'</aside></div>'+out+
    '<h2 class="process">Приготовление по шагам</h2>'+(stages?'<div class="stage-grid'+(hasArt?' illustrated':'')+'">'+stages+'</div>':'<p>Этапы приготовления в ТТК не указаны.</p>')+
-   '<footer>'+remark+(!multi?'<p class="fact"><b>Фактический выход:</b> '+esc(mass(pf.outputFact))+(mass(pf.outputFact)?'':'<span></span> г')+'</p>':'')+
+   '<footer>'+remark+(isPrep&&!multi?'<p class="fact"><b>Фактический выход:</b> '+esc(mass(pf.outputFact))+(mass(pf.outputFact)?'':'<span></span> г')+'</p>':'')+
    '<div class="footnote">КУХОННАЯ ПОДСКАЗКА · НЕ ЗАМЕНЯЕТ ТТК'+(hasArt?' · 3D-ИЛЛЮСТРАЦИИ':'')+'</div></footer></main>'};
  }
 
@@ -127,7 +132,7 @@
  view.append(iframe);actions.append(print,close);dialog.append(hd,status,actions,view);document.body.append(dialog);
  const ui=make('style');ui.textContent=`
  #editor #pfCookOpen[hidden]{display:none!important}
- #editor #pfCookOpen,#rubyPfPreview #pfCookFromA4{background:#fff0f4!important;border:1px solid #e3a5b5!important;color:#8a1238!important;font-weight:750;white-space:nowrap}
+ #editor #pfCookOpen,#rubyPfPreview #pfCookFromA4,#sapphireDishPreview #pfCookFromDishA4{background:#fff0f4!important;border:1px solid #e3a5b5!important;color:#8a1238!important;font-weight:750;white-space:nowrap}
  #pfCookPreview{width:min(823px,96vw);max-width:96vw;max-height:94dvh;padding:12px;color:#42182b;background:#fffafa;border:1px solid #e6b8c3;border-radius:12px;overflow:auto}
  #pfCookPreview::backdrop{background:#211325a3}#pfCookPreview h2{margin:0;font-size:19px;color:#62162f}
  #pfCookPreview .pf-cook-status{font-size:13px;margin:7px 0}
@@ -136,8 +141,14 @@
  #pfCookPreview iframe{display:block;width:794px;height:1123px;border:0;transform-origin:top left;pointer-events:none}
  `;document.head.append(ui);
  const button=make('button','secondary','Для поваров');button.id='pfCookOpen';button.type='button';a4.after(button);
- const fromA4=make('button','secondary','Для поваров');fromA4.id='pfCookFromA4';fromA4.type='button';passport.querySelector('.row').append(fromA4);
- const sync=()=>{button.hidden=pfType.value!=='pf';};
+ const fromA4=[];
+ for(const [id,trigger] of [['rubyPfPreview','pfCookFromA4'],['sapphireDishPreview','pfCookFromDishA4']]){
+  const row=$(id)?.querySelector('.row');if(!row)continue;
+  const btn=make('button','secondary','Для поваров');btn.id=trigger;btn.type='button';
+  row.insertBefore(btn,row.lastElementChild);fromA4.push(btn);
+ }
+ const supported=()=>['pf','dish'].includes(pfType.value);
+ const sync=()=>{button.hidden=!supported();};
  const prevType=pfType.onchange;pfType.onchange=function(...args){const x=prevType?.apply(this,args);sync();return x};
  const prevGo=go;go=function(...args){const x=prevGo.apply(this,args);sync();return x};
  const prevOpen=openDoc;openDoc=function(...args){const x=prevOpen.apply(this,args);sync();return x};
@@ -159,7 +170,7 @@
   status.textContent=fits?'1 лист А4 · данные из открытой ТТК':'А4 · объёмная ТТК, при печати может занять несколько листов';
  });
  async function open(e){
-  if(pfType.value!=='pf')return;
+  if(!supported())return;
   const d=get(),id=++ticket;related=e.currentTarget;
   print.disabled=true;status.textContent='Собираю подсказку…';
   iframe.removeAttribute('srcdoc');height=1123;
@@ -169,12 +180,13 @@
   if(d.outputMode30!=='multi'&&title){
    try{
     if(!photoReady40)await loadPhotos40();
-    photo=photoUrl(resolvedPhoto40('pf',title,d.id+'/single'));
+    const isPrep=d.docType30==='pf';
+    photo=photoUrl(resolvedPhoto40(isPrep?'pf':'dish',title,isPrep?d.id+'/single':'doc:'+d.id));
    }catch{}
   }
   if(id!==ticket||!dialog.open)return;
   const doc=render(d,photo);
   iframe.srcdoc='<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>'+esc(doc.title)+' · Для поваров</title><style>'+sheetCss+'</style></head><body>'+doc.body+'</body></html>';
  }
- button.onclick=fromA4.onclick=open;
+ button.onclick=open;for(const btn of fromA4)btn.onclick=open;
 })();
