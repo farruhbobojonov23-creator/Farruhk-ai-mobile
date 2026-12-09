@@ -51,6 +51,27 @@ try{
  });
  const panel=p.locator('#rubyPfPanel');
  assert.equal(await panel.isVisible(),true);
+ assert.equal(await panel.evaluate(el=>el.open),false);
+ const first=await p.locator('#editor .editor-scroll41').evaluate(el=>el.firstElementChild.className);
+ assert.match(first,/sheetwrap/);
+ const editable=p.locator('#editor .editor-scroll41');
+ const viewTop=()=>editable.evaluate(el=>el.firstElementChild.className);
+ for(const key of ['technology','nutrition','control','all','recipe']){
+  await p.locator('#editorTabs34 button[data-tab="'+key+'"]').click();
+  assert.match(await viewTop(),/sheetwrap/);
+  assert.equal(await panel.evaluate(el=>el.open),false);
+  assert.equal(await p.locator('#allergyAssistant85').isVisible(),false);
+  if(key==='technology'){
+   for(const field of ['scope','raw'])
+    assert.equal(await p.locator('#paper [data-f='+field+']').isVisible(),true);
+   assert.match(await p.locator('.technology-block').textContent(),/Подготовка сырья/);
+  }
+ }
+ await panel.locator(':scope > summary').click();
+ assert.equal(await p.locator('#allergyAssistant85').isVisible(),false);
+ await panel.locator('.ruby-pf-extra-helper > summary').click();
+ assert.equal(await p.locator('#allergyAssistant85').isVisible(),true);
+ await panel.locator('.ruby-pf-extra-helper > summary').click();
  for(const group of ['Документ и партия','Технология и фактические замеры','Выход и применение','Безопасность и источники','Подписи на А4']){
   await panel.getByText(group,{exact:true}).click();
  }
@@ -199,6 +220,19 @@ try{
  assert.equal((plainPdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,1,'One sheet without backgrounds');
  await pdfNative.close();
  await overlay.getByRole('button',{name:'Вернуться к редактированию'}).click();
+ const cook=p.locator('#pfCookPreview');
+ await p.locator('#pfCookOpen').click();
+ await cook.getByRole('button',{name:'Скачать PNG'}).waitFor();
+ const pngResult=p.waitForEvent('download');
+ await cook.getByRole('button',{name:'Скачать PNG'}).click();
+ const cookPng=await pngResult;
+ assert.match(cookPng.suggestedFilename(),/Для поваров.*А4\.png$/);
+ const pngBytes=await readFile(await cookPng.path());
+ assert.deepEqual([pngBytes.readUInt32BE(16),pngBytes.readUInt32BE(20)],[2480,3508]);
+ assert.equal(pngBytes.toString('ascii',37,41),'pHYs');
+ assert.equal(pngBytes.readUInt32BE(41),11811);
+ assert.ok(pngBytes.length>10000);
+ await cook.getByRole('button',{name:'Закрыть',exact:true}).click();
  const reopen=async id=>p.evaluate(id=>openDoc(docs.find(d=>d.id===id)),id);
  await p.reload({waitUntil:'domcontentloaded'});
  await panel.waitFor({state:'attached'});
@@ -206,6 +240,7 @@ try{
  await reopen(pfId);
  assert.equal(await panel.isVisible(),true);
  assert.equal(await p.locator('[data-f=date]').inputValue(),'2026-11-28');
+ await panel.locator(':scope > summary').click();
  await panel.getByText('Подписи на А4',{exact:true}).click();
  assert.equal(await panel.getByLabel('ФИО разработчика',{exact:true}).inputValue(),'Константинопольская Александра Владимировна');
  const oldData=await p.evaluate(id=>docs.find(d=>d.id===id),seed.dishId);
@@ -223,6 +258,7 @@ try{
  await overlay.waitFor({state:'visible'});
  await overlay.getByRole('button',{name:'Вернуться к редактированию'}).click();
  await p.evaluate(()=>{mode30.value='multi';mode30.dispatchEvent(new Event('change')); const rs=$('pfRows30').rows;[['Выпуск А','200'],['Выпуск Б','120']].forEach(([name,g],i)=>{const a=rs[i].querySelectorAll('input');a[0].value=name;a[1].value=g;a[1].dispatchEvent(new Event('input',{bubbles:true}))});});
+ if(!await panel.evaluate(el=>el.open))await panel.locator(':scope > summary').click();
  if(!await panel.locator('.ruby-pf-byoutput').isVisible())await panel.getByText('Выход и применение',{exact:true}).click();
  await panel.locator('.ruby-pf-byoutput').getByLabel('Фактический выход, г',{exact:true}).first().fill('199');
  await p.locator('#preview28').click();

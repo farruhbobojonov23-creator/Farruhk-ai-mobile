@@ -4,7 +4,8 @@
  const W=2480,H=3508,PW=210*96/25.4,PH=297*96/25.4,xmlns='http://www.w3.org/1999/xhtml';
  const forms=[
   ['sapphireDishPreview','.rb-sheet','Готовое блюдо'],
-  ['rubyPfPreview','.rl-sheet','Полуфабрикат']
+  ['rubyPfPreview','.rl-sheet','Полуфабрикат'],
+  ['pfCookPreview','.sheet','Для поваров',' — Для поваров · А4.png']
  ];
  const el=(tag,label='',className='')=>Object.assign(document.createElement(tag),{textContent:label,className});
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -14,7 +15,7 @@
  #rawA4Image{box-sizing:border-box;width:min(825px,96vw);max-width:96vw;max-height:94vh;padding:12px;border:1px solid #719bc0;border-radius:14px;background:#153650;color:#fff;overflow:auto}
  #rawA4Image::backdrop{background:#172a45b0}#rawA4Image h2{font-size:18px;margin:0 0 6px}
  #rawA4Image .a4-img-view{width:100%;overflow:hidden;background:#fff}#rawA4Image iframe{display:block;width:794px;height:1123px;border:0;transform-origin:0 0;background:#fff}
- #sapphireDishPreview>.row,#rubyPfPreview>.row,#rawA4Image>.row{flex-wrap:wrap}
+ #sapphireDishPreview>.row,#rubyPfPreview>.row,#rawA4Image>.row,#pfCookPreview>.row{flex-wrap:wrap}
  .a4-image-button{white-space:nowrap}.a4-image-live:empty{display:none}.a4-image-live{margin:0 0 7px;font-size:12px;line-height:1.3}.a4-image-live a{color:inherit;text-decoration:underline}
  `;document.head.append(ui);
  const raw=$('catalogName29')?.closest('dialog');
@@ -102,7 +103,7 @@
   out.set(bytes.subarray(0,33));out.set(chunk,33);out.set(bytes.subarray(33),54);
   return new Blob([out],{type:'image/png'});
  }
- async function capture(doc,sheet){
+ async function capture(doc,sheet,suffix){
   await doc.fonts.ready;
   const inner=sheet.cloneNode(true);
   const name=sheet.querySelector('h1')?.textContent||doc.title;
@@ -137,21 +138,25 @@
   if(!hasInk)throw Error('Браузер не смог отрисовать лист.');
   const b=await new Promise(ok=>canvas.toBlob(ok,'image/png'));canvas.width=canvas.height=1;
   if(!b)throw Error('Файл PNG не сформирован.');
-  return {blob:await dpi300(b),name:fileLabel([code,name].filter(Boolean).join(' '))+' — А4.png'};
+  return {blob:await dpi300(b),name:fileLabel([code,name].filter(Boolean).join(' '))+suffix};
  }
- for(const [id,selector,title] of forms){
+ for(const [id,selector,title,suffix=' — А4.png'] of forms){
   const d=by(id),frame=d?.querySelector('iframe'),bar=d?.querySelector('.row');if(!frame||!bar)continue;
   const button=el('button','Скачать PNG','secondary a4-image-button');button.type='button';button.disabled=true;button.title='Лист А4, 2480 × 3508, 300 dpi';bar.insertBefore(button,bar.lastElementChild);
   const message=el('p','','a4-image-live');message.setAttribute('role','status');bar.after(message);
   let busy=false,revoke=null;
-  function refresh(){button.disabled=busy||!frame.contentDocument?.querySelector(selector)}
+  const cookPrint=id==='pfCookPreview'?bar.querySelector('button.primary'):null;
+  const ready=()=>d.open&&!cookPrint?.disabled&&!!frame.contentDocument?.querySelector(selector);
+  function refresh(){button.disabled=busy||!ready()}
+  if(cookPrint)new MutationObserver(refresh).observe(cookPrint,{attributes:true,attributeFilter:['disabled']});
   frame.addEventListener('load',()=>{message.replaceChildren();refresh()});
-  d.addEventListener('close',()=>{message.replaceChildren();if(revoke){URL.revokeObjectURL(revoke);revoke=null;}});
+  new MutationObserver(refresh).observe(d,{attributes:true,attributeFilter:['open']});
+  d.addEventListener('close',()=>{message.replaceChildren();refresh();if(revoke){URL.revokeObjectURL(revoke);revoke=null;}});
   button.onclick=async()=>{
-   const doc=frame.contentDocument,sheet=doc?.querySelector(selector);if(!sheet||busy)return;
+   const doc=frame.contentDocument,sheet=doc?.querySelector(selector);if(!sheet||busy||!ready())return;
    busy=true;refresh();message.textContent='Подготавливаю PNG…';button.setAttribute('aria-busy','true');
    try{
-    const {blob,name}=await capture(doc,sheet);if(!d.open||doc!==frame.contentDocument)return;
+    const {blob,name}=await capture(doc,sheet,suffix);if(!d.open||doc!==frame.contentDocument)return;
     if(revoke)URL.revokeObjectURL(revoke);
     const link=el('a','скачать ещё раз');link.href=revoke=URL.createObjectURL(blob);link.download=name;
     message.replaceChildren(document.createTextNode('PNG 300 dpi · '),link);

@@ -35,15 +35,25 @@
   return data;
  }
  let data=normalize(),opening=false;
- const panel=make('section','ruby-pf-panel');
- panel.id='rubyPfPanel';panel.hidden=true;panel.setAttribute('aria-label','Редактор Ruby Lacquer для полуфабриката');
+ const sheet=paper.closest('.sheetwrap');
+ const sheetOrigin=document.createComment('PF editor sheet position');
+ sheet.before(sheetOrigin);
+ const panel=make('details','ruby-pf-panel screen-only');
+ panel.id='rubyPfPanel';panel.hidden=true;panel.setAttribute('aria-label','Дополнительно по полуфабрикату');
+ const extrasSummary=make('summary','ruby-pf-extras-summary','Дополнительно');
+ panel.append(extrasSummary);
  const top=make('div','ruby-pf-top');
  const heading=make('div','ruby-pf-heading');
- heading.append(make('small','','МОРЕ СУШИ  /  ПОЛУФАБРИКАТЫ'),make('strong','','Сапфировый паспорт ПФ'),make('span','','Заполняйте карточки здесь, поля попадут в предпросмотр А4.'));
+ heading.append(make('strong','','Сапфировый паспорт ПФ'),make('span','','Реквизиты, замеры, источники и подписи.'));
  const toggle=make('button','ruby-pf-toggle','');toggle.type='button';toggle.hidden=true;
  top.append(heading,toggle);panel.append(top);
- // Keep expanded PF sections inside the editor's scrolling area, below the fixed action bar and tabs.
- const areas=make('div','ruby-pf-cards');panel.append(areas);scroll.prepend(panel);
+ // Keep functional controls intact, but behind a collapsed drawer below the editable sheet.
+ const areas=make('div','ruby-pf-cards');panel.append(areas);scroll.append(panel);
+ const allergy=$('allergyAssistant85'),helper=scroll.querySelector('.pf-tech87');
+ const allergyGroup=make('details','ruby-pf-card ruby-pf-extra-helper');
+ allergyGroup.append(make('summary','','Помощник по аллергенам'));
+ if(allergy){allergyGroup.append(allergy);panel.append(allergyGroup);}
+ if(helper)panel.append(helper);
  const editors=new Map();
  function input(host,title,placeholder,value,change,opt={}){
   const label=make('label','ruby-pf-label'),caption=make('span','',title);
@@ -132,6 +142,8 @@
  function sync(){
   const active=isPf(),on=active;
   panel.hidden=!active;areas.hidden=!on;ed.classList.toggle('ruby-pf-editor',on);
+  if(active){if(scroll.firstElementChild!==sheet)scroll.prepend(sheet);}
+  else if(sheetOrigin.nextSibling!==sheet)sheetOrigin.after(sheet);
   toggle.textContent=on?'Шаблон: Ruby Lacquer':'Шаблон: стандартный А4';
   toggle.setAttribute('aria-pressed',String(on));
   nativeDate.readOnly=!on;docDate.value=nativeDate.value;
@@ -139,6 +151,8 @@
  }
  function hydrate(){
   for(const [key,e] of editors)e.value=data[key]||'';
+  panel.open=false;allergyGroup.open=false;
+  for(const section of areas.querySelectorAll('details'))section.open=false;
   outputKey='';refreshStages();sync();
  }
  const oldGet=get;get=function(){
@@ -462,6 +476,10 @@ License: OFL-1.1
  `;
  addStyle(`
  .ruby-pf-panel[hidden],.ruby-pf-panel [hidden]{display:none!important}.ruby-pf-panel{margin:8px 0 12px;color:#462631}
+ .ruby-pf-extras-summary{display:list-item;cursor:pointer;min-height:44px;box-sizing:border-box;padding:12px 14px;border:1px solid var(--edge,#d5c2cc);border-radius:11px;background:var(--panel,#fffafa);color:var(--text,#462631);font-weight:730;font-size:14px}
+ .ruby-pf-panel[open]>.ruby-pf-extras-summary{margin-bottom:8px}
+ .ruby-pf-extra-helper{margin-top:7px}
+ .ruby-pf-extra-helper:has(>#allergyAssistant85[hidden]){display:none!important}
  .ruby-pf-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:linear-gradient(140deg,#551a32,#943553);color:#fff;border-radius:13px;box-shadow:0 8px 20px #45122822}
  .ruby-pf-heading{display:grid;gap:2px}.ruby-pf-heading small{font-size:9px;letter-spacing:.08em;color:#ffd2da;font-weight:750}.ruby-pf-heading strong{font:700 20px Georgia,serif}.ruby-pf-heading span{font-size:11px;color:#fff4f6}
  .ruby-pf-toggle,.ruby-pf-action{padding:8px 10px;border:1px solid #e9c2ce;border-radius:8px;background:#fff5f6;color:#70203f;font-weight:740;font-size:12px;min-height:36px}

@@ -85,7 +85,9 @@ try{
   assert.equal(await p.locator('#sapphireDishPreview iframe').count(),1);
   await p.locator('#sapphireDishPreview').getByRole('button',{name:'Вернуться к редактированию'}).click();
   await p.evaluate(()=>openDoc(docs.find(d=>d.fields.title==='QA ПФ')));
-  await visible('#rubyPfPanel');await visible('#allergyAssistant85');
+  await visible('#rubyPfPanel');
+  await p.locator('#rubyPfPanel > summary').click();
+  await p.locator('.ruby-pf-extra-helper > summary').click();await visible('#allergyAssistant85');
   await seamless('#editor .editor-hero35 .editor-symbol35:has(>img)','PF editor');
   assert.match((await color('#rubyPfPanel .ruby-pf-top'))[2],/rgb\(28, 61, 89\)/);
   assert.equal((await color('#allergyAssistant85 label'))[0],'rgb(237, 248, 255)');
