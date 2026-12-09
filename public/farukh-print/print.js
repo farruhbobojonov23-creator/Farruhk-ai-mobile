@@ -53,7 +53,7 @@ function quickAction(p,now=Date.now()){
  if(p.needsReview)return 'review';
  if(isHaccp(p)){
   const template=HACCP.getTemplate(p),batch=haccpBatch(p);
-  return template.mode==='place'||(Number.isFinite(batch?.start)&&batch.start<=now&&Number.isFinite(batch.end)&&batch.end>now)?'direct':'haccp';
+  return template.mode==='place'||(!haccpStockDraft(p)&&Number.isFinite(batch?.start)&&batch.start<=now&&Number.isFinite(batch.end)&&batch.end>now)?'direct':'haccp';
  }
  if(!Number.isInteger(p.hours)||p.hours<=0||!str(p.storage)||(p.kind==='ready'&&!str(p.composition)))return 'review';
  if(p.kind==='prep'&&p.prepEvent==='opened')return 'opened';
@@ -1017,10 +1017,27 @@ function drawPrepPrevious(p,epoch,point,scale=1,vector=false){
 
 function haccpKey(p){return 'farukh-print:haccp-batch:v1:'+encodeURIComponent(workerLoggedIn?.point||'local')+':'+p.id}
 function haccpSaved(p){try{return JSON.parse(localStorage.getItem(haccpKey(p))||'null')}catch{return null}}
-function haccpBatch(p){return haccpDraft?.id===p.id?haccpDraft.batch:haccpSaved(p)}
+function haccpStockDraft(p){return haccpDraft?.id===p.id&&typeof haccpDraft.stockStart==='string'?haccpDraft:null}
+function haccpStockBatch(p){
+ const start=new Date(haccpStockDraft(p)?.stockStart||'').getTime();
+ if(!Number.isFinite(start))throw Error('Укажи дату и время приготовления раствора.');
+ if(start>Date.now())throw Error('Дата приготовления раствора не может быть в будущем.');
+ const end=HACCP.deadline(HACCP.getTemplate(p),start,null);
+ if(end<=Date.now())throw Error('Срок этой партии истёк. Проверь дату приготовления.');
+ return {start,end,limit:null};
+}
+function haccpBatch(p){
+ if(haccpStockDraft(p)){try{return haccpStockBatch(p)}catch{return null}}
+ return haccpDraft?.id===p.id?haccpDraft.batch:haccpSaved(p);
+}
+function haccpNew(p){
+ haccpDraft={id:p.id,batch:null};
+ if(HACCP.getTemplate(p).mode==='stock')haccpDraft.stockStart=nowLocal();
+ $('haccp-limit').value='';
+}
 function prepareHaccp(p){
  const t=HACCP.getTemplate(p);if(t.mode==='place')return;
- let b=haccpBatch(p);
+ let b=haccpStockDraft(p)?haccpStockBatch(p):haccpBatch(p);
  if(!b){const start=Date.now(),limit=new Date($('haccp-limit').value).getTime();b={start,end:HACCP.deadline(t,start,limit),limit:Number.isFinite(limit)?limit:null};}
  if(!Number.isFinite(b.start)||!Number.isFinite(b.end)||b.end<=Date.now())throw Error('Срок этой порции истёк. Приготовь новую и нажми «Новая порция / заполнение».');
  // Persist before dispatch: cancelled or failed printing must not extend dates.
@@ -1029,10 +1046,20 @@ function prepareHaccp(p){
 }
 function haccpControls(p){
  const yes=isHaccp(p),box=$('haccp-controls');if(!box)return;
- box.hidden=!yes;if($('printed-at')?.parentElement)$('printed-at').parentElement.hidden=yes;
+ box.hidden=!yes;
+ if($('printed-at')?.parentElement)$('printed-at').parentElement.hidden=yes;
+ if($('printed-at-now'))$('printed-at-now').hidden=yes;
  if(!yes)return;
  const t=HACCP.getTemplate(p),b=haccpBatch(p),limited=['shift','replacement'].includes(t.mode);
  $('haccp-new').hidden=t.mode==='place';
+ const start=$('haccp-start'),startField=$('haccp-start-field'),draft=haccpStockDraft(p);
+ if(start&&startField){
+  startField.hidden=t.mode!=='stock'||(!draft&&!b);
+  start.disabled=!draft;
+  start.max=nowLocal();
+  const value=draft?draft.stockStart:b?new Date(b.start-new Date(b.start).getTimezoneOffset()*60000).toISOString().slice(0,16):'';
+  if(start.value!==value)start.value=value;
+ }
  $('haccp-limit-field').hidden=!limited;
  $('haccp-limit-title').textContent=t.mode==='shift'?'Окончание текущей смены':'Заводской срок годности (с упаковки)';
  $('haccp-limit').disabled=!!b;
@@ -1049,7 +1076,7 @@ function drawHaccp(p,scale,vector=false){
 }
 function makePreview(scale=1,vector=false){
  const p=current();if(!p){previewError='';return null}
- if(isHaccp(p))return drawHaccp(p,scale,vector);
+ if(isHaccp(p)){if(haccpStockDraft(p))haccpStockBatch(p);return drawHaccp(p,scale,vector);}
  if(p.needsReview||!str(p.storage)||!Number.isInteger(p.hours)||p.hours<=0){
    throw Error('Срок и условия хранения не подтверждены. Укажи их по ТТК или маркировке изготовителя и подтверди.');
  }
@@ -1562,7 +1589,15 @@ function boot(){
  setInterval(refreshPrintedAt,20_000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPrintedAt()});
  window.addEventListener('pageshow',refreshPrintedAt);
- $('haccp-new').onclick=()=>{const p=current();if(!isHaccp(p))return;if(!confirm('Начать новую порцию для этой ёмкости? Нажимай только после приготовления или заполнения.'))return;haccpDraft={id:p.id,batch:null};$('haccp-limit').value='';updatePreview();};
+ $('haccp-new').onclick=()=>{const p=current();if(!isHaccp(p))return;if(!confirm('Начать новую порцию для этой ёмкости? Нажимай только после приготовления или заполнения.'))return;haccpNew(p);updatePreview();
+  if(haccpStockDraft(p))$('haccp-start')?.focus();
+ };
+ $('haccp-start')?.addEventListener('input',e=>{
+  const p=current(),draft=p&&haccpStockDraft(p);if(!draft)return;
+  draft.stockStart=e.target.value;
+  window.FARUKH_PRINT_STAFF_API?.clearPrepared?.();
+  updatePreview();
+ });
  $('haccp-limit').addEventListener('input',updatePreview);
  $('point-name').addEventListener('input',updatePreview);
  $('manage-ready').onclick=()=>openManage('ready');$('manage-prep').onclick=()=>openManage('prep');$('manage-custom').onclick=()=>openManage('custom');

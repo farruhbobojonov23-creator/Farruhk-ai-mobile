@@ -29,3 +29,34 @@ test('Saved batch survives repeated print and restart; nine templates render 464
  assert.ok(texts.some(t=>t.includes('Заменить до:')));
  assert.ok(!texts.some(t=>t.includes('Ккал')));
 });
+test('Nika-2 stock uses the editable preparation date, never silently falls back for an invalid draft',async()=>{
+ const p=h.templates[0], storage=new Map(), elements=new Map();
+ const doc={getElementById(id){if(!elements.has(id))elements.set(id,{value:''});return elements.get(id)}};
+ const src=await fs.readFile(new URL('../public/farukh-print/print.js',import.meta.url),'utf8');
+ const code=src.replace('boot();\n})();','window.qa={set(m){HACCP=m},haccpNew,haccpBatch,haccpControls,prepareHaccp,edit(value){haccpDraft.stockStart=value}};\n})();');
+ const w={};new Function('window','document','localStorage',code)(w,doc,{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)});
+ const api=w.qa;api.set(h);
+ const input=doc.getElementById('haccp-start');
+ const label=doc.getElementById('haccp-start-field');
+ api.prepareHaccp(p);
+ const previous=[...storage.values()][0];
+ api.haccpControls(p);assert.equal(input.disabled,true);assert.equal(label.hidden,false);
+ api.haccpNew(p);api.haccpControls(p);
+ assert.equal(label.hidden,false);assert.equal(input.disabled,false);assert.ok(input.value);
+ const localValue=t=>new Date(t-new Date(t).getTimezoneOffset()*60000).toISOString().slice(0,16);
+ const when=localValue(Date.now()-2*3600000);
+ api.edit(when);api.haccpControls(p);
+ assert.equal(input.value,when);
+ const draft=api.haccpBatch(p);
+ assert.equal(draft.start,new Date(when).getTime());
+ assert.equal(draft.end,draft.start+21*86400000);
+ assert.equal([...storage.values()][0],previous,'preview must not replace the previous batch');
+ for(const [date,pattern] of [['',/Укажи/],[localValue(Date.now()+3600000),/будущем/],[localValue(Date.now()-22*86400000),/истёк/]]){
+  api.edit(date);assert.throws(()=>api.prepareHaccp(p),pattern);
+  assert.equal([...storage.values()][0],previous);
+ }
+ api.edit(when);api.prepareHaccp(p);api.haccpControls(p);
+ assert.equal(input.disabled,true);assert.deepEqual(api.haccpBatch(p),draft);
+ api.prepareHaccp(p);assert.deepEqual(api.haccpBatch(p),draft,'reprint keeps the originally printed date');
+ api.haccpNew(h.templates[1]);api.haccpControls(h.templates[1]);assert.equal(label.hidden,true);
+});

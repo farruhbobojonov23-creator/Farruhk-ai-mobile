@@ -56,7 +56,7 @@ test('Quick card clicks print approved products and collect missing dates withou
   };
   const button={dataset:{},setAttribute(){}};
   const context={p:{hours:12,storage:'+2…+6 °C',...t},print:button,str:String,
-   HACCP:{getTemplate:p=>({mode:p.template})},haccpBatch:p=>p.batch,isHaccp:p=>!!p.template,
+   HACCP:{getTemplate:p=>({mode:p.template})},haccpBatch:p=>p.batch,haccpStockDraft:()=>null,isHaccp:p=>!!p.template,
    canPrint:()=>!t.guest,busy:false,batchRunning:false,autoPrintedAt:true,quickReporting:false,previewError:'',
    document:{querySelectorAll:s=>s==='.fp-card-quick'?[button]:[]},
    $:field,pick:()=>{field('printed-at').value='auto';}, updatePreview:()=>{},status:()=>{},
