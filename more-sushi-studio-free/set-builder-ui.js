@@ -45,7 +45,54 @@
  const fmt=x=>x==null?'—':Number(x).toLocaleString('ru-RU',{maximumFractionDigits:3});
  const totalsText=t=>t.valid?('По рецептуре: '+fmt(t.gross)+' г брутто · '+fmt(t.net)+' г нетто · '+fmt(t.pieces)+' шт.'):'Заполните число штук и вес. Нетто не должно превышать брутто.';
  const set=(k,v)=>{const e=field(k);if(e)e.value=v};
- const calculate=()=>C.calculate(state.lines,state.final);
+ function sourceFacts(doc){
+  const saved=C.source(doc);
+  if(!saved||C.complete(saved.nutrition))return {source:saved,missing:[]};
+  const refs=new Map();
+  const rows=(doc.rows||[]).map(r=>{
+   if(!r.pfRef30)return r;
+   if(!refs.has(r.pfRef30)){
+    const pf=docs.find(d=>d.id===r.pfRef30.split('/')[0]);
+    refs.set(r.pfRef30,pf?cardOutputs30(pf).find(o=>o.ref===r.pfRef30)?.data:null);
+   }
+   return {...r,pf:true,data:refs.get(r.pfRef30),name:r.name};
+  });
+  const result=estimateNutrition86(rows,saved.baseWeight,true, name=>{
+   const k=key28(name);
+   return !hiddenSet29.has(k)&&Object.hasOwn(catalog28,k)?catalog28[k].data:null;
+  });
+  return {source:C.source(doc,result.per100),missing:result.missing};
+ }
+ function calculate(){
+  const missing=[];
+  for(const r of state.lines){
+   if(C.complete(r.source.nutrition))continue;
+   const d=docs.find(d=>d.id===r.source.id), info=sourceFacts(d);
+   r.source=C.recover(r.source,info.source);
+   if(!C.complete(r.source.nutrition))missing.push(r.source.name+(info.missing.length?' ('+info.missing.join(', ')+')':''));
+  }
+  return {...C.calculate(state.lines,state.final),missing};
+ }
+ const nutritionNote=make('p','','screen-only sets-hint202');nutritionNote.hidden=true;
+ nutritionNote.setAttribute('role','status');
+ $('paper').querySelector('.nutrition').after(nutritionNote);
+ const getSetNote=t=>t.per100?(t.preliminary?'КБЖУ рассчитаны по картам блюд.':'КБЖУ рассчитаны.'):(t.missing.length?'Нет КБЖУ в исходных картах: '+t.missing.join('; ')+'. После заполнения итог пересчитается.':'Для расчёта укажите состав и вес сета.');
+ const prevMass=updateMass27;updateMass27=function(...args){if(!state)return prevMass.apply(this,args)};
+ const prevEstimate=currentNutrition86;currentNutrition86=function(...args){
+  if(!state)return prevEstimate.apply(this,args);
+  const t=calculate();return {complete:!!t.per100,per100:t.per100,missing:t.missing,confirmed:!!t.per100&&!t.preliminary,count:state.lines.length,unverified:[]};
+ };
+ const prevStatus=nutritionStatus86;nutritionStatus86=function(r){
+  if(!state)return prevStatus(r);
+  return {state:r.confirmed?'ok':'warn',message:getSetNote({...r,preliminary:!r.confirmed})};
+ };
+ const prevRecompute=recomputeVerified;recomputeVerified=function(...args){
+  if(!state)return prevRecompute.apply(this,args);
+  const t=calculate(), note=getSetNote(t);
+  for(const k of C.keys)set(k,t.per100?Number(t.per100[k].toFixed(2)):'');
+  $('autoStatus').textContent=note;nutritionNote.textContent=note;
+ };
+
  const finalPanel=make('div','','sets-final203'),finalInputs={};
  for(const [key,label,step] of [['output','Итоговый вес, г','0.001'],['count','Итоговое количество, шт.','1']]){
   const l=make('label',label),input=make('input');input.type='number';input.min=step;input.step=step;input.inputMode=key==='count'?'numeric':'decimal';
@@ -97,7 +144,7 @@
   if(!state)return;const t=calculate();
   if(rebuild){rowBody.replaceChildren();rowsFor().forEach(addrow);}
   else rowsFor().forEach((r,i)=>{const cell=rowBody.rows[i],inputs=cell?.querySelectorAll('input');if(inputs?.length>=3){inputs[0].value=r.name;inputs[1].value=r.gross;inputs[2].value=r.net;}});
-  set('yield',t.output??'');set('qty',t.count??'');C.keys.forEach(k=>set(k,t.per100?Number(t.per100[k].toFixed(8)):''));
+  set('yield',t.output??'');set('qty',t.count??'');C.keys.forEach(k=>set(k,t.per100?Number(t.per100[k].toFixed(2)):''));
   for(const a of $('allergy').querySelectorAll('input'))a.checked=t.allergens.includes(a.value);
   set('traces',t.traces.length?'Заявленные следы: '+t.traces.join('; '):'');
   if($('allergySummary'))$('allergySummary').textContent=t.allergens.length?'Содержит: '+t.allergens.join(', '):'';
@@ -105,12 +152,12 @@
   setStage();calc();resizeText();totals.textContent=totalsText(t);
   finalInputs.output.placeholder=t.net==null?'':'По рецептуре: '+fmt(t.net);
   finalInputs.count.placeholder=t.pieces==null?'':'По рецептуре: '+fmt(t.pieces);
-  facts.textContent=(t.per100?'КБЖУ на 100 г: '+C.keys.map(k=>Number(t.per100[k].toFixed(2)).toLocaleString('ru-RU')).join(' / ')+'. ':'')+
+  facts.textContent=(t.per100?'КБЖУ на 100 г: '+C.keys.map(k=>Number(t.per100[k].toFixed(2)).toLocaleString('ru-RU')).join(' / ')+'. ':getSetNote(t)+' ')+
    (t.allergens.length?'Аллергены: '+t.allergens.join(', ')+'. ':'');
  }
  function changed(rebuild=false){invalidateStorage28();syncDOM(rebuild);dirtyMark28()}
  function redraw(){
-  section.hidden=!state;editor.classList.toggle('sets-active202',!!state);
+  section.hidden=!state;nutritionNote.hidden=!state;editor.classList.toggle('sets-active202',!!state);
   for(const k of ['yield','qty','kcal','p','f','c']){const el=field(k);if(!el)continue;
    if(state&&!el.readOnly){el.readOnly=true;el.dataset.fromSet202='1'}
    if(!state&&el.dataset.fromSet202){el.readOnly=false;delete el.dataset.fromSet202}
@@ -143,7 +190,7 @@
   const items=docs.filter(d=>d?.docType30!=='pf'&&!d?.setBuilder202&&d.fields?.category!=='Сеты'&&d.fields?.title&&d.id!==(active||draftId28)).filter(d=>(d.fields.title+' '+d.fields.code).toLocaleLowerCase('ru').includes(q));
   if(!items.length){list.append(make('p','В «Мои ТТК» не найдено готовых блюд.'));return}
   for(const d of items.slice(0,120)){
-   const s=C.source(d),row=make('div','','sets-pick-row202'), copy=make('div');copy.append(make('strong',d.fields.title),make('small',s?s.code+' · '+s.basePieces+' шт. / '+fmt(s.baseWeight)+' г в порции':'Укажите в ТТК число штук и выход порции.'));
+   const s=sourceFacts(d).source,row=make('div','','sets-pick-row202'), copy=make('div');copy.append(make('strong',d.fields.title),make('small',s?s.code+' · '+s.basePieces+' шт. / '+fmt(s.baseWeight)+' г в порции':'Укажите в ТТК число штук и выход порции.'));
    const add=btn('+ 1 порция',()=>{appendSource(s);add.textContent='Добавлено ✓';setTimeout(()=>{add.textContent='+ 1 порция'},650)});add.disabled=!s;row.append(copy,add);list.append(row);
   }
  }
@@ -172,7 +219,7 @@
   const d=oldGet.apply(this,args);if(!state)return d;
   const t=calculate();d.setBuilder202=JSON.parse(JSON.stringify(state));d.docType30='dish';d.fields.category='Сеты';d.rows=rowsFor();d.autoYield27=true;
   d.fields.yield=t.output==null?'':String(t.output);d.fields.qty=t.count==null?'':String(t.count);d.fields.unit=t.valid?String(Number((t.output/t.count).toFixed(2))):'';
-  for(const k of C.keys)d.fields[k]=t.per100?String(Number(t.per100[k].toFixed(8))):'';
+  for(const k of C.keys)d.fields[k]=t.per100?String(Number(t.per100[k].toFixed(2))):'';
   d.nutritionPreliminary86=t.preliminary||!t.per100;d.allergens=t.allergens;
   d.fields.traces=t.traces.length?'Заявленные следы: '+t.traces.join('; '):'';
   delete d.setNotes202;
@@ -187,7 +234,7 @@
  };
  const target=make('dialog','','data-dialog sets-picker202');target.id='setTarget202';
  function fromDish(d){
-  const s=C.source(d);if(!s)return;
+  const s=sourceFacts(d).source;if(!s)return;
   const available=docs.filter(x=>C.normalized(x.setBuilder202));
   if(!available.length){openSets();return}
   target.replaceChildren(make('h2','Куда добавить «'+s.name+'»?'));

@@ -23,3 +23,14 @@ test('a manual output and count persist independently from recipe; nutrients per
  a.equal(C.calculate(rows,{output:-1,count:2.5}).count,8);
  a.equal(C.calculate(rows,C.normalized({version:1,lines:rows}).final).output,296.5);
 });
+test('fills an incomplete linked snapshot without mutating its recipe or replacing complete values',()=>{
+ const d=dish('Ролл',8,320,'',['Рыба']);
+ const old=C.source(d), current=C.source(d,{kcal:200,p:10,f:2,c:20});
+ const fixed=C.recover(old,current);
+ a.equal(fixed.nutrition.kcal,200);a.equal(old.nutrition.kcal,null);
+ a.equal(C.calculate([C.add(fixed)],{output:300}).per100.kcal,64000/300);
+ a.equal(C.recover(fixed,{...current,nutrition:{...current.nutrition,kcal:230}}),fixed);
+ a.equal(C.recover(old,{...current,baseWeight:300}),old);
+ a.equal(C.recover(old,{...current,id:'другой'}),old);
+ a.equal(C.recover(old,{...current,nutrition:{...current.nutrition,kcal:''}}),old);
+});

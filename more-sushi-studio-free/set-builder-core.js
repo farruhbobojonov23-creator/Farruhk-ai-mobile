@@ -5,15 +5,25 @@
  const n=v=>{const s=text(v).replace(',','.');if(!/^\d+(?:\.\d+)?$/.test(s))return null;const x=Number(s);return Number.isFinite(x)&&x<=1000000?x:null};
  const round=v=>Math.round((v+Number.EPSILON)*1000)/1000;
  const qty=v=>{const a=n(v);return Number.isInteger(a)&&a>0&&a<=9999?a:null};
- function source(doc){
+ const complete=values=>keys.every(k=>n(values?.[k])!==null);
+ function source(doc,fallback){
   if(doc?.docType30==='pf'||doc?.setBuilder202||doc?.fields?.category==='Сеты')return null;
   const f=doc?.fields,basePieces=qty(f?.qty),baseWeight=n(f?.yield);
   if(!doc?.id||!text(f?.title)||!basePieces||!baseWeight)return null;
+  const nutrition=Object.fromEntries(keys.map(k=>[k,n(f[k])]));
+  const calculated=!complete(nutrition)&&complete(fallback)&&keys.every(k=>nutrition[k]===null||Math.abs(nutrition[k]-n(fallback[k]))<=0.01);
   return {id:doc.id,name:text(f.title),code:text(f.code),basePieces,baseWeight,
-   nutrition:Object.fromEntries(keys.map(k=>[k,n(f[k])])),
+   nutrition:calculated?Object.fromEntries(keys.map(k=>[k,n(fallback[k])])):nutrition,
    allergens:[...new Set((Array.isArray(doc.allergens)?doc.allergens:[]).map(text).filter(Boolean))],
    trace:text(f.traces).match(/(?:^|\n)\s*(?:Может содержать следы|Заявленные следы)\s*:\s*([^\n]+)/iu)?.[1]?.trim()||'',
-   checked:doc.allergyReviewed28===true,preliminary:doc.nutritionPreliminary86===true};
+   checked:doc.allergyReviewed28===true,preliminary:calculated||doc.nutritionPreliminary86===true};
+ }
+ // Only repair gaps: complete snapshots stay fixed and links are matched by ID, not name.
+ function recover(snapshot,current){
+  if(!snapshot||!current||snapshot.id!==current.id||complete(snapshot.nutrition)||!complete(current.nutrition)||
+    snapshot.basePieces!==current.basePieces||snapshot.baseWeight!==current.baseWeight||
+    keys.some(k=>n(snapshot.nutrition?.[k])!==null&&Math.abs(n(snapshot.nutrition[k])-n(current.nutrition[k]))>0.01))return snapshot;
+  return {...snapshot,nutrition:{...current.nutrition},preliminary:snapshot.preliminary||current.preliminary};
  }
  const add=s=>({source:s,pieces:s.basePieces,gross:s.baseWeight,net:s.baseWeight});
  function resize(row,value){
@@ -31,12 +41,12 @@
    allergens:[...new Set(rows.flatMap(r=>r.source.allergens||[]))],
    traces:[...new Set(rows.map(r=>r.source.trace).filter(Boolean))],
    unreviewed:rows.filter(r=>r.source.checked!==true).map(r=>r.source.name),
-   incomplete:rows.filter(r=>keys.some(k=>r.source.nutrition?.[k]===null||r.source.nutrition?.[k]===undefined)).map(r=>r.source.name),
+   incomplete:rows.filter(r=>!complete(r.source.nutrition)).map(r=>r.source.name),
    preliminary:rows.some(r=>r.source.preliminary===true)};
   result.output=valid?(n(final.output)>0?n(final.output):result.net):null;
   result.count=valid?(qty(final.count)||result.pieces):null;
   if(valid&&!result.incomplete.length){
-   const sums=Object.fromEntries(keys.map(k=>[k,rows.reduce((a,r)=>a+r.source.nutrition[k]*n(r.net)/100,0)]));
+   const sums=Object.fromEntries(keys.map(k=>[k,rows.reduce((a,r)=>a+n(r.source.nutrition[k])*n(r.net)/100,0)]));
    result.per100=Object.fromEntries(keys.map(k=>[k,sums[k]*100/result.output]));
    result.whole=Object.fromEntries(keys.map(k=>[k,round(sums[k])]));
   }
@@ -47,6 +57,7 @@
   const lines=v.lines.filter(r=>r?.source?.id&&text(r.source.name)&&qty(r.source.basePieces)&&n(r.source.baseWeight)>0);
   return {version:1,lines:JSON.parse(JSON.stringify(lines)),autoStage:text(v.autoStage),final:{output:n(v.final?.output)||null,count:qty(v.final?.count)}};
  }
- const api=Object.freeze({keys,n,qty,source,add,resize,units,calculate,normalized});
- if(typeof module!=='undefined'&&module.exports)module.exports=api;else globalThis.moreSushiSetCore202=api;
+ const api=Object.freeze({keys,n,qty,complete,source,recover,add,resize,units,calculate,normalized});
+ globalThis.moreSushiSetCore202=api;
+ if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })();
