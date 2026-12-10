@@ -54,7 +54,7 @@ function withoutOldWeight(value){return clean(value).replace(oldOutputNotes,'').
 export function planReadyYieldRevision(docs){
  let total=0,scoped=0;const skipped=[];
  const next=docs.map(doc=>{
-  if(doc.docType30==='pf')return doc;
+  if(doc.docType30==='pf'||doc.setBuilder202||doc.fields?.category==='Сеты'||(doc.readyManualYield205===true&&amount(doc.fields?.yield)>0))return doc;
   const f=doc.fields;
   if(!clean(f.title))return doc;
   ++scoped;

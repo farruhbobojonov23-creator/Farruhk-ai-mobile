@@ -53,3 +53,12 @@ test('Keeps previous manually entered weight and does not touch an incomplete ca
  assert.equal(p.docs[0].previousReadyYield,'112.5');assert.equal(p.docs[1],incomplete);assert.equal(p.docs[2],pf);
  assert.equal(p.docs[0].fields.kcal,r.fields.kcal);assert.equal(planReadyYieldRevision(p.docs).total,0);
 });
+
+test('bulk yield leaves manually weighed dishes and sets unchanged',()=>{
+ const base={docType30:'dish',fields:{title:'Ролл',yield:'180',category:'Холодные роллы',qty:'8'},rows:[{name:'Рис',gross:200,net:200}]};
+ const manual={...base,readyManualYield205:true};
+ const set={...base,fields:{...base.fields,category:'Сеты'},setBuilder202:{version:1,lines:[]}};
+ const result=planReadyYieldRevision([manual,set]);
+ assert.equal(result.total,0);
+ assert.deepEqual(result.docs,[manual,set]);
+});

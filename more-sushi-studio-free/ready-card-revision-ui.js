@@ -12,9 +12,20 @@
  const base=settings.querySelector('.settings-section76:has(button[id="showTemplates33"])');
  if(base)base.append(row);else settings.append(row);
  const yieldButton=el('button','Пересчитать выход готовых блюд');yieldButton.className='secondary';yieldButton.type='button';row.append(yieldButton);
- const toolsPromise=import('./ready-card-revision.mjs?v=175');
+ const toolsPromise=import('./ready-card-revision.mjs?v=205');
  let yieldTools;
  toolsPromise.then(m=>{yieldTools=m;calc()}).catch(()=>{});
+ let manual205=false;
+ const validWeight205=value=>/^\d+(?:\.\d{1,2})?$/.test(String(value))&&+value>0&&+value<=1000000;
+ window.setReadyOutput205=value=>{
+   if(type30.value!=='dish'||$('editor').classList.contains('sets-active202'))return;
+   if(value!==null&&!validWeight205(value))return;
+   manual205=value!==null;
+   autoY.checked=!manual205;estimated27=!manual205;
+   if(manual205)field('yield').value=String(value);
+   calc();dirtyMark28();
+ };
+ const prevFresh=fresh;fresh=function(...args){manual205=false;return prevFresh.apply(this,args)};
  const previousMass=updateMass27;
  updateMass27=function(){
    if(resetting27)return;
@@ -24,7 +35,10 @@
    autoY.closest('label').hidden=dish;
    lossY.closest('label').hidden=dish;
    $('useNet').hidden=dish;
-   if(!dish)return previousMass();
+   if(!dish){manual205=false;return previousMass()}
+   if(manual205&&validWeight205(output.value)){
+    autoY.checked=false;estimated27=false;$('yieldHint').textContent='Итоговый вес указан вручную';return;
+   }
    autoY.checked=true;lossY.value='0';estimated27=true;
    const rows=[...$('rows').rows].map(r=>{const i=r.querySelectorAll('input');return {name:i[0].value,gross:i[1].value,net:i[2].value}});
    const result=yieldTools?.readyYield(rows)??null;
@@ -47,12 +61,18 @@
    finally{yieldButton.disabled=false}
  };
  const prevOpen=openDoc;openDoc=function(d,...args){
+   const picked=d?.docType30!=='pf'&&d?.readyManualYield205===true&&validWeight205(d.fields?.yield);
+   manual205=picked;
    const normalized=yieldTools?.planReadyYieldRevision([d]).docs[0]||d;
-   return prevOpen.call(this,normalized,...args);
+   const r=prevOpen.call(this,normalized,...args);
+   manual205=picked;
+   if(picked){field('yield').value=String(d.fields.yield);autoY.checked=false;estimated27=false;calc()}
+   return r;
  };
  const prevGet=get;get=function(...args){
    const d=prevGet.apply(this,args),saved=docs.find(x=>x.id===d.id);
    if(saved?.readyProcedureRevision===1)d.readyProcedureRevision=1;
+   if(!d.setBuilder202&&d.docType30!=='pf'&&manual205&&validWeight205(d.fields.yield))d.readyManualYield205=true;
    if(d.docType30!=='pf'){
     const previous=saved?.previousReadyYield??(saved&&saved.autoYield27!==true?saved.fields.yield:'');
     if(previous)d.previousReadyYield=previous;
