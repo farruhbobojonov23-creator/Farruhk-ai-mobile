@@ -148,13 +148,13 @@
   const native=[...row.querySelectorAll('.table-actions35 button')],photo=row.querySelector('.table-icon35');
   const status=info.querySelector('.table-status35'),model=statusModel(status.querySelector('.status35'),metrics);
   const badge=chip(model,true);
-  status.append(badge);
+  if(kind==='set')status.hidden=true;else status.append(badge);
   row._mssOpenPro=()=>{
    open();
-   if(kind!=='raw'&&compactEditor.matches&&editor.classList.contains('active'))showEntry(model);
+   if(kind!=='raw'&&kind!=='set'&&compactEditor.matches&&editor.classList.contains('active'))showEntry(model);
    else if(kind==='raw')typeStatus(badge.querySelector('.mss-type-label'));
   };
-  const tag=make('span','mss-pro-tag',kind==='raw'?'Сырьё':kind==='pf'?'Полуфабрикат':'Готовое блюдо');
+  const tag=make('span','mss-pro-tag',kind==='raw'?'Сырьё':kind==='pf'?'Полуфабрикат':kind==='set'?'Сет':'Готовое блюдо');
   tag.dataset.kind=kind;
   const summary=make('div','mss-pro-summary'),stats=make('dl','mss-pro-stats');
   for(const [label,value] of metrics){
@@ -162,7 +162,7 @@
   }
   const found=Array.isArray(allergens)?allergens.filter(Boolean):[];
   const allergy=make('p','mss-pro-allergy',found.length?'Аллергены: '+found.join(', '):reviewed?'По составу не указаны':'Аллергены не подтверждены');
-  summary.append(stats,allergy);
+  summary.append(stats);if(kind!=='set'||found.length)summary.append(allergy);
   const actions=make('div','mss-pro-actions'),primary=button('mss-pro-primary',kind==='raw'?'Открыть':'Открыть ТТК',()=>row._mssOpenPro());
   primary.setAttribute('aria-label',(kind==='raw'?'Открыть сырьё: ':'Открыть ТТК: ')+name);
   actions.append(primary);
@@ -273,11 +273,11 @@
    const title=button('mss-tile-name',name.textContent,()=>row._mssOpenPro?row._mssOpenPro():open.click());
    title.setAttribute('aria-label',open.getAttribute('aria-label'));name.after(title);
    [...info.querySelectorAll('.table-cell35')].find(e=>e.firstElementChild?.textContent==='Выход')?.classList.add('mss-show-yield');
-   const d=list[i],f=d?.fields||{},pf=d&&typeOf30(d)==='pf',native=[...row.querySelectorAll('.table-actions35 button')],print=exact(native,'А4');
+   const d=list[i],f=d?.fields||{},pf=d&&typeOf30(d)==='pf',isSet=typeof isSet203==='function'&&isSet203(d),native=[...row.querySelectorAll('.table-actions35 button')],print=exact(native,'А4');
    const outputs=pf&&d.outputMode30==='multi'?cardOutputs30(d):null;
    const output=outputs?(outputs.length?outputs.length+' выхода':'Не заполнено'):grams(f.yield);
-   const metrics=[[pf?'Выход партии':'Выход',output],pf?['Хранение',d.storageConfirmed?(f.life||'Не указано'):'Срок не подтверждён']:['На 100 г',cal(f.kcal,d?.nutritionPreliminary86===true)]];
-   renderPro(row,info,pf?'pf':'dish',name.textContent,metrics,d?.allergens,!!d?.allergyReviewed28,()=>open.click(),print?()=>print.click():null);
+   const metrics=[[pf?'Выход партии':'Выход',isSet&&Number(f.qty)>0?output+' · '+Number(f.qty).toLocaleString('ru')+' шт.':output],pf?['Хранение',d.storageConfirmed?(f.life||'Не указано'):'Срок не подтверждён']:['На 100 г',cal(f.kcal,d?.nutritionPreliminary86===true)]];
+   renderPro(row,info,pf?'pf':isSet?'set':'dish',name.textContent,metrics,d?.allergens,!!d?.allergyReviewed28,()=>open.click(),print?()=>print.click():null);
    observeTitle(row,'saved:'+(d?.id||name.textContent));
   }
  }

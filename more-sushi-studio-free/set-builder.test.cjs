@@ -12,3 +12,14 @@ test('no partial nutrition calculation; no nesting; snapshots preserve previous 
  a.equal(C.calculate([x]).net,60);a.equal(C.calculate([x]).per100,undefined);a.deepEqual(C.calculate([x]).allergens,['Рыба']);
  a.equal(C.source({...src,docType30:'pf'}),null);a.equal(C.source({...src,setBuilder202:{version:1}}),null);
 });
+test('a manual output and count persist independently from recipe; nutrients per 100 g use final output',()=>{
+ const rows=[C.add(C.source(dish('Ролл',8,296.5,200,['Рыба'])))];
+ const state=C.normalized({version:1,lines:rows,final:{output:250,count:6}});
+ const t=C.calculate(state.lines,state.final);
+ a.equal(t.net,296.5);a.equal(t.pieces,8);
+ a.equal(t.output,250);a.equal(t.count,6);
+ a.equal(t.whole.kcal,593);a.equal(t.per100.kcal,237.2);
+ a.equal(C.calculate(rows,{output:-1,count:2.5}).output,296.5);
+ a.equal(C.calculate(rows,{output:-1,count:2.5}).count,8);
+ a.equal(C.calculate(rows,C.normalized({version:1,lines:rows}).final).output,296.5);
+});

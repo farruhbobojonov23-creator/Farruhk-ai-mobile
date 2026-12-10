@@ -323,7 +323,10 @@
   const gapNote=gap?((gap>0?'Разница между закладкой и выходом: ':'Выход больше закладки на ')+ru(Math.abs(gap))+' г. '):'';
   const warning=d.autoYield27?'Фактический выход проверить взвешиванием.':'';
   const roster=list.length?list.map(x=>markup(set?[txt(x.name)+(x.portion202?'<br><small>'+txt(x.portion202)+'</small>':''),esc(fmt(x.pieces202)),esc(fmt(x.gross)),esc(fmt(x.net))]:[txt(x.name),esc(fmt(x.gross)),esc(fmt(x.net))])):[markup(set?['—','—','—','—']:['—','—','—'])];
-  const footer='<tfoot><tr class="recipe-totals197"><th scope="row">Итого</th>'+(set?'<td class="num">'+esc(fmt(f.qty))+'</td>':'')+'<td class="num">'+weights.format(gross)+'</td><td class="num">'+weights.format(net)+'</td></tr></tfoot>';
+  const totalPieces=list.reduce((a,row)=>a+(val(row.pieces202)||0),0);
+  const differs=set&&(y!==net||q!==totalPieces);
+  const footer='<tfoot><tr class="recipe-totals197"><th scope="row">'+(differs?'Итого по рецептуре':'Итого')+'</th>'+(set?'<td class="num">'+esc(fmt(totalPieces))+'</td>':'')+'<td class="num">'+weights.format(gross)+'</td><td class="num">'+weights.format(net)+'</td></tr>'+
+   (differs?'<tr class="recipe-totals197"><th scope="row">Итог набора</th><td class="num">'+esc(fmt(q))+'</td><td class="num">—</td><td class="num">'+weights.format(y)+'</td></tr>':'')+'</tfoot>';
   const section1=box(set?'Рецептура на набор':'Рецептура на порцию','blue',table(set?['Готовое блюдо','Шт.','Брутто, г','Нетто, г']:['Компонент','Брутто, г','Нетто, г'],roster,set?[54,12,17,17]:[58,21,21],footer));
   const section2=box('Применение, сырьё и выход','violet',inner(para('Область применения',f.scope,[f.category,f.legal].filter(Boolean).join(' · ')||'Область применения не указана.')+para('Сырьё и ПФ',f.raw,'Проверять маркировку, сроки, документы и условия приёмки.')+para(d.autoYield27?'Расчётный выход':'Выход',[output,count].filter(x=>x!=='—').join(' / ')+(gapNote||warning?' · '+gapNote+warning:''),'Не указан.')));
   const headings=['Подготовка','Приготовление и сборка','Формовка и нарезка','Оформление и подача'];
@@ -335,7 +338,7 @@
   if(y!==null&&y>0)nutritionRows.push(markup([(set?'На весь сет (':'На порцию (')+esc(output)+')',...portion(values,y).map(esc)],'nutri basis-portion'));
   const kcal=box('Пищевая ценность','green nutrition',nutrientTable(nutritionRows));
   const allergens=[...new Set((d.allergens||[]).map(given).filter(Boolean))];
-  const all=box('Аллергены','red allergens',allergenPanel(allergens,explicitlyDeclaredTraces(f.traces))+(set&&d.setNotes202?inner('<small>'+txt(d.setNotes202)+'</small>'):''));
+  const all=box('Аллергены','red allergens',allergenPanel(allergens,explicitlyDeclaredTraces(f.traces)));
   const brand=brandName(f.brand), duo=f.brandLayout==='duo', brandColor=duo?'':colorAttr(f.brandColor);
   const brandMark=duo?brandDuoMarkup(brandParts(brand,f.brandTail),duoInk(f.brandColor1,'#ffffff'),duoInk(f.brandColor2,'#ff596b')):'';
   const headingBrand=brandMark||(brand==='Море Суши'&&!brandColor?'Море <span>Суши</span>':esc(brand));

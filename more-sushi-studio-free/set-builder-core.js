@@ -23,7 +23,7 @@
  }
  const units=row=>{const size=qty(row.source.basePieces), pieces=qty(row.pieces);if(!size||!pieces)return '—';
   const whole=Math.floor(pieces/size),rest=pieces%size;return [whole?whole+' порц. по '+size+' шт.':'',rest?rest+' шт. из порции':''].filter(Boolean).join(' + ');};
- function calculate(rows){
+ function calculate(rows,final={}){
   const valid=rows.length>0&&rows.every(r=>qty(r.pieces)&&n(r.gross)>0&&n(r.net)>0&&n(r.net)<=n(r.gross));
   const sum=f=>round(rows.reduce((a,r)=>a+f(r),0));
   const result={valid,gross:valid?sum(r=>n(r.gross)):null,net:valid?sum(r=>n(r.net)):null,
@@ -33,9 +33,11 @@
    unreviewed:rows.filter(r=>r.source.checked!==true).map(r=>r.source.name),
    incomplete:rows.filter(r=>keys.some(k=>r.source.nutrition?.[k]===null||r.source.nutrition?.[k]===undefined)).map(r=>r.source.name),
    preliminary:rows.some(r=>r.source.preliminary===true)};
+  result.output=valid?(n(final.output)>0?n(final.output):result.net):null;
+  result.count=valid?(qty(final.count)||result.pieces):null;
   if(valid&&!result.incomplete.length){
    const sums=Object.fromEntries(keys.map(k=>[k,rows.reduce((a,r)=>a+r.source.nutrition[k]*n(r.net)/100,0)]));
-   result.per100=Object.fromEntries(keys.map(k=>[k,sums[k]*100/result.net]));
+   result.per100=Object.fromEntries(keys.map(k=>[k,sums[k]*100/result.output]));
    result.whole=Object.fromEntries(keys.map(k=>[k,round(sums[k])]));
   }
   return result;
@@ -43,7 +45,7 @@
  function normalized(v){
   if(!v||v.version!==1||!Array.isArray(v.lines))return null;
   const lines=v.lines.filter(r=>r?.source?.id&&text(r.source.name)&&qty(r.source.basePieces)&&n(r.source.baseWeight)>0);
-  return {version:1,lines:JSON.parse(JSON.stringify(lines)),autoStage:text(v.autoStage)};
+  return {version:1,lines:JSON.parse(JSON.stringify(lines)),autoStage:text(v.autoStage),final:{output:n(v.final?.output)||null,count:qty(v.final?.count)}};
  }
  const api=Object.freeze({keys,n,qty,source,add,resize,units,calculate,normalized});
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else globalThis.moreSushiSetCore202=api;

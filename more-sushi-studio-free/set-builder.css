@@ -9,3 +9,19 @@
 .sets-active202 .sets-legacy202,.sets-active202 #ingredients28,.sets-active202 #ingredientData,.sets-active202 .mass-settings{display:none!important}
 @media(max-width:460px){.sets-row202{grid-template-columns:1fr}.sets-row202 button{justify-self:end}.sets-bar202{align-items:flex-start;flex-direction:column}.sets-bar202 button{width:100%}}
 .sets-portion202{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}.sets-portion202 button{font-size:12px;min-height:34px}#setTarget202>button{display:block;margin:8px 0;width:100%}
+
+/* The set library reuses the existing document tabs and home metrics. */
+#setNew203,.sets-library203 #libraryNew33,.sets-library203 #recoverLibrary28{display:none!important}
+.sets-library203 #setNew203{display:inline-flex!important}
+body[data-skin=arctic] #home #metrics32:has(>#setsMetric203){grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:640px){
+ body[data-skin=arctic] #home #metrics32:has(>#setsMetric203){grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+.sets-final203{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;align-items:end;gap:8px;margin:10px 0}
+.sets-final203 label{display:grid;gap:4px;color:#d3eaf6;font-size:12px}
+.sets-final203 input{width:100%;box-sizing:border-box;min-width:0;min-height:42px;border:1px solid #85a7bf;border-radius:9px;background:#fff;color:#172b42;font-size:16px;padding:6px}
+.sets-final203 input[aria-invalid=true]{outline:2px solid #f38a91}
+.sets-final203 button{min-height:42px}
+@media(max-width:460px){.sets-final203{grid-template-columns:repeat(2,minmax(0,1fr))}.sets-final203 button{grid-column:1/-1;justify-self:start}}
+.sets-active202 :is(#draftmark,#allergyReview,#allergySuggest,#ttkReview177,#editorState37,#check28,#autosave28){display:none!important}
+#setStorage203>button{margin:4px;min-height:44px}
