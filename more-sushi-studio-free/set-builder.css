@@ -1,0 +1,11 @@
+/* Set composer uses the existing More Sushi palette and print template. */
+.sets-panel202[hidden]{display:none!important}.sets-panel202{margin:0 0 13px;padding:14px;border:1px solid #6590ad99;border-radius:16px;background:#132d45;color:#f2fbff}
+.sets-bar202,.sets-pick-row202{display:flex;align-items:center;justify-content:space-between;gap:10px}.sets-bar202 h3{margin:0}.sets-hint202{margin:8px 0;color:#d3eaf6;font-size:13px;line-height:1.42}
+.sets-roster202{display:grid;gap:8px}.sets-row202{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:9px;border:1px solid #6289a3;border-radius:12px;background:#1c4059}
+.sets-row202 strong,.sets-row202 small{grid-column:1/-1}.sets-row202 small,.sets-pick-row202 small{color:#bedae8}.sets-row202 button{align-self:end}.sets-inputs202{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.sets-inputs202 label{font-size:12px}.sets-inputs202 input,.sets-picker202>input{width:100%;box-sizing:border-box;min-width:0;min-height:42px;border:1px solid #85a7bf;border-radius:9px;background:#fff;color:#172b42;font-size:16px;padding:6px}
+.sets-totals202{margin-top:9px;font-weight:850;color:#bdf5f0}.sets-picker202{width:min(540px,94vw);max-height:86dvh;overflow:auto}.sets-pick-list202{display:grid;gap:8px;margin:12px 0}
+.sets-pick-row202{padding:8px;border:1px solid #7898ac;border-radius:10px}.sets-pick-row202 div{min-width:0;overflow-wrap:anywhere}.sets-pick-row202 small{display:block}.sets-pick-row202 button{min-height:44px;flex-shrink:0}.sets-picker202 button:disabled{opacity:.55}
+.sets-active202 .sets-legacy202,.sets-active202 #ingredients28,.sets-active202 #ingredientData,.sets-active202 .mass-settings{display:none!important}
+@media(max-width:460px){.sets-row202{grid-template-columns:1fr}.sets-row202 button{justify-self:end}.sets-bar202{align-items:flex-start;flex-direction:column}.sets-bar202 button{width:100%}}
+.sets-portion202{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}.sets-portion202 button{font-size:12px;min-height:34px}#setTarget202>button{display:block;margin:8px 0;width:100%}

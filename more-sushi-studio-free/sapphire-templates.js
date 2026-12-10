@@ -279,12 +279,12 @@
   return d;
  };
  const rubyField=(label,value)=>'<div class="rb-field"><small>'+esc(label)+'</small><b>'+value+'</b></div>';
- function rubyHeader(f,headingBrand,brandColor,output,count,estimated){
+ function rubyHeader(f,headingBrand,brandColor,output,count,estimated,set){
   return '<header class="rb-head"><div class="rb-row">'+
    '<div class="rb-brand"><span'+brandColor+'>'+headingBrand+'</span><small>'+txt(f.legal)+'</small></div>'+
    '<div class="rb-kicker">Технико-технологическая карта</div>'+
    '<div class="rb-doc">'+rubyField('№ ТТК',txt(given(f.code).replace(/^ТТК[-–— ]+(?=[0-9])/iu,'')))+rubyField('Дата ТТК',txt(dateRu(f.date)))+'</div></div>'+
-   '<div class="rb-row rb-bottom"><div class="rb-facts">'+rubyField(estimated?'Расчётный выход':'Выход порции',esc(output).replace(' г','&nbsp;г'))+rubyField('Количество',esc(count).replace(' шт.','&nbsp;шт.'))+'</div>'+
+   '<div class="rb-row rb-bottom"><div class="rb-facts">'+rubyField(estimated?'Расчётный выход':'Выход порции',esc(output).replace(' г','&nbsp;г'))+rubyField(set?'Кол-во':'Количество',esc(count).replace(' шт.','&nbsp;шт.'))+'</div>'+
    '<div class="rb-name"><small>Наименование блюда</small><h1>'+txt(f.title,'Без названия')+'</h1></div>'+
    '<div class="rb-cat">'+rubyField('Категория',coldRoll181(f.category)?'Холодные роллы':txt(f.category))+'</div></div></header>';
  }
@@ -315,16 +315,16 @@
    rubyTile('Контроль',kitchenQuality(f.quality))+rubyTile('Безопасность',f.safety,'Контроль по программе предприятия и применимым требованиям ТР ТС 021/2011.')+'</div>');
  }
  function renderDish(d){
-  const f=d.fields||{},stamp=d.sapphireDishDates||{},weights=window.recipeWeights197,list=weights.listed(d.rows);
+  const f=d.fields||{},stamp=d.sapphireDishDates||{},weights=window.recipeWeights197,list=weights.listed(d.rows),set=d.setBuilder202?.version===1;
   const {gross,net}=weights.totals(list);
   const y=val(f.yield),q=val(f.qty);
   const output=y!==null&&y>0?ru(y)+' г':'—',count=q!==null&&q>0?ru(q)+' шт.':'—';
   const gap=net!==null&&y!==null&&y>0?Math.round((net-y)*1000)/1000:null;
   const gapNote=gap?((gap>0?'Разница между закладкой и выходом: ':'Выход больше закладки на ')+ru(Math.abs(gap))+' г. '):'';
   const warning=d.autoYield27?'Фактический выход проверить взвешиванием.':'';
-  const roster=list.length?list.map(x=>markup([txt(x.name),esc(fmt(x.gross)),esc(fmt(x.net))])):[markup(['—','—','—'])];
-  const footer='<tfoot><tr class="recipe-totals197"><th scope="row">Итого</th><td class="num">'+weights.format(gross)+'</td><td class="num">'+weights.format(net)+'</td></tr></tfoot>';
-  const section1=box('Рецептура на порцию','blue',table(['Компонент','Брутто, г','Нетто, г'],roster,[58,21,21],footer));
+  const roster=list.length?list.map(x=>markup(set?[txt(x.name)+(x.portion202?'<br><small>'+txt(x.portion202)+'</small>':''),esc(fmt(x.pieces202)),esc(fmt(x.gross)),esc(fmt(x.net))]:[txt(x.name),esc(fmt(x.gross)),esc(fmt(x.net))])):[markup(set?['—','—','—','—']:['—','—','—'])];
+  const footer='<tfoot><tr class="recipe-totals197"><th scope="row">Итого</th>'+(set?'<td class="num">'+esc(fmt(f.qty))+'</td>':'')+'<td class="num">'+weights.format(gross)+'</td><td class="num">'+weights.format(net)+'</td></tr></tfoot>';
+  const section1=box(set?'Рецептура на набор':'Рецептура на порцию','blue',table(set?['Готовое блюдо','Шт.','Брутто, г','Нетто, г']:['Компонент','Брутто, г','Нетто, г'],roster,set?[54,12,17,17]:[58,21,21],footer));
   const section2=box('Применение, сырьё и выход','violet',inner(para('Область применения',f.scope,[f.category,f.legal].filter(Boolean).join(' · ')||'Область применения не указана.')+para('Сырьё и ПФ',f.raw,'Проверять маркировку, сроки, документы и условия приёмки.')+para(d.autoYield27?'Расчётный выход':'Выход',[output,count].filter(x=>x!=='—').join(' / ')+(gapNote||warning?' · '+gapNote+warning:''),'Не указан.')));
   const headings=['Подготовка','Приготовление и сборка','Формовка и нарезка','Оформление и подача'];
   const blocks=[0,2,1,3].map(i=>'<section class="step '+['blue','green','gold','violet'][i]+'"><h3><i>'+String(i+1)+'</i>'+headings[i]+'</h3><p>'+safeDecor(f['step'+i])+'</p></section>').join('');
@@ -332,16 +332,16 @@
   const safety=box('Качество и безопасность','red',rubySafety(f));
   const values=nutrientKeys.map(k=>f[k]);
   const nutritionRows=[markup(['На 100 г',...values.map(v=>esc(fmt(v)))],'nutri basis-100')];
-  if(y!==null&&y>0)nutritionRows.push(markup(['На порцию ('+esc(output)+')',...portion(values,y).map(esc)],'nutri basis-portion'));
+  if(y!==null&&y>0)nutritionRows.push(markup([(set?'На весь сет (':'На порцию (')+esc(output)+')',...portion(values,y).map(esc)],'nutri basis-portion'));
   const kcal=box('Пищевая ценность','green nutrition',nutrientTable(nutritionRows));
   const allergens=[...new Set((d.allergens||[]).map(given).filter(Boolean))];
-  const all=box('Аллергены','red allergens',allergenPanel(allergens,explicitlyDeclaredTraces(f.traces)));
+  const all=box('Аллергены','red allergens',allergenPanel(allergens,explicitlyDeclaredTraces(f.traces))+(set&&d.setNotes202?inner('<small>'+txt(d.setNotes202)+'</small>'):''));
   const brand=brandName(f.brand), duo=f.brandLayout==='duo', brandColor=duo?'':colorAttr(f.brandColor);
   const brandMark=duo?brandDuoMarkup(brandParts(brand,f.brandTail),duoInk(f.brandColor1,'#ffffff'),duoInk(f.brandColor2,'#ff596b')):'';
   const headingBrand=brandMark||(brand==='Море Суши'&&!brandColor?'Море <span>Суши</span>':esc(brand));
   const rbBrand=!duo&&!brandColor&&/^суши бери$/iu.test(brand)?'Суши <span class="rb-brand-accent">Бери</span>':headingBrand;
-  return '<main class="sheet rb-sheet">'+rubyHeader(f,rbBrand,brandColor,output,count,!!d.autoYield27)+
-   '<div class="pair wide">'+section1+section2+'</div><h2 class="bar blue">Технология и контроль</h2><div class="pair tech">'+blocks+'</div>'+
+  return '<main class="sheet rb-sheet">'+rubyHeader(f,rbBrand,brandColor,output,count,!!d.autoYield27,set)+
+   (set?section1:'<div class="pair wide">'+section1+section2+'</div>')+'<h2 class="bar blue">Технология и контроль</h2><div class="pair tech">'+blocks+'</div>'+
    '<div class="pair rb-summary">'+keep+safety+'</div><div class="pair facts">'+kcal+all+'</div><div class="pair sign">'+sign('Разработал',f.author,stamp.developed,'violet')+sign('Утверждаю',f.approver,stamp.approved,'green')+'</div>'+
    '<footer class="footer"><span><b class="footer-brand"'+brandColor+'>'+ (brandMark||esc(brand))+'</b> · ГОСТ 31987-2012, разд. 5.3 · СанПиН 2.3/2.4.4282-26</span><span>'+txt(f.code)+' · Лист 1 / 1</span></footer></main>';
  }

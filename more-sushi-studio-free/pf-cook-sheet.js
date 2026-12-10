@@ -37,13 +37,13 @@
   return '';
  }
  function render(d,photo){
-  const f=d.fields||{},isPrep=d.docType30==='pf',pf=isPrep?(d.rubyLacquerPf||{}):{},multi=isPrep&&d.outputMode30==='multi';
+  const f=d.fields||{},isSet=d.setBuilder202?.version===1,isPrep=d.docType30==='pf',pf=isPrep?(d.rubyLacquerPf||{}):{},multi=isPrep&&d.outputMode30==='multi';
   const weights=window.recipeWeights197,rows=weights.listed(d.rows);
   const {gross,net}=weights.totals(rows);
   const demo=isPrep&&cheeseDemo(d,rows);
   const title=str(f.title)||(isPrep?'Новый полуфабрикат':'Новое готовое блюдо');
   const stageNames=isPrep?['Подготовка сырья','Приготовление','Формирование','Оформление и подача']:['Подготовка','Приготовление и сборка','Формовка и нарезка','Оформление и подача'];
-  const recipe=rows.length?'<table aria-label="'+(isPrep?'Закладка на партию':'Закладка на порцию')+'"><thead><tr><th scope="col">Продукт</th><th scope="col">Брутто, г</th><th scope="col">Нетто, г</th></tr></thead><tbody>'+rows.map(r=>'<tr><th scope="row">'+esc(str(r.name)||'—')+'</th><td>'+number(r.gross)+'</td><td>'+number(r.net)+'</td></tr>').join('')+'</tbody><tfoot><tr class="recipe-totals197"><th scope="row">Итого</th><td>'+weights.format(gross)+'</td><td>'+weights.format(net)+'</td></tr></tfoot></table>':'<p>Рецептура в ТТК не указана.</p>';
+  const recipe=isSet&&rows.length?'<table aria-label="Рецептура на набор"><thead><tr><th>Готовое блюдо</th><th>Шт.</th><th>Брутто, г</th><th>Нетто, г</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.name)+(r.portion202?'<br><small>'+esc(r.portion202)+'</small>':'')+'</td><td>'+esc(r.pieces202)+'</td><td>'+esc(r.gross)+'</td><td>'+esc(r.net)+'</td></tr>').join('')+'</tbody><tfoot><tr><th>Итого</th><td>'+esc(f.qty)+'</td><td>'+esc(gross??'—')+'</td><td>'+esc(net??'—')+'</td></tr></tfoot></table>':rows.length?'<table aria-label="'+(isPrep?'Закладка на партию':'Закладка на порцию')+'"><thead><tr><th scope="col">Продукт</th><th scope="col">Брутто, г</th><th scope="col">Нетто, г</th></tr></thead><tbody>'+rows.map(r=>'<tr><th scope="row">'+esc(str(r.name)||'—')+'</th><td>'+number(r.gross)+'</td><td>'+number(r.net)+'</td></tr>').join('')+'</tbody><tfoot><tr class="recipe-totals197"><th scope="row">Итого</th><td>'+weights.format(gross)+'</td><td>'+weights.format(net)+'</td></tr></tfoot></table>':'<p>Рецептура в ТТК не указана.</p>';
   const outputs=multi?(d.outputs30||[]).filter(o=>str(o.name)||str(o.mass)).map(o=>[str(o.name)||'Выход',mass(o.mass),mass(pf.outputs?.[o.id]?.fact),d.storageConfirmed===true?[o.data?.temp,o.data?.life].map(str).filter(v=>v&&!pending(v)).join(' · '):'']):[];
   const out=multi?block('Выходы партии',outputs.map(([n,planned,fact,storage])=>'<p><b>'+esc(n)+'</b> '+esc([planned&&('по ТТК '+planned),fact&&('замер '+fact),storage].filter(Boolean).join(' · '))+'</p>').join(''),'output'):'';
   const stageData=Array.from({length:Math.max(4,(pf.stages||[]).length)},(_,i)=>{
@@ -70,8 +70,8 @@
   const remark=note('Контроль безопасности:',f.safety)+(!isPrep?note('Подача и реализация:',f.sale):'')+
     note('Хранение:',storage.length?storage.join(' · '):'По действующей ТТК.');
   return {title,body:'<main class="sheet"><div class="mast"><span>'+esc(brand)+' / '+esc(str(f.code)||'ТТК')+'</span><span>ДЛЯ ПОВАРОВ</span></div>'+
-   '<div class="hero'+(hero?' has-photo':'')+'"><div><div class="eyebrow">'+(isPrep?'ПОЛУФАБРИКАТ / ОДНА ПАРТИЯ':'ГОТОВОЕ БЛЮДО / ОДНА ПОРЦИЯ')+'</div><h1>'+esc(title)+'</h1>'+output+'</div>'+hero+'</div>'+
-   '<div class="overview"><section class="recipe"><h2>'+(isPrep?'Закладка на партию':'Закладка на порцию')+'</h2>'+recipe+'</section><aside>'+
+   '<div class="hero'+(hero?' has-photo':'')+'"><div><div class="eyebrow">'+(isPrep?'ПОЛУФАБРИКАТ / ОДНА ПАРТИЯ':isSet?'СЕТ / ОДИН НАБОР':'ГОТОВОЕ БЛЮДО / ОДНА ПОРЦИЯ')+'</div><h1>'+esc(title)+'</h1>'+output+'</div>'+hero+'</div>'+
+   '<div class="overview"><section class="recipe"><h2>'+(isPrep?'Закладка на партию':isSet?'Рецептура на набор':'Закладка на порцию')+'</h2>'+recipe+'</section><aside>'+
     block('Контроль качества',quality.map(v=>'<p>'+esc(v)+'</p>').join(''),'quality')+block('Аллергены',allergenInfo,'allergen')+'</aside></div>'+out+
    '<h2 class="process">Приготовление по шагам</h2>'+(stages?'<div class="stage-grid'+(hasArt?' illustrated':'')+'">'+stages+'</div>':'<p>Этапы приготовления в ТТК не указаны.</p>')+
    '<footer>'+remark+(isPrep&&!multi?'<p class="fact"><b>Фактический выход:</b> '+esc(mass(pf.outputFact))+(mass(pf.outputFact)?'':'<span></span> г')+'</p>':'')+

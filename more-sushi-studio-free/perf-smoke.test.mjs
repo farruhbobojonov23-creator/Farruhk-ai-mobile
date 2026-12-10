@@ -1,3 +1,4 @@
+import './set-builder.test.cjs';
 import {readFileSync} from 'node:fs';
 import {Script} from 'node:vm';
 import assert from 'node:assert/strict';
